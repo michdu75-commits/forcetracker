@@ -756,15 +756,17 @@ function doGet(e) {
     var top = Object.keys(byEmail).map(function(k){ return {email:k, count:byEmail[k]}; })
                     .sort(function(a,b){ return b.count - a.count; }).slice(0, 30);
     var _seen = String(sp.getProperty('AI_CAP_SEEN') || '').split('|');
+    var _pl = _aiPlafonds_(sp);   // les plafonds APPLIQUÉS (SECU-05 : l'écran annonçait les anciens 1500 / 100)
     return json_({
       status: 'ok',
       capArmed: _seen[0] === 'armed',
       capSeenAt: _seen[1] || null,
       capKnown: !!_seen[0],
+      capAnonAt: _seen[2] || null,   // dernier appel de comptage SANS secret valide (diagnostic, jamais un état)
       date: q.date || null,
       global: q.global || 0,
-      globalMax: parseInt(sp.getProperty('AI_GLOBAL_MAX'), 10) || 1500,
-      emailMax: parseInt(sp.getProperty('AI_EMAIL_MAX'), 10) || 100,
+      globalMax: _pl.globalMax,
+      emailMax: _pl.emailMax,
       uniqueUsers: Object.keys(byEmail).length,
       topUsers: top,
       // 💰 Usage réel (③, 24/08/2026) — tokens ET une estimation en euros. Les tarifs sont
@@ -1146,6 +1148,18 @@ function ensurePremiumEmails_() {
 var AI_MAX_DEV_ = 150;
 var AI_EMAILS_DEV_ = ['michdu75@gmail.com'];
 
+/* ⭐ UN SEUL PROPRIÉTAIRE DES PLAFONDS DU JOUR (R2). La route d'administration (`aiUsage`) annonçait
+   1500 / 100 — les valeurs d'AVANT leur baisse — alors que le serveur appliquait 600 / 50 : l'écran
+   disait un chiffre que rien n'appliquait (SECU-05). Les deux lisent désormais cette fonction ; les
+   valeurs par défaut ne vivent qu'ici. */
+function _aiPlafonds_(sp) {
+  sp = sp || PropertiesService.getScriptProperties();
+  return {
+    globalMax: parseInt(sp.getProperty('AI_GLOBAL_MAX'), 10) || 600, // total / jour (baissé de 1500 : borne le coût en cas d'abus)
+    emailMax:  parseInt(sp.getProperty('AI_EMAIL_MAX'), 10)  || 50   // / jour / email (baissé de 100)
+  };
+}
+
 /* ⭐⭐ LIRE L'ÉTAT N'EST PAS CONSOMMER UNE UNITÉ — la séparation qui ferme le double
    comptage (18/09/2026, phase 3).
 
@@ -1170,8 +1184,7 @@ var AI_EMAILS_DEV_ = ['michdu75@gmail.com'];
 function _aiQuotaEtat_(email) {
   try {
     var sp = PropertiesService.getScriptProperties();
-    var GLOBAL_MAX = parseInt(sp.getProperty('AI_GLOBAL_MAX'), 10) || 600; // total / jour (baissé de 1500 : borne le coût en cas d'abus)
-    var EMAIL_MAX  = parseInt(sp.getProperty('AI_EMAIL_MAX'), 10)  || 50;  // / jour / email (baissé de 100 : l'email est usurpable)
+    var P = _aiPlafonds_(sp), GLOBAL_MAX = P.globalMax, EMAIL_MAX = P.emailMax;
     var tz = Session.getScriptTimeZone() || 'Europe/Paris';
     var today = Utilities.formatDate(new Date(), tz, 'yyyyMMdd');
     var raw = sp.getProperty('ai_quota');
@@ -1237,6 +1250,24 @@ var _COUNT_TOKEN_HASH_ = '0882b64cea5a100f52ef8d8e7b02e688dde6f94a47bdbe66524eb0
 function _countTokenArme_(token) {
   var recu = String(token == null ? '' : token).trim();
   return recu.length >= 12 && _sha256hex_(recu) === _COUNT_TOKEN_HASH_;
+}
+
+/* 👁️ L'ÉTAT DU PLAFOND, CONSTATÉ (11/08/2026) — ET CE QUI EN FAIT UNE PREUVE (F2). Sans trace, l'état du plafond n'est lisible NULLE PART :
+   Michel a posé le secret et n'avait aucun moyen de vérifier qu'il avait pris. *Un garde-fou qu'on ne peut pas voir ne rassure que celui qui
+   l'a écrit* (la sauvegarde morte 36 jours). La valeur tient en UNE propriété : « état | dernier constat AUTHENTIFIÉ | dernier appel SANS secret valide ».
+   ⛔ Seul un appel qui présente le bon secret écrit l'état et son constat. Un appel sans secret valide n'en est que l'OBSERVATION : sa date est gardée
+   à part (3ᵉ champ, au plus une écriture par 10 minutes) — c'est la seule trace du cas du 11/08, où le Worker envoie un jeton VIDE quand son secret
+   lui manque. Le panneau Admin la montre comme « appels sans secret valide », jamais comme un état. */
+function _aiCapObserver_(arme) {
+  try {
+    var sp = PropertiesService.getScriptProperties();
+    var v = String(sp.getProperty('AI_CAP_SEEN') || '').split('|');
+    var maintenant = new Date().toISOString();
+    if (arme) { sp.setProperty('AI_CAP_SEEN', 'armed|' + maintenant + '|' + (v[2] || '')); return; }
+    var dernier = v[2] ? new Date(v[2]).getTime() : 0;
+    if (!dernier || (Date.now() - dernier) > 10 * 60 * 1000)
+      sp.setProperty('AI_CAP_SEEN', (v[0] || '') + '|' + (v[1] || '') + '|' + maintenant);
+  } catch (_e) {}
 }
 
 // 💰 PRIX PAR MILLION DE TOKENS — MÊMES CHIFFRES QUE `MODELES` DANS `tests/milo/eval.js`.
@@ -1375,6 +1406,15 @@ function doPost(e) {
   // (loadProfile, saveProfile, logSession, validateCode, test…).
   var AI_ACTIONS_ = ['coach','importProgram','importHistory','importMealPlan','estimateFood','foodLabel','readBarcode','morphoAnalysis','bodyStudy','importBodyScan','importBloodTest','summarizeCoach','generateMealPlan','seanceJson'];
   if (AI_ACTIONS_.indexOf(body.action) >= 0) {
+    /* ⭐⭐ F2 — L'IDENTITÉ D'ABORD, LE QUOTA ENSUITE. Une route IA servie ici ne s'exécute que pour un JETON
+       valide, et tout ce qui dépend de la personne (le quota, le modèle d'IA par personne, la mémoire écrite
+       sur un compte) se décide sur l'adresse DU JETON — jamais sur celle que l'appelant déclare. Elle est
+       écrite UNE fois, ici, avant toute répartition : un « jeton A + adresse B » agit sur A, jamais sur B.
+       Même règle que l'écriture du profil (`_identitePourEcriture_`) et que le Worker (`authIdentity`).
+       ⛔ Rien n'est consommé ni écrit avant ce contrôle : un refus ne laisse aucune trace de quota. */
+    var _jid = _jetonIdentite_(body.token);
+    if (!_jid.ok) return json_({status:'error', error:'token', raison:_jid.raison, reply:'Reconnecte ton appareil pour utiliser Milo 👍'});
+    body.email = _jid.email;
     var _q = _aiQuotaBlock_(body.email);
     if (_q.blocked) {
       var _msg = _q.scope === 'global'
@@ -1390,14 +1430,10 @@ function doPost(e) {
   // une photo de mi-juillet. Le Worker appelle maintenant cette route pour que le compteur
   // reparte — même propriété `ai_quota`, même panneau, aucun second compteur (R2).
   //
-  // ⚠️ POURQUOI LE BLOCAGE EST DÉSACTIVÉ PAR DÉFAUT, et pourquoi ça ne contredit pas ft-v787 :
-  // l'URL Apps Script est publique (elle est dans constants.js, dépôt public). Sans secret
-  // partagé, n'importe qui pourrait appeler cette route 600 fois et COUPER Milo pour tout le
-  // monde — le blocage serait alors une arme, pas une protection. Le comptage, lui, est
-  // inoffensif : au pire un chiffre faux dans un panneau d'admin.
-  // Le jeton d'admin (ft-v787) protège une LECTURE de données personnelles → repli FERMÉ.
-  // Ici le risque est inversé → repli OUVERT. Poser `FT_COUNT_TOKEN` des deux côtés
-  // (Script Property + secret Cloudflare) active le plafond.
+  // ⚠️ F2 — LE COMPTAGE NE SE FAIT QUE SOUS LE SECRET (comme `aiUsageLog`) : secret absent ou faux → RIEN n'est compté, RIEN n'est bloqué
+  // (`blocked:false` : Milo n'est jamais coupé, règle d'or #3), et la requête n'est qu'une OBSERVATION datée (`_aiCapObserver_`).
+  // Le jeton d'admin (ft-v787) protège une LECTURE de données personnelles → repli FERMÉ. Ici, pas de coupure possible → repli OUVERT
+  // sur la réponse. Poser `FT_COUNT_TOKEN` des deux côtés (Script Property + secret Cloudflare) active le comptage ET le plafond.
   if (body.action === 'aiCount') {
     // 🔐 LE SECRET NE VIT PLUS DANS UNE SCRIPT PROPERTY (11/08/2026).
     // Michel : « tu sais très bien que ça ne marchera pas sur Google, à chaque fois c'est
@@ -1420,18 +1456,10 @@ function doPost(e) {
     // ⚠️ Une empreinte SHA-256 ne se remonte pas : si la clé Cloudflare est perdue, on ne
     //    la retrouve NULLE PART. La seule issue est d'en régénérer une — procédure écrite
     //    dans `A-FAIRE-SUR-PC.md`, pour ne pas avoir à rouvrir une vieille conversation.
-    var _q2 = _aiQuotaBlock_(body.email);
     var _arme = _countTokenArme_(body.token);
-    // 👁️ ON GARDE UNE TRACE DE CE QU'ON A CONSTATÉ (11/08/2026). Sans ça, l'état du plafond
-    // n'est lisible NULLE PART : Michel a posé le secret et n'avait aucun moyen de vérifier
-    // qu'il avait pris. *Un garde-fou qu'on ne peut pas voir ne rassure que celui qui l'a
-    // écrit* — c'est la leçon de la sauvegarde morte 36 jours et du compteur figé 3 semaines.
-    // On note l'état RÉEL observé lors du dernier appel du Worker, pas une intention.
-    try{
-      PropertiesService.getScriptProperties().setProperty('AI_CAP_SEEN',
-        (_arme ? 'armed' : 'off') + '|' + new Date().toISOString());
-    }catch(_e){}
-    return json_({status:'ok', counted:true, armed:_arme,
+    var _q2 = _arme ? _aiQuotaBlock_(body.email) : {blocked:false};
+    _aiCapObserver_(_arme);
+    return json_({status:'ok', counted:_arme, armed:_arme,
                   blocked: _arme && _q2.blocked, scope:_q2.scope || ''});
   }
 
