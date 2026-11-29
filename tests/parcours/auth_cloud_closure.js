@@ -103,13 +103,13 @@ module.exports.ecran = async function (t, b, PORT) {
   {
     let tokA = '';
     /* A SANS code perso : son jeton vient de la vérification de l'email (`verifyConfirmCode`, 2ᵉ preuve S1). C'est le cas
-       DANGEREUX — avec un code, le serveur refuserait l'écriture au code (« 5555 » n'est pas celui de A) et masquerait le défaut. */
+       DANGEREUX — avec un code, le serveur refuserait l'écriture au code (« 555555 » n'est pas celui de A) et masquerait le défaut. */
     const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 5, base: 100 }, [B]: { nom: 'Bob', n: 8, base: 500 } },
       stock: srv => { tokA = srv.ctx._jetonPoser_(A, 'tel'); return { ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_devtoken: tokA,
         ft4_sessions: JSON.stringify(seances(5, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }; } });
     const t0 = X.st.envois.length, w0 = X.st.worker.length;
     await X.pg.evaluate(m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; doRestoreAccount(); }, B); await X.pg.waitForTimeout(2000);
-    await proteger(X, '#restore-status button', '5555');
+    await proteger(X, '#restore-status button', '555555');
     await solliciter(X.pg);
     await X.pg.evaluate(() => fetch(AI_PROXY_URL, { method: 'POST', body: JSON.stringify({ action: 'coach', message: 'test' }) }).catch(() => {})); await X.pg.waitForTimeout(700);
     const apres = X.st.envois.slice(t0), wApres = X.st.worker.slice(w0);

@@ -198,16 +198,115 @@ function _identitePourEcriture_(body) {
 // INVARIANT ABSOLU : un compte SANS 'auth_{email}' se comporte EXACTEMENT comme
 // avant (aucun impact sur les utilisateurs actuels). Un compte AVEC un code activé
 // exige le bon code pour lire/écrire ses données. Stockage : 'salt$hash' (jamais le code).
-function _authCheck_(email, code){
-  try{
-    var stored=PropertiesService.getScriptProperties().getProperty('auth_'+email)||'';
-    if(stored.length<20) return {ok:true, opted:false};           // pas de code → accès libre (comportement actuel)
+/* ⭐⭐ F3 — LE VERROU D'ESSAIS : UN VRAI VERROU, QUI NE PIÈGE PERSONNE. Pour un compte qui a un code :
+     · 5 échecs en 15 minutes (cache du script, fenêtre glissante) OU 20 échecs dans la journée (propriété, durable) → les essais suivants sont
+       refusés SANS comparer — même avec le bon code — avec le délai restant (`retryAfterSec`) ;
+     · un essai refusé ne compte pas et ne prolonge rien ; un succès, ou la récupération par e-mail (`setAccessCode`), efface la fenêtre ET le compteur du jour ;
+     · une tentative SANS jeton se joue SOUS le verrou d'utilisateur, de bout en bout — état relu, code comparé, échec inscrit (`_authSerie_`) : aucun échec évalué
+       n'échappe au compte, et sans verrou obtenu la tentative n'est PAS évaluée (« indisponible », réessayable) ;
+     · le cache est « au mieux » (il peut être vidé) : le compteur du jour reste le filet, et une panne du cache ne casse rien.
+   ⭐ ON NE PIÈGE PAS LE PROPRIÉTAIRE. L'appareil qui présente un JETON valide DE CE COMPTE n'est jamais verrouillé par les essais d'un tiers
+   (`jetonValide`) : ses échecs à lui ne comptent pas non plus. Le jeton n'ouvre rien tout seul — le code reste exigé.
+   ⛔ ÉCHEC FERMÉ, PAR ÉTATS : (a) pas de code → inchangé (accès libre, rien d'écrit) ; (b) un code existe et la vérification éclate → REFUS ;
+   (c) on ne sait pas si le compte est protégé (lecture en échec) → REFUS. (b) et (c) se disent « indisponible », RÉESSAYABLE — jamais
+   « code incorrect » : le client efface un code qu'il croit faux. */
+var _AUTH_FENETRE_MS_  = 15 * 60 * 1000;   // fenêtre glissante des échecs
+var _AUTH_FENETRE_MAX_ = 5;                // échecs tolérés dans la fenêtre : le suivant est refusé
+var _AUTH_JOUR_MAX_    = 20;               // échecs tolérés par jour et par compte : le suivant est refusé jusqu'à minuit
+function _authCleCache_(email) { return 'af_' + String(email).slice(0, 240); }
+function _authFenetreLire_(email, maintenant) {
+  try {
+    if (typeof CacheService === 'undefined' || !CacheService) return [];
+    var raw = CacheService.getScriptCache().get(_authCleCache_(email));
+    if (!raw) return [];
+    var l = JSON.parse(raw);
+    if (!Array.isArray(l)) return [];
+    return l.filter(function (t) { return typeof t === 'number' && t <= maintenant && maintenant - t < _AUTH_FENETRE_MS_; }).slice(-_AUTH_FENETRE_MAX_);
+  } catch (e) { return []; }   // un cache illisible ou en panne n'enferme personne : le compteur du jour reste le filet
+}
+function _authJourLire_(email) {
+  var raw = PropertiesService.getScriptProperties().getProperty('authfail_' + email);   // une erreur REMONTE : l'appelant refuse (échec fermé)
+  if (!raw) return 0;
+  try {
+    var q = JSON.parse(raw), tz = Session.getScriptTimeZone() || 'Europe/Paris';
+    return (q && q.date === Utilities.formatDate(new Date(), tz, 'yyyyMMdd') && q.count > 0) ? q.count : 0;
+  } catch (e) { return 0; }
+}
+function _secondesJusquaMinuit_() {
+  try {
+    var h = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Europe/Paris', 'HH:mm:ss').split(':');
+    var s = 86400 - (parseInt(h[0], 10) * 3600 + parseInt(h[1], 10) * 60 + parseInt(h[2], 10));
+    return (s > 0 && s <= 86400) ? s : 3600;
+  } catch (e) { return 3600; }
+}
+function _authVerrou_(email) {   // ne compare RIEN, n'écrit RIEN : dit seulement si ce compte est verrouillé
+  var maintenant = Date.now();
+  var f = _authFenetreLire_(email, maintenant);
+  if (f.length >= _AUTH_FENETRE_MAX_) return { locked: true, retryAfterSec: Math.max(1, Math.ceil((f[0] + _AUTH_FENETRE_MS_ - maintenant) / 1000)) };
+  var jour = _authJourLire_(email);
+  if (jour >= _AUTH_JOUR_MAX_) return { locked: true, retryAfterSec: _secondesJusquaMinuit_() };
+  return { locked: false, fenetre: f, jour: jour };
+}
+/* Une tentative SANS jeton se joue SOUS le verrou d'UTILISATEUR (distinct du verrou du compte que prennent les écrivains Nutrition), 3 s d'attente au plus : l'état est relu,
+   le code comparé et l'échec inscrit sans qu'une autre exécution s'intercale — aucun échec évalué n'échappe au compte, et au plus 5 codes par fenêtre sont comparés même sous rafale.
+   ⛔ SANS verrou obtenu (le service lève, ou le verrou reste occupé plus de 3 s), la tentative n'est PAS évaluée : « indisponible », réessayable — jamais « code incorrect », jamais ouvert.
+   Le jeton valide, le compte sans code et le compte DÉJÀ verrouillé ne le prennent JAMAIS (pas de file d'attente pour qui est légitime ni pour un acharnement) ; la récupération par e-mail non plus.
+   Un runtime SANS service de verrou (jamais Apps Script : les doubles de test les plus simples) exécute directement, comme avant. */
+var _AUTH_SANS_VERROU_ = { sansVerrou: true };   // rendu quand le verrou n'a pas été obtenu
+function _authSerie_(fn) {
+  if (typeof LockService === 'undefined' || !LockService || typeof LockService.getUserLock !== 'function') return fn();
+  var v = null;
+  try { v = LockService.getUserLock(); if (!v.tryLock(3000)) return _AUTH_SANS_VERROU_; }
+  catch (e) { return _AUTH_SANS_VERROU_; }
+  try { return fn(); } finally { try { v.releaseLock(); } catch (e) {} }
+}
+function _authEchecNoter_(email) {   // à n'appeler que SOUS le verrou d'utilisateur (`_authCheck_`)
+  var f = _authFenetreLire_(email, Date.now()).concat([Date.now()]).slice(-_AUTH_FENETRE_MAX_);
+  try { if (typeof CacheService !== 'undefined' && CacheService) CacheService.getScriptCache().put(_authCleCache_(email), JSON.stringify(f), Math.ceil(_AUTH_FENETRE_MS_ / 1000)); } catch (e) {}
+  _dailyCounterBlock_('authfail_' + email, _AUTH_JOUR_MAX_);
+}
+function _authRaz_(email) {      // un succès, ou une récupération par e-mail : la fenêtre ET le compteur du jour repartent de zéro
+  try { if (typeof CacheService !== 'undefined' && CacheService) CacheService.getScriptCache().remove(_authCleCache_(email)); } catch (e) {}
+  try { PropertiesService.getScriptProperties().deleteProperty('authfail_' + email); } catch (e) {}
+}
+/** Vrai si ce jeton est valide ET appartient à CE compte (le jeton d'un autre compte n'exempte de rien). */
+function _jetonDuCompte_(brut, email) {
+  if (!brut) return false;
+  var j = _jetonIdentite_(brut);
+  return !!(j.ok && String(j.email).toLowerCase() === String(email || '').toLowerCase());
+}
+/** Un refus d'accès, dit une seule fois (R2) : verrouillé · indisponible (réessayable) · code incorrect. */
+function _authRefus_(a, lecture) {
+  if (a && a.locked) return { status: 'error', error: 'locked', blocked: true, retryAfterSec: a.retryAfterSec };
+  if (a && a.indeterminate) return { status: 'error', error: 'unavailable', retryable: true };
+  var r = { status: 'error', error: 'auth', blocked: false };
+  if (lecture) r.needsCode = !!(a && a.needsCode);
+  return r;
+}
+function _authCheck_(email, code, jetonValide){
+  var stored;
+  try { stored = PropertiesService.getScriptProperties().getProperty('auth_'+email) || ''; }
+  catch(e){ return {ok:false, opted:false, indeterminate:true}; }  // (c) on ne sait pas si le compte est protégé → refus RÉESSAYABLE
+  if(stored.length<20) return {ok:true, opted:false};            // (a) pas de code → accès libre (comportement actuel)
+  try{                                                           // (b) un code existe : tout ce qui échoue ici REFUSE
     var sep=stored.indexOf('$');
     var salt=sep>0?stored.slice(0,sep):'', hash=sep>0?stored.slice(sep+1):'';
-    if(_sha256hex_(salt+'|'+String(code==null?'':code))===hash) return {ok:true, opted:true};
-    var blocked=_dailyCounterBlock_('authfail_'+email, 20);       // anti-brute-force : 20 essais ratés/jour/compte
-    return {ok:false, opted:true, blocked:blocked};
-  }catch(e){ return {ok:true, opted:false}; }                     // fail-open : un bug ne bloque jamais un vrai utilisateur
+    var bon=function(){ return _sha256hex_(salt+'|'+String(code==null?'':code))===hash; };
+    if(jetonValide) return bon() ? {ok:true, opted:true} : {ok:false, opted:true, blocked:false};   // jeton valide : ni verrou ni compte d'échecs — le code reste exigé
+    var v0 = _authVerrou_(email);                                // 1) lecture SANS verrou : un compte déjà verrouillé est refusé tout de suite (ni file d'attente, ni comparaison)
+    if(v0.locked) return {ok:false, opted:true, locked:true, blocked:true, retryAfterSec:v0.retryAfterSec};
+    var r = _authSerie_(function(){                              // 2) la tentative, SOUS le verrou : état relu, code comparé, échec inscrit
+      var v = _authVerrou_(email);
+      if(v.locked) return {ok:false, opted:true, locked:true, blocked:true, retryAfterSec:v.retryAfterSec};
+      if(bon()){
+        if(v.fenetre.length || v.jour) _authRaz_(email);
+        return {ok:true, opted:true};
+      }
+      _authEchecNoter_(email);
+      return {ok:false, opted:true, blocked:false};
+    });
+    return r === _AUTH_SANS_VERROU_ ? {ok:false, opted:true, indeterminate:true} : r;   // pas de verrou : la tentative n'a PAS eu lieu — « indisponible », réessayable
+  }catch(e){ return {ok:false, opted:true, indeterminate:true}; }
 }
 
 // ─── LECTURE STRICTE : un compte SANS code perso n'est plus téléchargeable (07/08/2026) ────
@@ -229,9 +328,9 @@ function _authCheck_(email, code){
 //
 // 🔧 SOUPAPE : la Script Property `LECTURE_STRICTE` = 'off' rouvre tout, sans redéployer.
 // Absente = fermé (repli sûr). Voir ouvrirLectureTemporairement() / refermerLecture().
-function _lectureAutorisee_(email, code){
-  var a = _authCheck_(email, code);
-  if (!a.ok) return a;                       // code posé mais faux → refus (inchangé)
+function _lectureAutorisee_(email, code, jetonValide){
+  var a = _authCheck_(email, code, jetonValide);
+  if (!a.ok) return a;                       // code posé mais faux, compte verrouillé ou indéterminé → refus
   if (a.opted) return a;                     // code posé et bon → OK
   try {
     if (PropertiesService.getScriptProperties().getProperty('LECTURE_STRICTE') === 'off')
@@ -1034,7 +1133,7 @@ function doGet(e) {
   if (p.action === 'loadProfile' && p.email) {
     const email = (p.email || '').toLowerCase().trim();
     const _a = _lectureAutorisee_(email, p.authCode);
-    if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked, needsCode:!!_a.needsCode});
+    if (!_a.ok) return json_(_authRefus_(_a, true));
     const data = loadUserData_(email);
     const prem = getPremiumStatus_(email);
     if (!data) return json_({status:'not_found', premium: prem.premium, premiumExpiry: prem.expiry});
@@ -1074,8 +1173,9 @@ function doGet(e) {
 function handleLoadProfilePost_(body) {
   const email = (body.email || '').toLowerCase().trim();
   if (!email) return json_({status:'error', error:'email required'});
-  const _a = _lectureAutorisee_(email, body.authCode);
-  if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked, needsCode:!!_a.needsCode});
+  /* F3 — une LECTURE qui présente le jeton de CE compte n'est pas verrouillée par les essais d'un tiers (le code reste exigé). */
+  const _a = _lectureAutorisee_(email, body.authCode, _jetonDuCompte_(body.token, email));
+  if (!_a.ok) return json_(_authRefus_(_a, true));
   const data = loadUserData_(email);
   const prem = getPremiumStatus_(email);
   if (!data) return json_({status:'not_found', premium: prem.premium, premiumExpiry: prem.expiry});
@@ -2176,8 +2276,8 @@ function handleSaveProfile_(body) {
     const email = _id.email;
     if (!email) return json_({status:'error', error:'Email requis'});
 
-    const _a = _authCheck_(email, body.authCode);
-    if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked});
+    const _a = _authCheck_(email, body.authCode, _id.mode === 'jeton');   // F3 : l'écriture d'un appareil au jeton valide n'est pas verrouillée par les essais d'un tiers
+    if (!_a.ok) return json_(_authRefus_(_a));
 
     /* ⚙️⚙️ NUT-SYNC-01 FINAL — TOUT LE CYCLE LECTURE → DÉCISION → ÉCRITURE → RÉPONSE SE FAIT SOUS VERROU. Sans lui, deux appareils du même compte lisaient le même état, décidaient chacun
        de leur côté, et le dernier à écrire effaçait l'autre — le défaut même qu'on corrige. Pris APRÈS l'identité et le code d'accès, tenu pendant lecture → décision → ÉCRITURE du compte
@@ -2646,8 +2746,9 @@ function handleIssueTokenByCode_(body) {
     var email = String((body.email || '')).trim().toLowerCase();
     if (!email) return json_({status:'error', error:'email'});
     var a = _authCheck_(email, body.authCode);
+    if (a.locked || a.indeterminate) return json_(_authRefus_(a));    // verrouillé / indisponible : jamais « pas de code », jamais un jeton
     if (!a.opted) return json_({status:'error', error:'no_code'});   // aucune preuve disponible
-    if (!a.ok)    return json_({status:'error', error:'auth', blocked:a.blocked});
+    if (!a.ok)    return json_(_authRefus_(a));
     return json_({status:'ok', token:_jetonPoser_(email, String(body.appareil || ''))});
   } catch (err) { return json_({status:'error', error:'issue'}); }
 }
@@ -2986,7 +3087,7 @@ function handleSetAccessCode_(body) {
     var confirm = (body.code    || '').toString().trim();       // code 6 chiffres reçu par email
     var newCode = (body.newCode || '').toString().trim();       // code perso choisi
     if (!email || !confirm) return json_({status:'error', error:'params'});
-    if (!body.remove && newCode.length < 4) return json_({status:'error', error:'court'}); // min 4 caractères (sauf désactivation)
+    if (!body.remove && !/^\d{6}$/.test(newCode)) return json_({status:'error', error:'format'}); // F3 : un NOUVEAU code fait EXACTEMENT 6 chiffres (sauf désactivation) — vérifié AVANT le code e-mail (il n'est pas consommé) ; les anciens codes restent valides
     // 1) Vérifier le code email (même logique que verifyConfirmCode)
     var sp = PropertiesService.getScriptProperties();
     var map = {}; try { map = JSON.parse(sp.getProperty('pending_confirms') || '{}'); } catch(e) { map = {}; }
@@ -2998,10 +3099,11 @@ function handleSetAccessCode_(body) {
     if (cur.code !== confirm) { cur.tries++;       save(); return json_({status:'invalid'}); }
     delete map[email]; save();
     // 2a) DÉSACTIVATION : email vérifié → on retire la protection
-    if (body.remove) { sp.deleteProperty('auth_' + email); return json_({status:'ok', removed:true}); }
+    if (body.remove) { sp.deleteProperty('auth_' + email); _authRaz_(email); return json_({status:'ok', removed:true}); }
     // 2b) Poser le code perso (salt$hash, jamais le code en clair) + marquer email vérifié
     var salt = Utilities.getUuid().replace(/-/g,'').slice(0,16);
     sp.setProperty('auth_' + email, salt + '$' + _sha256hex_(salt + '|' + newCode));
+    _authRaz_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)
     /* NUT-SYNC-02 phase A : même verrou que `saveProfile` pour relire-modifier-écrire le compte. Verrou occupé : le fait « e-mail vérifié » est posé dans `confirmed_` (le compte n'est pas touché). */
     var _hv = null;
     try {
@@ -3052,8 +3154,8 @@ function handlePushHealth_(body) {
     if (!_id.ok) return json_({status:'error', error:'token', mode:_id.mode, raison:_id.raison});
     var email = _id.email;
     if (!email) return json_({status:'error', error:'email required'});
-    var a = _authCheck_(email, body.authCode);
-    if (!a.ok) return json_({status:'error', error:'auth', blocked:a.blocked});
+    var a = _authCheck_(email, body.authCode, _id.mode === 'jeton');
+    if (!a.ok) return json_(_authRefus_(a));
     /* NUT-SYNC-02 phase A : cet écrivain relisait puis réécrivait le compte ENTIER sans verrou — il pouvait effacer un `saveProfile` déjà accusé. Verrou → relire → modifier → écrire → rendre (le `finally` en bas). Occupé : réponse
        réessayable, RIEN n'est écrit. */
     _hv = _nutVerrouPrendre_();

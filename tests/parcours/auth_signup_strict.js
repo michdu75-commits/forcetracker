@@ -81,7 +81,7 @@ module.exports.ecran = async function (t, b, PORT) {
       /Confirme cet e-mail/.test(e.msg) && !/existe d[ée]j[àa]/i.test(e.msg) && e.obVisible, js(e));
     t('AS-05 ⛔⛔ needsCode AVANT la vérification → 0 appel de finishOnboarding, 0 profil envoyé, inscription non faite, attente posée',
       e.fin === 0 && X.st.envois.length === 0 && e.ob2 === null && e.flag === '1' && !X.srv.db[U], js({ e, envois: X.st.envois }));
-    await proteger(X, '7777');
+    await proteger(X, '777777');
     const e2 = await etat(X.pg);
     t('AS-02 ⛔⛔ vérification réussie (code email + code perso) → aucun profil → inscription NEUVE terminée SEULE (sans 2ᵉ appui), compte créé AVEC son code, B jamais touché',
       e2.ob2 === '1' && e2.fin === 1 && !e2.flag && e2.email === U && X.st.envois.some(v => v.email === U && v.welcome && v.code) && !!X.srv.db[U]
@@ -93,7 +93,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const X = await ouvrir({ [B]: { nom: 'Bob', n: 8, base: 500 } });
     await commencer(X, B);
     const e = await etat(X.pg);
-    await proteger(X, '8888');
+    await proteger(X, '888888');
     const e2 = await etat(X.pg);
     t('AS-03 ⛔ email existant sans code → même 1ʳᵉ étape (« Confirme cet e-mail »), vérification réussie → profil TROUVÉ → restauré (Bob, 8 séances), aucun compte neuf ni profil de bienvenue',
       /Confirme cet e-mail/.test(e.msg) && e.fin === 0 && e2.ob2 === '1' && e2.nbSess === 8 && e2.name === 'Bob' && !e2.flag
