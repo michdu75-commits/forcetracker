@@ -122,7 +122,7 @@ function reconstruireAncien(neuf) {
   const a = neuf.indexOf(D), b = neuf.indexOf(F);
   if (!(a < b)) return null;
   const s = neuf.slice(0, a) + BLOC_ANCIEN + neuf.slice(b), h0 = s.indexOf(H0), h1 = s.indexOf(H1);
-  return (h0 >= 0 && h0 < h1) ? retablirRestauration(retablirSauvegarde(s.slice(0, h0) + s.slice(h1))) : null;
+  return (h0 >= 0 && h0 < h1) ? retablirAccesEtQuota(retablirRestauration(retablirSauvegarde(s.slice(0, h0) + s.slice(h1)))) : null;
 }
 /** 16/11/2026 : la sauvegarde nocturne dit désormais ce qu'elle n'a pas pu écrire (`user_count_attendu`, `erreurs`). Ce n'est PAS F2-A′ : pour que « le serveur d'avant » reste IDENTIQUE octet pour octet à celui de master
     (retour arrière démontré, H00b), on remet aussi l'ANCIENNE sauvegarde. Un repère qui a bougé = `null` (le banc le dit, il ne devine pas). */
@@ -160,6 +160,58 @@ function retablirRestauration(src) {
   ];
   let r = src;
   for (const [re, par] of etapes) { if (!re.test(r)) return null; r = r.replace(re, () => par); }
+  return r;
+}
+/** 29/11/2026 (F2 + F3, sécurité) : l'identité d'abord pour les routes IA, les plafonds annoncés tels qu'appliqués, le verrou d'essais du code perso — d'AUTRES parties de Code.js que F2-A′. Ce n'est PAS F2-A′ : pour que
+    « le serveur d'avant » reste IDENTIQUE octet pour octet à celui de master (retour arrière démontré, H00b), on remet aussi l'ANCIENNE logique d'accès, de quota et d'affichage. Les paires (nouveau → ancien) viennent du diff réel :
+    chacune doit exister EXACTEMENT une fois dans le fichier courant. Un repère qui a bougé = `null` (le banc le dit, il ne devine pas). */
+function retablirAccesEtQuota(src) {
+  if (src === null) return null;
+  const AUTH_ANCIEN = "function _authCheck_(email, code){\n  try{\n    var stored=PropertiesService.getScriptProperties().getProperty('auth_'+email)||'';\n    if(stored.length<20) return {ok:true, opted:false};           // pas de code → accès libre (comportement actuel)\n    var sep=stored.indexOf('$');\n    var salt=sep>0?stored.slice(0,sep):'', hash=sep>0?stored.slice(sep+1):'';\n    if(_sha256hex_(salt+'|'+String(code==null?'':code))===hash) return {ok:true, opted:true};\n    var blocked=_dailyCounterBlock_('authfail_'+email, 20);       // anti-brute-force : 20 essais ratés/jour/compte\n    return {ok:false, opted:true, blocked:blocked};\n  }catch(e){ return {ok:true, opted:false}; }                     // fail-open : un bug ne bloque jamais un vrai utilisateur\n}\n";
+  /* paires (nouveau → ancien) tirées du diff réel : chacune doit exister EXACTEMENT une fois dans le fichier courant */
+  const paires = [
+    ["function _lectureAutorisee_(email, code, jetonValide){\n  var a = _authCheck_(email, code, jetonValide);\n  if (!a.ok) return a;                       // code posé mais faux, compte verrouillé ou indéterminé → refus\n",
+     "function _lectureAutorisee_(email, code){\n  var a = _authCheck_(email, code);\n  if (!a.ok) return a;                       // code posé mais faux → refus (inchangé)\n"],
+    ["    var _pl = _aiPlafonds_(sp);   // les plafonds APPLIQUÉS (SECU-05 : l'écran annonçait les anciens 1500 / 100)\n",
+     ""],
+    ["      capAnonAt: _seen[2] || null,   // dernier appel de comptage SANS secret valide (diagnostic, jamais un état)\n",
+     ""],
+    ["      globalMax: _pl.globalMax,\n      emailMax: _pl.emailMax,\n",
+     "      globalMax: parseInt(sp.getProperty('AI_GLOBAL_MAX'), 10) || 1500,\n      emailMax: parseInt(sp.getProperty('AI_EMAIL_MAX'), 10) || 100,\n"],
+    ["    if (!_a.ok) return json_(_authRefus_(_a, true));\n",
+     "    if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked, needsCode:!!_a.needsCode});\n"],
+    ["  /* F3 — une LECTURE qui présente le jeton de CE compte n'est pas verrouillée par les essais d'un tiers (le code reste exigé). */\n  const _a = _lectureAutorisee_(email, body.authCode, _jetonDuCompte_(body.token, email));\n  if (!_a.ok) return json_(_authRefus_(_a, true));\n",
+     "  const _a = _lectureAutorisee_(email, body.authCode);\n  if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked, needsCode:!!_a.needsCode});\n"],
+    ["    var P = _aiPlafonds_(sp), GLOBAL_MAX = P.globalMax, EMAIL_MAX = P.emailMax;\n",
+     "    var GLOBAL_MAX = parseInt(sp.getProperty('AI_GLOBAL_MAX'), 10) || 600; // total / jour (baissé de 1500 : borne le coût en cas d'abus)\n    var EMAIL_MAX  = parseInt(sp.getProperty('AI_EMAIL_MAX'), 10)  || 50;  // / jour / email (baissé de 100 : l'email est usurpable)\n"],
+    ["  // ⚠️ F2 — LE COMPTAGE NE SE FAIT QUE SOUS LE SECRET (comme `aiUsageLog`) : secret absent ou faux → RIEN n'est compté, RIEN n'est bloqué\n  // (`blocked:false` : Milo n'est jamais coupé, règle d'or #3), et la requête n'est qu'une OBSERVATION datée (`_aiCapObserver_`).\n  // Le jeton d'admin (ft-v787) protège une LECTURE de données personnelles → repli FERMÉ. Ici, pas de coupure possible → repli OUVERT\n  // sur la réponse. Poser `FT_COUNT_TOKEN` des deux côtés (Script Property + secret Cloudflare) active le comptage ET le plafond.\n",
+     "  // ⚠️ POURQUOI LE BLOCAGE EST DÉSACTIVÉ PAR DÉFAUT, et pourquoi ça ne contredit pas ft-v787 :\n  // l'URL Apps Script est publique (elle est dans constants.js, dépôt public). Sans secret\n  // partagé, n'importe qui pourrait appeler cette route 600 fois et COUPER Milo pour tout le\n  // monde — le blocage serait alors une arme, pas une protection. Le comptage, lui, est\n  // inoffensif : au pire un chiffre faux dans un panneau d'admin.\n  // Le jeton d'admin (ft-v787) protège une LECTURE de données personnelles → repli FERMÉ.\n  // Ici le risque est inversé → repli OUVERT. Poser `FT_COUNT_TOKEN` des deux côtés\n  // (Script Property + secret Cloudflare) active le plafond.\n"],
+    ["    const _a = _authCheck_(email, body.authCode, _id.mode === 'jeton');   // F3 : l'écriture d'un appareil au jeton valide n'est pas verrouillée par les essais d'un tiers\n    if (!_a.ok) return json_(_authRefus_(_a));\n",
+     "    const _a = _authCheck_(email, body.authCode);\n    if (!_a.ok) return json_({status:'error', error:'auth', blocked:_a.blocked});\n"],
+    ["    if (a.locked || a.indeterminate) return json_(_authRefus_(a));    // verrouillé / indisponible : jamais « pas de code », jamais un jeton\n",
+     ""],
+    ["    if (!a.ok)    return json_(_authRefus_(a));\n",
+     "    if (!a.ok)    return json_({status:'error', error:'auth', blocked:a.blocked});\n"],
+    ["    if (!body.remove && !/^\\d{6}$/.test(newCode)) return json_({status:'error', error:'format'}); // F3 : un NOUVEAU code fait EXACTEMENT 6 chiffres (sauf désactivation) — vérifié AVANT le code e-mail (il n'est pas consommé) ; les anciens codes restent valides\n",
+     "    if (!body.remove && newCode.length < 4) return json_({status:'error', error:'court'}); // min 4 caractères (sauf désactivation)\n"],
+    ["    if (body.remove) { sp.deleteProperty('auth_' + email); _authRaz_(email); return json_({status:'ok', removed:true}); }\n",
+     "    if (body.remove) { sp.deleteProperty('auth_' + email); return json_({status:'ok', removed:true}); }\n"],
+    ["    _authRaz_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)\n",
+     ""],
+    ["    var a = _authCheck_(email, body.authCode, _id.mode === 'jeton');\n    if (!a.ok) return json_(_authRefus_(a));\n",
+     "    var a = _authCheck_(email, body.authCode);\n    if (!a.ok) return json_({status:'error', error:'auth', blocked:a.blocked});\n"],
+    ["    var _arme = _countTokenArme_(body.token);\n    var _q2 = _arme ? _aiQuotaBlock_(body.email) : {blocked:false};\n    _aiCapObserver_(_arme);\n    return json_({status:'ok', counted:_arme, armed:_arme,\n",
+     "    var _q2 = _aiQuotaBlock_(body.email);\n    var _arme = _countTokenArme_(body.token);\n    // 👁️ ON GARDE UNE TRACE DE CE QU'ON A CONSTATÉ (11/08/2026). Sans ça, l'état du plafond\n    // n'est lisible NULLE PART : Michel a posé le secret et n'avait aucun moyen de vérifier\n    // qu'il avait pris. *Un garde-fou qu'on ne peut pas voir ne rassure que celui qui l'a\n    // écrit* — c'est la leçon de la sauvegarde morte 36 jours et du compteur figé 3 semaines.\n    // On note l'état RÉEL observé lors du dernier appel du Worker, pas une intention.\n    try{\n      PropertiesService.getScriptProperties().setProperty('AI_CAP_SEEN',\n        (_arme ? 'armed' : 'off') + '|' + new Date().toISOString());\n    }catch(_e){}\n    return json_({status:'ok', counted:true, armed:_arme,\n"],
+  ];
+  const regions = [
+    [/\/\* ⭐⭐ F3 — LE VERROU D'ESSAIS[\s\S]*?\n\}\n(?=\n\/\/ ─── LECTURE STRICTE)/, AUTH_ANCIEN],                                               // le verrou d'essais + `_authCheck_` : l'ancienne fonction
+    [/\/\* ⭐ UN SEUL PROPRIÉTAIRE DES PLAFONDS DU JOUR[\s\S]*?\n\}\n\n/, ''],                                                                    // `_aiPlafonds_`
+    [/\/\* 👁️ L'ÉTAT DU PLAFOND, CONSTATÉ \(11\/08\/2026\) — ET CE QUI EN FAIT UNE PREUVE \(F2\)[\s\S]*?\n\}\n\n/, ''],                               // `_aiCapObserver_`
+    [/    \/\* ⭐⭐ F2 — L'IDENTITÉ D'ABORD, LE QUOTA ENSUITE\.[\s\S]*?    body\.email = _jid\.email;\n/, ''],                                       // la porte d'identité des routes IA
+  ];
+  let r = src;
+  for (const [re, par] of regions) { if (!re.test(r)) return null; r = r.replace(re, () => par); }
+  for (const [n, o] of paires) { if (r.split(n).length !== 2) return null; r = r.replace(n, () => o); }
   return r;
 }
 const ANCIEN_BRUT = reconstruireAncien(CODE_NEUF);
