@@ -9618,6 +9618,7 @@ async function obDoRestore(){
   toast('Restauration en cours…','info');
   try{
     const data=await _fetchRestoreRaw(email,_OB_DELAI_MS);   // ONBOARDING-QUICK-01 : borné, comme COMMENCER
+    if(_authEstVerrou(data)||_authEstIndispo(data)){ toast(_authVerrouTexte(data),'error'); return; }   // F3 : un verrou / une panne n'est pas un « code incorrect » — le code rangé reste, le compte reste en attente
     if(data&&data.error==='auth'){ const hadCode=!!_authCode(); if(hadCode)_setAuthCode(''); _obShowCodePrompt(hadCode&&!data.needsCode,!!data.needsCode); return; }
     if(data&&data.status==='not_found')_restauResolue();   // vraiment introuvable : l'absence est résolue
     if(!data||data.error||data.status==='not_found'){toast(data&&data.error?data.error:'Aucun profil trouvé pour cet email. Enregistre d\'abord ton profil depuis l\'appli.','error');return;}
@@ -9646,6 +9647,29 @@ function _obTexteSansCode(){
   return '<div style="font-size:13.5px;color:var(--gold);font-weight:700;line-height:1.45;margin-bottom:6px;">🔒 Confirme cet e-mail pour continuer.</div>'
     +'<div style="font-size:13px;color:var(--t2);line-height:1.45;margin-bottom:8px;">Nouveau compte ou compte existant, on vérifie d\'abord que l\'e-mail est bien à toi : un code arrive par email, tu choisis ton code perso. Si un profil existe, il revient ; sinon ton compte est créé. Rien n\'est écrit d\'ici là.</div>'
     +'<button class="btn btn-red" onclick="openProtect()" style="width:100%;padding:14px;font-size:16px;">🔒 Confirmer mon e-mail et continuer</button>';
+}
+/* 🔒 F3 — LE VERROU D'ESSAIS SE DIT AVEC SON VRAI DÉLAI, ET NE TOUCHE JAMAIS AU CODE MÉMORISÉ.
+   Le serveur distingue trois refus : un code INCORRECT (`error:'auth'`), un compte VERROUILLÉ par trop d'essais (`error:'locked'`,
+   `retryAfterSec`) et un service INDISPONIBLE, réessayable (`error:'unavailable'`). ⛔ Les deux derniers ne sont pas une erreur de code :
+   le code rangé sur l'appareil n'est JAMAIS effacé à cause d'eux, et le délai affiché est le vrai (fenêtre de 15 minutes ou fin de journée,
+   jamais un « demain » écrit en dur). Un ancien serveur disait `auth` + `blocked` : on le lit comme un verrou, pas comme une faute. */
+function _authEstVerrou(d){ return !!d && (d.error==='locked' || (d.error==='auth' && d.blocked===true)); }
+function _authEstIndispo(d){ return !!d && d.error==='unavailable'; }
+function _authVerrouTexte(d){
+  if(_authEstIndispo(d)) return 'Serveur momentanément indisponible — réessaie dans un instant';
+  const s=Number(d&&d.retryAfterSec);
+  if(!(s>0)) return 'Trop d\'essais — réessaie un peu plus tard';
+  if(s<=60) return 'Trop d\'essais — réessaie dans 1 min';
+  if(s<3600) return 'Trop d\'essais — réessaie dans '+Math.ceil(s/60)+' min';
+  return 'Trop d\'essais — réessaie dans '+Math.ceil(s/3600)+' h';
+}
+/* 🔒 F3 — LE CORPS D'UNE LECTURE DE COMPTE, écrit une fois (R2). Il porte, en plus du code, le JETON de l'appareil quand il en a un : le
+   serveur ne verrouille pas une lecture qui présente le jeton de CE compte (des essais extérieurs ne mettent pas le propriétaire dehors).
+   Le code reste exigé : le jeton n'ouvre rien tout seul. */
+function _loadProfileCorps(email,code){
+  const o={action:'loadProfile',email,authCode:(code===undefined?_authCode():code)};
+  try{ const t=_ftToken(); if(t) o.token=t; }catch(e){}
+  return JSON.stringify(o);
 }
 // Onboarding : compte protégé → demander le code perso et réessayer
 function _obShowCodePrompt(wrong,sansCode){
@@ -9703,6 +9727,12 @@ async function obCheckEmailAndFinish(){
       finishOnboarding();
     }else if(data&&data.status==='not_found'){
       finishOnboarding();          // vraiment introuvable : nouveau compte, comme avant
+    }else if(_authEstVerrou(data)){
+      /* 🔒 F3 — VERROUILLÉ par trop d'essais : le compte EXISTE (on ne le crée pas par-dessus), on le garde EN ATTENTE comme le refus ci-dessous, mais ce
+         n'est pas un code incorrect : on le dit avec son délai et le code rangé n'est pas touché. */
+      S.email=emailFinal;_restauPoser();persist();
+      _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
+      _obEmailMsg('🔒 '+_authVerrouTexte(data)+' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.');
     }else if(data&&data.error==='auth'){
       /* 🔐 AUTH-NEW-DEVICE-01 — ⛔ AVANT : ce refus tombait dans le `else` ci-dessus et l'inscription se terminait comme un
          COMPTE NEUF → `saveProfile` de bienvenue puis instantanés à l'email seul (transition S1 encore ouverte) : 20 séances
@@ -9713,7 +9743,6 @@ async function obCheckEmailAndFinish(){
       const hadCode=!!_authCode(); if(hadCode)_setAuthCode('');
       const autre=' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.';
       if(data.needsCode){ window._obProtectionDepuis='commencer'; _obEmailMsg(_obTexteSansCode()+'<div style="font-size:12.5px;margin-top:6px;color:var(--t2);">Ce n\'est pas ton e-mail ? Change-le'+autre+'</div>'); }
-      else if(data.blocked) _obEmailMsg('Trop d\'essais sur ce compte — réessaie demain'+autre);
       else _obEmailMsg('🔒 '+(hadCode?'Code incorrect.':'Ce compte est protégé par un code perso.')+' Entre ton code&nbsp;:'
         +'<input class="ob-inp" id="ob-code-final" type="password" inputmode="numeric" autocomplete="off" placeholder="Ton code" style="font-size:16px;margin-top:6px;">'
         +'<button class="btn btn-red" onclick="_obCodeFinal()" style="width:100%;margin-top:8px;padding:14px;font-size:16px;">Valider le code</button>'
@@ -9878,7 +9907,7 @@ async function _saisirCodeResync(){
   if(!c)return;
   try{
     const r=await fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'loadProfile',email:S.email,authCode:c})});
+      body:_loadProfileCorps(S.email,c)});
     const d=await r.json();
     if(d&&(d.status==='ok'||d.status==='not_found')){
       _setAuthCode(c);
@@ -9887,7 +9916,7 @@ async function _saisirCodeResync(){
       toast('🔓 Code accepté — synchronisation rétablie','success');
       try{ _renderEmailVerifyCard(); }catch(e){}
       if(typeof _cloudSync==='function')_cloudSync();
-    } else if(d&&d.blocked){ toast('Trop d\'essais — réessaie demain','error'); }
+    } else if(_authEstVerrou(d)||_authEstIndispo(d)){ toast(_authVerrouTexte(d),'error'); }   // F3 : le vrai délai (plus « demain » en dur), et le code saisi n'est pas mémorisé
     else { toast('Code refusé — vérifie-le','error'); }
   }catch(e){ toast('Réseau indisponible — réessaie','error'); }
 }
@@ -9898,7 +9927,7 @@ function _protectPost(payload){
   return fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}).then(r=>r.json());
 }
 function _protectErr(d){
-  const m={nocode:'Demande d\'abord un code par email',expired:'Code expiré — redemande-en un',toomany:'Trop d\'essais — redemande un code',invalid:'Code email incorrect',court:'Ton code perso : au moins 4 chiffres',params:'Champs manquants'};
+  const m={nocode:'Demande d\'abord un code par email',expired:'Code expiré — redemande-en un',toomany:'Trop d\'essais — redemande un code',invalid:'Code email incorrect',court:'Ton code perso : exactement 6 chiffres',format:'Ton code perso : exactement 6 chiffres',params:'Champs manquants'};
   return (d&&m[d.error])||'Une erreur est survenue';
 }
 // ⚠️ LE BOUTON DISAIT TOUJOURS LA MÊME CHOSE (ft-v790). Michel, capture à l'appui : « je n'ai pas
@@ -9987,7 +10016,7 @@ function _renderProtect(mode){
     +'<input id="protect-emailcode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Ex : 483920" style="'+inpS+'">'
     +(isDisable?''
       :'<div style="font-weight:700;font-size:13px;color:var(--t1);margin-top:14px;">2️⃣ TON code perso</div>'
-       +'<div style="font-size:11.5px;color:var(--t3);margin-top:1px;">Celui que tu inventes et que tu retiendras (min 4 chiffres).</div>'
+       +'<div style="font-size:11.5px;color:var(--t3);margin-top:1px;">Celui que tu inventes et que tu retiendras (exactement 6 chiffres).</div>'
        +'<input id="protect-newcode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Choisis ton code" style="'+inpS+'">'
        // ⚠️ « C'est chiant à faire » (Michel, sur le téléphone de Tatiana, 07/08). On ne touche
        // PAS à la vérification par mail — c'est elle qui empêche quelqu'un de prendre le compte
@@ -10015,7 +10044,8 @@ async function _protectCollerCode(){
 // Propose un code perso au hasard et l'AFFICHE en clair : celui qui doit le retenir doit
 // pouvoir le lire. On ne l'impose pas — le champ reste modifiable.
 function _protectProposerCode(){
-  let c=''; for(let i=0;i<4;i++) c+=Math.floor(Math.random()*10);
+  // F3 : un NOUVEAU code fait 6 chiffres, tirés par le générateur du navigateur (`crypto`) — pas `Math.random()` : même consigne que la chaîne d'identité du serveur.
+  let c=''; try{ const a=new Uint32Array(6); crypto.getRandomValues(a); for(let i=0;i<6;i++) c+=a[i]%10; }catch(e){ c=''; for(let i=0;i<6;i++) c+=Math.floor(Math.random()*10); }
   const inp=document.getElementById('protect-newcode');
   if(!inp)return;
   inp.type='text'; inp.value=c;   // en clair : un code qu'on ne voit pas ne se retient pas
@@ -10036,7 +10066,7 @@ function protectActivate(){
   const ec=((document.getElementById('protect-emailcode')||{}).value||'').trim();
   const nc=((document.getElementById('protect-newcode')||{}).value||'').trim();
   if(!ec){toast('Entre le code reçu par email','error');return;}
-  if(nc.length<4){toast('Ton code perso : au moins 4 chiffres','error');return;}
+  if(!/^\d{6}$/.test(nc)){toast('Ton code perso : exactement 6 chiffres','error');return;}   // un NOUVEAU code = 6 chiffres, ni plus ni moins (saisir un code EXISTANT, ancien compris, n'est soumis à aucun format)
   const btn=document.getElementById('protect-activate-btn');
   if(btn){btn.disabled=true;btn.textContent='Activation…';}
   _protectPost({action:'setAccessCode',email:S.email,code:ec,newCode:nc})
@@ -11362,7 +11392,7 @@ async function _silentCloudRestore(email){
   if(!S.url)return false;
   try{
     const ctrl=new AbortController();const tId=setTimeout(()=>ctrl.abort(),5000);
-    const r=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'loadProfile',email,authCode:_authCode()})});
+    const r=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(email)});
     clearTimeout(tId);const d=await r.json();
     /* 🛡️ COOKIE-PROFILE-01 : « introuvable » est une RÉPONSE — l'indice (IndexedDB) ne vaut rien, on l'oublie. Un profil
        trouvé SANS séance est un vrai profil (avant, il était ignoré et l'app repartait d'un profil par défaut). */
@@ -12883,11 +12913,24 @@ async function loadHealthAdmin(){
       // voir ne rassure que celui qui l'a écrit* (leçon de la sauvegarde morte 36 jours).
       // ⚠️ On affiche ce qui a été CONSTATÉ au dernier appel réel, avec sa date — pas une
       // intention. Tant qu'aucun appel IA n'a eu lieu depuis, l'état est « pas encore constaté ».
+      /* ⭐ F2 — UN APPEL SANS SECRET VALIDE NE PROUVE RIEN, MAIS IL SE VOIT. Le serveur n'écrit l'état du plafond
+         que pour un appel authentifié : une requête sans secret valide ne laisse que sa DATE
+         (`capAnonAt`). C'est la seule trace du cas du 11/08 — le Worker sans son secret envoie un jeton vide —,
+         donc elle est affichée comme une OBSERVATION, jamais comme l'état : « ARMÉ » ne retombe plus à cause d'elle. */
+      const _fdate=(v)=>{ const d=v?new Date(v):null; return (d&&!isNaN(d))?(d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})):''; };
       if(ai.capKnown===false){
-        h+=_healthRow('🛡️','Plafond de dépense','warn',
-          'État <b>pas encore constaté</b> — pose une question à Milo, puis rouvre cette page.');
+        const _ad0=_fdate(ai.capAnonAt);
+        h+=_ad0
+          ? _healthRow('🛡️','Plafond de dépense','ko',
+              '<b>DÉSARMÉ</b> — des appels de comptage sont arrivés <b>sans secret valide</b> (dernier : '+_ad0+') : ils ne sont <b>ni comptés ni bloqués</b>.'
+              +'<br>⚠️ Il manque le secret <code>FT_COUNT_TOKEN</code> dans le Worker Cloudflare (ou ce sont des essais extérieurs).')
+          : _healthRow('🛡️','Plafond de dépense','warn',
+              'État <b>pas encore constaté</b> — pose une question à Milo, puis rouvre cette page.');
       } else {
         const _q=ai.capSeenAt?new Date(ai.capSeenAt):null;
+        const _ad=_fdate(ai.capAnonAt), _aT=ai.capAnonAt?new Date(ai.capAnonAt).getTime():0;
+        const _anonApres=!!_ad&&(!_q||isNaN(_q)||_aT>_q.getTime());   // un appel sans secret valide est arrivé APRÈS le dernier constat
+        const _anonTxt=_anonApres?('<br>⚠️ Des appels de comptage sont arrivés <b>sans secret valide</b> depuis ce constat (dernier : '+_ad+') — secret changé côté Cloudflare, ou essais extérieurs : ils ne sont ni comptés ni bloqués.'):'';
         const _qd=(_q&&!isNaN(_q))?(' · constaté le '+_q.toLocaleDateString('fr-FR')+' à '+_q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})):'';
         /* ⚠️ UN CONSTAT PÉRIMÉ NE DOIT PAS AVOIR L'AIR ACTUEL (14/08/2026) ─────────────────
            L'état du plafond n'est relevé QUE lorsqu'un appel à Milo passe par le Worker. Sans
@@ -12902,10 +12945,10 @@ async function loadHealthAdmin(){
           ? '<br>⏳ Ce constat date de <b>'+(_vieuxH>=24?Math.floor(_vieuxH/24)+' j':_vieuxH+' h')
             +'</b> — il ne se met à jour qu\'en posant une question à Milo. Fais-le, puis relance la vérification.'
           : '';
-        h+=_healthRow('🛡️','Plafond de dépense', ai.capArmed?'ok':(_perime?'warn':'ko'),
+        h+=_healthRow('🛡️','Plafond de dépense', ai.capArmed?(_anonApres?'warn':'ok'):(_perime?'warn':'ko'),
           ai.capArmed
-            ? ('<b>ARMÉ</b> — au-delà du plafond, les appels sont refusés'+_qd+_perime)
-            : ('<b>DÉSARMÉ</b> — les appels sont comptés mais <b>jamais bloqués</b>'+_qd
+            ? ('<b>ARMÉ</b> — au-delà du plafond, les appels sont refusés'+_qd+_anonTxt+_perime)
+            : ('<b>DÉSARMÉ</b> — les appels ne sont <b>ni comptés ni bloqués</b>'+_qd
                +'<br>⚠️ Il manque le secret <code>FT_COUNT_TOKEN</code> dans le Worker Cloudflare.'+_perime));
       }
     } else h+=_healthRow('🤖','Consommation IA','warn','Sonde injoignable : '+_escIdea((ai&&ai.error)||'?'));
@@ -13139,7 +13182,7 @@ async function _ftBootstrapJeton(){
     try{
       const _ctrl=new AbortController();
       const _tId=setTimeout(()=>_ctrl.abort(),3000);
-      const r2=await fetch(S.url,{method:'POST',redirect:'follow',signal:_ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'loadProfile',email:S.email,authCode:_authCode()})});
+      const r2=await fetch(S.url,{method:'POST',redirect:'follow',signal:_ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(S.email)});
       clearTimeout(_tId);
       const d2=await r2.json();
       console.log('[FT premium check]',{email:S.email,status:d2.status,premium:d2.premium,expiry:d2.premiumExpiry});
@@ -13221,7 +13264,7 @@ async function _ftBootstrapJeton(){
         }
         // Réseau disponible → tenter la resynchro des séances en attente
         if(typeof _retrySheetQueue==='function')setTimeout(_retrySheetQueue,1500);
-      }else if(d2.status==='error'&&d2.error==='auth'){
+      }else if(d2.status==='error'&&(d2.error==='auth'||_authEstVerrou(d2)||_authEstIndispo(d2))){
         // ⚠️ LE REFUS NE DOIT JAMAIS ÊTRE SILENCIEUX (ft-v788). Avant, ce cas tombait dans un
         // `else` vide : le serveur refusait, et l'app n'affichait RIEN. La synchro mourait sans
         // un mot — exactement la famille de pannes qu'on traque depuis le 27/07.
@@ -13229,9 +13272,14 @@ async function _ftBootstrapJeton(){
         // elle est AVEUGLE par construction et ne verra jamais un refus. Ce contrôle-ci tourne à
         // CHAQUE ouverture : c'est notre unique canari.
         window._premiumPending=false;
+        /* 🔒 F3 — VERROUILLÉ OU INDISPONIBLE : le code rangé est BON, ce n'est pas un refus d'authentification. On le dit (avec son délai), on garde le
+           repli Premium, mais on ne pose NI le drapeau de refus NI le bandeau « saisis ton code » — ils réclameraient un code que la personne a déjà. */
+        const _verrou=_authEstVerrou(d2)||_authEstIndispo(d2);
+        if(!_verrou){
         window._ftAuthRefusee=true;
         window._ftAuthNeedsCode=!!d2.needsCode;
         try{ localStorage.setItem('ft4_auth_refus', d2.needsCode?'new':'1'); }catch(e){}
+        }
         // ⚠️ LE PREMIUM NE DOIT PAS TOMBER AVEC LA LECTURE (ft-v789) : le serveur ne répond plus,
         // donc on retombe sur la liste client — sinon quelqu'un de premium perdrait son accès
         // Coach juste parce qu'il n'a pas encore posé de code. On ne punit pas deux fois.
@@ -13242,11 +13290,11 @@ async function _ftBootstrapJeton(){
         // Deux cas RADICALEMENT différents, et les confondre serait absurde :
         //   · needsCode → le compte n'a AUCUN code : lui en réclamer un n'aurait aucun sens.
         //   · sinon     → un code existe, cet appareil ne l'a pas.
-        const _msg = d2.blocked ? 'Trop d\'essais — réessaie demain.'
+        const _msg = _verrou ? _authVerrouTexte(d2)
           : (d2.needsCode ? 'Protège ton compte pour réactiver la sauvegarde en ligne'
                           : 'Compte protégé : saisis ton code pour resynchroniser');
-        try{ toast('🔒 '+_msg,'error'); }catch(e){}
-        try{ if(typeof _renderAuthRefusCard==='function') _renderAuthRefusCard(); }catch(e){}
+        try{ toast((_authEstIndispo(d2)?'':'🔒 ')+_msg,'error'); }catch(e){}
+        if(!_verrou){ try{ if(typeof _renderAuthRefusCard==='function') _renderAuthRefusCard(); }catch(e){} }
       }else{window._premiumPending=false;}
     }catch(e){
       console.warn('[FT premium check] échec réseau (timeout ou panne):',e.message);
