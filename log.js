@@ -7841,7 +7841,9 @@ async function _pdfOuvrir(f){
       // ⚠️ Une COPIE fraîche à chaque essai : pdf.js prend possession du tampon et le
       // détache. Le réutiliser tel quel ferait échouer la 2ᵉ tentative pour une raison
       // qui n'a rien à voir avec le mot de passe.
-      const opts={ data:new Uint8Array(buf.slice(0)) };
+      // 🔒 SECU-01 : `isEvalSupported:false` vit DANS le littéral, donc à CHAQUE essai (mot de passe compris) — ne pas le
+      // déplacer sous une condition. Témoin : tests/parcours/pdf_securite.js (B-F1PDFJS) ; dossier de la correction : privé (D-192).
+      const opts={ data:new Uint8Array(buf.slice(0)), isEvalSupported:false };
       if(mdp!==undefined) opts.password=mdp;
       return await pdfjsLib.getDocument(opts).promise;
     }catch(e){
