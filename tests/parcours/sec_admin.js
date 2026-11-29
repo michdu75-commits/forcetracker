@@ -64,9 +64,37 @@ const formatDate = (d, tz, f) => {
     .replace('ss', p(x.getUTCSeconds())).replace(/'/g, '');
 };
 
-/** Un serveur neuf : le vrai Code.js, des propriétés en mémoire, un journal `Logger` observé. */
+/** `formatDate` qui HONORE le fuseau demandé (Intl) — opt-in (`tzReel`) : le double d'origine formate en UTC quel que soit le fuseau, ce qui ne
+ *  permet pas de prouver « minuit, heure de Paris ». Sans l'option, rien ne change pour les autres bancs. */
+const formatDateTz = (d, tz, f) => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(d));
+  const g = k => (parts.find(x => x.type === k) || {}).value;
+  return String(f || "yyyy-MM-dd'T'HH:mm:ss").replace('yyyy', g('year')).replace('MM', g('month')).replace('dd', g('day')).replace('HH', g('hour')).replace('mm', g('minute')).replace('ss', g('second')).replace(/'/g, '');
+};
+
+/** Un cache de script qui RETIENT (mémoire + expiration lue sur l'horloge simulée) — pour les témoins du verrou d'essais.
+ *  Par défaut le banc double `CacheService` par un cache qui ne retient rien (comportement historique, inchangé). */
+function cacheSimule(horloge, mode) {
+  const m = new Map();
+  const panne = () => { if (mode === 'panne') throw new Error('CacheService indisponible (simulé)'); };
+  return {
+    get: k => { panne(); const e = m.get(k); if (!e) return null; if (e.exp <= horloge.t) { m.delete(k); return null; } return e.v; },
+    put: (k, v, ttl) => { panne(); m.set(k, { v: String(v), exp: horloge.t + (ttl || 600) * 1000 }); },
+    remove: k => { panne(); m.delete(k); },
+    _m: m,
+  };
+}
+
+/** Un serveur neuf : le vrai Code.js, des propriétés en mémoire, un journal `Logger` observé.
+ *  Options (toutes facultatives, sans elles le serveur est celui d'avant) : `horloge` = { t } (ms : l'heure du serveur, que
+ *  le banc fait avancer) · `cache` = true | 'panne' (un cache qui retient / qui lève) · `transforme` = fonction appliquée au
+ *  texte de Code.js avant exécution (substitutions COMPTÉES par l'appelant) · `tzReel` = true : `Utilities.formatDate` honore le fuseau demandé
+ *  (sinon UTC, comme avant). */
 function serveur(o) {
   o = o || {};
+  const horloge = o.horloge || null;
+  const cache = o.cache ? cacheSimule(horloge || { t: Date.now() }, o.cache) : { get: () => null, put() {}, remove() {} };
+  const digestN = { n: 0 };   // combien de SHA-256 le serveur a calculés (un refus « sans comparer » n'en calcule aucun)
   const props = Object.create(null), journal = [], mails = [];
   // Les deux opérations « une seule fois » du haut de doGet sont déjà passées (sinon le 1er GET lancerait une sauvegarde Drive).
   props.backup_set_tags_2026_06_29 = '2026-06-29T00:00:00.000Z';
@@ -86,8 +114,8 @@ function serveur(o) {
     PropertiesService: { getScriptProperties: () => sp },
     Utilities: {
       getUuid: () => crypto.randomUUID(), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
-      computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s), 'utf8').digest()].map(x => (x > 127 ? x - 256 : x)),
-      formatDate, sleep() {},
+      computeDigest: (a, s) => { digestN.n++; return [...crypto.createHash('sha256').update(String(s), 'utf8').digest()].map(x => (x > 127 ? x - 256 : x)); },
+      formatDate: o.tzReel ? formatDateTz : formatDate, sleep() {},
     },
     Session: { getScriptTimeZone: () => 'Europe/Paris' },
     Logger: { log: m => { journal.push(String(m)); } },
@@ -101,11 +129,13 @@ function serveur(o) {
       newTrigger: refuse('ScriptApp.newTrigger'), deleteTrigger: refuse('ScriptApp.deleteTrigger'),
     },
     ContentService: { createTextOutput: x => ({ t: x, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
-    CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
+    CacheService: { getScriptCache: () => cache },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
   };
+  // L'heure du serveur : `new Date()` et `Date.now()` lisent l'horloge du banc (sinon, l'heure réelle, comme avant).
+  if (horloge) ctx.Date = class extends Date { constructor(...a) { if (a.length === 0) super(horloge.t); else super(...a); } static now() { return horloge.t; } };
   vm.createContext(ctx);
-  vm.runInContext(CODE_SRC, ctx, { filename: 'Code.js' });
+  vm.runInContext(o.transforme ? o.transforme(CODE_SRC) : CODE_SRC, ctx, { filename: 'Code.js' });
   const textes = [];   // tout ce que le serveur a répondu — relu par le contrôle « aucune adresse réelle »
   const lire = r => {
     const t = (r && r.t != null) ? String(r.t) : String(r);
@@ -114,7 +144,8 @@ function serveur(o) {
     return { t, j: (j && typeof j === 'object') ? j : {} };
   };
   const X = {
-    ctx, props, journal, mails, textes,
+    ctx, props, journal, mails, textes, horloge, cache, digestN,
+    avancer: ms => { if (horloge) horloge.t += ms; },
     get: q => lire(ctx.doGet({ parameter: Object.assign({}, q || {}) })),
     post: (corps, q) => lire(ctx.doPost({ postData: { contents: JSON.stringify(corps) }, parameter: Object.assign({}, q || {}) })),
     compte(email, nom, code, n) {
@@ -565,3 +596,6 @@ module.exports.ecran = async function (t0, b, PORT) {
 };
 
 module.exports.serveurTests = serveurTests;
+// Le serveur du banc (le vrai Code.js dans un vm) et ses fixtures, réutilisés par les témoins F2 / F3 (tests/parcours/sec_f2f3.js) — R13 : un seul harnais.
+module.exports.serveur = serveur;
+module.exports.fixtures = { FONDATEUR, ALICE, BOB, CAROL, DAVE, SECRETS, hex, SYNTH, masque, adresses, reelles, formatDate };
