@@ -184,7 +184,8 @@ classique `tools/passe_valide.sh` reste OBLIGATOIRE** : **R1** requalification (
 commit, comparaison identique) quand change un des 6 fichiers, l'infrastructure du runner ou du garde,
 l'environnement ou la répartition · **R2** confirmer tout rouge ou toute anomalie de la répartie · **R3** refus
 du découpeur · **R4** au moins **une fois par semaine où une publication intervient**. Elle tourne **seule** sur
-la machine, hors des fenêtres de minuit. Détail : `docs/D031-ACCELEREE.md`.
+la machine, **dans le créneau sûr (heure réelle de Paris : départ ≥ 03 h 30, fin ≤ 23 h 30 ; règle du 30/11/2026,
+sans application rétroactive)**. Détail, formule et exception : `docs/D031-ACCELEREE.md` §5.
 
 **⑥ SI UNE AUTRE SESSION PUBLIE PENDANT LA PASSE, LA PASSE EST PÉRIMÉE.** On refusionne, on vérifie
 les témoins de périmètre, on renumérote si besoin, **on relance**. ⛔ *Aucun feu vert sur l'ancienne
