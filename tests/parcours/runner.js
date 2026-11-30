@@ -39220,6 +39220,16 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      limitée à la VALIDATION d'une série de l'exercice nouvellement ouvert ; dévalidation, appels sans geste et navigation libres ; aucune donnée persistée). 28 témoins B-S4GARDE-* (G19b retiré, R30, 27/11), vrais événements dans Chromium.
      Banc : tools/banc_s4_garde.js · contrôle négatif : tools/mut_s4_garde.py. Hors répartition (comme les modules Nutrition V2) : joué par le processus 0 (docs/D031-ACCELEREE.md §7). */
   await require('./s4_garde.js').tout(t, b, PORT);
+  /* 🔒 CANDIDAT COMMUN F1 + F2 + F3 (Claude N°1 pour les témoins ; branchés par Claude N°2, intégrateur, 30/11/2026, GO de Michel) —
+     F1 / SECU-01 : l'ouverture d'un PDF est durcie (une seule porte, cinq chemins) — 15 témoins B-F1PDFJS-* (banc : tools/banc_pdf_securite.js ·
+     contrôle négatif : tools/mut_pdf_securite.py) ; branché APRÈS la régénération du clone (le témoin P5 exige que clone/ porte la correction).
+     F2 + F3 / SECU-05 + SECU-03 : l'identité vérifiée avant le quota, plafonds affichés tels qu'appliqués, verrou d'essais du code perso, nouveaux codes à
+     exactement 6 chiffres — 79 témoins B-F2IDENT-* · B-F3VERROU-* (le vrai Code.js dans un vm) · B-F3CLIENT-* (la vraie app contre un faux serveur)
+     (banc : tools/banc_sec_f2f3.js · contrôle négatif : tools/mut_sec_f2f3.py). Hors répartition (aucune entrée dans repartition-3.json) : joués par le
+     processus 0 (docs/D031-ACCELEREE.md §7), comme S4-GARDE et les modules Nutrition V2. */
+  await require('./pdf_securite.js').tout(t, b, PORT);
+  require('./sec_f2f3.js').serveurTests(t);
+  await require('./sec_f2f3.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
