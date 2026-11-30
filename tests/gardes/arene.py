@@ -42,7 +42,7 @@ def empreinte_fichiers(noms):
 def runner_js(n_ok=8552, reds=0, red_fmt='  ❌ B-R%02d un témoin rouge réaliste\\n       → lu : 3 attendu : 4', total=True, total_ko=None, code=None,
               sortir_a=None, total_dans_libelle_a=None, ansi=False, ecrit_fichier=None, requiert=None, zero=False, commit_pendant=False,
               dup=None, omis=None, extra=False, date_var=False, double_total=False, push_pendant=False, cree_pendant=None,
-              n_annonce=None, push_head_pendant=False, origine_ko_pendant=False, restaure='', dup_dates=False, dup_duree=False, dup_heure=False) :
+              n_annonce=None, push_head_pendant=False, origine_ko_pendant=False, restaure='', dup_dates=False, dup_duree=False, dup_heure=False, horloge=None) :
     """`dup=(i, j)` : le témoin i est REMPLACÉ par une copie du témoin j (même total, même nombre de lignes) · `omis=i` : le témoin i
     n'est pas joué ET le total est ajusté (journal cohérent) · `extra` : un témoin de plus · `date_var` : (sans effet — le témoin n°5 porte toujours la date du jour, FT_DATE_ARENE, pour que l'identité soit éprouvée) · `push_pendant` : un AUTRE clone publie sur origin PENDANT la passe (E21) · `push_head_pendant` : HEAD est publié par quelqu'un d'autre PENDANT
     la passe (E21b) · `origine_ko_pendant` : le distant devient injoignable PENDANT la passe (E21c) · `n_annonce` : le total annonce un autre N que les lignes (E28)
@@ -51,6 +51,10 @@ def runner_js(n_ok=8552, reds=0, red_fmt='  ❌ B-R%02d un témoin rouge réalis
     n_aff = n_ok - (1 if omis is not None else 0) + (1 if extra else 0)
     L = ["const fs=require('fs'),cp=require('child_process');"]
     if requiert: L.append("require('%s');" % requiert)
+    if horloge == 'declaree':       # ⏱️ le runner REFUSE de tourner si le lanceur n'a pas déclaré l'horloge de la passe (décalage, référence, fuseau) ou FT_HORLOGE=reel
+        L.append("if(!(process.env.FT_HORLOGE==='reel'||(/^-?\\d+$/.test(process.env.FT_HORLOGE_DECALAGE_MS||'')&&process.env.TZ==='Europe/Paris'&&/^\\d{2}:\\d{2}$/.test(process.env.FT_HORLOGE_REF||'')))){console.log('  ❌ le lanceur n\\'a pas déclaré l\\'horloge de la passe');process.exit(66);}")
+    elif horloge:                   # ⏱️ ... ou une valeur EXACTE héritée : le lanceur ne doit jamais RECALCULER une horloge déjà déclarée
+        L.append("if(process.env.FT_HORLOGE_DECALAGE_MS!=='%s'){console.log('  ❌ le lanceur a recalculé ou perdu l\\'horloge déjà déclarée');process.exit(66);}" % horloge)
     if zero:
         L.append("console.log('\\n════ TOTAL CROISÉ : 0 ✅ · 0 ❌ ════'); process.exit(0);")
         return '\n'.join(L)
@@ -142,8 +146,8 @@ def ecrire_croiser(dossier, texte, commit, k=3, jour='2026-11-15', verdict_hors=
 
 
 def arene(nom, sortie_dir, runner, avant_garde=None, env=None, pousse_avant=False, origine_inaccessible=False, supprimer_ref=False,
-          journal_prealable=None, sans_manifeste=False, args_garde=(), local_en_avance=False, calibrage=None, manifeste_forme=None, manifeste_avec=None):
-    """`calibrage` : {'croiser': 'sain'|'amput'|'absent'|'autre_commit'|'modifie'|'k1'|'non_valide', 'retraits': bool} — le garde est lancé avec --calibrer ; le verdict inclut si le manifeste a ÉTÉ MODIFIÉ.
+          journal_prealable=None, sans_manifeste=False, args_garde=(), local_en_avance=False, calibrage=None, manifeste_forme=None, manifeste_avec=None, sans_horloge=False):
+    """`sans_horloge` : le dépôt jetable n'a PAS tests/_horloge.js — le lanceur doit REFUSER (D-196 → D-199). `calibrage` : {'croiser': 'sain'|'amput'|'absent'|'autre_commit'|'modifie'|'k1'|'non_valide', 'retraits': bool} — le garde est lancé avec --calibrer ; le verdict inclut si le manifeste a ÉTÉ MODIFIÉ.
     `manifeste_forme` : 'vide' (passe {}) | 'v1' (ancien format) — un manifeste INVALIDE à la place du bon. `manifeste_avec` : runner de RÉFÉRENCE du manifeste (au lieu de SAIN)."""
     base = tempfile.mkdtemp(prefix='arene-%s-' % nom)
     o, w = base + '/origin.git', base + '/work'
@@ -155,6 +159,8 @@ def arene(nom, sortie_dir, runner, avant_garde=None, env=None, pousse_avant=Fals
     for f in ('tools/passe_valide.sh', 'tools/temoins.py'):
         shutil.copy(os.path.join(GARDE, f), w + '/' + f)
     os.chmod(w + '/tools/passe_valide.sh', 0o755)
+    if not sans_horloge:      # ⏱️ D-196 → D-199 : le lanceur déclare l'horloge de la passe par `node tests/_horloge.js` (le VRAI fichier, jamais un mutant du garde)
+        shutil.copy(os.path.join(RACINE, 'tests/_horloge.js'), w + '/tests/_horloge.js')
     open(w + '/src/app.js', 'w').write('// application fictive\n')
     open(w + '/tests/parcours/runner.js', 'w', encoding='utf-8').write(runner)
     jour_arene = (env or {}).get('FT_DATE_ARENE', '2026-11-15')
@@ -288,6 +294,12 @@ SC_VALIDE = [
     ('E33d', 'HORLOGE : le 29 FÉVRIER 2028 (année bissextile), très loin du calibrage', 'VALIDE', dict(runner=SAIN, env={'FT_DATE_ARENE': '2028-02-29'})),
     ('E33e', 'HORLOGE : un an plus tard (2027-11-15)', 'VALIDE', dict(runner=SAIN, env={'FT_DATE_ARENE': '2027-11-15'})),
     ('E33f', 'HORLOGE : une date FIXE dans le passé lointain ne dérive pas (2030-06-01)', 'VALIDE', dict(runner=SAIN, env={'FT_DATE_ARENE': '2030-06-01'})),
+    # ── 30/11/2026 (D-196 → D-199) : L'HORLOGE DE LA PASSE est déclarée UNE fois par le lanceur, AVANT le runner, héritée telle quelle — et jamais à l'heure réelle EN SILENCE ──
+    ('E50', '⏱️ HORLOGE — le lanceur déclare l\'horloge de la passe (décalage, heure virtuelle de référence, fuseau Europe/Paris) AVANT le runner : il la reçoit (contrôle positif)', 'VALIDE', dict(runner=runner_js(horloge='declaree'))),
+    ('E51', '⏱️ HORLOGE RÉELLE DÉCLARÉE (FT_HORLOGE=reel : contrôle de dérive, diagnostic) : le runner reçoit la déclaration, sans décalage', 'VALIDE', dict(runner=runner_js(horloge='declaree'), env={'FT_HORLOGE': 'reel'})),
+    ('E52', '⏱️ HORLOGE — une horloge DÉJÀ déclarée (variables héritées d\'un lanceur parent) n\'est JAMAIS recalculée : le runner reçoit exactement la valeur héritée', 'VALIDE', dict(runner=runner_js(horloge='1234567'), env={'FT_HORLOGE_DECALAGE_MS': '1234567', 'FT_HORLOGE_LANCEMENT_REEL_MS': '1700000000000', 'FT_HORLOGE_REF': '08:00'})),
+    ('E53', '⏱️ HORLOGE — une heure virtuelle de référence illisible (FT_HORLOGE_REF=soir) : le lanceur REFUSE avant de lancer les tests, sans passer à l\'heure réelle', 'REFUS', dict(runner=SAIN, env={'FT_HORLOGE_REF': 'soir'}, refus_avant=True)),
+    ('E54', '⏱️ HORLOGE — le fichier tests/_horloge.js est ABSENT : le lanceur REFUSE (une passe à l\'heure réelle ne l\'est jamais en silence)', 'REFUS', dict(runner=SAIN, sans_horloge=True, refus_avant=True)),
 ]
 
 
@@ -328,7 +340,7 @@ def manifeste_repartie(chemin, n_parts):
     _j.dump({'version': cle_arene('x')[1], 'calibre': {'date': 'arene', 'commit': 'arene', 'n': sum(ids.values())}, 'passe': dict(ids)}, open(chemin, 'w', encoding='utf-8'))
 
 
-def arene_repartie(nom, sortie_dir, parts, avant_garde=None, pousse_avant=False, origine_inaccessible=False, sans_manifeste=False, local_en_avance=False, shim_git=False, lire_passe=False, rev_ko=False):
+def arene_repartie(nom, sortie_dir, parts, avant_garde=None, pousse_avant=False, origine_inaccessible=False, sans_manifeste=False, local_en_avance=False, shim_git=False, lire_passe=False, rev_ko=False, env=None, sans_horloge=False):
     base = tempfile.mkdtemp(prefix='arene-rep-%s-' % nom)
     o, w = base + '/origin.git', base + '/work'
     sh('git', 'init', '-q', '--bare', '-b', 'master', o); sh('git', 'clone', '-q', o, w)
@@ -337,6 +349,8 @@ def arene_repartie(nom, sortie_dir, parts, avant_garde=None, pousse_avant=False,
         os.makedirs(w + '/' + d)
     for f in ('tools/passe_repartie.py', 'tools/temoins.py'):
         shutil.copy(os.path.join(GARDE, f), w + '/' + f)
+    if not sans_horloge:      # ⏱️ D-196 → D-199 : le lanceur déclare l'horloge de la passe par `node tests/_horloge.js`
+        shutil.copy(os.path.join(RACINE, 'tests/_horloge.js'), w + '/tests/_horloge.js')
     open(w + '/tools/decouper_passe.js', 'w').write(BOUCHON_DECOUPE); open(w + '/tools/verifier_decoupe.js', 'w').write('process.exit(0);\n')
     open(w + '/tests/parcours/runner.js', 'w').write('// runner fictif\n'); open(w + '/src/app.js', 'w').write('// app\n')
     open(w + '/tests/parcours/scenario.json', 'w', encoding='utf-8').write(json.dumps({'infra': INFRA, 'parts': parts}, ensure_ascii=False))
@@ -347,7 +361,7 @@ def arene_repartie(nom, sortie_dir, parts, avant_garde=None, pousse_avant=False,
         open(a + '/C.txt', 'w').write('x\n'); sh('git', 'add', '-A', cwd=a); sh('git', 'commit', '-q', '-m', 'concurrent', cwd=a); sh('git', 'push', '-q', 'origin', 'HEAD:master', cwd=a)
     if avant_garde: avant_garde(w)
     if origine_inaccessible: os.rename(o, o + '.hors-ligne')
-    e = dict(os.environ); e['ORIGINE_ARENE'] = o
+    e = dict(os.environ); e['ORIGINE_ARENE'] = o; e.update(env or {})
     if shim_git:       # un `git` qui échoue (code 128, sortie VIDE) pour `git status` SEULEMENT, une fois que le processus a posé le fichier-drapeau : l'état final est alors ILLISIBLE
         os.makedirs(base + '/shim')
         open(base + '/shim/git', 'w').write('#!/bin/sh\nif [ "$1" = "status" ] && [ -e "$GIT_KO_FILE" ]; then exit 128; fi\nif [ "$1" = "rev-parse" ] && [ -e "$GIT_KO_REV" ]; then exit 128; fi\nexec %s "$@"\n' % shutil.which('git'))
@@ -401,6 +415,11 @@ SC_REP = [
     ('R24', 'PARTITION RÉPÉTÉE : p2 rejoue le lot de p1 (et le sien manque) — même total, mêmes lignes', 'REFUS', dict(parts=P(p2=dict(lab=1)))),
     ('R25', 'la passe laisse sa PROVENANCE (PASSE.json : commit, K, verdict, empreintes) — la source indépendante des calibrages — et dit VALIDE hors identités', 'VALIDE', dict(parts=P(), lire_passe=True)),
     ('R26', 'une passe en REFUS (un processus en code 1) n\'est PAS une source de calibrage : PASSE.json dit « verdict_hors_identites: false »', 'REFUS', dict(parts=P(p1=dict(code=1)), lire_passe=True)),
+    # ── 30/11/2026 (D-196 → D-199) : l'horloge de la passe, déclarée UNE fois pour les K processus et CONSIGNÉE (heure réelle de lancement ≠ heure virtuelle de référence) ──
+    ('R28', '⏱️ HORLOGE — la passe consigne son horloge dans PASSE.json : mode virtuel, heure virtuelle de référence, décalage, fuseau, heures RÉELLES de lancement et de fin', 'VALIDE', dict(parts=P(), lire_passe=True)),
+    ('R29', '⏱️ HORLOGE — une heure virtuelle de référence illisible : REFUS avant de lancer les processus', 'REFUS', dict(parts=P(), env={'FT_HORLOGE_REF': 'soir'}, refus_avant=True)),
+    ('R30', '⏱️ HORLOGE — tests/_horloge.js ABSENT : REFUS avant de lancer (jamais une passe à l\'heure réelle en silence)', 'REFUS', dict(parts=P(), sans_horloge=True, refus_avant=True)),
+    ('R31', '⏱️ HORLOGE RÉELLE DÉCLARÉE (FT_HORLOGE=reel) : valide, et PASSE.json dit « réelle », sans décalage', 'VALIDE', dict(parts=P(), env={'FT_HORLOGE': 'reel'}, lire_passe=True)),
 ]
 
 
@@ -413,6 +432,8 @@ def jouer_repartie(out, arret=False):
         ok = verdict == attendu and (code == 0) == (attendu == 'VALIDE') and not (refus_avant and a_tourne)
         if ident == 'R25': ok = ok and '"verdict_hors_identites": true' in sortie and '"commit":' in sortie and '"K": 3' in sortie and len(re.findall(r'"p\d\.log": "[0-9a-f]{64}"', sortie)) == 3      # SHA-256 : 64 hexa par journal
         if ident == 'R26': ok = ok and '"verdict_hors_identites": false' in sortie
+        if ident == 'R28': ok = ok and '"mode": "virtuelle"' in sortie and '"heure_virtuelle_reference": "08:00"' in sortie and '"fuseau": "Europe/Paris"' in sortie and '"lancement_reel_paris":' in sortie and '"fin_reelle_paris":' in sortie and '"decalage_ms":' in sortie
+        if ident == 'R31': ok = ok and '"mode": "réelle"' in sortie and '"decalage_ms": 0' in sortie
         res.append({'id': ident, 'description': desc, 'attendu': attendu, 'observe': verdict, 'code_garde': code, 'statut': 'PASS' if ok else 'FAIL'})
         print('%-5s %-5s attendu %-6s observé %-6s (code %s) %s' % (ident, res[-1]['statut'], attendu, verdict, code, desc[:84]))
         if arret and not ok: break

@@ -39,7 +39,7 @@ RE_TEMOIN = re.compile(r'^\s+(✅|❌) (.*)$')
 RE_T_GEN = re.compile(r'^\s*(✅|❌) (?!\d+\s*/\s*\d+$)(?!Toutes les données)(?!ÉCHEC)(.*)$')
 RE_B_GEN = re.compile(r'^\s+(OK)\s+(.*?)(?:\s{3}.*)?$')
 RE_ROUGE = re.compile(r'^\s*❌')                      # à QUELQUE indentation que ce soit (colonne 0 comprise)
-RE_INFRA = re.compile(r'^D031S-II? ')
+RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')                 # + D031S-VIII (l'horloge de la passe, D-196 → D-199) : jouée dans CHAQUE processus, comptée une seule fois
 # Les SUITES ANNEXES (tools/recette_annexe.py) n'ont pas toutes le format de la passe : « ✅ libellé » en colonne 0 (calendrier, milo-noyau), à 2 espaces
 # (la plupart), « OK  libellé » (bancs). Une ligne de TOTAL (« ✅ 24/24 », « Total 10 · … ») n'est pas un témoin.                 # l'infrastructure du garde réseau (jouée dans CHAQUE processus répartis)
 # ⭐ L'IDENTITÉ D'UN TÉMOIN (INFRA-QA-01 · L0, 2ᵉ passe, 16/11/2026 — contre-expertise défaut 5) : un libellé est un SQUELETTE (le texte, dates et heures
@@ -431,7 +431,7 @@ def calibrer_annexe(suite, ids, chemin=MANIFESTE, commit='', accepter_retraits=F
 
 
 def fusion_repartie(analyses):
-    """K journaux de la passe répartie → l'équivalent SÉQUENTIEL : l'infrastructure du garde (D031S-I/II) est jouée dans CHAQUE processus, donc comptée une seule
+    """K journaux de la passe répartie → l'équivalent SÉQUENTIEL : l'infrastructure du garde (D031S-I/II) et de l'horloge (D031S-VIII) est jouée dans CHAQUE processus, donc comptée une seule
     fois (on retire (K−1) × ses témoins). Rend (Counter d'identités, [anomalies])."""
     k = len(analyses)
     total = collections.Counter()

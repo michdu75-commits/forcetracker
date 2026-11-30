@@ -158,6 +158,7 @@ module.exports.debut = async function (t, b, PORT, chromium) {
   { const k = GARDE().compteurs();
     t('D031S-I ⑯ chaque navigateur lancé s\'est PROUVÉ avant de servir (Node, refus par défaut, proxy mort) — sinon il n\'aurait pas été rendu',
       k.lancements >= 1 && k.preuves === k.lancements && k.preuvesEchouees === 0, k.preuves + ' preuve(s) / ' + k.lancements + ' lancement(s), ' + k.preuvesEchouees + ' échec(s)'); }
+  await module.exports.horloge(t, b, PORT, chromium);       // ⏱️ D031S-VIII : l'horloge de la passe (même point d'appel que le garde : le runner n'a pas à changer)
   const sans = module.exports.entreesSansGarde();
   console.log('  ℹ️ ' + sans.length + ' ancien(s) point(s) d\'entrée lancent Playwright sans charger le garde (inscrits dans tests/garde_existants.json, la liste ne fait que rétrécir — D031S-VII) — '
     + 'les lancer gardés : tools/sous_garde.sh node <fichier>');
@@ -477,6 +478,181 @@ module.exports.oracles = async function (t, b, PORT) {
     R.err || JSON.stringify([R.m1, R.m2]));
 };
 
+/* ═══ D031S-VIII — L'HORLOGE DE LA PASSE : DÉCLARÉE, RÉELLE À L'ÉCOULEMENT, LA MÊME PARTOUT (D-196 → D-199, 30/11/2026) ═══
+   POURQUOI : l'horloge virtuelle (tests/_horloge.js) fait voir à tous les tests la MÊME heure de départ quelle que soit l'heure réelle de
+     lancement. Elle ne doit JAMAIS cacher une régression : un chronomètre qui ne compte plus, un repos qui dérive, un `page.clock` qui
+     n'avance plus doivent rougir comme avant. Ces témoins prouvent, À CHAQUE PASSE, qu'elle ne fait que décaler — et qu'elle est partout.
+   DEUX HEURES, JAMAIS CONFONDUES : l'HEURE RÉELLE DE LANCEMENT (horloge de la machine au départ) et l'HEURE VIRTUELLE DE RÉFÉRENCE
+     (ce que voient les tests au départ, `FT_HORLOGE_REF`, 08 h 00 de Paris par défaut, à la DATE RÉELLE du lancement).
+   TROIS MODES : virtuelle (déclarée par le lanceur) · réelle-déclarée (`FT_HORLOGE=reel` : contrôle de dérive R4, diagnostic) · réelle-implicite
+     (rien déclaré : le comportement d'avant). Seule une déclaration INCOHÉRENTE est un échec : « à moitié virtuelle » est le pire des états.
+   ⑧ vaut pour les essais du SOIR comme pour ceux du matin : la fin de passe doit rester dans le RÉGIME HORAIRE de départ (entre deux bascules de l'app :
+     5 · 7 · 11 · 12 · 15 · 18 · 20 · 22 h), pas « avant 11 h ». Une passe qui franchirait une bascule (22 h pour un départ à 21 h 30…) devient INVALIDE, pas rouge.
+   CONDUIT : le VRAI navigateur de la passe, de vrais contextes, de vrais `page.clock.*`, un vrai `vm`, un vrai processus enfant.
+   OBSERVE : le décalage mesuré côté Node, `vm`, enfant, page et iframe, et l'écoulement mesuré à l'horloge MONOTONE (`process.hrtime`, `performance.now`).
+   NE COUVRE PAS : les `Worker`, `Temporal`, `performance.timeOrigin` (ⓘ ⑦ vérifie que l'app n'en emploie aucun) ; un test qui remplace `Date` lui-même.
+   Contrôle négatif : tools/mut_horloge.py · banc : tools/banc_horloge.js. */
+const vmHorloge = require('vm');
+let ETAT_HORLOGE = null;
+const cheminHtml = 'http://horloge.d031s.example.test/';
+async function pageHorloge(b, avant) {
+  const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+  await c.route(cheminHtml + '**', rt => rt.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>h</title><body></body>' }));
+  const p = await c.newPage();
+  if (avant) await avant(p);
+  await p.goto(cheminHtml);
+  return { c, p };
+}
+const FICHIERS_SERVIS = ['index.html', 'sw.js', 'constants.js', 'app.js', 'coach.js', 'tracking.js', 'log.js', 'setup.js', 'screens.js', 'state.js', 'nutrition-v2.js'];
+const RE_TEMPS_HORS_DATE = /\bTemporal\./g, RE_WORKER = /\bnew\s+(?:Shared)?Worker\s*\(|\bSharedWorker\b/g, RE_EXPIRES = /\bexpires\s*=/g, RE_ORIGINE = /\bperformance\.timeOrigin\b/g;
+const RE_FICHIER_SYSTEME = /\b(?:mtime(?:Ms)?|birthtime(?:Ms)?|(?:f)?utimes(?:Sync)?)\b/;
+const RE_VM_HORS_CALAGE = /\brunInNewContext\b|\bnew\s+vm\.Script\b/;
+/* ⛔ LES CLIQUETS STATIQUES de ⑦ — lus dans le TEXTE (commentaires blanchis) : ce que l'horloge virtuelle ne peut PAS couvrir ne doit pas apparaître en silence. */
+module.exports.horlogeCliquets = () => {
+  const out = { fichierSysteme: [], tempsHorsDate: [], contournementVm: [] };
+  for (const f of [].concat(parcourir('tests'), parcourir('tools'))) {
+    if (!/\.js$/.test(f) || /^tests\/(_horloge\.js|parcours\/garde_reseau\.js)$/.test(f)) continue;
+    const lignes = sansCommentaires(fs.readFileSync(path.join(RACINE, f), 'utf8')).split('\n');
+    lignes.forEach((l, i) => {
+      if (RE_FICHIER_SYSTEME.test(l)) {
+        const lit = /\bDate\.now\s*\(|\bnew\s+Date\s*\(/.test(l), reel = /\bmaintenantReel\b|__FT_HORLOGE/.test(l);
+        const permis = f === 'tests/identites_fictives.js' ? !lit : f === 'tools/nut_serveur_proc.js' ? (reel || !lit) : false;
+        if (!permis) out.fichierSysteme.push(f + ':' + (i + 1));
+      }
+      if (RE_VM_HORS_CALAGE.test(l)) out.contournementVm.push(f + ':' + (i + 1));
+    });
+  }
+  for (const f of FICHIERS_SERVIS) {
+    let src = ''; try { src = fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (e) { continue; }
+    const code = f.endsWith('.html') ? src.replace(/<!--[\s\S]*?-->/g, '') : sansCommentaires(src);
+    for (const [nom, re] of [['Temporal', RE_TEMPS_HORS_DATE], ['Worker', RE_WORKER], ['expires=', RE_EXPIRES], ['timeOrigin', RE_ORIGINE]]) { re.lastIndex = 0; if (re.test(code)) out.tempsHorsDate.push(f + ' « ' + nom + ' »'); }
+  }
+  return out;
+};
+const dansIntervalle = (v, n0, n1, tol) => v >= n0 - tol && v <= n1 + tol;
+module.exports.horloge = async function (t, b, PORT, chromium) {
+  console.log('\n═══ D031S-VIII. L\'HORLOGE DE LA PASSE — DÉCLARÉE, RÉELLE À L\'ÉCOULEMENT, LA MÊME PARTOUT ═══');
+  let faux = 0; const tt = (nom, ok, det) => { if (!ok) faux++; t(nom, ok, det); };
+  let H = null; try { H = require('../_horloge.js'); } catch (e) { /* copie d'arbre sans le module : voir ① */ }
+  const env = process.env, declare = ['FT_HORLOGE_DECALAGE_MS', 'FT_HORLOGE_LANCEMENT_REEL_MS', 'FT_HORLOGE_REF', 'FT_HORLOGE'].some(k => env[k] !== undefined && env[k] !== '');
+  if (!H) { tt('D031S-VIII ① l\'horloge de la passe est DÉCLARÉE et cohérente (module tests/_horloge.js présent)', !declare, declare ? 'horloge DÉCLARÉE mais tests/_horloge.js est ABSENT' : 'module absent, rien déclaré : horloge réelle (copie d\'arbre)'); return; }
+  const E = H.etat, g = GARDE(), calee = !!Date[Symbol.for('ft.horloge')], fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const virtuelle = E.mode === 'virtuelle', ref = virtuelle ? H.analyseRef(E.ref) : null;
+  const noms = Object.keys(env).filter(k => /^FT_HORLOGE/.test(k) && g && g.RE_SECRET.test(k));
+  const okDecl = virtuelle ? Math.abs(E.decalage) < 24 * 3600e3 && !!ref && E.lancementReelMs !== null && fuseau === H.FUSEAU && calee && noms.length === 0
+    : E.mode === 'incohérente' ? false : !calee && env.FT_HORLOGE_DECALAGE_MS === undefined;
+  tt('D031S-VIII ① l\'horloge de la passe est DÉCLARÉE et cohérente : virtuelle (décalage, heure de référence, fuseau Europe/Paris, Date calée) ou réelle (aucun décalage appliqué) — jamais à moitié',
+    okDecl, E.mode + (virtuelle ? ' · HVR ' + E.ref + ' · décalage ' + Math.round(E.decalage / 60000) + ' min · fuseau ' + fuseau + ' · Date ' + (calee ? 'calée' : 'NON calée') : E.raison ? ' · ' + E.raison : ' · fuseau ' + fuseau + ' · Date ' + (calee ? 'CALÉE (déclaration contredite)' : 'réelle')) + (noms.length ? ' · nom pris pour un secret : ' + noms.join(',') : ''));
+
+  { /* ℹ️ LES VERSIONS RÉELLES, lues et non supposées : package.json épingle une version pour la CI, le conteneur des passes en a une autre (1.56 → 1.63 le 24/10/2026) */
+    let pwv = '?', voie = '?', epingle = '?';
+    try { const P = require('../_playwright.js').chargerPlaywright(), dossier = /\.js$/.test(P.chemin) ? path.dirname(P.chemin) : P.chemin; voie = P.voie; pwv = JSON.parse(fs.readFileSync(path.join(dossier, 'package.json'), 'utf8')).version; } catch (e) {}
+    try { epingle = JSON.parse(fs.readFileSync(path.join(RACINE, 'package.json'), 'utf8')).devDependencies.playwright; } catch (e) {}
+    let nav = '?'; try { nav = b.version(); } catch (e) {}
+    console.log('  ℹ️ versions réelles : Playwright ' + pwv + ' (voie ' + voie + ') · navigateur ' + nav + ' · Node ' + process.version + ' · package.json épingle Playwright ' + epingle + ' (CI)'); }
+  let etape = '②';
+  try {
+  const maint = Date.now(), reel = H.reel();
+  if (virtuelle && ref) {
+    const pv = H.partiesParis(maint), pl = H.partiesParis(E.lancementReelMs), minV = H.minutesParis(maint), minRef = ref.h * 60 + ref.mi, age = reel - E.lancementReelMs;
+    ETAT_HORLOGE = { mode: 'virtuelle', debutVirtuelMs: maint, debutHr: process.hrtime.bigint(), regime: H.regimeDe(minV), jour: [pv.year, pv.month, pv.day] };
+    tt('D031S-VIII ② au départ, la passe voit l\'heure VIRTUELLE DE RÉFÉRENCE : la date de Paris du lancement réel, au plus 10 min après la référence (un export périmé décale l\'heure ou la date : il rougit ici)',
+      pv.year === pl.year && pv.month === pl.month && pv.day === pl.day && minV >= minRef && minV <= minRef + 10,
+      'HVR vue ' + String(pv.hour).padStart(2, '0') + ':' + String(pv.minute).padStart(2, '0') + ' le ' + pv.day + '/' + pv.month + ' · lancement réel il y a ' + Math.round(age / 1000) + ' s, le ' + pl.day + '/' + pl.month);
+    const r = ETAT_HORLOGE.regime;
+    console.log('  ℹ️ régime horaire de la passe : de ' + (r.bas / 60) + ' h à ' + (r.haut / 60) + ' h (heure de Paris) — il reste ' + (r.haut - minV) + ' min avant la prochaine bascule de l\'application (une répartie dure ≈ 55 min, une classique ≈ 117 min)');
+  } else {
+    const hm = H.partiesParis(reel), minR = H.minutesParis(reel);
+    ETAT_HORLOGE = { mode: E.mode, debutReelMs: reel, debutHr: process.hrtime.bigint() };
+    tt('D031S-VIII ② à l\'heure RÉELLE, aucun décalage n\'est appliqué (la passe voit l\'horloge de la machine)', !calee && Math.abs(maint - reel) <= 5, E.mode + ' · décalage lu ' + (maint - reel) + ' ms');
+    console.log('  ℹ️ heure RÉELLE de lancement : ' + String(hm.hour).padStart(2, '0') + ':' + String(hm.minute).padStart(2, '0') + ' (Paris) — règle d\'exploitation : départ ≥ 03 h 30, fin ≤ 23 h 30 ' + (minR >= 210 ? '(départ dans le créneau)' : '(⚠️ départ AVANT 03 h 30 : hors créneau, à confirmer — R2)'));
+  }
+
+  etape = '③';
+  // ③ ÉCOULEMENT : le temps virtuel avance comme le temps réel (jamais figé, jamais accéléré) — Node, vm, page
+  const vmc = vmHorloge.createContext({});
+  const p3 = await pageHorloge(b);
+  const lirePage = () => p3.p.evaluate(() => [Date.now(), performance.now()]);
+  const sync = () => ({ nd: Date.now(), nh: process.hrtime.bigint(), vd: vmHorloge.runInContext('Date.now()', vmc) });
+  const a0 = sync(), pa = await lirePage();
+  await attendre(300);
+  const z0 = sync(), pz = await lirePage();
+  const dNode = z0.nd - a0.nd, hNode = Number(z0.nh - a0.nh) / 1e6, dVm = z0.vd - a0.vd, dPageD = pz[0] - pa[0], dPageP = pz[1] - pa[1];
+  tt('D031S-VIII ③ l\'écoulement du temps est RÉEL : sur 300 ms, `Date` avance comme l\'horloge monotone — Node, contexte vm, page (ni figé, ni accéléré)',
+    Math.abs(dNode - hNode) <= 15 && Math.abs(dVm - hNode) <= 15 && Math.abs(dPageD - dPageP) <= 15 && hNode >= 290 && hNode <= 450,
+    'monotone ' + hNode.toFixed(1) + ' ms · Node ' + dNode + ' · vm ' + dVm + ' · page ' + dPageD + ' (page monotone ' + dPageP.toFixed(1) + ')');
+
+  etape = '④';
+  // ④ LE MÊME « MAINTENANT » PARTOUT : Node, vm, processus enfant, page, iframe
+  const entre = async (f) => { const n0 = Date.now(); const v = await f(); return { v, n0, n1: Date.now() }; };
+  const eVm = await entre(() => vmHorloge.runInContext('Date.now()', vmc));
+  const ePage = await entre(() => p3.p.evaluate(() => Date.now()));
+  const eEnf = await entre(() => Number(cp.execFileSync(process.execPath, ['-e', 'process.stdout.write(String(Date.now()))'], { encoding: 'utf8', timeout: 30000 })));
+  const eIf = await entre(() => p3.p.evaluate(() => { const f = document.createElement('iframe'); document.body.appendChild(f); return f.contentWindow.Date.now(); }));
+  tt('D031S-VIII ④ le MÊME « maintenant » partout : contexte vm, processus enfant, page et iframe lisent la même heure que le processus (à quelques ms)',
+    dansIntervalle(eVm.v, eVm.n0, eVm.n1, 10) && dansIntervalle(ePage.v, ePage.n0, ePage.n1, 15) && dansIntervalle(eEnf.v, eEnf.n0, eEnf.n1, 20) && dansIntervalle(eIf.v, eIf.n0, eIf.n1, 15),
+    'vm ' + (eVm.v - eVm.n0) + ' · page ' + (ePage.v - ePage.n0) + ' · enfant ' + (eEnf.v - eEnf.n0) + ' · iframe ' + (eIf.v - eIf.n0) + ' ms après la lecture de Node');
+  await p3.c.close();
+
+  etape = '⑤';
+  // ⑤ COMPATIBILITÉ AVEC `page.clock.*` : les tests qui pilotent le temps (11 fichiers) continuent de le piloter — le calage passe AVANT eux
+  const c5 = {};
+  { const s = await pageHorloge(b, p => p.clock.setFixedTime(new Date('2026-08-28T20:37:00+02:00')));
+    c5.fixe = await s.p.evaluate(() => ({ iso: new Date().toISOString(), hms: new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format() })); await s.c.close(); }
+  { const s = await pageHorloge(b); const t0 = await s.p.evaluate(() => Date.now()); await s.p.clock.install({ time: new Date(t0) });
+    await s.p.evaluate(() => { window.__fini = false; window.__d0 = Date.now(); setTimeout(() => { window.__fini = true; }, 90000); }); await s.p.clock.fastForward(95000);
+    c5.avance = await s.p.evaluate(() => ({ ms: Date.now() - window.__d0, fini: window.__fini })); await s.c.close(); }
+  { const s = await pageHorloge(b); const t0 = await s.p.evaluate(() => Date.now()); await s.p.clock.install({ time: new Date(t0) });
+    await s.p.evaluate(() => { window.__n = 0; window.__d0 = Date.now(); setInterval(() => { window.__n++; }, 1000); }); await s.p.clock.runFor(5000);
+    c5.pas = await s.p.evaluate(() => ({ ms: Date.now() - window.__d0, n: window.__n })); await s.c.close(); }
+  tt('D031S-VIII ⑤ le calage ne gêne pas `page.clock.*` : `setFixedTime` (Date ET Intl), `install` + `fastForward(95 s)` (le minuteur de 90 s se déclenche) et `runFor(5 s)` fonctionnent',
+    c5.fixe.iso === '2026-08-28T18:37:00.000Z' && c5.fixe.hms === '20:37:00' && Math.abs(c5.avance.ms - 95000) <= 100 && c5.avance.fini === true && Math.abs(c5.pas.ms - 5000) <= 100 && c5.pas.n === 5,
+    JSON.stringify(c5));
+
+  etape = '⑥';
+  // ⑥ IDENTITÉS : `Date` reste un `Date` (fonction, instanceof, constructor, sous-classe), `Intl` sans argument dit la même heure, aucun double décalage
+  const idNode = (() => { try { class F extends Date { m() { return 7; } } const f = new F();
+    return typeof Date() === 'string' && f.m() === 7 && f instanceof F && f instanceof Date && new Date().constructor === Date && Object.getPrototypeOf(new Date()) === Date.prototype && Date.UTC(2026, 0, 1) === 1767225600000; } catch (e) { return false; } })();
+  const fmt = { timeZone: H.FUSEAU, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+  let intlNode = new Intl.DateTimeFormat('fr-FR', fmt).format() === new Date().toLocaleTimeString('fr-FR', fmt);
+  if (!intlNode) intlNode = new Intl.DateTimeFormat('fr-FR', fmt).format() === new Date().toLocaleTimeString('fr-FR', fmt);      // une minute a pu tourner entre les deux lectures
+  const sDouble = vmHorloge.createContext({ Date }), eDouble = await entre(() => vmHorloge.runInContext('Date.now()', sDouble));
+  const s6 = await pageHorloge(b);
+  const idPage = await s6.p.evaluate((f) => { try { class F extends Date { m() { return 7; } } const o = new F();
+    const a = new Intl.DateTimeFormat('fr-FR', f).format(), c = new Date().toLocaleTimeString('fr-FR', f);
+    return { id: typeof Date() === 'string' && o.m() === 7 && o instanceof F && o instanceof Date && new Date().constructor === Date && Object.getPrototypeOf(new Date()) === Date.prototype, intl: a === c, d: a + '/' + c }; } catch (e) { return { id: false, intl: false, d: 'exception ' + String(e && e.message) }; } }, fmt);
+  await s6.c.close();
+  tt('D031S-VIII ⑥ `Date` reste un `Date` partout (fonction, instanceof, constructor, sous-classe), `Intl` sans argument dit la même heure que `Date`, et un `vm` qui reçoit le `Date` de l\'hôte n\'est PAS décalé deux fois',
+    idNode && intlNode && idPage.id && idPage.intl && dansIntervalle(eDouble.v, eDouble.n0, eDouble.n1, 10),
+    'Node ' + idNode + '/' + intlNode + ' · page ' + idPage.id + '/' + idPage.d + ' · vm avec Date de l\'hôte : ' + (eDouble.v - eDouble.n0) + ' ms');
+
+  etape = '⑦';
+  // ⑦ CLIQUETS STATIQUES : ce que le calage ne couvre pas ne doit pas apparaître en silence
+  const C = module.exports.horlogeCliquets();
+  tt('D031S-VIII ⑦ ce que l\'horloge virtuelle ne couvre pas n\'apparaît pas en silence : aucune comparaison de l\'heure à la date d\'un fichier hors de l\'horloge RÉELLE, ni `Temporal` / `Worker` / `expires=` / `timeOrigin` dans l\'app servie, ni `runInNewContext` / `new vm.Script` dans les tests et outils',
+    C.fichierSysteme.length === 0 && C.tempsHorsDate.length === 0 && C.contournementVm.length === 0,
+    'date de fichier : ' + (C.fichierSysteme.join(' · ') || 'aucune') + ' | app : ' + (C.tempsHorsDate.join(' · ') || 'rien') + ' | vm : ' + (C.contournementVm.join(' · ') || 'aucun'));
+  } catch (e) { tt('D031S-VIII ' + etape + ' un témoin de l\'horloge a PLANTÉ (l\'exception est un rouge, pas une passe qui s\'arrête sans dire lequel)', false, court(e && e.stack, 300)); }
+  if (faux) console.log('\n⛔ HORLOGE DE LA PASSE NON PROUVÉE (D031S-VIII) — ' + faux + ' témoin(s) rouge(s) : la passe est INVALIDE (pas rouge) ; rejouer avec FT_HORLOGE=reel pour trancher entre le calage et le code.');
+};
+module.exports.horlogeFin = async function (t) {
+  if (!ETAT_HORLOGE) return;
+  let H = null; try { H = require('../_horloge.js'); } catch (e) { return; }
+  const g = GARDE(), k = g ? g.compteurs() : {}, maint = Date.now(), reel = H.reel();
+  if (ETAT_HORLOGE.mode === 'virtuelle') {
+    const pv = H.partiesParis(maint), minV = H.minutesParis(maint), r = ETAT_HORLOGE.regime;
+    const memeJour = pv.year === ETAT_HORLOGE.jour[0] && pv.month === ETAT_HORLOGE.jour[1] && pv.day === ETAT_HORLOGE.jour[2];
+    const dVirt = maint - ETAT_HORLOGE.debutVirtuelMs, dMono = Number(process.hrtime.bigint() - ETAT_HORLOGE.debutHr) / 1e6;
+    t('D031S-VIII ⑧ à la fin de la passe : le même jour de Paris, le MÊME RÉGIME HORAIRE qu\'au départ (aucune bascule de l\'application franchie), un écoulement virtuel égal à l\'écoulement réel (0,5 s), tous les contextes calés',
+      memeJour && minV >= r.bas && minV < r.haut && Math.abs(dVirt - dMono) <= 500 && (k.horloge || 0) === k.contextes,
+      'fin ' + String(pv.hour).padStart(2, '0') + ':' + String(pv.minute).padStart(2, '0') + ' dans [' + (r.bas / 60) + ' h, ' + (r.haut / 60) + ' h[ · virtuel ' + Math.round(dVirt / 1000) + ' s / réel ' + Math.round(dMono / 1000) + ' s · contextes calés ' + (k.horloge || 0) + '/' + k.contextes);
+  } else {
+    const hm = H.partiesParis(reel), debut = H.partiesParis(ETAT_HORLOGE.debutReelMs);
+    t('D031S-VIII ⑧ à la fin de la passe à l\'heure RÉELLE : aucun contexte n\'a été calé, et la passe n\'a pas franchi minuit de Paris (créneau d\'exploitation)',
+      (k.horloge || 0) === 0 && hm.day === debut.day, 'fin ' + String(hm.hour).padStart(2, '0') + ':' + String(hm.minute).padStart(2, '0') + ' (Paris) · contextes calés ' + (k.horloge || 0));
+  }
+};
+
 module.exports.fin = async function (t) {
   console.log('\n═══ D031S-II. LE GARDE RÉSEAU — À LA FIN DE LA PASSE ═══');
   const g = GARDE();
@@ -498,4 +674,5 @@ module.exports.fin = async function (t) {
     Object.entries(k.nav).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(' · '));
   for (const [cle, n] of ns.slice(0, 40)) console.log('  ℹ️   ' + n + ' × ' + cle);
   if (ns.length > 40) console.log('  ℹ️   … ' + (ns.length - 40) + ' autre(s) ligne(s) — détail : variable FT_GARDE_JOURNAL');
+  await module.exports.horlogeFin(t);                       // ⏱️ D031S-VIII ⑧ : la fin de la passe, dans le même régime horaire qu'au départ
 };

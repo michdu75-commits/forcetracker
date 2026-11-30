@@ -145,3 +145,62 @@ tests/parcours/repartition-3.json tests/parcours/comparaison-normalisation.json`
   des deux côtés). L'objectif de 33-35 min est dépassé de 2 à 4 min, et la mesure dit pourquoi : les 2 modules V2 en p0.
 - **Retour arrière rejoué à blanc** : sans les 6 fichiers, l'arbre est identique à master (`5cf5b8cb`) et
   `check_regles` est vert.
+
+## 9. ⏱️ L'horloge virtuelle des passes — « la D-031 à toute heure » (Lot 1, 30/11/2026 ; `D-196` → `D-199`)
+
+> ⚠️ **ÉTAT : DÉVELOPPÉ ET TESTÉ EN LOCAL SUR UNE BRANCHE INDÉPENDANTE — NON QUALIFIÉ, NON FUSIONNÉ, RIEN EN SERVICE.** La qualification complète
+> (R1, balayage horaire, calibrage des nouvelles identités) attend la publication du candidat de Claude N°2. **Tant qu'elle n'est pas faite, c'est
+> la règle du créneau (§5, condition 3) qui s'applique.**
+
+**Le principe — décaler, jamais figer, jamais accélérer.** Au lancement, le lanceur déclare UN décalage constant ; tout processus de la passe (le runner,
+ses enfants, le backend simulé, chaque page) voit `Date.now() = temps réel + décalage`. Les minuteurs, `performance.now` et `process.hrtime` ne changent
+pas : un chronomètre qui ne compte plus ou un repos qui dérive rougissent comme avant. Par défaut, les tests voient **08 h 00 de Paris, à la date réelle
+du lancement** (`D-197`), puis le temps s'écoule normalement. Module : `tests/_horloge.js` (chargé par le garde réseau, donc par `NODE_OPTIONS` dans tout
+enfant ; le point d'injection dans les pages est `installerContexte`, le même passage unique que le refus réseau).
+
+**Deux heures, jamais confondues.** L'**heure réelle de lancement** (horloge de la machine au départ) ne concerne que la règle du créneau (§5). L'**heure
+virtuelle de référence** est ce que voient les tests au départ (`FT_HORLOGE_REF=HH:MM`, `08:00` par défaut ; essais : matin 08:00, nuit 03:30,
+après-midi 13:00, soir 20:15, nuit tardive 22:15).
+
+| Variable | Posée par | Rôle |
+|---|---|---|
+| `FT_HORLOGE_DECALAGE_MS` | le lanceur, une fois, juste avant le runner | décalage constant ; hérité par tous les processus ; **jamais recalculé** s'il existe |
+| `FT_HORLOGE_LANCEMENT_REEL_MS` | le lanceur | l'heure **réelle** de lancement (ms) |
+| `FT_HORLOGE_REF` | l'exploitant (défaut `08:00`) | l'heure **virtuelle** de référence (Paris) |
+| `FT_HORLOGE=reel` | l'exploitant | interrupteur unique : ni décalage ni fuseau (le comportement d'avant : contrôle de dérive R4, diagnostic) |
+| `TZ=Europe/Paris` | le lanceur | fuseau unique des processus de la passe |
+
+**Trois modes** : *virtuelle* (déclarée) · *réelle déclarée* (`FT_HORLOGE=reel`) · *réelle implicite* (rien déclaré : un lanceur officiel **refuse de
+démarrer** ; un runner lancé à la main garde le comportement d'avant). Une déclaration **incohérente** (décalage illisible, fuseau autre que Paris,
+décalage ET `reel`) est un rouge : « à moitié virtuelle » est le pire des états.
+
+**Les 8 témoins `D031S-VIII`** (`tests/parcours/garde_reseau.js`, appelés par `debut()` / `fin()` : le runner n'a pas changé ; comptés une seule fois dans
+l'équivalent séquentiel, comme `D031S-I/II`) : ① déclaration cohérente · ② heure vue au départ (date de Paris du lancement, au plus 10 min après la
+référence : un export périmé rougit) · ③ écoulement réel (300 ms : Node, `vm`, page) · ④ même « maintenant » partout (`vm`, enfant, page, iframe) · ⑤
+compatibilité `page.clock.*` (`setFixedTime`, `install` + `fastForward`, `runFor`) · ⑥ identités (`Date`, `Intl` sans argument, aucun double décalage) ·
+⑦ cliquets statiques (date d'un fichier, `Temporal` / `Worker` / `expires=` / `timeOrigin`, `runInNewContext`) · ⑧ fin de passe : même jour de Paris,
+**même régime horaire qu'au départ** (entre deux bascules de l'application : 5 · 7 · 11 · 12 · 15 · 18 · 20 · 22 h — vaut pour un essai du **soir**, pas
+seulement « avant 11 h »), écoulement virtuel = écoulement réel, tous les contextes calés. Un témoin qui plante est un rouge nommé, jamais une passe
+qui s'arrête sans dire lequel.
+
+**Versions réelles** (précision de Michel) : lues à chaque passe, pas supposées (ℹ️ au début du journal, et `PASSE.json`). Mesuré le 30/11/2026 :
+**Playwright 1.63.0** dans le conteneur des passes (voie `node_modules`), navigateur **Chrome for Testing 158** ; `package.json` épingle **1.56.1** pour la
+CI. Le témoin ⑤ garde la compatibilité des horloges de test quelle que soit la version.
+
+**Contrôles** : `node tools/banc_horloge.js` (calcul sur 13 mois et les trois changements d'heure, ligne de commande idempotente, témoins verts à 6 régimes
+**et rouges quand ils le doivent** : 23 OK) · `python3 tools/mut_horloge.py` (29 mutations : horloge figée, accélérée, Node non calé, pages non calées,
+`Date.now` énumérable, verrou, témoins affaiblis, intrusions — toutes tuées, 2 mutants sans effet restent verts) · arène `tests/gardes` (E50–E54, R28–R31 :
+le lanceur déclare l'horloge ou refuse ; 67 + 34 scénarios PASS).
+
+**Ce qui a été trouvé en chemin** (mesuré, pas supposé) : (1) `tools/nut_serveur_proc.js` comparait `Date.now()` à la date d'un dossier : sous un décalage
+de **+0,31 h**, 3 témoins de concurrence rouges (perte de mise à jour) ; corrigé (`__FT_HORLOGE.reel()`), 222/222 verts sous décalage positif et négatif.
+(2) La ligne de commande du lanceur n'affichait **rien** sous le garde préchargé (le module est déjà en cache) : un lanceur aurait lancé la passe à l'heure
+réelle sans le dire ; corrigé, et les lanceurs refusent de démarrer si rien n'est déclaré. (3) Mon propre témoin ② avait une condition redondante, vue par
+aucun mutant : retirée, remplacée par un scénario qui isole la date.
+
+**Ne couvre pas** : `Temporal`, `Worker` / `SharedWorker`, `performance.timeOrigin` (l'app n'en emploie aucun ; ⑦ le vérifie) ; l'équivalence d'été ne
+s'observera pour de vrai qu'après le 28/03/2027 (le calcul est prouvé sur 13 mois) ; Windows non essayé ; `tools/recette_annexe.py` et
+`tools/sous_garde.sh` n'ont pas changé (ils héritent de l'horloge si un lanceur parent l'a déclarée).
+
+**Retour arrière** : `FT_HORLOGE=reel` rend le comportement d'avant sans rien retirer ; retirer le chantier = `git revert` du commit (outillage de test
+seulement : aucun fichier de l'application).

@@ -46,7 +46,7 @@ J = sys.argv[2] if len(sys.argv) > 2 else '/tmp/passe-repartie'
 REP = 'tests/parcours/repartition-%d.json' % K
 RUNNER = 'tests/parcours/runner.js'
 PARTS = ['tests/parcours/runner.part-%d-%d.js' % (K, i) for i in range(K)]
-RE_INFRA = re.compile(r'^\s+(✅|❌) (D031S-II? .*)$')
+RE_INFRA = re.compile(r'^\s+(✅|❌) (D031S-(?:II?|VIII) .*)$')      # + D031S-VIII : l'horloge de la passe (D-196 → D-199)
 sh = lambda *c: subprocess.run(c, capture_output=True, text=True)
 
 
@@ -87,6 +87,18 @@ v = sh('node', 'tools/verifier_decoupe.js', RUNNER, str(K))
 if v.returncode != 0:
     retirer_copies(); print(v.stdout[-2000:]); print('⛔ PASSE RÉPARTIE NON VALIDE — copies découpées NON CONFORMES'); sys.exit(1)
 print('── découpe acceptée et contre-vérifiée ; la passe tourne (~30 min sur 3 processus)…')
+# ⏱️ L'HORLOGE DE LA PASSE (D-196 → D-199) : déclarée UNE fois, héritée par les K processus (et leurs enfants, par la garde) — jamais recalculée par processus, sinon ils ne verraient pas le même « maintenant ».
+#    Par défaut VIRTUELLE : 08 h 00 de Paris à la date réelle du lancement (FT_HORLOGE_REF=HH:MM pour un autre régime) ; FT_HORLOGE=reel : le comportement d'avant. HEURE RÉELLE de lancement ≠ HEURE VIRTUELLE de référence.
+_h = subprocess.run(['node', 'tests/_horloge.js', '--json'], capture_output=True, text=True, env=dict(os.environ, NODE_OPTIONS=''))
+try: HORLOGE = json.loads(_h.stdout) if _h.returncode == 0 else {}
+except ValueError: HORLOGE = {}
+if not HORLOGE or not ('FT_HORLOGE_DECALAGE_MS' in HORLOGE or HORLOGE.get('FT_HORLOGE') == 'reel'):
+    print('⛔ horloge de la passe : le lanceur n\'a RIEN déclaré (ni décalage, ni FT_HORLOGE=reel) — une passe à l\'heure réelle ne doit jamais l\'être en silence · %s' % (_h.stderr.strip() or _h.stdout.strip() or 'aucune sortie'))
+    retirer_copies(); sys.exit(2)
+os.environ.update(HORLOGE)
+_hrl = datetime.datetime.now(datetime.timezone.utc)
+print('── horloge VIRTUELLE : les tests voient %s (heure de Paris, date réelle) · heure RÉELLE de lancement %s UTC · fuseau Europe/Paris' % (HORLOGE['FT_HORLOGE_REF'], _hrl.strftime('%H:%M')) if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE
+      else '── horloge RÉELLE (FT_HORLOGE=reel) : heure RÉELLE de lancement %s UTC — créneau d\'exploitation du §5 applicable' % _hrl.strftime('%H:%M'))
 T0 = time.time(); procs = []
 for i, p in enumerate(PARTS):
     f = open(os.path.join(J, 'p%d.log' % i), 'w', encoding='utf-8')
@@ -118,12 +130,12 @@ else: print('  ❌ ③ L\'ARBRE A CHANGÉ pendant la passe : %s → %s' % (ARBRE
 RC1, DIST1, _ = etat_distant()
 if RC1 == 0 and DIST1 and DIST1 == DIST0: print('  ✅ ④b aucune publication concurrente : le distant est resté à %s pendant toute la passe' % DIST1)
 else: print('  ❌ ④b PUBLICATION CONCURRENTE OU DISTANT NON PROUVÉ — avant %s · après %s (fetch code %s) : PASSE PÉRIMÉE' % (DIST0, DIST1 or '—', RC1)); ok = False
-mauvais = [(i, x) for i, s in enumerate(journaux) for x in ('a PLANTÉ', 'n\'a pas pu être CHARGÉ', 'PROMESSE REJETÉE SANS', 'PASSE INTERROMPUE AVANT LA LIGNE DE TOTAL', 'GARDE RÉSEAU NON PROUVÉ') if x in s]
+mauvais = [(i, x) for i, s in enumerate(journaux) for x in ('a PLANTÉ', 'n\'a pas pu être CHARGÉ', 'PROMESSE REJETÉE SANS', 'PASSE INTERROMPUE AVANT LA LIGNE DE TOTAL', 'GARDE RÉSEAU NON PROUVÉ', 'HORLOGE DE LA PASSE NON PROUVÉE') if x in s]
 if not mauvais: print('  ✅ ⑥ aucun plantage, aucune interruption, garde prouvé dans chaque processus')
 else: print('  ❌ ⑥ %s' % ' · '.join('p%d : %s' % m for m in mauvais)); ok = False
 infra = [collections.Counter(m.groups() for m in map(RE_INFRA.match, s.splitlines()) if m) for s in journaux]
 if infra[0] and all(x == infra[0] for x in infra) and all(v == '✅' for (v, _) in infra[0]):
-    print('  ✅ ⑦ chaque processus porte les %d témoins du garde (D031S-I et D031S-II), tous verts' % sum(infra[0].values()))
+    print('  ✅ ⑦ chaque processus porte les %d témoins du garde et de l\'horloge (D031S-I, II et VIII), tous verts' % sum(infra[0].values()))
 else: print('  ❌ ⑦ infrastructure du garde différente ou rouge selon les processus : %s' % [sum(x.values()) for x in infra]); ok = False
 ok_pre = ok      # tout sauf ⑨ (identités) et ⑧ (arbre final) — repris plus bas pour `verdict_hors_identites`
 fusion, anomalies = temoins.fusion_repartie(analyses)
@@ -140,11 +152,27 @@ if totaux and len(totaux) == K:
     G = sum(infra[0].values()); T = (sum(a for a, _ in totaux), sum(b for _, b in totaux))
     print('\n  TOTAL RÉPARTI : %d ✅ · %d ❌ (%d processus) — équivalent séquentiel : %d ✅ · %d ❌ (le garde, %d témoins, compté une fois)'
           % (T[0], T[1], K, T[0] - (K - 1) * G, T[1], G))
+def horloge_meta():
+    """⏱️ L'horloge de CETTE passe, pour PASSE.json : heure RÉELLE de lancement et de fin (Paris) ≠ heure VIRTUELLE de référence, décalage, fuseau, versions RÉELLES de Playwright et du navigateur
+    (lues dans le journal du processus 0, pas supposées). ⛔ Ne doit JAMAIS faire planter la fin de la passe : en cas de défaut, on note l'erreur au lieu de perdre le verdict."""
+    try:
+        v = re.search(r'versions réelles : Playwright (\S+) \(voie (\S+)\) · navigateur (\S+) · Node (\S+) · package.json épingle Playwright (\S+)', open(os.path.join(J, 'p0.log'), encoding='utf-8').read())
+        try: import zoneinfo; paris = lambda ts: datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d %H:%M')
+        except Exception: paris = lambda ts: datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+        return {'mode': 'virtuelle' if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE else 'réelle', 'heure_virtuelle_reference': HORLOGE.get('FT_HORLOGE_REF'),
+                'decalage_ms': int(HORLOGE['FT_HORLOGE_DECALAGE_MS']) if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE else 0, 'fuseau': HORLOGE.get('TZ', 'machine'),
+                'lancement_reel_paris': paris(T0), 'fin_reelle_paris': paris(T0 + duree * 60),
+                'versions': dict(zip(('playwright', 'voie', 'navigateur', 'node', 'epingle_ci'), v.groups())) if v else None}
+    except Exception as e:
+        return {'erreur': '%s: %s' % (type(e).__name__, e)}
+
+
 def provenance(verdict):
     """La provenance de CETTE passe, écrite à côté de ses journaux (hors dépôt) : c'est ce que `temoins.py calibrer --croiser` lit comme SOURCE INDÉPENDANTE
     (commit, K, verdict de toutes les conditions sauf les identités — qu'elle n'a pas encore de manifeste pour juger —, empreinte de chaque journal)."""
     try:
-        meta = {'version': 1, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites),
+        horloge = horloge_meta()
+        meta = {'version': 1, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites), 'horloge': horloge,
                 'journaux': {'p%d.log' % i: hashlib.sha256(open(os.path.join(J, 'p%d.log' % i), 'rb').read()).hexdigest() for i in range(K)}}
         tmp = os.path.join(J, '.PASSE.json.tmp')
         with open(tmp, 'w', encoding='utf-8') as f: json.dump(meta, f, ensure_ascii=False, indent=1); f.write('\n')

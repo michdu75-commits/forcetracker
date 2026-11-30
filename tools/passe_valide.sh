@@ -91,6 +91,13 @@ elif [ "$ok" = "0" ]; then
   exit 1
 else
   echo "── la passe tourne (~25 min)…"
+  # ⏱️ L'HORLOGE DE LA PASSE (D-196 → D-199) : déclarée UNE fois, ici, juste avant le runner — il en hérite, ainsi que tous ses enfants (garde réseau → tests/_horloge.js).
+  #    Par défaut VIRTUELLE : les tests voient 08 h 00 (heure de Paris) à la date réelle du lancement, puis le temps s'écoule normalement (FT_HORLOGE_REF=HH:MM pour un
+  #    autre régime). FT_HORLOGE=reel : le comportement d'avant (créneau d'exploitation du §5 de docs/D031-ACCELEREE.md). HEURE RÉELLE de lancement ≠ HEURE VIRTUELLE de référence.
+  eval "$(NODE_OPTIONS= node tests/_horloge.js --export)" || { echo "⛔ horloge de la passe : calcul impossible (FT_HORLOGE_REF illisible ?)"; exit 2; }
+  [ -n "${FT_HORLOGE_DECALAGE_MS:-}" ] || [ "${FT_HORLOGE:-}" = "reel" ] || { echo "⛔ horloge de la passe : le lanceur n'a RIEN déclaré (ni décalage, ni FT_HORLOGE=reel) — une passe à l'heure réelle ne doit jamais l'être en silence"; exit 2; }
+  if [ -n "${FT_HORLOGE_DECALAGE_MS:-}" ]; then echo "── horloge VIRTUELLE : les tests voient ${FT_HORLOGE_REF} (heure de Paris, date réelle) · heure RÉELLE de lancement $(TZ=Europe/Paris date +%H:%M) (Paris) · fuseau Europe/Paris"
+  else echo "── horloge RÉELLE (FT_HORLOGE=reel) : heure RÉELLE de lancement $(TZ=Europe/Paris date +%H:%M) (Paris) — créneau d'exploitation du §5 applicable"; fi
   # ⛔ LE RUNNER SEUL : rien après lui sur la ligne, sinon $? cesse d'être le sien.
   node tests/parcours/runner.js > "$JOURNAL" 2>&1
   CODE=$?
