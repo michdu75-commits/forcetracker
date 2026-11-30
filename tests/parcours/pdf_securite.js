@@ -100,14 +100,13 @@ module.exports.pur = function (t, ROOT, fs, path) {
     inconnus.length === 0 && absents.length === 0, 'chemin inconnu (à ajouter ici et en E2) : ' + js(inconnus.map(n => [n, appelants[n]])) + ' · sans lecteur : ' + js(absents));
 
   // P5 — la copie de test servie sous /clone/ ne garde pas l'ouverture non durcie.
-  if (!existe('clone/log.js')) {
-    t('B-F1PDFJS-P5 ⭐ la copie de test (clone/) ne garde pas l\'ouverture non durcie — ici : aucune copie servie, rien à régénérer', true);
-  } else {
-    const C = sansCom(lire('clone/log.js')), CO = corps(C, '_pdfOuvrir');
-    const nC = (C.match(/\bgetDocument\s*\(/g) || []).length;
-    t('B-F1PDFJS-P5 ⭐ la copie de test (clone/) ne garde pas l\'ouverture non durcie : régénérée depuis le correctif (`python3 tools/clone_build.py <commit>`) — ROUGE tant qu\'elle ne l\'est pas',
-      CO !== '' && nC === 1 && optionsDurcies(CO), CO === '' ? 'clone/log.js : _pdfOuvrir introuvable' : 'clone/log.js : ' + nC + ' appel(s) getDocument, options durcies = ' + optionsDurcies(CO));
-  }
+  // (Une seule condition, toujours calculée : sans copie servie — clone retiré, D-084 — il n'y a rien à régénérer et la condition vaut `!copie`,
+  //  jamais un `true` écrit en dur ; avec une copie servie, c'est l'état RÉEL de clone/ qui décide.)
+  const copie = existe('clone/log.js');
+  const C = copie ? sansCom(lire('clone/log.js')) : '', CO = copie ? corps(C, '_pdfOuvrir') : '';
+  const nC = copie ? (C.match(/\bgetDocument\s*\(/g) || []).length : 0;
+  t('B-F1PDFJS-P5 ⭐ la copie de test (clone/) ne garde pas l\'ouverture non durcie : régénérée depuis le correctif (`python3 tools/clone_build.py <commit>`) — ROUGE tant qu\'elle ne l\'est pas',
+    !copie || (CO !== '' && nC === 1 && optionsDurcies(CO)), !copie ? 'aucune copie servie (rien à régénérer)' : CO === '' ? 'clone/log.js : _pdfOuvrir introuvable' : 'clone/log.js : ' + nC + ' appel(s) getDocument, options durcies = ' + optionsDurcies(CO));
 };
 
 /* ═══ ÉCRAN : l'app conduite, un faux `pdfjsLib` qui RELÈVE les options ═════════════════════════════ */
