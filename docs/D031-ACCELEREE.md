@@ -151,6 +151,11 @@ tests/parcours/repartition-3.json tests/parcours/comparaison-normalisation.json`
 > ⚠️ **ÉTAT : DÉVELOPPÉ ET TESTÉ EN LOCAL SUR UNE BRANCHE INDÉPENDANTE — NON QUALIFIÉ, NON FUSIONNÉ, RIEN EN SERVICE.** La qualification complète
 > (R1, balayage horaire, calibrage des nouvelles identités) attend la publication du candidat de Claude N°2. **Tant qu'elle n'est pas faite, c'est
 > la règle du créneau (§5, condition 3) qui s'applique.**
+>
+> 🧪 **Premier essai (pas 1.5 du plan) — passe répartie du 01/12/2026, lancée à 00 h 09 Paris** (la pire heure : Paris est déjà au 01/12, la machine encore au 30/11),
+> **53,2 min, 9 838 ✅ · 0 ❌ ; toutes les conditions vertes sauf ⑨** : 8 identités nouvelles à calibrer (`D031S-VIII`) et `PS-E44`, dont le libellé embarque le recul en
+> mois (« 10 mois » le 28/11, « 11 mois » dès le 01/12 : un effet du changement de mois, **pas** de l'horloge). Aucun témoin rouge ;
+> un défaut dans l'outillage (le jour de la passe, voir « trouvé en chemin » 4), corrigé.
 
 **Le principe — décaler, jamais figer, jamais accélérer.** Au lancement, le lanceur déclare UN décalage constant ; tout processus de la passe (le runner,
 ses enfants, le backend simulé, chaque page) voit `Date.now() = temps réel + décalage`. Les minuteurs, `performance.now` et `process.hrtime` ne changent
@@ -188,19 +193,36 @@ qui s'arrête sans dire lequel.
 CI. Le témoin ⑤ garde la compatibilité des horloges de test quelle que soit la version.
 
 **Contrôles** : `node tools/banc_horloge.js` (calcul sur 13 mois et les trois changements d'heure, ligne de commande idempotente, témoins verts à 6 régimes
-**et rouges quand ils le doivent** : 23 OK) · `python3 tools/mut_horloge.py` (29 mutations : horloge figée, accélérée, Node non calé, pages non calées,
-`Date.now` énumérable, verrou, témoins affaiblis, intrusions — toutes tuées, 2 mutants sans effet restent verts) · arène `tests/gardes` (E50–E54, R28–R31 :
-le lanceur déclare l'horloge ou refuse ; 67 + 34 scénarios PASS).
+**et rouges quand ils le doivent** : 23 OK) · `python3 tools/mut_horloge.py` (**29 contrôles** : **26 mutants tués** — horloge figée, accélérée, Node non calé, pages
+non calées, `Date.now` énumérable, témoins affaiblis, intrusions —, **2 mutants sans effet restés verts** et **1 preuve dynamique du verrou**) · arène `tests/gardes`
+(les **trois** lanceurs déclarent l'horloge ou refusent de démarrer : E50–E54, A30–A32, R28–R33 ; l'horloge est comptée **une seule fois** : R28, TC12 ; le jour de la
+passe suit l'horloge : TC13 ; valide 67 · répartie 35 · annexe 40 · témoins 13 PASS) · mutants des lanceurs `tests/gardes/mutants.py` (HM01–HM02, RM15–RM20,
+AM22–AM24, CM09–CM11 : tous tués, chacun par le scénario visé) · garde réseau `tools/banc_garde_reseau.js` 46/46 et ses mutations `tools/mut_garde_reseau.py` **48/49** :
+la 49ᵉ, `R3`, est **déjà périmée sur master** (son ancre dans `log.js` a été réécrite par la mise à jour S2 de ft-v1269) — correctif d'une ligne validé sur copie jetable (R3 : 1/1,
+tuée par `D031S-VI ②`), **non appliqué** (hors du périmètre du Lot 1 ; à faire par une branche QA, sur l'accord de Michel).
 
 **Ce qui a été trouvé en chemin** (mesuré, pas supposé) : (1) `tools/nut_serveur_proc.js` comparait `Date.now()` à la date d'un dossier : sous un décalage
 de **+0,31 h**, 3 témoins de concurrence rouges (perte de mise à jour) ; corrigé (`__FT_HORLOGE.reel()`), 222/222 verts sous décalage positif et négatif.
 (2) La ligne de commande du lanceur n'affichait **rien** sous le garde préchargé (le module est déjà en cache) : un lanceur aurait lancé la passe à l'heure
 réelle sans le dire ; corrigé, et les lanceurs refusent de démarrer si rien n'est déclaré. (3) Mon propre témoin ② avait une condition redondante, vue par
-aucun mutant : retirée, remplacée par un scénario qui isole la date.
+aucun mutant : retirée, remplacée par un scénario qui isole la date. (4) **Le jour de la passe côté Python** (`tools/temoins.py`, `jour_passe()`) suivait le jour
+**UTC de la machine** : entre 00 h et 01 h (02 h en été) à Paris, il dit la veille alors que les tests voient le jour de Paris. Mesuré sur les journaux réels du
+premier essai : avec le jour UTC, ⑨ montre **5 manques au lieu de 1** (`PS-E13`, `PS-E14`, `B-D086-⑫a` portent une date calculée depuis « aujourd'hui ») ; la passe n'y a
+échappé que de **7 minutes** (elle finissait à 00 h 02 UTC). Corrigé : le jour de Paris de (lancement réel + décalage), arène TC13 rouge avant / vert après, mutants
+CM10–CM11. (5) Le plan prévoyait aussi `tools/recette_annexe.py` : câblé ensuite (`_declarer_horloge`, A30–A32, AM22–AM24) — les 15 suites annexes (dates, calendrier,
+anneau, milo-noyau, bancs…) tournaient encore à l'heure réelle ; mesuré sur copie jetable : à l'heure réelle (01 h 30 Paris) et à 08 h 00 virtuelle, **14 suites sur 15
+donnent le même résultat** ; **une seule dépend de l'heure, `discussions`** (la taille du contexte de Milo, plafonds 71 801 et 76 720 caractères) : « maison » = 71 888 à 03:30 et
+à 01 h 30 réelle (rouge « défaut connu aggravé »), 71 793 à 08:00, 71 707 à 13:00, 71 891 à 20:15, 71 907 à 22:15 — les annexes se jouent donc à 08 h 00 par défaut, et le balayage
+portera sur la passe, pas sur elles. (6) À la relecture, trois trous dans mon propre contrôle négatif des lanceurs (l'horloge jamais comptée
+« une fois » dans l'arène répartie ; des parties fabriquées qui ne vérifiaient pas la réception de l'horloge ; une phrase de refus sans scénario) : comblés, 9 mutants
+nouveaux. (7) Mon texte disait « 29 mutations tuées » : exact pour 26 seulement (2 sans effet, 1 preuve dynamique) — corrigé ci-dessus.
 
 **Ne couvre pas** : `Temporal`, `Worker` / `SharedWorker`, `performance.timeOrigin` (l'app n'en emploie aucun ; ⑦ le vérifie) ; l'équivalence d'été ne
-s'observera pour de vrai qu'après le 28/03/2027 (le calcul est prouvé sur 13 mois) ; Windows non essayé ; `tools/recette_annexe.py` et
-`tools/sous_garde.sh` n'ont pas changé (ils héritent de l'horloge si un lanceur parent l'a déclarée).
+s'observera pour de vrai qu'après le 28/03/2027 (le calcul est prouvé sur 13 mois) ; Windows non essayé ; **`tools/sous_garde.sh` n'a pas changé, exprès** : c'est
+l'enveloppe des commandes lancées à la main (bancs, mutations) ; sans lanceur parent qui l'ait déclarée, une telle commande garde l'heure réelle (le comportement
+d'avant) — `eval "$(node tests/_horloge.js --export)"` avant, si on la veut virtuelle (décision à confirmer par Michel) ; **le changement de MOIS reste une dépendance de
+date** (pas d'heure) : `PS-E44` change d'identité le 1ᵉʳ de chaque mois (« N mois en arrière ») — le manifeste se recalibre à chaque D-031 complète, un retrait de cette
+sorte demande `--accepter-retraits`.
 
 **Retour arrière** : `FT_HORLOGE=reel` rend le comportement d'avant sans rien retirer ; retirer le chantier = `git revert` du commit (outillage de test
 seulement : aucun fichier de l'application).
