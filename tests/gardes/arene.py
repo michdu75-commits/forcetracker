@@ -306,13 +306,15 @@ SC_VALIDE = [
 # ───────────────────────── passe_repartie.py ─────────────────────────
 # Seules la DÉCOUPE et sa contre-vérification sont des bouchons (elles dépendent du vrai runner de 40 000 lignes : NOT RUN ici) ; TOUTE la
 # logique de décision (conditions ⓪ à ⑨) est celle du vrai script. Les 3 « processus » jouent des parties fabriquées au format réel.
-INFRA = ['  ✅ D031S-I garde réseau prouvé 1', '  ✅ D031S-I destination fictive refusée 1', '  ✅ D031S-II garde revérifié à la fermeture 1']
+INFRA = ['  ✅ D031S-I garde réseau prouvé 1', '  ✅ D031S-I destination fictive refusée 1', '  ✅ D031S-II garde revérifié à la fermeture 1',
+         '  ✅ D031S-VIII horloge de la passe : déclaration cohérente 1']      # ⏱️ D-196 → D-199 : l'horloge est éprouvée dans CHAQUE processus, comptée UNE fois (RE_INFRA)
 BOUCHON_DECOUPE = r"""const fs=require('fs'),path=require('path'),cp=require('child_process');
 const sc=JSON.parse(fs.readFileSync(path.join(__dirname,'..','tests','parcours','scenario.json'),'utf8'));
 const K=Number(process.argv[3]);
 const lib=(i,k)=>'  ✅ B-P'+i+'-'+String(k).padStart(5,'0')+' ⭐ témoin réaliste de la partie '+i+' — état canonique identique après reprise';
 for(let i=0;i<K;i++){const p=sc.parts[i]; let s="const fs=require('fs'),cp=require('child_process');\nconst lib="+lib.toString()+";\n";
- const inf=p.infra_off?sc.infra.slice(0,2):sc.infra; s+="for(const l of "+JSON.stringify(inf)+") console.log(l);\n";
+ s+="if(!(process.env.FT_HORLOGE==='reel'||/^-?\\d+$/.test(process.env.FT_HORLOGE_DECALAGE_MS||''))){console.log('  ❌ le lanceur n\\'a pas transmis l\\'horloge de la passe');process.exit(66);}\n";
+ const inf=p.infra_off?sc.infra.filter(l=>l.indexOf('D031S-II ')<0):sc.infra; s+="for(const l of "+JSON.stringify(inf)+") console.log(l);\n";
  s+="for(let k=1;k<="+p.n+";k++){ "+(p.dup_p0?"if(k===5){console.log(lib(0,1));continue;} ":"")+"console.log(lib("+(p.lab!==undefined?p.lab:i)+",k));"
    +(p.push?"if(k===100){const os=require('os'),pa=require('path');const d=fs.mkdtempSync(pa.join(os.tmpdir(),'conc-'));cp.execSync('git clone -q '+process.env.ORIGINE_ARENE+' '+d,{stdio:'ignore'});cp.execSync('git config user.email a@example.test && git config user.name a',{cwd:d,stdio:'ignore'});fs.writeFileSync(pa.join(d,'C.txt'),'x\\n');cp.execSync('git add -A && git commit -q -m conc && git push -q origin HEAD:master',{cwd:d,stdio:'ignore'});}":"")
    +(p.ko_origin?"if(k===100){fs.renameSync(process.env.ORIGINE_ARENE,process.env.ORIGINE_ARENE+'.hors-ligne');}":"")+"}\n";
@@ -323,6 +325,7 @@ for(let i=0;i<K;i++){const p=sc.parts[i]; let s="const fs=require('fs'),cp=requi
  if(p.ecrit) s+="fs.appendFileSync('"+p.ecrit+"','\\n// modifié pendant la passe\\n');\n";
  for(const r of (p.rouges||[])) s+="console.log("+JSON.stringify(r)+");\n";
  if(p.plante) s+="console.log('⛔ MODULE seance_ux a PLANTÉ');\n";
+ if(p.horloge_ko) s+="console.log('\\n⛔ HORLOGE DE LA PASSE NON PROUVÉE (D031S-VIII) — 1 témoin(s) rouge(s) : la passe est INVALIDE (pas rouge)');\n";
  if(p.total!==false) s+="console.log('\\n════ TOTAL CROISÉ : "+(p.n_annonce!==undefined?p.n_annonce:(p.n+inf.length+(p.infra_plus?1:0)))+" ✅ · "+(p.ko===undefined?(p.rouges||[]).length:p.ko)+" ❌ ════');\n";
  s+="process.exit("+(p.code===undefined?((p.rouges||[]).length?1:0):p.code)+");\n";
  fs.writeFileSync(path.join(__dirname,'..','tests','parcours','runner.part-'+K+'-'+i+'.js'),s);}
@@ -420,6 +423,7 @@ SC_REP = [
     ('R29', '⏱️ HORLOGE — une heure virtuelle de référence illisible : REFUS avant de lancer les processus', 'REFUS', dict(parts=P(), env={'FT_HORLOGE_REF': 'soir'}, refus_avant=True)),
     ('R30', '⏱️ HORLOGE — tests/_horloge.js ABSENT : REFUS avant de lancer (jamais une passe à l\'heure réelle en silence)', 'REFUS', dict(parts=P(), sans_horloge=True, refus_avant=True)),
     ('R31', '⏱️ HORLOGE RÉELLE DÉCLARÉE (FT_HORLOGE=reel) : valide, et PASSE.json dit « réelle », sans décalage', 'VALIDE', dict(parts=P(), env={'FT_HORLOGE': 'reel'}, lire_passe=True)),
+    ('R33', '⏱️ HORLOGE — un processus signale « HORLOGE DE LA PASSE NON PROUVÉE » (D031S-VIII) sans AUCUN autre rouge : REFUS ⑥ (une passe dont l\'horloge n\'est pas prouvée n\'est pas rouge, elle est INVALIDE)', 'REFUS', dict(parts=P(p1=dict(horloge_ko=True)))),
 ]
 
 
@@ -433,6 +437,7 @@ def jouer_repartie(out, arret=False):
         if ident == 'R25': ok = ok and '"verdict_hors_identites": true' in sortie and '"commit":' in sortie and '"K": 3' in sortie and len(re.findall(r'"p\d\.log": "[0-9a-f]{64}"', sortie)) == 3      # SHA-256 : 64 hexa par journal
         if ident == 'R26': ok = ok and '"verdict_hors_identites": false' in sortie
         if ident == 'R28': ok = ok and '"mode": "virtuelle"' in sortie and '"heure_virtuelle_reference": "08:00"' in sortie and '"fuseau": "Europe/Paris"' in sortie and '"lancement_reel_paris":' in sortie and '"fin_reelle_paris":' in sortie and '"decalage_ms":' in sortie
+        if ident == 'R28': ok = ok and 'équivalent séquentiel : 8554 ✅ · 0 ❌ (le garde, 4 témoins, compté une fois)' in sortie      # 3 × (2 850 + 4 de l'infrastructure : I, I, II, VIII) − 2 × 4 : l'horloge (D031S-VIII) est comptée UNE fois
         if ident == 'R31': ok = ok and '"mode": "réelle"' in sortie and '"decalage_ms": 0' in sortie
         res.append({'id': ident, 'description': desc, 'attendu': attendu, 'observe': verdict, 'code_garde': code, 'statut': 'PASS' if ok else 'FAIL'})
         print('%-5s %-5s attendu %-6s observé %-6s (code %s) %s' % (ident, res[-1]['statut'], attendu, verdict, code, desc[:84]))
@@ -597,7 +602,7 @@ def arene_temoins(nom, sortie_dir, etape):
     elif etape == 'positif': r = cli('calibrer', base + '/j.log', '--commit', 'arene', '--croiser', base + '/croiser', '--manifeste', m)
     elif etape == 'journal_rouge':
         r = cli('calibrer', _ecrit_rouge(base, j), '--commit', 'arene', '--croiser', base + '/croiser', '--manifeste', m)
-    elif etape in ('ecriture_invalide', 'annexe_vide', 'annexe_sans_principal', 'ancien_intact', 'annexe_retrait', 'annexe_retrait_accepte', 'prov_incoherente'):
+    elif etape in ('ecriture_invalide', 'annexe_vide', 'annexe_sans_principal', 'ancien_intact', 'annexe_retrait', 'annexe_retrait_accepte', 'prov_incoherente', 'fusion_infra', 'jour_virtuel'):
         sys.path.insert(0, base + '/tools')
         import importlib; T = importlib.import_module('temoins'); importlib.reload(T)
         ok_pre = json.dumps({'version': 2, 'calibre': {'commit': 'x', 'n': 2}, 'passe': {'a' * 12: 2}})
@@ -618,6 +623,33 @@ def arene_temoins(nom, sortie_dir, etape):
             elif etape == 'prov_incoherente':
                 if T.valider_manifeste(json.load(open(m, encoding='utf-8'))): raise SystemExit('provenance incohérente refusée')
             elif etape == 'ancien_intact': T._ecrire_atomique(m, {'version': 2, 'calibre': {'commit': 'y', 'n': 3}, 'passe': {'d' * 12: 3}})
+            elif etape == 'fusion_infra':      # ⏱️ D-196 → D-199 : l'infrastructure (le garde D031S-I/II ET l'horloge D031S-VIII) est jouée dans CHAQUE processus, comptée UNE fois dans l'équivalent séquentiel
+                jr = lambda i: '\n'.join(['  ✅ D031S-I garde réseau prouvé 1', '  ✅ D031S-II garde revérifié à la fermeture 1', '  ✅ D031S-VIII horloge de la passe : déclaration cohérente 1',
+                                          '  ✅ B-P%d-00001 témoin de la partie %d' % (i, i), '', '════ TOTAL CROISÉ : 4 ✅ · 0 ❌ ════'])
+                fus, anom = T.fusion_repartie([T.analyser(jr(i)) for i in range(3)])
+                if anom or sum(fus.values()) != 3 + 3: raise SystemExit('infrastructure mal comptée : %d identités au lieu de 6 (3 de l\'infrastructure, UNE fois, + 3 propres) ; anomalies %r' % (sum(fus.values()), anom))
+                open(m, 'w', encoding='utf-8').write('{"fusion": "infrastructure comptée une fois"}')      # le harnais lit « ÉCRIT » = succès
+            elif etape == 'jour_virtuel':      # ⏱️ D-196 → D-199 : le JOUR de la passe suit l'horloge DÉCLARÉE (le « maintenant » de départ des tests, à Paris), jamais le jour UTC de la machine
+                import datetime as _dt
+                # lancement RÉEL : 15/06/2026 23:09 UTC = 16/06/2026 01:09 à Paris (été) ; référence 08:00 → décalage 6 h 51 : les tests voient le 16/06, la machine (UTC) dit encore le 15/06 — et ni l'un ni l'autre n'est « aujourd'hui »
+                lanc = int(_dt.datetime(2026, 6, 15, 23, 9, tzinfo=_dt.timezone.utc).timestamp() * 1000); dec = (6 * 60 + 51) * 60 * 1000
+                cles = ('FT_JOUR_PASSE', 'FT_HORLOGE', 'FT_HORLOGE_DECALAGE_MS', 'FT_HORLOGE_LANCEMENT_REEL_MS')
+                avant_env = {k: os.environ.pop(k, None) for k in cles}
+                try:
+                    os.environ.update({'FT_HORLOGE_DECALAGE_MS': str(dec), 'FT_HORLOGE_LANCEMENT_REEL_MS': str(lanc)})
+                    virtuel = T.jour_passe()
+                    os.environ['FT_HORLOGE'] = 'reel'; reel = T.jour_passe(); del os.environ['FT_HORLOGE']
+                    os.environ['FT_JOUR_PASSE'] = '2030-01-01'; explicite = T.jour_passe(); del os.environ['FT_JOUR_PASSE']
+                    os.environ['FT_HORLOGE_DECALAGE_MS'] = 'abc'; illisible = T.jour_passe()
+                finally:
+                    for k, v in avant_env.items():
+                        os.environ.pop(k, None)
+                        if v is not None: os.environ[k] = v
+                if virtuel != _dt.date(2026, 6, 16): raise SystemExit('jour de la passe virtuelle : %s au lieu de 2026-06-16 (le jour de PARIS du « maintenant » de départ, pas celui de la machine)' % virtuel)
+                if reel != _dt.date.today(): raise SystemExit('FT_HORLOGE=reel : %s au lieu du jour de la machine (%s)' % (reel, _dt.date.today()))
+                if explicite != _dt.date(2030, 1, 1): raise SystemExit('FT_JOUR_PASSE explicite : %s au lieu de 2030-01-01 (il doit l\'emporter)' % explicite)
+                if illisible != _dt.date.today(): raise SystemExit('décalage illisible : %s au lieu du jour de la machine (%s)' % (illisible, _dt.date.today()))
+                open(m, 'w', encoding='utf-8').write('{"jour": "suit l\'horloge declaree"}')
             r = subprocess.CompletedProcess([], 0, '', '')
         except SystemExit as e:
             r = subprocess.CompletedProcess([], 1, '', str(e))
@@ -647,6 +679,8 @@ SC_TEM = [
     ('TC10', '… accepté avec accepter_retraits : écrit, et la provenance de la suite dit combien de retraits ont été acceptés', 'ECRIT', 'annexe_retrait_accepte', ''),
     ('TC11', 'une provenance d\'annexe incohérente (N ≠ somme des comptes) rend le manifeste INVALIDE', 'REFUS', 'prov_incoherente', 'provenance incohérente'),
     ('TC8', 'CONTRÔLE : une réécriture valide REMPLACE l\'ancien manifeste d\'un seul bloc (aucun fichier temporaire laissé)', 'ECRIT', 'ancien_intact', ''),
+    ('TC12', '⏱️ fusion_repartie : l\'infrastructure du garde (D031S-I/II) ET de l\'horloge (D031S-VIII), jouée dans les 3 processus, n\'est comptée qu\'UNE fois dans l\'équivalent séquentiel', 'ECRIT', 'fusion_infra', ''),
+    ('TC13', '⏱️ jour_passe : sous une horloge virtuelle déclarée, c\'est le jour de PARIS du « maintenant » de départ des tests (lancement réel + décalage), jamais le jour UTC de la machine ; FT_HORLOGE=reel, un décalage illisible : le jour de la machine ; FT_JOUR_PASSE explicite l\'emporte', 'ECRIT', 'jour_virtuel', ''),
 ]
 
 
@@ -670,13 +704,15 @@ FIN_A = '^[✅❌] \\d+/\\d+$'
 CONNU_A = [{'suite': 'fictive', 'temoin': 'défaut accepté', 'statut': 'DÉFAUT CONNU', 'plafonds': {'valeur': 100}}]
 
 
-def arene_annexe(nom, sortie_dir, suite_js, fin=FIN_A, connus=None, avant=None, delai=None, args=(), manifeste_suite=None, manifeste_principal='auto'):
+def arene_annexe(nom, sortie_dir, suite_js, fin=FIN_A, connus=None, avant=None, delai=None, args=(), manifeste_suite=None, manifeste_principal='auto', env=None, sans_horloge=False):
     base = tempfile.mkdtemp(prefix='arene-annexe-%s-' % nom)
     w = base + '/work'
     os.makedirs(w); sh('git', 'init', '-q', '-b', 'master', cwd=w); sh('git', 'config', 'user.email', 'a@example.test', cwd=w); sh('git', 'config', 'user.name', 'a', cwd=w)
     for d in ('tools', 'tests/recette', 'suites'): os.makedirs(w + '/' + d)
     for f in ('tools/recette_annexe.py', 'tools/temoins.py'): shutil.copy(os.path.join(GARDE, f), w + '/' + f)
     shutil.copy(os.path.join(RACINE, 'tests/_garde_reseau.js'), w + '/tests/_garde_reseau.js')
+    if not sans_horloge:      # ⏱️ D-196 → D-199 : le lanceur déclare l'horloge du bloc annexe par `node tests/_horloge.js` (le VRAI fichier, jamais un mutant du garde)
+        shutil.copy(os.path.join(RACINE, 'tests/_horloge.js'), w + '/tests/_horloge.js')
     json.dump({'suites': [{'id': 'fictive', 'commande': ['node', 'suites/fictive.js'], 'fin': fin, 'couvre': 'suite fictive'}]}, open(w + '/tests/recette/suites-annexes.json', 'w'))
     json.dump({'defauts': connus or []}, open(w + '/tests/recette/defauts-connus.json', 'w', encoding='utf-8'), ensure_ascii=False)
     open(w + '/suites/fictive.js', 'w', encoding='utf-8').write(suite_js); open(w + '/src.js', 'w').write('// suivi\n')
@@ -693,7 +729,7 @@ def arene_annexe(nom, sortie_dir, suite_js, fin=FIN_A, connus=None, avant=None, 
         calibrer_annexe('fictive', ids, chemin_m)
     sh('git', 'add', '-A', cwd=w); sh('git', 'commit', '-q', '-m', 'base', cwd=w)
     if avant: avant(w)
-    e = dict(os.environ)
+    e = dict(os.environ); e.update(env or {})
     if delai: e['RECETTE_DELAI'] = str(delai)
     r = subprocess.run([sys.executable, 'tools/recette_annexe.py'] + list(args), cwd=w, capture_output=True, text=True, env=e)
     s = r.stdout + r.stderr
@@ -708,6 +744,8 @@ def arene_annexe(nom, sortie_dir, suite_js, fin=FIN_A, connus=None, avant=None, 
 
 
 SAINE = OKL + "console.log('✅ 3000/3000');"
+# ⏱️ une suite fictive qui REFUSE de tourner si le lanceur ne lui a pas transmis l'horloge du bloc (décalage, heure virtuelle de référence, fuseau Europe/Paris) — ou FT_HORLOGE=reel
+HORLOGE_RECUE = r"""if(!(process.env.FT_HORLOGE==='reel'||(/^-?\d+$/.test(process.env.FT_HORLOGE_DECALAGE_MS||'')&&process.env.TZ==='Europe/Paris'&&/^\d{2}:\d{2}$/.test(process.env.FT_HORLOGE_REF||'')))){console.log('  ❌ la suite n\'a pas reçu l\'horloge');console.log('❌ 0/1');process.exit(1);}"""
 SC_ANN = [
     # (id, description, statut attendu, code attendu, arguments)
     ('A01', 'CONTRÔLE POSITIF — suite saine (3 000 ✅, « ✅ 3000/3000 », code 0)', 'PASS', 0, dict(suite_js=SAINE)),
@@ -749,6 +787,11 @@ SC_ANN = [
     ('A24b', '… le même retrait, accepté EXPLICITEMENT (--accepter-retraits) : référentiel remplacé (1 000), provenance écrite avec les retraits acceptés', 'PASS', 0, dict(suite_js=OKL.replace('3000', '1000') + "console.log('✅ 1000/1000');", args=('--calibrer', '--accepter-retraits'), manifeste_suite=SAINE)),
     ('A24c', 'CONTRÔLE : recalibrer la MÊME suite sans retrait (identités identiques, ou une addition) : accepté, provenance écrite, aucun retrait', 'PASS', 0, dict(suite_js=SAINE, args=('--calibrer',), manifeste_suite=SAINE)),
     ('A23c', 'CONTRÔLE : --calibrer avec un manifeste principal VALIDE : les identités de la suite sont écrites', 'PASS', 0, dict(suite_js=SAINE, args=('--calibrer',), manifeste_principal='valide')),
+    # ── 30/11/2026 (D-196 → D-199) : l'horloge du bloc annexe, déclarée UNE fois avant la première suite, jamais à l'heure réelle EN SILENCE ──
+    ('A30', '⏱️ HORLOGE — le lanceur déclare l\'horloge du bloc (décalage, référence, fuseau Europe/Paris) AVANT la première suite : la suite la reçoit (contrôle positif)', 'PASS', 0, dict(suite_js=HORLOGE_RECUE + SAINE)),
+    ('A30b', '⏱️ HORLOGE RÉELLE DÉCLARÉE (FT_HORLOGE=reel : contrôle de dérive, diagnostic) : la suite tourne, sans décalage', 'PASS', 0, dict(suite_js=HORLOGE_RECUE + SAINE, env={'FT_HORLOGE': 'reel'})),
+    ('A31', '⏱️ HORLOGE — tests/_horloge.js ABSENT : le lanceur REFUSE avant de lancer la moindre suite (une suite à l\'heure réelle ne l\'est jamais en silence)', '?', 2, dict(suite_js=SAINE, sans_horloge=True)),
+    ('A32', '⏱️ HORLOGE — une heure virtuelle de référence illisible (FT_HORLOGE_REF=soir) : REFUS avant de lancer la moindre suite', '?', 2, dict(suite_js=SAINE, env={'FT_HORLOGE_REF': 'soir'})),
 ]
 
 
@@ -767,6 +810,8 @@ def jouer_annexe(out, arret=False):
         if ident == 'A24': ok = ok and 'RETIRE' in s and 'ANNEXE_N=3000' in s and 'retiré :' in s
         if ident == 'A24b': ok = ok and 'ANNEXE_N=1000' in s and 'RETRAITS_ACCEPTES=2000' in s and 'PROV=True' in s
         if ident == 'A24c': ok = ok and 'ANNEXE_N=3000' in s and 'RETRAITS_ACCEPTES=0' in s and 'PROV=True' in s
+        if ident in ('A31', 'A32'): ok = ok and 'RIEN déclaré' in s and 'fictive' not in s.split('BLOC ANNEXE', 1)[-1].split('RIEN déclaré')[0]      # refusé AVANT toute suite : aucune ligne de suite avant le refus
+        if ident == 'A30': ok = ok and 'horloge VIRTUELLE' in s
         res.append({'id': ident, 'description': desc, 'attendu': '%s / code %s' % (st_att, code_att), 'observe': '%s / code %s' % (st, code), 'statut': 'PASS' if ok else 'FAIL'})
         print('%-5s %-5s attendu %-16s observé %-16s %s' % (ident, res[-1]['statut'], res[-1]['attendu'], res[-1]['observe'], desc[:70]))
         if arret and not ok: break

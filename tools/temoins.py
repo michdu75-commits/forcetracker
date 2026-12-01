@@ -52,10 +52,28 @@ RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')                 # + D031S-VIII (l
 RE_DATE_HEURE = re.compile(r'(?P<d>(?<![\d-])\d{4}-\d{2}-\d{2}(?![\d-])|(?<![\d/])\d{2}/\d{2}/\d{4}(?![\d/]))(?P<h>\s*(?:·|,|@|à|-)?\s*(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?![\d:]))?')
 
 
+def _jour_horloge_virtuelle():
+    """⏱️ Le jour de PARIS du « maintenant » de DÉPART des tests, quand le lanceur a déclaré une horloge virtuelle (D-196 → D-199) : lancement réel + décalage, en ms.
+    ⛔ Jamais le jour UTC de la machine : entre 00 h et 01 h (02 h en été) à Paris, la machine dit encore la veille alors que les tests (Node et pages) voient le jour de Paris — les
+    identités des libellés qui portent une date calculée depuis « aujourd'hui » (PS-E13, PS-E14, B-D086-⑫a…) rougiraient à tort (mesuré le 01/12/2026 sur une passe lancée à 00 h 09 :
+    5 manques au lieu de 1 avec le jour UTC). None si l'horloge est réelle (FT_HORLOGE=reel, rien de déclaré, valeur illisible) : on garde alors le jour de la machine, comme avant."""
+    e = os.environ
+    if e.get('FT_HORLOGE') == 'reel' or not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):
+        return None
+    try:
+        import zoneinfo
+        t = (int(e['FT_HORLOGE_LANCEMENT_REEL_MS']) + int(e['FT_HORLOGE_DECALAGE_MS'])) / 1000.0
+        return datetime.datetime.fromtimestamp(t, zoneinfo.ZoneInfo('Europe/Paris')).date()
+    except Exception:
+        return None
+
+
 def jour_passe(jour=None):
-    """Le jour de la passe : argument, sinon FT_JOUR_PASSE (AAAA-MM-JJ, utilisé par les arènes qui pilotent l'horloge), sinon aujourd'hui."""
+    """Le jour de la passe : argument, sinon FT_JOUR_PASSE (AAAA-MM-JJ, utilisé par les arènes qui pilotent l'horloge), sinon le jour de PARIS de l'horloge virtuelle déclarée par le
+    lanceur (D-196 → D-199), sinon aujourd'hui (le jour de la machine, comme avant)."""
     j = jour or os.environ.get('FT_JOUR_PASSE')
-    return datetime.date.fromisoformat(j) if isinstance(j, str) and j else (j or datetime.date.today())
+    if isinstance(j, str) and j: return datetime.date.fromisoformat(j)
+    return j or _jour_horloge_virtuelle() or datetime.date.today()
 
 
 def _date_de(texte):
