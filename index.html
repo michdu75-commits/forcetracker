@@ -63,7 +63,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 // Détection navigateur non compatible PWA — au plus tôt
 (function(){
   var ua=navigator.userAgent;
-  var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode:standalone)').matches;
+  var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // E23 : même définition que `_isStandalone()` (app.js)
   if(isStandalone)return;
   var isIOS=/iPhone|iPad|iPod/i.test(ua)&&!window.MSStream;
   var isAndroid=/Android/i.test(ua);

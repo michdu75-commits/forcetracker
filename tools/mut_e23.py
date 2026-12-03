@@ -13,7 +13,7 @@ A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_e23.py
 import os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AP, IX, CS, SW = 'app.js', 'index.html', 'style.css', 'sw.js'
+AP, IX, CS, SW, MN = 'app.js', 'index.html', 'style.css', 'sw.js', 'manifest.json'
 IMAGE = 'lancement-milo.webp'
 AJOUT_OCTET = '<<AJOUT D\'UN OCTET>>'      # mutation BINAIRE : l'image n'est plus celle qui a ete fournie
 
@@ -47,6 +47,10 @@ B_MENU = "padding:max(env(safe-area-inset-top),44px) 16px 12px;display:flex;alig
 B_BANDE = "#root.light-mode::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0C0C0E;z-index:99999;pointer-events:none}\n"
 B_RACINE = "#root{display:flex;flex-direction:column;height:100dvh;"
 B_TOAST = "#toast{position:absolute;top:100px;"
+# lot B (plein écran Android) : le manifeste et la définition d'« installée » (app.js + détection précoce d'index.html)
+B_MAN = '  "display": "standalone",\n  "display_override": ["fullscreen"],\n'
+B_APPSTD = "function _isStandalone(){return window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||!!navigator.standalone;}"
+B_IXSTD = "var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;"
 
 # (nom, [(fichier, avant, apres)], attendu, (partie, scenarios))
 MUT = [
@@ -124,6 +128,19 @@ MUT = [
      [(CS, B_BANDE, B_BANDE.replace("background:#0C0C0E", "background:#FF0000"))], 'GARDE', ('ecran', 'B3')),
     ('B17 ⛔ le message temporaire (toast) s\'affiche à 20 px du haut : sous l\'heure',
      [(CS, B_TOAST, "#toast{position:absolute;top:20px;")], 'GARDE', ('ecran', 'B1')),
+    # ── plein écran Android : le manifeste, puis les DEUX endroits qui disent « installée » ──
+    ('B18 ⛔⛔ le manifeste ne demande plus le plein écran (`display_override` retiré) : l\'app reste avec ses barres',
+     [(MN, B_MAN, '  "display": "standalone",\n')], 'GARDE', ('pur', None)),
+    ('B19 ⛔⛔ le manifeste perd son repli : `display` devient `fullscreen` — un navigateur qui ignore `display_override` ne sait plus quoi faire',
+     [(MN, B_MAN, '  "display": "fullscreen",\n  "display_override": ["fullscreen"],\n')], 'GARDE', ('pur', None)),
+    ('B20 ⛔ le manifeste demande `standalone` en premier (au lieu du plein écran) : la promesse du lot n\'est plus tenue',
+     [(MN, B_MAN, '  "display": "standalone",\n  "display_override": ["standalone"],\n')], 'GARDE', ('pur', None)),
+    ('B21 ⛔⛔⛔ `_isStandalone()` (app.js) ne reconnaît plus le plein écran : l\'app installée propose… de s\'installer (inscription, invitation)',
+     [(AP, B_APPSTD, "function _isStandalone(){return window.matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;}")], 'GARDE', ('ecran', 'B5')),
+    ('B22 ⛔⛔ la détection précoce (index.html) ne reconnaît plus le plein écran : deux définitions d\'« installée » qui divergent (R2)',
+     [(IX, B_IXSTD, "var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode:standalone)').matches;")], 'GARDE', ('ecran', 'B5')),
+    ('B23 ⛔⛔ `_isStandalone()` ne reconnaît plus que le plein écran : l\'app en `standalone` (Firefox, ancien Android) se croit dans un navigateur',
+     [(AP, B_APPSTD, "function _isStandalone(){return window.matchMedia('(display-mode: fullscreen)').matches||!!navigator.standalone;}")], 'GARDE', ('ecran', 'B5')),
 ]
 
 BANC = os.path.join('tools', 'banc_e23.js')

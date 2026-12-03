@@ -10069,7 +10069,8 @@ function protectDisable(){
 
 // ─── PWA INSTALL ─────────────────────────────────────────────
 // _isIOS : const booléen déclaré dans log.js (top-level, partagé)
-function _isStandalone(){return window.matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;}
+// E23 : « installée » = `standalone` OU `fullscreen` (le manifeste demande le plein écran, repli `standalone`). Même définition dans index.html (détection précoce).
+function _isStandalone(){return window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||!!navigator.standalone;}
 function _isIOSInApp(){
   if(!_isIOS) return false;
   const ua = navigator.userAgent;

@@ -1,7 +1,8 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════
    🍎 E23 — LE PLEIN ÉCRAN (lot B) — mandat du coordinateur du 03/12/2026 (conception : Claude N°3, intégration : Claude N°1).
-   Blocs : E23-B0 (la méta iPhone, épinglée) · E23-B1 (rien sous l'heure, état par état) · E23-B2 (le « + » ne bouge pas) · E23-B3 (la bande du mode clair).
-   (B4 — la ligne de séance sous l'en-tête — et B5/B6 — le plein écran Android — arrivent avec leurs commits : un lot, un commit.)
+   Blocs : E23-B0 (la méta iPhone, épinglée) · E23-B1 (rien sous l'heure, état par état) · E23-B2 (le « + » ne bouge pas) · E23-B3 (la bande du mode clair)
+           · E23-B5 (le plein écran Android se reconnaît « installée ») · E23-B6 (le manifeste).
+   (B4 — la ligne de séance sous l'en-tête — arrive avec son commit, après l'accord écrit de N°2 : un lot, un commit.)
 
    Ce que le lot B-iPhone PROMET (et que ces témoins gardent) :
      · l'app repasse en barre d'état TRANSLUCIDE : la page passe SOUS l'heure et la batterie. Rien de CLIQUABLE ni de LISIBLE ne doit alors se trouver dans la bande du haut
@@ -19,6 +20,16 @@
    NE COUVRE PAS ⛔ : Safari iOS (aucun WebKit ici) — donc ni la vraie barre d'état, ni la vraie encoche, ni la couleur réelle de l'heure ; le fait qu'iOS GARDE le style d'origine d'une app déjà installée
    (« WebKit bug 260508 » : il faut la réinstaller — recette sur iPhone, jamais ici) ; les fenêtres (`.overlay`) autres que celles listées ; la ligne `theme-color`. Si l'émulation de zone sûre n'existe pas dans le
    Chromium du banc, le témoin le DIT (« sans objet ») et n'est jamais compté comme réussi : son identité manque alors à la passe complète, ce qui se voit.
+   Ce que le lot B-ANDROID PROMET (et que B5/B6 gardent) :
+     · le manifeste demande le PLEIN ÉCRAN en premier (`display_override: ["fullscreen"]`) et GARDE `display: "standalone"` comme repli — c'est ce que lit tout navigateur qui ne connaît pas `display_override` (B6) ;
+     · l'app lancée depuis l'écran d'accueil — en `standalone` comme en `fullscreen` — se reconnaît « INSTALLÉE » : `_isStandalone()` (app.js) et la détection précoce (index.html) disent la même chose (R2 : une seule
+       définition d'« installée »). Sinon l'app déjà installée proposerait… de s'installer : l'étape « Installe Force Tracker » de l'inscription, l'invitation du navigateur, le bandeau Firefox (B5).
+   CONDUIT (B5/B6) : vrai Chromium mobile ; `display-mode` n'étant pas émulable, `matchMedia` est remplacé AVANT les scripts de la page par un double (liste de conditions, mode EXACT) ; le User-Agent de Firefox Android pour la
+   détection précoce. OBSERVE : la réponse de `_isStandalone()`, le nombre d'invitations d'installation déclenchées (`showInstallPrompt`), l'étape d'installation de l'inscription (`_initOb0`), la présence du bandeau
+   « Ouvre dans Chrome », le manifeste SERVI.
+   NE COUVRE PAS ⛔ : Chrome Android réel — ni ce que `matchMedia('(display-mode: …)')` y répond en plein écran, ni la mise à jour de l'app installée (WebAPK), ni l'affichage sans barres, ni le geste « glisser depuis le
+   haut pour voir l'heure » (recette Android) ; Firefox ne connaît pas `display_override` (il garde `standalone` : la détection précoce n'a, aujourd'hui, d'effet réel que pour lui et pour les navigateurs intégrés d'iOS —
+   la ligne est alignée par cohérence, le témoin la fige).
    Banc : tools/banc_e23.js · contrôle négatif : tools/mut_e23.py
    ═════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
@@ -28,7 +39,7 @@ const STOCK = A.STOCK;
 const LIM = 59;                                          // la zone sûre du haut d'un iPhone récent (mesurée sur la capture réelle de Michel, 06/09/2026 : bandeau 0 → 59 px)
 const BAS = 34;                                          // et celle du bas (barre d'accueil)
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
-const js = (x) => JSON.stringify(x).slice(0, 420);
+const js = (x) => String(JSON.stringify(x)).slice(0, 420);      // `String(...)` : `JSON.stringify(undefined)` rend `undefined` — un champ ABSENT doit s'afficher « undefined », pas faire planter le témoin
 
 /* ══ LE DÉTECTEUR (exécuté DANS la page) : tout ce qui est CLIQUABLE, LISIBLE ou petit-et-peint ET touche la bande [0, LIM[ — et qui est réellement VISIBLE à cet endroit ══ */
 function bande(LIM) {
@@ -71,6 +82,11 @@ function pur(t, ROOT, fs, path) {
   const metas = html.match(/<meta\s+name="apple-mobile-web-app-status-bar-style"[^>]*>/g) || [];
   t('E23-B0 ⛔⛔ la méta `apple-mobile-web-app-status-bar-style` vaut `black-translucent` (une seule) : la page passe SOUS l\'heure et la batterie — l\'affichage immersif de l\'iPhone (R30 : un retour à `black` ne passerait par AUCUN autre témoin)',
     metas.length === 1 && /content="black-translucent"/.test(metas[0]), 'trouvé : ' + js(metas));
+
+  console.log('\n═══ E23-B6 (source). Le manifeste : plein écran Android, repli `standalone` ═══');
+  let man = null; try { man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')); } catch (e) {}
+  t('E23-B6 ⭐⛔ manifeste : `display_override` demande le PLEIN ÉCRAN en premier (Android) ET `display` reste `standalone` — le repli de tout navigateur qui ne connaît pas `display_override` (Firefox) : l\'app ne devient jamais « une page dans un navigateur »',
+    !!man && Array.isArray(man.display_override) && man.display_override[0] === 'fullscreen' && man.display === 'standalone', 'display=' + js(man && man.display) + ' · display_override=' + js(man && man.display_override));
 }
 
 /* ══════════════════════════════════════ ÉCRAN (vrai Chromium mobile) ══════════════════════════════════════ */
@@ -82,8 +98,9 @@ async function ecran(t, b, PORT) {
   const ouvrir = async (opts) => {
     opts = opts || {};
     const W = opts.w || 390, H = opts.h || 844;
-    const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Europe/Paris' });
+    const cx = await b.newContext(Object.assign({ serviceWorkers: 'block', viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Europe/Paris' }, opts.ua ? { userAgent: opts.ua } : {}));
     await cx.route((u) => !/^http:\/\/localhost:/.test(String(u)), (rt) => rt.abort());
+    if (opts.avant) await cx.addInitScript(opts.avant);                  // un script joué AVANT ceux de la page (B5 : le double de `matchMedia`)
     const init = Object.assign({}, STOCK, opts.stock || {});
     await cx.addInitScript('(()=>{try{ if(sessionStorage.getItem("_e23b"))return; sessionStorage.setItem("_e23b","1"); localStorage.clear(); const D=' + JSON.stringify(init) + '; Object.keys(D).forEach(k=>localStorage.setItem(k,D[k]));}catch(e){}})();');
     const pg = await cx.newPage(); const errs = []; pg.on('pageerror', (x) => errs.push(String(x.message).slice(0, 160)));
@@ -235,6 +252,43 @@ async function ecran(t, b, PORT) {
       const sn = await style(Y);
       t('E23-B3c ⭐ MODE NUIT à 59 px : aucune bande (le pseudo-élément n\'existe pas — la bande n\'est faite que pour le mode jour)', sn.clair === false && (sn.content === 'none' || sn.content === 'normal'), js(sn));
     } finally { await fermer(Y); }
+  });
+
+  /* ── B5 · le PLEIN ÉCRAN Android : l'app lancée depuis l'écran d'accueil — quel que soit le mode que le manifeste demande — se reconnaît « INSTALLÉE » ──
+     Chromium n'émule pas `display-mode` : `matchMedia` est remplacé AVANT les scripts de la page par un DOUBLE qui répond comme un navigateur — une LISTE de conditions (`(a), (b)` = a OU b) et la correspondance EXACTE
+     du mode (le cas le plus STRICT pour le code : on ne suppose pas que `fullscreen` « retombe » sur `standalone`). Ce que Chrome Android répond réellement en plein écran est une RECETTE Android, pas un témoin d'ici. */
+  const fauxMatchMedia = (mode) => '(()=>{ const reel=window.matchMedia.bind(window); window.matchMedia=function(q){ q=String(q); if(!/display-mode/.test(q)) return reel(q);' +
+    ' const ok=q.split(",").some(function(p){ const m=/\\(\\s*display-mode\\s*:\\s*([a-z-]+)\\s*\\)/.exec(p); return !!m && m[1]===' + JSON.stringify(mode) + '; });' +
+    ' return { matches: ok, media: q, onchange: null, addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){}, dispatchEvent(){ return false; } }; }; })();';
+  await garde('B5', async () => {
+    /* les modes à jouer : « standalone » et « fullscreen » TOUJOURS (le second est la promesse du lot), plus tout autre mode que le manifeste servi demanderait un jour */
+    const X0 = await ouvrir({}); let man = null;
+    try { man = await X0.pg.evaluate(() => fetch('manifest.json').then((r) => r.json())); } finally { await fermer(X0); }
+    const modes = ['standalone', 'fullscreen'].concat([].concat((man && man.display_override) || [], (man && man.display) || [])).filter((m, i, a) => a.indexOf(m) === i);
+    const sonde = async (mode) => {                                     // ce que l'app en dit : « installée ? », l'invitation d'installation déclenchée, l'étape d'installation de l'inscription
+      const X = await ouvrir({ avant: fauxMatchMedia(mode) });
+      try {
+        return await X.pg.evaluate(() => {
+          window._deferredInstall = { prompt() { window.__inv = (window.__inv || 0) + 1; }, userChoice: Promise.resolve() }; window.__inv = 0; window._obInstallVu = false;
+          showInstallPrompt(); _initOb0();
+          return { installee: _isStandalone(), invitations: window.__inv, etapeInstall: window._obInstallVu === true,
+            ancien: window.matchMedia('(display-mode:standalone)').matches, liste: window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches };
+        });
+      } finally { await fermer(X); }
+    };
+    const R = { browser: await sonde('browser') }; for (const m of modes) R[m] = await sonde(m);
+    t('E23-B5 ⛔ CONTRÔLE DU DOUBLE : il répond comme un navigateur — l\'ancienne condition seule ne reconnaît PAS le plein écran, la liste le reconnaît ; dans un navigateur, ni l\'une ni l\'autre',
+      R.browser.ancien === false && R.browser.liste === false && R.standalone.ancien === true && R.standalone.liste === true && R.fullscreen.ancien === false && R.fullscreen.liste === true, js(R));
+    const installes = modes.filter((m) => R[m].installee === true && R[m].invitations === 0 && R[m].etapeInstall === false);
+    t('E23-B5a ⭐⛔ `_isStandalone()` (app.js) : vraie en `standalone` ET en `fullscreen` (et tout mode que le manifeste demande), fausse dans un navigateur — l\'app installée ne propose PAS de s\'installer (ni l\'invitation du navigateur, ni l\'étape « Installe Force Tracker » de l\'inscription), un navigateur si',
+      R.browser.installee === false && R.browser.invitations === 1 && R.browser.etapeInstall === true && installes.length === modes.length,
+      'modes joués : ' + js(modes) + ' · reconnus installés : ' + js(installes) + ' · ' + js(R));
+    /* la détection PRÉCOCE (index.html, avant tout script) : Firefox Android dans un navigateur → le bandeau « Ouvre dans Chrome » ; installé → rien. Même définition d'« installée » qu'en haut (R2). */
+    const UA_FF = 'Mozilla/5.0 (Android 14; Mobile; rv:128.0) Gecko/128.0 Firefox/128.0';
+    const bandeau = async (mode) => { const X = await ouvrir({ avant: fauxMatchMedia(mode), ua: UA_FF }); try { return await X.pg.evaluate(() => { const e = document.getElementById('install-banner'); return !!e && !e.classList.contains('hidden'); }); } finally { await fermer(X); } };
+    const BD = { browser: await bandeau('browser') }; for (const m of modes) BD[m] = await bandeau(m);
+    t('E23-B5b ⭐⛔ la détection précoce (index.html) : Firefox Android dans un navigateur → le bandeau « Ouvre dans Chrome » apparaît (contrôle) ; en `standalone` ou `fullscreen` → il n\'apparaît PAS (l\'app est déjà installée)',
+      BD.browser === true && modes.every((m) => BD[m] === false), js(BD));
   });
 }
 
