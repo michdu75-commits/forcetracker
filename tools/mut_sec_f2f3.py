@@ -28,6 +28,12 @@ F3 = lambda *x: ['B-F3VERROU-' + i for i in x]
 CL = lambda *x: ['B-F3CLIENT-' + i for i in x]
 
 # ───────────────────────────── ancres de Code.js ─────────────────────────────
+A_CONFIRM_SERIE = "function _confirmSerie_(fn) {\n  var r = _authSerie_(fn, 10000);\n  return r === _AUTH_SANS_VERROU_ ? fn() : r;\n}"
+A_RAZ_SERIE = "function _authRazSerie_(email) {\n  if (_authSerie_(function () { _authRaz_(email); return true; }) === _AUTH_SANS_VERROU_) _authRaz_(email);\n}"
+A_PLAFOND_VERIF = "      if (cur.tries >= 5)       { delete map[email]; save(); return {status:'toomany'}; }\n      if (cur.code !== code)    {"
+A_PLAFOND_SET = "      if (cur.tries >= 5)       { delete map[email]; save(); return {status:'toomany'}; }\n      if (cur.code !== confirm) {"
+A_CONSO_VERIF = "      if (cur.code !== code)    { cur.tries++;       save(); return {status:'invalid'}; }\n      delete map[email]; save();\n      return null;"
+A_CONSO_SET = "      if (cur.code !== confirm) { cur.tries++;       save(); return {status:'invalid'}; }\n      delete map[email]; save();\n      return null;"
 A_PORTE = ("    var _jid = _jetonIdentite_(body.token);\n"
            "    if (!_jid.ok) return json_({status:'error', error:'token', raison:_jid.raison, reply:'Reconnecte ton appareil pour utiliser Milo 👍'});\n"
            "    body.email = _jid.email;\n")
@@ -206,6 +212,17 @@ MUT = [
     m("MF3-49 le jour du compteur se lit en UTC (l'écriture, elle, reste à Paris)", [(CO, A_JOURLIRE, "    var q = JSON.parse(raw), tz = 'UTC';\n")], F3('J1', 'J2', 'J3')),
     m("MF3-50 le délai « jusqu'à minuit » se compte jusqu'à minuit UTC", [(CO, A_MINUITTZ, "    var h = Utilities.formatDate(new Date(), 'UTC', 'HH:mm:ss').split(':');\n")], F3('J1', 'J2', 'J3')),
     m("MF3-51 le réglage du projet Apps Script n'est plus « Europe/Paris »", [('appsscript.json', '"timeZone": "Europe/Paris"', '"timeZone": "UTC"')], F3('J3')),
+    # ── 03/12/2026 · LA RÉCUPÉRATION SOUS CONCURRENCE (T19 → T22) : le verrou tenu pendant l'opération sensible, et JAMAIS bloquant ──
+    m("MRC-01 REINJECTION : le code en attente se lit et s'écrit SANS verrou (le défaut mesuré : 16 · 13 · 19 essais au lieu de 5 ; un code accepté par 2 à 10 appels)", [(CO, A_CONFIRM_SERIE, "function _confirmSerie_(fn) {\n  return fn();\n}")], F3('T20')),
+    m("MRC-02 le code en attente n'attend le verrou que 3 s (la file maximale de 30 exécutions ne tient plus)", [(CO, "var r = _authSerie_(fn, 10000);", "var r = _authSerie_(fn, 3000);")], F3('T20')),
+    m("MRC-03 ÉCHEC FERMÉ : sans verrou, le code en attente répond « indisponible » (la preuve par e-mail dépendrait du verrou)", [(CO, "return r === _AUTH_SANS_VERROU_ ? fn() : r;", "return r === _AUTH_SANS_VERROU_ ? {status:'error', error:'unavailable', retryable:true} : r;")], F3('T21')),
+    m("MRC-04 REINJECTION : la récupération efface HORS du verrou (la tentative en vol ressuscite les échecs périmés : 3 essais sur 195)", [(CO, A_RAZ_SERIE, "function _authRazSerie_(email) {\n  _authRaz_(email);\n}")], F3('T19a')),
+    m("MRC-05 sans verrou, la récupération n'efface RIEN (la fenêtre et le compteur du jour restent : le nouveau code reste refusé)", [(CO, "=== _AUTH_SANS_VERROU_) _authRaz_(email);\n}", "=== _AUTH_SANS_VERROU_) { /* rien */ }\n}")], F3('T19b')),
+    m("MRC-06 le délai d'attente d'une tentative évaluée passe de 3 s à 10 s (le défaut de la fonction partagée change)", [(CO, "if (!v.tryLock(ms || 3000)) return _AUTH_SANS_VERROU_;", "if (!v.tryLock(ms || 10000)) return _AUTH_SANS_VERROU_;")], F3('T19c')),
+    m("MRC-07 le plafond de 5 essais disparaît de la vérification d'e-mail (le code se devine sans fin)", [(CO, A_PLAFOND_VERIF, "      if (cur.code !== code)    {")], F3('T22')),
+    m("MRC-08 le plafond de 5 essais disparaît de la récupération (code perso)", [(CO, A_PLAFOND_SET, "      if (cur.code !== confirm) {")], F3('T22')),
+    m("MRC-09 le code vérifié n'est plus CONSOMMÉ par la vérification d'e-mail (rejouable pour un second jeton)", [(CO, A_CONSO_VERIF, "      if (cur.code !== code)    { cur.tries++;       save(); return {status:'invalid'}; }\n      return null;")], F3('T22')),
+    m("MRC-10 le code n'est plus CONSOMMÉ par la récupération (rejouable : le dernier écrit gagne)", [(CO, A_CONSO_SET, "      if (cur.code !== confirm) { cur.tries++;       save(); return {status:'invalid'}; }\n      return null;")], F3('T22')),
     m("MF2-16 le comptage n'enregistre rien MÊME sous le bon secret (le plafond ne s'applique plus)", [(CO, A_COMPTE, "    var _q2 = {blocked:false};\n")], F2('W6c', 'W6d', 'W6e')),
     m("MF2-17 le plafond par adresse par défaut passe de 50 à 60", [(CO, A_EMAXDEF, A_EMAXDEF.replace('|| 50   //', '|| 60   //'))], F2('W6d', 'W8a')),
     m("MF2-18 la route d'administration dit toujours « état constaté » (même sans aucune observation)", [(CO, A_CAPKNOWN, "      capKnown: true,\n")], F2('W7a', 'W7c')),

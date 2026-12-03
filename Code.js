@@ -250,13 +250,13 @@ function _authVerrou_(email) {   // ne compare RIEN, n'écrit RIEN : dit seuleme
 /* Une tentative SANS jeton se joue SOUS le verrou d'UTILISATEUR (distinct du verrou du compte que prennent les écrivains Nutrition), 3 s d'attente au plus : l'état est relu,
    le code comparé et l'échec inscrit sans qu'une autre exécution s'intercale — aucun échec évalué n'échappe au compte, et au plus 5 codes par fenêtre sont comparés même sous rafale.
    ⛔ SANS verrou obtenu (le service lève, ou le verrou reste occupé plus de 3 s), la tentative n'est PAS évaluée : « indisponible », réessayable — jamais « code incorrect », jamais ouvert.
-   Le jeton valide, le compte sans code et le compte DÉJÀ verrouillé ne le prennent JAMAIS (pas de file d'attente pour qui est légitime ni pour un acharnement) ; la récupération par e-mail non plus.
+   Le jeton valide, le compte sans code et le compte DÉJÀ verrouillé ne le prennent JAMAIS (pas de file d'attente pour qui est légitime ni pour un acharnement) ; la récupération par e-mail ne l'attend QUE pour effacer la fenêtre (`_authRazSerie_`, sans file d'attente au-delà de 3 s) et ne dépend jamais de lui.
    Un runtime SANS service de verrou (jamais Apps Script : les doubles de test les plus simples) exécute directement, comme avant. */
 var _AUTH_SANS_VERROU_ = { sansVerrou: true };   // rendu quand le verrou n'a pas été obtenu
-function _authSerie_(fn) {
+function _authSerie_(fn, ms) {
   if (typeof LockService === 'undefined' || !LockService || typeof LockService.getUserLock !== 'function') return fn();
   var v = null;
-  try { v = LockService.getUserLock(); if (!v.tryLock(3000)) return _AUTH_SANS_VERROU_; }
+  try { v = LockService.getUserLock(); if (!v.tryLock(ms || 3000)) return _AUTH_SANS_VERROU_; }
   catch (e) { return _AUTH_SANS_VERROU_; }
   try { return fn(); } finally { try { v.releaseLock(); } catch (e) {} }
 }
@@ -268,6 +268,12 @@ function _authEchecNoter_(email) {   // à n'appeler que SOUS le verrou d'utilis
 function _authRaz_(email) {      // un succès, ou une récupération par e-mail : la fenêtre ET le compteur du jour repartent de zéro
   try { if (typeof CacheService !== 'undefined' && CacheService) CacheService.getScriptCache().remove(_authCleCache_(email)); } catch (e) {}
   try { PropertiesService.getScriptProperties().deleteProperty('authfail_' + email); } catch (e) {}
+}
+/* ⚙️ LA RÉCUPÉRATION EFFACE SOUS LE MÊME VERROU QUE LES TENTATIVES ÉVALUÉES (03/12/2026 — course MESURÉE au banc à fils d'exécution : fenêtre à 4 échecs, la récupération et 3 essais faux en même temps → le
+   NOUVEAU code refusé « locked » dans 3 essais sur 195, alors que 3 échecs légitimes ne peuvent pas atteindre 5 ; 0 sur 195 sous le verrou). Cause : une tentative DÉJÀ lue (fenêtre à 4) inscrivait son échec APRÈS la
+   remise à zéro et ressuscitait les 4 échecs périmés. ⛔ Aucun refus de plus : verrou indisponible ou occupé plus de 3 s → elle efface SANS lui, comme avant — la récupération ne DÉPEND jamais de ce verrou (B-F3VERROU-T16c). */
+function _authRazSerie_(email) {
+  if (_authSerie_(function () { _authRaz_(email); return true; }) === _AUTH_SANS_VERROU_) _authRaz_(email);
 }
 /** Vrai si ce jeton est valide ET appartient à CE compte (le jeton d'un autre compte n'exempte de rien). */
 function _jetonDuCompte_(brut, email) {
@@ -3043,20 +3049,33 @@ function handleSendConfirmCode_(body) {
     return json_({status:'error', error:'send', detail: String(err)});
   }
 }
+/* 🔒 LE CODE EN ATTENTE SE LIT, SE MODIFIE ET SE RÉÉCRIT SOUS LE VERROU D'UTILISATEUR, AU MIEUX (03/12/2026 — défaut PRÉEXISTANT en production, MESURÉ le 03/12 : sans verrou, 20 essais faux simultanés sur un même code
+   donnaient 16 · 13 · 19 réponses « invalid » sur le vrai serveur (la borne de 5 n'était pas tenue), et un même code valide était accepté par 2 à 10 appels simultanés au banc à fils d'exécution ; sous le verrou : exactement
+   5 essais et 1 seul « ok », 60/60). ⛔ « AU MIEUX » EST VOULU ET ÉCRIT : la preuve par e-mail ne DÉPEND JAMAIS d'un verrou (B-F3VERROU-T16c : la récupération marche quand le verrou d'utilisateur est indisponible ; B-PA01 PA10 : une
+   confirmation d'e-mail aboutit quand le verrou du script est tenu) — verrou non obtenu au bout de 10 s (au-delà de la file maximale de 30 exécutions simultanées de la plateforme) → elle s'exécute SANS lui, comme avant. On ne prend PAS
+   le verrou du script : il porte déjà UNE prise par écrivain du compte (B-PA01 PA11) et fait attendre les sauvegardes de séances. */
+function _confirmSerie_(fn) {
+  var r = _authSerie_(fn, 10000);
+  return r === _AUTH_SANS_VERROU_ ? fn() : r;
+}
 function handleVerifyConfirmCode_(body) {
   try {
     var email = (body.email || '').toString().trim().toLowerCase();
     var code  = (body.code  || '').toString().trim();
     if (!email || !code) return json_({status:'error', error:'params'});
     var sp = PropertiesService.getScriptProperties();
-    var map = {}; try { map = JSON.parse(sp.getProperty('pending_confirms') || '{}'); } catch(e) { map = {}; }
-    var cur = map[email];
-    if (!cur) return json_({status:'nocode'});
-    var save = function(){ sp.setProperty('pending_confirms', JSON.stringify(map)); };
-    if (cur.exp < Date.now()) { delete map[email]; save(); return json_({status:'expired'}); }
-    if (cur.tries >= 5)       { delete map[email]; save(); return json_({status:'toomany'}); }
-    if (cur.code !== code)    { cur.tries++;       save(); return json_({status:'invalid'}); }
-    delete map[email]; save();
+    var verdict = _confirmSerie_(function () {
+      var map = {}; try { map = JSON.parse(sp.getProperty('pending_confirms') || '{}'); } catch(e) { map = {}; }
+      var cur = map[email];
+      if (!cur) return {status:'nocode'};
+      var save = function(){ sp.setProperty('pending_confirms', JSON.stringify(map)); };
+      if (cur.exp < Date.now()) { delete map[email]; save(); return {status:'expired'}; }
+      if (cur.tries >= 5)       { delete map[email]; save(); return {status:'toomany'}; }
+      if (cur.code !== code)    { cur.tries++;       save(); return {status:'invalid'}; }
+      delete map[email]; save();
+      return null;   // la preuve est consommée : on continue
+    });
+    if (verdict) return json_(verdict);
     /* ⭐⭐ LA PREUVE EST CONSOMMÉE À CET INSTANT PRÉCIS, ET C'EST CE QUI REND LE BOOTSTRAP SÛR :
        le code vient d'être supprimé de la table juste au-dessus, donc il ne peut pas être
        rejoué pour obtenir un second jeton. ⛔ Et c'est le SEUL chemin sans code perso :
@@ -3090,20 +3109,24 @@ function handleSetAccessCode_(body) {
     if (!body.remove && !/^\d{6}$/.test(newCode)) return json_({status:'error', error:'format'}); // F3 : un NOUVEAU code fait EXACTEMENT 6 chiffres (sauf désactivation) — vérifié AVANT le code e-mail (il n'est pas consommé) ; les anciens codes restent valides
     // 1) Vérifier le code email (même logique que verifyConfirmCode)
     var sp = PropertiesService.getScriptProperties();
-    var map = {}; try { map = JSON.parse(sp.getProperty('pending_confirms') || '{}'); } catch(e) { map = {}; }
-    var cur = map[email];
-    var save = function(){ sp.setProperty('pending_confirms', JSON.stringify(map)); };
-    if (!cur)                 return json_({status:'nocode'});
-    if (cur.exp < Date.now()) { delete map[email]; save(); return json_({status:'expired'}); }
-    if (cur.tries >= 5)       { delete map[email]; save(); return json_({status:'toomany'}); }
-    if (cur.code !== confirm) { cur.tries++;       save(); return json_({status:'invalid'}); }
-    delete map[email]; save();
+    var verdict = _confirmSerie_(function () {
+      var map = {}; try { map = JSON.parse(sp.getProperty('pending_confirms') || '{}'); } catch(e) { map = {}; }
+      var cur = map[email];
+      var save = function(){ sp.setProperty('pending_confirms', JSON.stringify(map)); };
+      if (!cur)                 return {status:'nocode'};
+      if (cur.exp < Date.now()) { delete map[email]; save(); return {status:'expired'}; }
+      if (cur.tries >= 5)       { delete map[email]; save(); return {status:'toomany'}; }
+      if (cur.code !== confirm) { cur.tries++;       save(); return {status:'invalid'}; }
+      delete map[email]; save();
+      return null;   // la preuve est consommée : on continue
+    });
+    if (verdict) return json_(verdict);
     // 2a) DÉSACTIVATION : email vérifié → on retire la protection
-    if (body.remove) { sp.deleteProperty('auth_' + email); _authRaz_(email); return json_({status:'ok', removed:true}); }
+    if (body.remove) { sp.deleteProperty('auth_' + email); _authRazSerie_(email); return json_({status:'ok', removed:true}); }
     // 2b) Poser le code perso (salt$hash, jamais le code en clair) + marquer email vérifié
     var salt = Utilities.getUuid().replace(/-/g,'').slice(0,16);
     sp.setProperty('auth_' + email, salt + '$' + _sha256hex_(salt + '|' + newCode));
-    _authRaz_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)
+    _authRazSerie_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)
     /* NUT-SYNC-02 phase A : même verrou que `saveProfile` pour relire-modifier-écrire le compte. Verrou occupé : le fait « e-mail vérifié » est posé dans `confirmed_` (le compte n'est pas touché). */
     var _hv = null;
     try {

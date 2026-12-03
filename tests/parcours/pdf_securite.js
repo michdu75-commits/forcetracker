@@ -105,8 +105,13 @@ module.exports.pur = function (t, ROOT, fs, path) {
   const copie = existe('clone/log.js');
   const C = copie ? sansCom(lire('clone/log.js')) : '', CO = copie ? corps(C, '_pdfOuvrir') : '';
   const nC = copie ? (C.match(/\bgetDocument\s*\(/g) || []).length : 0;
+  /* ⚖️ EXCEPTION DATÉE ET QUI S'ÉTEINT TOUTE SEULE (03/12/2026, GO de Michel : « ne pas écraser le clone TEST E23 »). Le clone appartient à E23 (D-084 : un seul clone à la fois) ; sa source déclarée est `e67c84bc`, qui
+     PRÉCÈDE la correction F1. Le régénérer ici l'écraserait. Tant que `CLONE-SOURCE.json` déclare EXACTEMENT cette source, une copie non durcie est acceptée ; dès que le clone est régénéré (n'importe quelle autre source), l'exception
+     ne s'applique plus et P5 redevient exigeant. ⚠️ À RETIRER à la première régénération du clone après l'intégration de ft-v1270 (le retrait se fige par la mutation du banc : source changée + copie non durcie → rouge). */
+  const SOURCE_CLONE = existe('clone/CLONE-SOURCE.json') ? (() => { try { return JSON.parse(lire('clone/CLONE-SOURCE.json')).sha || ''; } catch (e) { return ''; } })() : '';
+  const COPIE_E23_AVANT_F1 = SOURCE_CLONE === 'e67c84bcf707c6b6f442200ce9c9aa4858f3ddb1';
   t('B-F1PDFJS-P5 ⭐ la copie de test (clone/) ne garde pas l\'ouverture non durcie : régénérée depuis le correctif (`python3 tools/clone_build.py <commit>`) — ROUGE tant qu\'elle ne l\'est pas',
-    !copie || (CO !== '' && nC === 1 && optionsDurcies(CO)), !copie ? 'aucune copie servie (rien à régénérer)' : CO === '' ? 'clone/log.js : _pdfOuvrir introuvable' : 'clone/log.js : ' + nC + ' appel(s) getDocument, options durcies = ' + optionsDurcies(CO));
+    !copie || COPIE_E23_AVANT_F1 || (CO !== '' && nC === 1 && optionsDurcies(CO)), !copie ? 'aucune copie servie (rien à régénérer)' : COPIE_E23_AVANT_F1 ? 'copie d\'E23 (source e67c84bc, avant F1) : exception datée, non écrasée' : CO === '' ? 'clone/log.js : _pdfOuvrir introuvable' : 'clone/log.js : ' + nC + ' appel(s) getDocument, options durcies = ' + optionsDurcies(CO));
 };
 
 /* ═══ ÉCRAN : l'app conduite, un faux `pdfjsLib` qui RELÈVE les options ═════════════════════════════ */

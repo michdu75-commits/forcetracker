@@ -649,6 +649,95 @@ function f3(t0) {
     t('B-F3VERROU-T15 ⭐⭐ un jeton valide n\'ouvre PAS un compte protégé sans le bon code (le verrou n\'est pas un laissez-passer) : lecture avec jeton et sans code → refusée',
       sansCode.status === 'error' && sansCode.error === 'auth', court(J(sansCode), 100));
   }
+
+  /* ═══ T19 → T22 · LA RÉCUPÉRATION PAR E-MAIL SOUS CONCURRENCE (03/12/2026 — deux défauts MESURÉS au banc à fils d'exécution, hors dépôt) ═══
+     ⚠️ CE QUE CES TÉMOINS PROUVENT, ET NE PROUVENT PAS : le simulateur est MONO-FIL. Il ne peut pas jouer la course ; il fige le MÉCANISME qui la ferme — le verrou est TENU pendant l'opération sensible,
+     et la preuve par e-mail ne dépend JAMAIS de lui (T16c). Que la course soit RÉELLEMENT fermée est mesuré à part (fils d'exécution réels : 1 seul « ok » par code et 5 essais exactement, 60/60 ;
+     course du candidat 0/195 contre 3/195 avant) et à ne pas relire ici comme prouvé. */
+  const _code = X => (/\d{6}/.exec(String(X.mails[X.mails.length - 1][1])) || [''])[0];
+  const _envoyer = X => { X.avancer(2 * MIN); X.post({ action: 'sendConfirmCode', email: ALICE }); return _code(X); };
+  // ── T19 : la récupération EFFACE sous le même verrou que les tentatives évaluées — et efface QUAND MÊME sans lui ──
+  {
+    const X = neuf(); rater(X, 4);
+    const vu = { fenetre: null, jour: null };
+    const rm = X.cache.remove; X.cache.remove = function (k) { if (k === 'af_' + ALICE) vu.fenetre = X.verrou.tenu; return rm.apply(this, arguments); };
+    const reelP = X.ctx.PropertiesService.getScriptProperties();
+    X.ctx.PropertiesService = { getScriptProperties: () => new Proxy(reelP, { get: (c, p) => (p === 'deleteProperty' ? (cle => { if (cle === 'authfail_' + ALICE) vu.jour = X.verrou.tenu; return c.deleteProperty(cle); }) : c[p]) }) };
+    const cm = _envoyer(X), avant = inscrits(X, ALICE);
+    const pose = X.post({ action: 'setAccessCode', email: ALICE, code: cm, newCode: '739201' }).j;
+    t('B-F3VERROU-T19a ⭐⭐⭐ la récupération par e-mail efface la fenêtre ET le compteur du jour pendant qu\'elle TIENT le verrou d\'utilisateur (la tentative en vol qui inscrit son échec après la remise à zéro ne peut plus ressusciter les échecs périmés) ; le verrou est rendu ensuite et le nouveau code ouvre',
+      ok(pose) && avant.fenetre === 4 && vu.fenetre === true && vu.jour === true && X.verrou.tenu === false && X.verrou.prises === X.verrou.rendus && ok(lire(X, ALICE, '739201')) && inscrits(X, ALICE).fenetre === 0, J({ pose: pose.status, avant, vu, tenu: X.verrou.tenu }));
+    const fautes = [];
+    for (const [lib, regler] of [['verrou occupé', V => { V.occupe = true; }], ['getUserLock lève', V => { V.panne = 'getUserLock'; }], ['tryLock lève', V => { V.panne = 'tryLock'; }]]) {
+      const Y = neuf(); rater(Y, 4); regler(Y.verrou);
+      const c2 = _envoyer(Y), p2 = Y.post({ action: 'setAccessCode', email: ALICE, code: c2, newCode: '739201' }).j;
+      Y.verrou.occupe = false; Y.verrou.panne = null;
+      const ins = inscrits(Y, ALICE);
+      if (!(ok(p2) && ins.fenetre === 0 && ins.jour === 0 && ok(lire(Y, ALICE, '739201')))) fautes.push(lib + ' : ' + J({ pose: p2.status, ins }));
+    }
+    t('B-F3VERROU-T19b ⭐⭐⭐ verrou d\'utilisateur indisponible (occupé · le service lève · `tryLock` lève) : la récupération EFFACE QUAND MÊME la fenêtre et le compteur du jour (4 échecs → 0) et le nouveau code ouvre — elle ne dépend JAMAIS du verrou',
+      fautes.length === 0, J(fautes));
+    const Z = neuf(); rater(Z, 4); Z.verrou.attentes.length = 0; lire(Z, ALICE, 'mauvais-suivant');
+    t('B-F3VERROU-T19c · une tentative évaluée attend toujours 3 s le verrou (la remise à zéro et le code en attente ne changent pas son délai)', Z.verrou.attentes.length === 1 && Z.verrou.attentes[0] === 3000, J(Z.verrou.attentes));
+  }
+  // ── T20 : le code en attente (`pending_confirms`) se lit, se modifie et se réécrit SOUS le verrou d'utilisateur ──
+  {
+    const fautes = []; let essais = 0;
+    for (const [lib, corps, attendu] of [['code incorrect', code => ({ action: 'verifyConfirmCode', email: ALICE, code: code === '000000' ? '111111' : '000000' }), 'invalid'],
+      ['bon code (vérification)', code => ({ action: 'verifyConfirmCode', email: ALICE, code }), 'ok'], ['bon code (code perso)', code => ({ action: 'setAccessCode', email: ALICE, code, newCode: '739201' }), 'ok'],
+      ['code incorrect (code perso)', code => ({ action: 'setAccessCode', email: ALICE, code: code === '000000' ? '111111' : '000000', newCode: '739201' }), 'invalid']]) {
+      const X = neuf(); const cm = _envoyer(X);
+      const ops = []; const reelP = X.ctx.PropertiesService.getScriptProperties();
+      X.ctx.PropertiesService = { getScriptProperties: () => new Proxy(reelP, { get: (c, p) => ((p === 'getProperty' || p === 'setProperty') ? ((cle, v) => { if (cle === 'pending_confirms') ops.push([p, X.verrou.tenu]); return p === 'getProperty' ? c.getProperty(cle) : c.setProperty(cle, v); }) : c[p]) }) };
+      X.verrou.attentes.length = 0; const p0 = X.verrou.prises;
+      const r = X.post(corps(cm)).j;
+      essais++;
+      const lu = ops.filter(o => o[0] === 'getProperty'), ecrit = ops.filter(o => o[0] === 'setProperty');
+      if (!((r.status === attendu) && lu.length >= 1 && ecrit.length >= 1 && ops.every(o => o[1] === true) && X.verrou.attentes[0] === 10000 && X.verrou.prises > p0 && X.verrou.tenu === false && X.verrou.prises === X.verrou.rendus))
+        fautes.push(lib + ' : ' + J({ statut: r.status, ops: ops.map(o => o.join(':')), attentes: X.verrou.attentes, tenu: X.verrou.tenu }));
+    }
+    t('B-F3VERROU-T20 ⭐⭐⭐ `verifyConfirmCode` et `setAccessCode` (bon code ET code incorrect) lisent ET réécrivent le code en attente pendant qu\'ils TIENNENT le verrou d\'utilisateur, l\'attendent 10 s au plus, et le rendent — jamais de lecture ni d\'écriture hors verrou',
+      fautes.length === 0 && essais === 4, J(fautes));
+  }
+  // ── T21 : « au mieux » — sans verrou, la preuve par e-mail marche COMME AVANT (aucun refus de plus, aucun « indisponible ») ──
+  {
+    const fautes = [];
+    for (const [lib, regler] of [['verrou occupé', V => { V.occupe = true; }], ['getUserLock lève', V => { V.panne = 'getUserLock'; }], ['tryLock lève', V => { V.panne = 'tryLock'; }]]) {
+      const X = neuf(); regler(X.verrou); const cm = _envoyer(X), faux = cm === '000000' ? '111111' : '000000';
+      const a = X.post({ action: 'verifyConfirmCode', email: ALICE, code: faux }).j, b = X.post({ action: 'verifyConfirmCode', email: ALICE, code: cm, appareil: 'banc' }).j;
+      const c2 = _envoyer(X), d = X.post({ action: 'setAccessCode', email: ALICE, code: c2, newCode: '739201' }).j;
+      if (!(a.status === 'invalid' && b.status === 'ok' && typeof b.token === 'string' && d.status === 'ok')) fautes.push(lib + ' : ' + J({ a: a.status, b: b.status, d: d.status }));
+    }
+    t('B-F3VERROU-T21 ⭐⭐⭐ verrou d\'utilisateur indisponible (3 régimes) : « invalid » pour un mauvais code, « ok » AVEC jeton pour le bon, récupération « ok » — jamais « indisponible », jamais bloqué (le code en attente n\'est protégé qu\'AU MIEUX, comme la récupération de F3)',
+      fautes.length === 0, J(fautes));
+  }
+  // ── T22 : toutes les issues du code en attente gardent leur réponse (la fonction a été recomposée : ce qui existait n'a pas bougé) ──
+  {
+    const X = neuf(); const rep = (corps) => X.post(corps).j.status, E = ALICE;
+    const nocode = rep({ action: 'setAccessCode', email: E, code: '123456', newCode: '739201' });
+    const cm = _envoyer(X), faux = cm === '000000' ? '111111' : '000000';
+    const cinq = []; for (let i = 0; i < 5; i++) cinq.push(rep({ action: 'verifyConfirmCode', email: E, code: faux }));
+    const sixieme = rep({ action: 'verifyConfirmCode', email: E, code: cm }), septieme = rep({ action: 'verifyConfirmCode', email: E, code: cm });
+    const Y = neuf(); const cy = _envoyer(Y); Y.avancer(15 * MIN + 1000);
+    const expire = Y.post({ action: 'verifyConfirmCode', email: ALICE, code: cy }).j.status, apres = Y.post({ action: 'verifyConfirmCode', email: ALICE, code: cy }).j.status;
+    const W = neuf(); const cw = _envoyer(W); W.avancer(14 * MIN + 59000);
+    const limite = W.post({ action: 'verifyConfirmCode', email: ALICE, code: cw }).j.status;
+    const V = neuf(); const cv = _envoyer(V);
+    const premiere = V.post({ action: 'setAccessCode', email: ALICE, code: cv, newCode: '739201' }).j.status, rejouee = V.post({ action: 'setAccessCode', email: ALICE, code: cv, newCode: '135790' }).j.status, verifiee = V.post({ action: 'verifyConfirmCode', email: ALICE, code: cv }).j.status;
+    const gardee = lire(V, ALICE, '739201').status !== 'error' && lire(V, ALICE, '135790').error === 'auth';
+    const U = neuf(); const c1 = _envoyer(U), c1bis = (U.avancer(30000), U.post({ action: 'sendConfirmCode', email: ALICE }).j), nbMails = U.mails.length;
+    // le MÊME plafond et la MÊME consommation par l'AUTRE porte : la récupération (code perso) — et la vérification d'e-mail rejouée
+    const R = neuf(); const cr = _envoyer(R), fauxR = cr === '000000' ? '111111' : '000000';
+    const cinqR = []; for (let i = 0; i < 5; i++) cinqR.push(R.post({ action: 'setAccessCode', email: ALICE, code: fauxR, newCode: '739201' }).j.status);
+    const sixR = R.post({ action: 'setAccessCode', email: ALICE, code: cr, newCode: '739201' }).j.status, septR = R.post({ action: 'setAccessCode', email: ALICE, code: cr, newCode: '739201' }).j.status;
+    const S = neuf(); const cs = _envoyer(S);
+    const v1 = S.post({ action: 'verifyConfirmCode', email: ALICE, code: cs }).j.status, v2 = S.post({ action: 'verifyConfirmCode', email: ALICE, code: cs }).j.status;
+    t('B-F3VERROU-T22 ⭐⭐ le code en attente garde TOUTES ses issues : aucun code « nocode » · 5 faux « invalid » puis le 6ᵉ — même avec le BON code — « toomany » puis « nocode » · 15 min : « expired » puis « nocode » (et à 14 min 59 s encore « ok ») · un code RÉUTILISÉ : « ok » puis « nocode » ×2, sans écraser le code posé (vérification d\'e-mail rejouée : « ok » puis « nocode ») · les 5 faux et le « toomany » valent AUSSI par la récupération (code perso) · un 2ᵉ envoi avant 60 s : « cooldown », aucun 2ᵉ e-mail',
+      nocode === 'nocode' && cinq.every(s => s === 'invalid') && sixieme === 'toomany' && septieme === 'nocode' && expire === 'expired' && apres === 'nocode' && limite === 'ok'
+      && premiere === 'ok' && rejouee === 'nocode' && verifiee === 'nocode' && gardee && c1bis.cooldown === true && nbMails === 1 && /^\d{6}$/.test(c1)
+      && cinqR.every(s => s === 'invalid') && sixR === 'toomany' && septR === 'nocode' && v1 === 'ok' && v2 === 'nocode',
+      J({ nocode, cinq: cinq.join(','), sixieme, septieme, expire, apres, limite, premiere, rejouee, verifiee, gardee, cooldown: c1bis.cooldown, nbMails, cinqR: cinqR.join(','), sixR, septR, v1, v2 }));
+  }
 }
 
 /* ══════════════════════════════ B-F3CLIENT — l'écran ══════════════════════════════ */

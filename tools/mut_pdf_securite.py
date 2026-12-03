@@ -62,7 +62,11 @@ MUT = [
       [(TJ, "      const imgs=await _pdfToImages(f); pages=imgs.map(p=>p.data);\n", "      pages=[await _bloodResizeImg(f)];\n")], [P4, E2[3]]),
     m("M14 un SIXIÈME chemin de lecture apparaît sans témoin : la liste fermée des chemins le refuse",
       [(TJ, "async function onBloodFile(input){\n", "async function _sixiemeChemin(f){ return await _pdfToImages(f); }\nasync function onBloodFile(input){\n")], [P4]),
-    m("M15 la copie de test (clone/) garde l'ouverture non durcie (régénération oubliée)", [(CL, LIGNE, SANS_FLAG)], [P5]),
+    # ⚖️ 03/12/2026 : le clone est celui d'E23 (source `e67c84bc`, AVANT F1) et P5 l'accepte par une exception DATÉE qui s'éteint seule. M15 vise donc l'EXTINCTION de l'exception :
+    #    le clone est « régénéré » (source changée) sans être durci → P5 DOIT rougir. ⚠️ Quand le clone sera régénéré depuis une source durcie et l'exception retirée de P5,
+    #    RESTAURER l'ancien M15 : `[(CL, LIGNE, SANS_FLAG)]` (copie durcie remise à l'ouverture non durcie).
+    m("M15 le clone est régénéré (source changée) SANS être durci : l'exception datée d'E23 ne s'applique plus, P5 redevient exigeant",
+      [('clone/CLONE-SOURCE.json', '"sha": "e67c84bcf707c6b6f442200ce9c9aa4858f3ddb1"', '"sha": "0000000000000000000000000000000000000000"')], [P5]),
     m("M16 le correctif n'est écrit QUE dans un commentaire (le code ne change pas)",
       [(LO, LIGNE, SANS_FLAG.rstrip('\n') + "   // isEvalSupported:false\n")], [P1, E1A] + E2),
     m("M17 le drapeau est posé sur un AUTRE objet que celui passé à `getDocument`",
