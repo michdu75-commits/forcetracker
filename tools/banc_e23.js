@@ -20,10 +20,10 @@ let ok = 0, ko = 0;
 const t = (nom, cond, det) => { if (cond) { ok++; console.log('   OK  ' + nom); } else { ko++; console.log('❌ ROUGE ' + nom + (det ? '  >> ' + det : '')); } };
 (async () => {
   const quoi = process.argv[2] || 'tout';
-  const T = require(path.join(ROOT, 'tests', 'parcours', 'e23_lancement.js'));
-  if (quoi === 'tout' || quoi === 'pur') T.pur(t, ROOT, fs, path);
+  const MODULES = ['e23_lancement.js', 'e23_plein_ecran.js'].map((f) => require(path.join(ROOT, 'tests', 'parcours', f)));   // lot A (l'écran de lancement) puis lot B (le plein écran)
+  if (quoi === 'tout' || quoi === 'pur') MODULES.forEach((T) => T.pur(t, ROOT, fs, path));
   const b = (quoi === 'pur') ? null : await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
-  if (quoi === 'tout' || quoi === 'ecran') { await new Promise((r) => srv.listen(0, r)); await T.ecran(t, b, srv.address().port); srv.close(); }
+  if (quoi === 'tout' || quoi === 'ecran') { await new Promise((r) => srv.listen(0, r)); for (const T of MODULES) await T.ecran(t, b, srv.address().port); srv.close(); }
   if (b) await b.close();
   console.log('\n──── ' + ok + ' OK / ' + ko + ' rouge ────');
   process.exit(ko ? 1 : 0);

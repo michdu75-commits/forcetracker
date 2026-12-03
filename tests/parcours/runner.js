@@ -39391,6 +39391,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      s'affiche hors ligne (précache), et le bouton central « + » ne bouge pas (règle d'or #9). Vrai Chromium mobile, routes qui retiennent / font échouer un script, vrai service worker puis réseau coupé.
      Banc : tools/banc_e23.js · contrôle négatif : tools/mut_e23.py. */
   await require('./e23_lancement.js').ecran(t, b, PORT);
+  /* 🍎 E23 (lot B, plein écran iPhone) — la barre d'état devient TRANSLUCIDE : la page passe sous l'heure. Rien de cliquable, de lisible ni de peint dans la bande du haut (0 → 59 px), état par état, chacun avec son contrôle à 0 px
+     (B1) ; le bouton central « + » ne bouge pas d'un pixel, zone du haut à 0 ou à 59 px (B2, règle d'or #9) ; en mode jour, une bande sombre sert de fond à l'heure blanche (B3). La zone sûre est ÉMULÉE par le protocole de développement
+     (aucun WebKit ici : la vraie barre d'état reste une recette iPhone). Banc : tools/banc_e23.js · contrôle négatif : tools/mut_e23.py. */
+  await require('./e23_plein_ecran.js').ecran(t, b, PORT);
   /* 🔔 SCFM (Claude N°2, mission de fermeture, lot M, 17/11/2026) — D-170 : AUCUN rechargement automatique de mise à jour, même sur l'Accueil ; la version se propose (bandeau « Mettre à jour » / « Plus tard »), ne part que du choix
      de la personne, jamais pendant une opération, aucune relance après « Plus tard » ; D-176 : accès au Menu. Vrai service worker, publications simulées. Banc : tools/banc_seance_cf_m.js · contrôle négatif : tools/mut_seance_cf_m.py. */
   await require('./seance_cf_m.js').ecran(t, b);
@@ -40303,6 +40307,7 @@ require('./seance_cf_m.js').pur(t, ROOT, fs, path);       // SCFM (D-170, lot M 
 require('./seance_maj.js').pur(t, ROOT, fs, path);        // SCMAJ (D-170) : aucun verrou de mise à jour n'expire au bout d'un délai (réécrit au lot M), un seul entonnoir de rechargement, la décision lit toutes les raisons d'attendre
 require('./seance_ce_m.js').pur(t, ROOT, fs, path);       // SCCM (CE lot M) : l'attente réseau bornée de bout en bout (D-170), les paliers d'un dropset (D-173), l'en-tête global hors Accueil (D-176)
 require('./e23_lancement.js').pur(t, ROOT, fs, path);     // E23 (lot A) : l'image de l'écran de lancement est celle qui a été fournie, octet pour octet (aucun réencodage)
+require('./e23_plein_ecran.js').pur(t, ROOT, fs, path);   // E23 (lot B) : la méta iPhone vaut `black-translucent` (B0) — l'affichage immersif ; un retour à `black` ne passerait par aucun autre témoin
 require('./seance_ce_x.js').pur(t, ROOT, fs, path);       // SCCX (assemblage) : la feuille « Quelle série supprimer ? » dit la charge par le propriétaire de D-164 ; le banc d'interaction est enregistré
 require('./seance_cf_d.js').pur(t, ROOT, fs, path);       // SCFD (lot D de fermeture) : un palier isolé se supprime et le réglage suit (D-173), le dernier palier restant est refusé et dit
 require('./picker_vignettes.js').source(t, ROOT, fs, path);

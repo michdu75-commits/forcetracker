@@ -34,6 +34,19 @@ C_BOOT = "html.ft-boot #ft-splash{display:block}"
 C_Z = "z-index:100000;background:#0B0906;"
 C_PRET = "html.ft-pret #ft-splash{opacity:0;pointer-events:none}"
 S_PRECACHE = "  './lancement-milo.webp',   // E23 : l'écran de lancement (une IMAGE : jamais bloquante pour l'installation — voir CORE_ESSENTIEL ; précachée pour qu'il s'affiche aussi hors ligne)\n"
+# lot B (plein écran iPhone) : chaque en-tête respecte la zone sûre ; la bande du mode jour
+B_META = '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
+B_TOPBAR = "padding:max(env(safe-area-inset-top),12px) 16px 8px;"
+B_TIROIR = ".drawer-hd{padding:max(env(safe-area-inset-top),44px) 16px 14px;"
+B_INSCR = ".ob-progress{display:flex;gap:8px;justify-content:center;padding:max(env(safe-area-inset-top),48px) 0 8px;}"
+B_DEMO = "padding:max(env(safe-area-inset-top),8px) 12px 9px; flex-shrink:0; }"
+B_MAJ = "padding:max(env(safe-area-inset-top),8px) 12px 8px; flex-shrink:0; }"
+B_INSTALL = "padding:calc(env(safe-area-inset-top) + 5px) 14px 6px;"
+B_ECRANS = "#root:not(.on-home):not(.maj-on):not(.demo-on) .screens{margin-top:env(safe-area-inset-top,0px);}"
+B_MENU = "padding:max(env(safe-area-inset-top),44px) 16px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;"
+B_BANDE = "#root.light-mode::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0C0C0E;z-index:99999;pointer-events:none}\n"
+B_RACINE = "#root{display:flex;flex-direction:column;height:100dvh;"
+B_TOAST = "#toast{position:absolute;top:100px;"
 
 # (nom, [(fichier, avant, apres)], attendu, (partie, scenarios))
 MUT = [
@@ -76,6 +89,41 @@ MUT = [
      [(CS, C_BOOT, C_BOOT + "\nhtml.ft-boot #nb-log{transform:translateY(-6px)}")], 'GARDE', ('ecran', 'A8')),
     ('A19 ⛔⛔⛔ l\'IMAGE n\'est plus celle qui a été fournie (un octet de plus : réencodage, recompression, remplacement)',
      [(IMAGE, AJOUT_OCTET, "")], 'GARDE', ('pur', None)),
+    # ── lot B (iPhone) : le plein écran. Chaque mutation REMET le défaut qu'un en-tête collé sous l'heure ferait voir ──
+    ('B01 ⛔⛔ l\'en-tête de l\'Accueil ignore la zone sûre (12 px en dur) : le titre et les boutons passent SOUS l\'heure',
+     [(CS, B_TOPBAR, "padding:12px 16px 8px;")], 'GARDE', ('ecran', 'B1')),
+    ('B02 ⛔⛔ l\'en-tête du tiroir ignore la zone sûre (44 px en dur) : « Mon profil » passe sous l\'heure',
+     [(CS, B_TIROIR, ".drawer-hd{padding:44px 16px 14px;")], 'GARDE', ('ecran', 'B1')),
+    ('B03 ⛔⛔ les points de l\'inscription ignorent la zone sûre (48 px en dur) : ils passent sous l\'heure',
+     [(CS, B_INSCR, ".ob-progress{display:flex;gap:8px;justify-content:center;padding:48px 0 8px;}")], 'GARDE', ('ecran', 'B1')),
+    ('B04 ⛔ le bandeau du mode démo ignore la zone sûre (8 px en dur)',
+     [(CS, B_DEMO, "padding:8px 12px 9px; flex-shrink:0; }")], 'GARDE', ('ecran', 'B1')),
+    ('B05 ⛔ le bandeau de mise à jour ignore la zone sûre (8 px en dur)',
+     [(CS, B_MAJ, "padding:8px 12px 8px; flex-shrink:0; }")], 'GARDE', ('ecran', 'B1')),
+    ('B06 ⛔ la barre « Installation de l\'appli » ignore la zone sûre (5 px en dur)',
+     [(CS, B_INSTALL, "padding:5px 14px 6px;")], 'GARDE', ('ecran', 'B1')),
+    ('B07 ⛔⛔ les écrans SANS en-tête (Progrès, Nutrition, Coach, Profil) ne descendent plus de la zone sûre : leur premier élément passe sous l\'heure',
+     [(CS, B_ECRANS, "#root:not(.on-home):not(.maj-on):not(.demo-on) .screens{margin-top:0;}")], 'GARDE', ('ecran', 'B1')),
+    ('B08 ⛔⛔ l\'en-tête du MENU (Réglages) ignore la zone sûre (44 px en dur)',
+     [(IX, B_MENU, "padding:44px 16px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;")], 'GARDE', ('ecran', 'B1')),
+    ('B09 ⛔⛔ la bande sombre du mode jour est retirée : l\'heure BLANCHE retombe sur un fond clair (illisible)',
+     [(CS, B_BANDE, "")], 'GARDE', ('ecran', 'B3')),
+    ('B10 ⛔⛔ la bande du mode jour ne suit plus la zone sûre (59 px en dur) : hors iPhone installé, une bande sombre apparaît en haut de l\'écran',
+     [(CS, B_BANDE, B_BANDE.replace("height:env(safe-area-inset-top,0px)", "height:59px"))], 'GARDE', ('ecran', 'B3')),
+    ('B11 ⛔ la bande passe SOUS le contenu (z-index 1)',
+     [(CS, B_BANDE, B_BANDE.replace("z-index:99999", "z-index:1"))], 'GARDE', ('ecran', 'B3')),
+    ('B12 ⛔⛔ la bande est posée aussi la NUIT (le sélecteur ne demande plus le mode jour)',
+     [(CS, B_BANDE, B_BANDE.replace("#root.light-mode::before", "#root::before"))], 'GARDE', ('ecran', 'B3')),
+    ('B13 ⛔⛔⛔ la méta iPhone revient à `black` : plus d\'affichage immersif, et AUCUN autre témoin ne le dirait (R30)',
+     [(IX, B_META, '<meta name="apple-mobile-web-app-status-bar-style" content="black">')], 'GARDE', ('pur', None)),
+    ('B14 ⛔⛔⛔ la racine de l\'app est RACCOURCIE de la zone sûre : le bouton central « + » monte de 59 px (règle d\'or #9)',
+     [(CS, B_RACINE, "#root{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top,0px));")], 'GARDE', ('ecran', 'B2')),
+    ('B15 ⛔ la bande retient les appuis (`pointer-events:none` retiré) : les 59 px du haut ne répondent plus',
+     [(CS, B_BANDE, B_BANDE.replace("pointer-events:none", "pointer-events:auto"))], 'GARDE', ('ecran', 'B3')),
+    ('B16 ⛔ la bande n\'a plus la couleur de la barre d\'état (rouge au lieu de #0C0C0E)',
+     [(CS, B_BANDE, B_BANDE.replace("background:#0C0C0E", "background:#FF0000"))], 'GARDE', ('ecran', 'B3')),
+    ('B17 ⛔ le message temporaire (toast) s\'affiche à 20 px du haut : sous l\'heure',
+     [(CS, B_TOAST, "#toast{position:absolute;top:20px;")], 'GARDE', ('ecran', 'B1')),
 ]
 
 BANC = os.path.join('tools', 'banc_e23.js')
