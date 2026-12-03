@@ -28,13 +28,38 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 if(localStorage.getItem('ft4_ob2')==='1')document.documentElement.classList.add('ob-done');
 // Apparence : halo bleu (defaut) ou fond uni -- applique au plus tot pour eviter le flash (cle ft4_halo)
 try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classList.add('no-halo');}catch(e){}
-// Splash iPhone (logo gris fixe) — uniquement en mode app installée (comme le splash natif Android).
-// Se ferme tout seul en CSS (jamais bloqué). Pas sur Safari navigateur, pas sur Android.
+// ═══ ÉCRAN DE LANCEMENT (E23) — UN SEUL, pour toutes les plateformes ═══════════════════════════════════
+// Une image + un anneau d'or qui avance. Il part DÈS QUE L'ACCUEIL EST DESSINÉ : app.js appelle
+// window._ftSplashPret() juste après goScreen('home', …). AUCUNE durée minimale, jamais bloquant.
+// ⛔⛔ R30 — CE QUI VIVAIT ICI, ET POURQUOI IL EST PARTI : l'ancien écran iPhone (logo gris fixe, 1,8 s + 0,5 s,
+//    iPhone installé seulement, classe `ios-boot`) recouvrait l'app 2,3 s QUOI QU'IL ARRIVE, même quand
+//    l'Accueil était prêt depuis longtemps. Il est REMPLACÉ — pas doublé — par cet écran unique, qui part
+//    quand l'app est prête. Le petit logo gris, lui, reste ailleurs dans l'app.
 // ⚠️ SAUTÉ au redémarrage de mise à jour (retour Christophe + Michel : « on repart sur le logo
 // de départ, c'est nul ») : le rechargement auto post-MAJ rejouait tout le démarrage → double
 // logo. Le flag ft4_just_updated est posé JUSTE AVANT ce rechargement (app.js/state.js) et
 // retiré plus tard par le badge « Application mise à jour » — ici on ne fait que le LIRE.
-try{if(/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===true&&localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ios-boot');}catch(e){}
+// L'anneau avance d'un cran par <script src> chargé (jusqu'à 85 %), puis 100 % quand l'Accueil est dessiné.
+// ⛔ L'écouteur en capture est sur `document`, PAS sur `window` : l'événement `load` d'un <script> ne remonte
+// jamais jusqu'à `window` (règle du DOM : le Document est le sommet de son chemin). Mesuré sur Chromium 158 :
+// 2 scripts chargés → window 0, document 2 (`error`, lui, arrive aux deux).
+// GARDE-FOUS — l'écran ne peut jamais rester : au `load` de la page (app.js a planté avant l'Accueil), puis 8 s au plus.
+(function(){
+  var H=document.documentElement,n=0,fini=false;
+  try{if(localStorage.getItem('ft4_just_updated')==='1')return;}catch(e){}
+  H.classList.add('ft-boot');
+  function arc(p){var a=document.getElementById('ft-arc');if(a)a.style.strokeDashoffset=String(117.81*(1-p));}   // 117,81 = 2π × 18,75 (rayon de l'anneau) ; pas de pathLength, par prudence pour Safari
+  function compte(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&t.src){n++;arc(.85*Math.min(n,12)/12);}}
+  document.addEventListener('load',compte,true);document.addEventListener('error',compte,true);
+  window._ftSplashPret=function(){
+    if(fini)return;fini=true;
+    document.removeEventListener('load',compte,true);document.removeEventListener('error',compte,true);
+    arc(1);H.classList.add('ft-pret');
+    setTimeout(function(){var s=document.getElementById('ft-splash');if(s&&s.parentNode)s.parentNode.removeChild(s);},450);
+  };
+  window.addEventListener('load',function(){window._ftSplashPret();});
+  setTimeout(function(){window._ftSplashPret();},8000);
+})();
 // Détection navigateur non compatible PWA — au plus tôt
 (function(){
   var ua=navigator.userAgent;
@@ -65,8 +90,14 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)&&navigator.standalone===true&&
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<!-- Splash iPhone (app installée) : logo gris fixe, se ferme tout seul (CSS) -->
-<div id="ios-splash"><img src="force-tracker-logo-gray.png" alt="Force Tracker"></div>
+<!-- Écran de lancement (E23) : une image + un anneau qui avance ; part dès que l'Accueil est dessiné (comportement : script de tête ; cadrage : style.css) -->
+<div id="ft-splash" aria-hidden="true"><div class="fts-cadre">
+  <img src="lancement-milo.webp" alt="" decoding="async">
+  <svg viewBox="0 0 768 1376" preserveAspectRatio="none"><defs><linearGradient id="ft-or" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E2D3B8"/><stop offset=".35" stop-color="#BD9B71"/><stop offset=".7" stop-color="#A98258"/><stop offset="1" stop-color="#7A5A3D"/></linearGradient></defs>
+    <circle class="fts-piste" cx="384" cy="1313.5" r="18.75"/>
+    <circle id="ft-arc" cx="384" cy="1313.5" r="18.75" transform="rotate(-90 384 1313.5)"/></svg>
+</div></div>
 
 <!-- ═══ ONBOARDING — hors de #root pour éviter overflow:hidden iOS ═══ -->
 <div id="onboarding">

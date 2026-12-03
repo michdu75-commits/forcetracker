@@ -668,9 +668,11 @@ t('⭐⭐ … et le banc d\'essai part AVEC cet email (sinon il compte en « ano
 t('⛔ … et le plafond GLOBAL n\'a pas bougé (c\'est lui qui borne vraiment le risque)',
   (()=>{const c=fs.readFileSync(path.join(ROOT,'Code.js'),'utf8');
         return /AI_GLOBAL_MAX'\), 10\) \|\| 600/.test(c);})());
-t('⭐ le splash iOS est SAUTÉ au redémarrage de mise à jour (flag ft4_just_updated lu en tête)',
+// E23 : ce témoin visait l'ancien splash iPhone (`ios-boot`, retiré — R30, raison écrite dans index.html) ; il vise maintenant l'écran de lancement UNIQUE, avec la MÊME garantie
+// (le redémarrage de mise à jour ne rejoue pas un second écran de démarrage). La version qui s'EXÉCUTE vit dans tests/parcours/e23_lancement.js (E23-A5).
+t('⭐ l\'écran de lancement est SAUTÉ au redémarrage de mise à jour (flag ft4_just_updated lu en tête, AVANT de poser ft-boot)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-        const m=s.match(/navigator\.standalone===true&&localStorage\.getItem\('ft4_just_updated'\)!=='1'\)document\.documentElement\.classList\.add\('ios-boot'\)/);
+        const m=s.match(/try\{if\(localStorage\.getItem\('ft4_just_updated'\)==='1'\)return;\}catch\(e\)\{\}\s*H\.classList\.add\('ft-boot'\)/);
         return !!m;})());
 t('⭐ le Suivi photos vide renvoie vers l\'Étude du corps (« c\'est mal informé », Michel 31/07)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'setup.js'),'utf8');
@@ -39384,6 +39386,11 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      Banc : tools/banc_seance_ce_m.js · contrôle négatif : tools/mut_seance_ce_m.py. */
   await require('./seance_ce_m.js').ecran(t, b, PORT);
   await require('./seance_ce_m.js').maj(t, b);
+  /* 🚀 E23 (Claude N°1, mandat du coordinateur du 03/12/2026 ; conception : Claude N°3) — L'ÉCRAN DE LANCEMENT UNIQUE : là à la première peinture, il part DÈS QUE L'ACCUEIL EST DESSINÉ (jamais au « load », jamais au bout d'un délai), l'anneau
+     avance avec les scripts, il ne reste JAMAIS (script en échec → « load » ; script sans fin → 8 s), il est sauté au redémarrage d'une mise à jour, l'image n'est jamais déformée (téléphone : recouvert ; tablette / paysage : entière), il
+     s'affiche hors ligne (précache), et le bouton central « + » ne bouge pas (règle d'or #9). Vrai Chromium mobile, routes qui retiennent / font échouer un script, vrai service worker puis réseau coupé.
+     Banc : tools/banc_e23.js · contrôle négatif : tools/mut_e23.py. */
+  await require('./e23_lancement.js').ecran(t, b, PORT);
   /* 🔔 SCFM (Claude N°2, mission de fermeture, lot M, 17/11/2026) — D-170 : AUCUN rechargement automatique de mise à jour, même sur l'Accueil ; la version se propose (bandeau « Mettre à jour » / « Plus tard »), ne part que du choix
      de la personne, jamais pendant une opération, aucune relance après « Plus tard » ; D-176 : accès au Menu. Vrai service worker, publications simulées. Banc : tools/banc_seance_cf_m.js · contrôle négatif : tools/mut_seance_cf_m.py. */
   await require('./seance_cf_m.js').ecran(t, b);
@@ -40295,6 +40302,7 @@ require('./seance_ui.js').source(t, ROOT, fs, path);      // SCUI : le zoom n'es
 require('./seance_cf_m.js').pur(t, ROOT, fs, path);       // SCFM (D-170, lot M de la fermeture) : un seul appelant du rechargement (le bouton), aucun minuteur de relance, rien côté service worker
 require('./seance_maj.js').pur(t, ROOT, fs, path);        // SCMAJ (D-170) : aucun verrou de mise à jour n'expire au bout d'un délai (réécrit au lot M), un seul entonnoir de rechargement, la décision lit toutes les raisons d'attendre
 require('./seance_ce_m.js').pur(t, ROOT, fs, path);       // SCCM (CE lot M) : l'attente réseau bornée de bout en bout (D-170), les paliers d'un dropset (D-173), l'en-tête global hors Accueil (D-176)
+require('./e23_lancement.js').pur(t, ROOT, fs, path);     // E23 (lot A) : l'image de l'écran de lancement est celle qui a été fournie, octet pour octet (aucun réencodage)
 require('./seance_ce_x.js').pur(t, ROOT, fs, path);       // SCCX (assemblage) : la feuille « Quelle série supprimer ? » dit la charge par le propriétaire de D-164 ; le banc d'interaction est enregistré
 require('./seance_cf_d.js').pur(t, ROOT, fs, path);       // SCFD (lot D de fermeture) : un palier isolé se supprime et le réglage suit (D-173), le dernier palier restant est refusé et dit
 require('./picker_vignettes.js').source(t, ROOT, fs, path);

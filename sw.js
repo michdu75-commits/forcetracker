@@ -148,6 +148,7 @@ const PRECACHE = [
   // Polices (hébergées localement — plus de dépendance Google Fonts)
   './fonts/manrope-variable.woff2', './fonts/spacegrotesk-variable.woff2', './fonts/pacifico-400.woff2',
   './force-tracker-logo-gray.png', './force-tracker-logo-splash.gif', './force-tracker-logo-topbar.gif', './force-tracker-logo-final.png',
+  './lancement-milo.webp',   // E23 : l'écran de lancement (une IMAGE : jamais bloquante pour l'installation — voir CORE_ESSENTIEL ; précachée pour qu'il s'affiche aussi hors ligne)
   // Captures d'écran du guide-film (Menu → Guide de l'application)
   './guide/home.jpg','./guide/etat-du-jour.jpg','./guide/profil.jpg','./guide/seance.jpg',
   './guide/recup-moniteur.jpg','./guide/calendrier.jpg','./guide/programmes.jpg','./guide/progres.jpg','./guide/bilan.jpg','./guide/coach.jpg','./guide/milo-direct.jpg','./guide/milo-seance.jpg','./guide/milo-completer.jpg','./guide/milo-frequence.jpg','./guide/milo-apprend.jpg','./guide/milo-memoire.jpg',
