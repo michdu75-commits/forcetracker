@@ -627,11 +627,15 @@ function _syncAideEcran(id){
   }
   root.classList.toggle('aide-ecran',a);
 }
+/* 🕐 E23 (arbitrage du coordinateur, 03/12/2026 — règle d'or #11) : en PLEIN ÉCRAN sur ANDROID (le manifeste le demande), la barre d'état est cachée — UNE ligne dit comment voir l'heure, dans l'aide « ? » de l'Accueil, EN PREMIER.
+   ⛔ Ni iPhone (barre d'état translucide : l'heure reste affichée), ni navigateur, ni ordinateur : un plein écran F11 répond aussi « fullscreen », d'où la seconde condition (User-Agent Android). Aucune donnée, aucune clé : de l'affichage. */
+function _pleinEcranAndroid(){try{return /Android/i.test(navigator.userAgent)&&window.matchMedia('(display-mode: fullscreen)').matches;}catch(e){return false;}}
 function showHelp(){
   const screen=_aideClef(window._curScreen);
   const data=_HELP_DATA[screen];
   if(!data)return;
   const isFemale=S&&S.gender==='F';
+  const tips=(screen==='home'&&_pleinEcranAndroid())?[{i:'🕐',t:'En plein écran, glisse depuis le haut pour voir l\'heure.'}].concat(data.tips):data.tips;
   document.getElementById('help-title').textContent=data.title;
   let html='';
   if(isFemale&&data.female&&data.female.length){
@@ -640,7 +644,7 @@ function showHelp(){
       ${data.female.map(t=>`<div class="help-item"><span class="help-item-icon">${t.i}</span><span class="help-item-text">${t.t}</span></div>`).join('')}
     </div>`;
   }
-  html+=`<div>${data.tips.map(t=>`<div class="help-item"><span class="help-item-icon">${t.i}</span><span class="help-item-text">${t.t}</span></div>`).join('')}</div>`;
+  html+=`<div>${tips.map(t=>`<div class="help-item"><span class="help-item-icon">${t.i}</span><span class="help-item-text">${t.t}</span></div>`).join('')}</div>`;
   document.getElementById('help-content').innerHTML=html;
   document.getElementById('ov-help').classList.add('open');
 }

@@ -1,7 +1,7 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════
    🍎 E23 — LE PLEIN ÉCRAN (lot B) — mandat du coordinateur du 03/12/2026 (conception : Claude N°3, intégration : Claude N°1).
    Blocs : E23-B0 (la méta iPhone, épinglée) · E23-B1 (rien sous l'heure, état par état) · E23-B2 (le « + » ne bouge pas) · E23-B3 (la bande du mode clair)
-           · E23-B4 (la ligne de séance reste sous l'en-tête) · E23-B5 (le plein écran Android se reconnaît « installée ») · E23-B6 (le manifeste).
+           · E23-B4 (la ligne de séance reste sous l'en-tête) · E23-B5 (le plein écran Android se reconnaît « installée ») · E23-B6 (le manifeste) · E23-B7 (la ligne d'aide Android).
 
    Ce que le lot B-iPhone PROMET (et que ces témoins gardent) :
      · l'app repasse en barre d'état TRANSLUCIDE : la page passe SOUS l'heure et la batterie. Rien de CLIQUABLE ni de LISIBLE ne doit alors se trouver dans la bande du haut
@@ -27,7 +27,9 @@
    Ce que le lot B-ANDROID PROMET (et que B5/B6 gardent) :
      · le manifeste demande le PLEIN ÉCRAN en premier (`display_override: ["fullscreen"]`) et GARDE `display: "standalone"` comme repli — c'est ce que lit tout navigateur qui ne connaît pas `display_override` (B6) ;
      · l'app lancée depuis l'écran d'accueil — en `standalone` comme en `fullscreen` — se reconnaît « INSTALLÉE » : `_isStandalone()` (app.js) et la détection précoce (index.html) disent la même chose (R2 : une seule
-       définition d'« installée »). Sinon l'app déjà installée proposerait… de s'installer : l'étape « Installe Force Tracker » de l'inscription, l'invitation du navigateur, le bandeau Firefox (B5).
+       définition d'« installée »). Sinon l'app déjà installée proposerait… de s'installer : l'étape « Installe Force Tracker » de l'inscription, l'invitation du navigateur, le bandeau Firefox (B5) ;
+     · (arbitrage du coordinateur, 03/12/2026) l'aide « ? » de l'Accueil dit, EN PREMIER, « En plein écran, glisse depuis le haut pour voir l'heure. » — SEULEMENT en plein écran sur Android (ni iPhone, ni navigateur,
+       ni ordinateur, ni les autres écrans), en AJOUT des entrées d'avant (B7).
    CONDUIT (B5/B6) : vrai Chromium mobile ; `display-mode` n'étant pas émulable, `matchMedia` est remplacé AVANT les scripts de la page par un double (liste de conditions, mode EXACT) ; le User-Agent de Firefox Android pour la
    détection précoce. OBSERVE : la réponse de `_isStandalone()`, le nombre d'invitations d'installation déclenchées (`showInstallPrompt`), l'étape d'installation de l'inscription (`_initOb0`), la présence du bandeau
    « Ouvre dans Chrome », le manifeste SERVI.
@@ -339,6 +341,43 @@ async function ecran(t, b, PORT) {
     const BD = { browser: await bandeau('browser') }; for (const m of modes) BD[m] = await bandeau(m);
     t('E23-B5b ⭐⛔ la détection précoce (index.html) : Firefox Android dans un navigateur → le bandeau « Ouvre dans Chrome » apparaît (contrôle) ; en `standalone` ou `fullscreen` → il n\'apparaît PAS (l\'app est déjà installée)',
       BD.browser === true && modes.every((m) => BD[m] === false), js(BD));
+  });
+
+  /* ── B7 · la LIGNE D'AIDE ANDROID (arbitrage du coordinateur, 03/12/2026 — règle d'or #11) : « En plein écran, glisse depuis le haut pour voir l'heure. »
+     Elle vit dans l'aide « ? » de l'ACCUEIL, EN PREMIER, et SEULEMENT quand l'app tourne en plein écran SUR ANDROID (le mode que B6 demande au manifeste) — pas sur iPhone (l'heure y reste visible), pas dans un
+     navigateur, pas sur un ordinateur (F11 répond aussi « fullscreen » : sans le User-Agent, cette ligne mentirait), pas sur les autres écrans.
+     Conduit : `matchMedia` est remplacé par le double de B5 (mode EXACT), le User-Agent est choisi, l'aide s'ouvre par `showHelp()` (la vraie fonction du bouton « ? »). La BASE de comparaison est l'aide de l'Accueil dans un
+     navigateur Android : mêmes entrées, moins la ligne — pour prouver qu'on AJOUTE sans rien retirer ni remplacer. Chaque « absente » est précédée du contrôle que l'aide est bien OUVERTE et non vide (un vert sur une aide fermée ne prouve rien). */
+  await garde('B7', async () => {
+    const LIGNE = 'En plein écran, glisse depuis le haut pour voir l\'heure.';
+    const UA = {
+      android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+      iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+      bureau: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36' };
+    const aides = async (ua, mode, ecrans) => {                          // le texte de chaque entrée de l'aide « ? » de chaque écran demandé, tel que `showHelp()` l'affiche
+      const X = await ouvrir({ avant: fauxMatchMedia(mode), ua: UA[ua] });
+      try {
+        return await X.pg.evaluate((ids) => { const out = {};
+          ids.forEach((id) => { window._curScreen = id; showHelp();
+            out[id] = { ouverte: document.getElementById('ov-help').classList.contains('open'), textes: Array.from(document.querySelectorAll('#help-content .help-item')).map((e) => e.querySelector('.help-item-text').textContent.replace(/\s+/g, ' ').trim()) };
+            closeHelp(); });
+          return out; }, ecrans);
+      } finally { await fermer(X); }
+    };
+    const fois = (a) => a.textes.filter((x) => x === LIGNE).length, utile = (a) => !!a && a.ouverte === true && a.textes.length > 1;
+    const AUTRES = ['log', 'progress', 'nutrition', 'coach', 'setup'];
+    const plein = await aides('android', 'fullscreen', ['home'].concat(AUTRES));
+    const base = (await aides('android', 'browser', ['home'])).home;      // la base ET le cas « Android dans un navigateur »
+    const stand = (await aides('android', 'standalone', ['home'])).home;  // Android installé SANS plein écran (Firefox, ancien Android)
+    const iph = (await aides('iphone', 'standalone', ['home'])).home;     // iPhone installé : l'heure y est déjà visible
+    const bur = (await aides('bureau', 'fullscreen', ['home'])).home;     // ordinateur en plein écran (F11) : aucun geste « depuis le haut »
+    t('E23-B7a ⭐⛔ Android EN PLEIN ÉCRAN : l\'aide de l\'Accueil porte la ligne « ' + LIGNE + ' » — UNE fois, EN PREMIER — et toutes les entrées d\'avant, dans le même ordre (on ajoute, on ne retire ni ne remplace rien)',
+      utile(base) && utile(plein.home) && fois(plein.home) === 1 && plein.home.textes[0] === LIGNE && plein.home.textes.length === base.textes.length + 1 && JSON.stringify(plein.home.textes.slice(1)) === JSON.stringify(base.textes),
+      js({ base: base && base.textes.length, plein: plein.home.textes.length, premier: plein.home.textes[0], fois: fois(plein.home) }));
+    t('E23-B7b ⭐⛔ la ligne est ABSENTE de l\'aide de l\'Accueil partout où elle serait fausse ou inutile : Android dans un navigateur, Android installé sans plein écran, iPhone installé, ordinateur en plein écran (F11) — l\'aide est bien ouverte et non vide dans chaque cas',
+      [base, stand, iph, bur].every(utile) && [base, stand, iph, bur].every((a) => fois(a) === 0), js({ navigateur: fois(base), standalone: fois(stand), iphone: fois(iph), ordinateur: fois(bur), ouvertes: [base, stand, iph, bur].map(utile) }));
+    t('E23-B7c ⭐⛔ en plein écran Android, la ligne n\'est que sur l\'Accueil : les aides de Séance, Progrès, Nutrition, Coach et Profil n\'en portent aucune (aides ouvertes et non vides)',
+      AUTRES.every((id) => utile(plein[id]) && fois(plein[id]) === 0), js(AUTRES.map((id) => [id, utile(plein[id]), plein[id] && fois(plein[id])])));
   });
 }
 

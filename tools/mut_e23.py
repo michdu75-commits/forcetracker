@@ -55,6 +55,11 @@ B_IXSTD = "var isStandalone=!!navigator.standalone||window.matchMedia('(display-
 B_HAUT = "haut=hr&&hr.height>0?hr.bottom+17:96;"
 B_MARGE = "hr.bottom+17"
 B_SELECT = "document.querySelector('#root.on-log.seance-on .topbar')"
+# lot B (la ligne d'aide Android — arbitrage du coordinateur, 03/12/2026) : `_pleinEcranAndroid` et son emploi dans `showHelp` (screens.js)
+SC = 'screens.js'
+B_PEA = "function _pleinEcranAndroid(){try{return /Android/i.test(navigator.userAgent)&&window.matchMedia('(display-mode: fullscreen)').matches;}catch(e){return false;}}"
+B_LIGNE = "[{i:'🕐',t:'En plein écran, glisse depuis le haut pour voir l\\'heure.'}]"
+B_TIPS = "const tips=(screen==='home'&&_pleinEcranAndroid())?" + B_LIGNE + ".concat(data.tips):data.tips;"
 
 # (nom, [(fichier, avant, apres)], attendu, (partie, scenarios))
 MUT = [
@@ -158,6 +163,21 @@ MUT = [
      [(LG, B_SELECT, "document.querySelector('#root.on-log.seance-on .topbar .tb-seance')")], 'GARDE', ('ecran', 'B4')),
     ('B29 ⛔ le sélecteur ne trouve plus l\'en-tête : le repli à 96 masque le défaut sur iPhone en plein écran',
      [(LG, B_SELECT, "document.querySelector('#root.on-log.seance-on .topbarX')")], 'GARDE', ('ecran', 'B4')),
+    # ── la ligne d'aide Android : « En plein écran, glisse depuis le haut pour voir l'heure. » (aide « ? » de l'Accueil, plein écran Android seulement) ──
+    ('B30 ⛔⛔ la condition « Android » (User-Agent) est retirée : un ordinateur en plein écran (F11) affiche un geste « depuis le haut » qui n\'existe pas',
+     [(SC, B_PEA, B_PEA.replace("/Android/i.test(navigator.userAgent)&&", ""))], 'GARDE', ('ecran', 'B7')),
+    ('B31 ⛔⛔ la condition « plein écran » devient « installée » (`standalone`) : la ligne s\'affiche sur Android installé SANS plein écran (barre visible) — et jamais en plein écran',
+     [(SC, B_PEA, B_PEA.replace("(display-mode: fullscreen)", "(display-mode: standalone)"))], 'GARDE', ('ecran', 'B7')),
+    ('B32 ⛔⛔ la ligne n\'est jamais ajoutée (`tips` = les entrées d\'avant) : en plein écran Android, la barre d\'état reste cachée sans un mot',
+     [(SC, B_TIPS, "const tips=data.tips;")], 'GARDE', ('ecran', 'B7')),
+    ('B33 ⛔ la ligne est ajoutée à l\'aide de TOUS les écrans (le test de l\'Accueil est retiré) : Séance, Progrès, Nutrition, Coach et Profil la répètent',
+     [(SC, B_TIPS, B_TIPS.replace("screen==='home'&&", ""))], 'GARDE', ('ecran', 'B7')),
+    ('B34 ⛔ la ligne est posée EN DERNIER (après 21 entrées) : en plein écran, on ne la voit qu\'en faisant défiler toute l\'aide',
+     [(SC, B_TIPS, B_TIPS.replace(B_LIGNE + ".concat(data.tips)", "data.tips.concat(" + B_LIGNE + ")"))], 'GARDE', ('ecran', 'B7')),
+    ('B35 ⛔⛔ la ligne REMPLACE la première entrée de l\'aide au lieu de s\'ajouter : l\'explication du cardio disparaît pour les utilisateurs Android en plein écran',
+     [(SC, B_TIPS, B_TIPS.replace(".concat(data.tips)", ".concat(data.tips.slice(1))"))], 'GARDE', ('ecran', 'B7')),
+    ('B36 ⛔⛔ les deux conditions sont jointes par OU : la ligne s\'affiche sur tout Android (même dans un navigateur) ET sur tout plein écran (ordinateur compris)',
+     [(SC, B_PEA, B_PEA.replace("&&window.matchMedia", "||window.matchMedia"))], 'GARDE', ('ecran', 'B7')),
 ]
 
 BANC = os.path.join('tools', 'banc_e23.js')
