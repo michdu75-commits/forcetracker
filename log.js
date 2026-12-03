@@ -251,7 +251,7 @@ function _garderLigneVisible(el){
   try{
     const row=el.closest('.set-row')||el, scr=el.closest('.screen'); if(!scr) return;
     const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-    const r=row.getBoundingClientRect(), bas=vh-16, haut=96;   // 96 : sous l'en-tête de séance
+    const r=row.getBoundingClientRect(), bas=vh-16, tb=document.querySelector('#root.on-log.seance-on .topbar'), hr=tb?tb.getBoundingClientRect():null, haut=hr&&hr.height>0?hr.bottom+17:96;   // sous l'en-tête de séance, à son VRAI bas + 17 (la marge d'avant : 96 = 79 + 17) ; 96 si absent / masqué / hauteur 0 (E23 : la zone sûre l'agrandit sur iPhone)
     if(r.bottom>bas) scr.scrollTop+=r.bottom-bas;
     else if(r.top<haut) scr.scrollTop-=haut-r.top;
   }catch(e){}

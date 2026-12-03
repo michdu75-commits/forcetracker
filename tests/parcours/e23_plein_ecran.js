@@ -1,8 +1,7 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════
    🍎 E23 — LE PLEIN ÉCRAN (lot B) — mandat du coordinateur du 03/12/2026 (conception : Claude N°3, intégration : Claude N°1).
    Blocs : E23-B0 (la méta iPhone, épinglée) · E23-B1 (rien sous l'heure, état par état) · E23-B2 (le « + » ne bouge pas) · E23-B3 (la bande du mode clair)
-           · E23-B5 (le plein écran Android se reconnaît « installée ») · E23-B6 (le manifeste).
-   (B4 — la ligne de séance sous l'en-tête — arrive avec son commit, après l'accord écrit de N°2 : un lot, un commit.)
+           · E23-B4 (la ligne de séance reste sous l'en-tête) · E23-B5 (le plein écran Android se reconnaît « installée ») · E23-B6 (le manifeste).
 
    Ce que le lot B-iPhone PROMET (et que ces témoins gardent) :
      · l'app repasse en barre d'état TRANSLUCIDE : la page passe SOUS l'heure et la batterie. Rien de CLIQUABLE ni de LISIBLE ne doit alors se trouver dans la bande du haut
@@ -20,6 +19,11 @@
    NE COUVRE PAS ⛔ : Safari iOS (aucun WebKit ici) — donc ni la vraie barre d'état, ni la vraie encoche, ni la couleur réelle de l'heure ; le fait qu'iOS GARDE le style d'origine d'une app déjà installée
    (« WebKit bug 260508 » : il faut la réinstaller — recette sur iPhone, jamais ici) ; les fenêtres (`.overlay`) autres que celles listées ; la ligne `theme-color`. Si l'émulation de zone sûre n'existe pas dans le
    Chromium du banc, le témoin le DIT (« sans objet ») et n'est jamais compté comme réussi : son identité manque alors à la passe complète, ce qui se voit.
+   Ce que la LIGNE DE SÉANCE PROMET (B4 — l'UNIQUE ligne de log.js, accordée par Claude N°2 — D-193) : le seuil sous lequel `_garderLigneVisible` ramène la ligne qu'on tape suit le VRAI bas de l'en-tête de séance
+   (+ la marge d'avant, 17 px) au lieu d'un 96 en dur ; à 0 px il vaut EXACTEMENT 96 (le comportement d'avant) ; en-tête masqué / de hauteur 0 / absent / hors séance → 96. CONDUIT : vrai Chromium mobile (390×844, 375×667), la zone
+   sûre à 0 puis 59 px, une séance de 4 exercices × 12 séries ; OBSERVE : le bas et la hauteur réels de l'en-tête, la position de la ligne après `_garderLigneVisible`. NE COUVRE PAS ⛔ : le vrai clavier iPhone (il ne rétrécit pas
+   `innerHeight` : recette iPhone) ni le déclenchement par le focus (la fonction est appelée directement, comme le fait `_clavierSerie`).
+
    Ce que le lot B-ANDROID PROMET (et que B5/B6 gardent) :
      · le manifeste demande le PLEIN ÉCRAN en premier (`display_override: ["fullscreen"]`) et GARDE `display: "standalone"` comme repli — c'est ce que lit tout navigateur qui ne connaît pas `display_override` (B6) ;
      · l'app lancée depuis l'écran d'accueil — en `standalone` comme en `fullscreen` — se reconnaît « INSTALLÉE » : `_isStandalone()` (app.js) et la détection précoce (index.html) disent la même chose (R2 : une seule
@@ -252,6 +256,52 @@ async function ecran(t, b, PORT) {
       const sn = await style(Y);
       t('E23-B3c ⭐ MODE NUIT à 59 px : aucune bande (le pseudo-élément n\'existe pas — la bande n\'est faite que pour le mode jour)', sn.clair === false && (sn.content === 'none' || sn.content === 'normal'), js(sn));
     } finally { await fermer(Y); }
+  });
+
+  /* ── B4 · la ligne de séance qu'on tape reste SOUS l'en-tête (log.js : `_garderLigneVisible`) — le seuil suit le VRAI bas de l'en-tête, pas un 96 en dur ──
+     Mesuré (03/12/2026, 3 formats) : le bas de l'en-tête de séance vaut 79 px à 0 et 126 px à 59 (la zone sûre l'agrandit de 47). L'ancien seuil FIXE de 96 px (= 79 + 17) laissait donc la ligne 30 px SOUS l'en-tête
+     sur un iPhone récent : on tapait des reps dans une ligne à demi cachée. À 0 px (Android, ordinateur, iPhone installé avant) il doit rester EXACTEMENT celui d'avant. */
+  await garde('B4', async () => {
+    const sets = [], exs = []; for (let i = 0; i < 12; i++) sets.push({ kg: 50 + i, reps: 8, type: 'N', done: false });
+    for (let k = 0; k < 4; k++) exs.push({ name: 'Mouvement Inventé ' + (k + 1), sets: sets.map((s) => Object.assign({}, s)) });
+    const preparer = async (X) => { await X.pg.evaluate((e) => { S.wkt = { date: today(), exs: e, startTs: Date.now() - 600000, startHour: 10 }; persist(); _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderLog(); }, exs); await dormir(600); };
+    /* UN essai : la ligne (la 5ᵉ) est collée tout en haut de son écran, `_garderLigneVisible` la ramène, on lit OÙ elle s'arrête et OÙ est le bas de l'en-tête (et sa hauteur : une variante qui ne produit pas sa condition ne prouve rien) */
+    const essai = (X, variante) => X.pg.evaluate((v) => {
+      const tb0 = document.querySelector('.topbar');
+      if (v === 'masque') tb0.style.display = 'none';
+      if (v === 'vide') { tb0.style.height = '0px'; tb0.style.overflow = 'hidden'; tb0.style.padding = '0'; }
+      if (v === 'absent') tb0.remove();
+      if (v === 'hors-seance') document.getElementById('root').classList.remove('on-log');
+      const tb = document.querySelector('.topbar'), hr = tb ? tb.getBoundingClientRect() : { bottom: 0, height: 0 };
+      const inps = [...document.querySelectorAll('#s-log .sinp')], inp = inps[4] || inps[0], row = inp.closest('.set-row') || inp, s = inp.closest('.screen');
+      s.scrollTop += row.getBoundingClientRect().top;
+      _garderLigneVisible(inp);
+      const r = (n) => Math.round(n * 10) / 10;
+      return { enteteBas: r(hr.bottom), enteteH: r(hr.height), ligneHaut: r(row.getBoundingClientRect().top) };
+    }, variante);
+    for (const [W, H] of [[390, 844], [375, 667]]) {
+      const X = await ouvrir({ w: W, h: H });
+      try {
+        const e59 = await X.inset(LIM);
+        if (e59 < 40) { sansObjet('B4', e59); continue; }
+        await preparer(X);
+        await X.inset(0); await dormir(250); const m0 = await essai(X, null);
+        await X.inset(LIM); await dormir(250); const m59 = await essai(X, null);
+        const marge0 = Math.round((m0.ligneHaut - m0.enteteBas) * 10) / 10;
+        t('E23-B4b ⭐⛔ à ' + W + '×' + H + ', 0 px (Android, ordinateur, iPhone installé avant) : la ligne qu\'on tape s\'arrête à 96 px ± 2 — le seuil d\'AVANT, inchangé',
+          m0.enteteH > 0 && Math.abs(m0.ligneHaut - 96) <= 2, js(m0));
+        t('E23-B4a ⭐⛔ à ' + W + '×' + H + ', 59 px (iPhone en plein écran) : la ligne s\'arrête SOUS le bas réel de l\'en-tête, avec la même marge qu\'à 0 px (± 2) — plus jamais cachée derrière lui',
+          m59.enteteBas > m0.enteteBas + 40 && m59.ligneHaut >= m59.enteteBas && Math.abs((m59.ligneHaut - m59.enteteBas) - marge0) <= 2, js({ m0, m59, marge0 }));
+      } finally { await fermer(X); }
+    }
+    /* le REPLI : en-tête masqué / de hauteur 0 / absent / pas sur l'écran de séance → le seuil retombe EXACTEMENT sur 96 (jamais « 0 + marge ») — chaque variante sur une page neuve, à 59 px (là où « suivre l'en-tête » serait le plus tentant) */
+    const rep = {};
+    for (const v of ['masque', 'vide', 'absent', 'hors-seance']) {
+      const Y = await ouvrir({});
+      try { const e59 = await Y.inset(LIM); if (e59 < 40) { sansObjet('B4', e59); rep[v] = null; continue; } await preparer(Y); await dormir(100); rep[v] = await essai(Y, v); } finally { await fermer(Y); }
+    }
+    const repOk = Object.keys(rep).every((v) => rep[v] && rep[v].enteteH === 0 && Math.abs(rep[v].ligneHaut - 96) <= 2);
+    t('E23-B4c ⭐⛔ en-tête MASQUÉ, de hauteur 0, ABSENT, ou hors de l\'écran de séance : le seuil retombe EXACTEMENT sur 96 (jamais « 0 + marge ») — et la variante est bien ce qu\'elle prétend (hauteur d\'en-tête 0)', repOk, js(rep));
   });
 
   /* ── B5 · le PLEIN ÉCRAN Android : l'app lancée depuis l'écran d'accueil — quel que soit le mode que le manifeste demande — se reconnaît « INSTALLÉE » ──

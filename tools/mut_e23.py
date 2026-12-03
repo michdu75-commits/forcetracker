@@ -13,7 +13,7 @@ A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_e23.py
 import os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AP, IX, CS, SW, MN = 'app.js', 'index.html', 'style.css', 'sw.js', 'manifest.json'
+AP, IX, CS, SW, MN, LG = 'app.js', 'index.html', 'style.css', 'sw.js', 'manifest.json', 'log.js'
 IMAGE = 'lancement-milo.webp'
 AJOUT_OCTET = '<<AJOUT D\'UN OCTET>>'      # mutation BINAIRE : l'image n'est plus celle qui a ete fournie
 
@@ -51,6 +51,10 @@ B_TOAST = "#toast{position:absolute;top:100px;"
 B_MAN = '  "display": "standalone",\n  "display_override": ["fullscreen"],\n'
 B_APPSTD = "function _isStandalone(){return window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||!!navigator.standalone;}"
 B_IXSTD = "var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;"
+# lot B (la ligne de séance) : l'UNIQUE ligne de log.js (`_garderLigneVisible`, accordée par Claude N°2 — D-193) : le seuil suit le vrai bas de l'en-tête
+B_HAUT = "haut=hr&&hr.height>0?hr.bottom+17:96;"
+B_MARGE = "hr.bottom+17"
+B_SELECT = "document.querySelector('#root.on-log.seance-on .topbar')"
 
 # (nom, [(fichier, avant, apres)], attendu, (partie, scenarios))
 MUT = [
@@ -141,6 +145,19 @@ MUT = [
      [(IX, B_IXSTD, "var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode:standalone)').matches;")], 'GARDE', ('ecran', 'B5')),
     ('B23 ⛔⛔ `_isStandalone()` ne reconnaît plus que le plein écran : l\'app en `standalone` (Firefox, ancien Android) se croit dans un navigateur',
      [(AP, B_APPSTD, "function _isStandalone(){return window.matchMedia('(display-mode: fullscreen)').matches||!!navigator.standalone;}")], 'GARDE', ('ecran', 'B5')),
+    # ── la ligne de séance : `_garderLigneVisible` (log.js) ──
+    ('B24 ⛔⛔⛔ le seuil de la ligne de séance revient à 96 en dur : sur iPhone en plein écran, la ligne qu\'on tape reste 30 px SOUS l\'en-tête',
+     [(LG, B_HAUT, "haut=96;")], 'GARDE', ('ecran', 'B4')),
+    ('B25 ⛔⛔ la marge d\'avant disparaît (+17 → +0) : sans zone sûre, le seuil n\'est plus 96 mais 79 — la ligne colle l\'en-tête',
+     [(LG, B_MARGE, "hr.bottom+0")], 'GARDE', ('ecran', 'B4')),
+    ('B26 ⛔ la marge est trop grande (+17 → +40) : sans zone sûre, le seuil n\'est plus 96 mais 119 — on perd de la place pour rien',
+     [(LG, B_MARGE, "hr.bottom+40")], 'GARDE', ('ecran', 'B4')),
+    ('B27 ⛔⛔ le repli disparaît (plus de test de hauteur) : en-tête masqué ou de hauteur 0, le seuil devient « 0 + marge » = 17 au lieu de 96',
+     [(LG, B_HAUT, "haut=hr?hr.bottom+17:96;")], 'GARDE', ('ecran', 'B4')),
+    ('B28 ⛔⛔ le seuil suit la mauvaise boîte (le bloc de séance, bas 71, au lieu de l\'en-tête entier, bas 79) : décalage de 8 px, sans zone sûre',
+     [(LG, B_SELECT, "document.querySelector('#root.on-log.seance-on .topbar .tb-seance')")], 'GARDE', ('ecran', 'B4')),
+    ('B29 ⛔ le sélecteur ne trouve plus l\'en-tête : le repli à 96 masque le défaut sur iPhone en plein écran',
+     [(LG, B_SELECT, "document.querySelector('#root.on-log.seance-on .topbarX')")], 'GARDE', ('ecran', 'B4')),
 ]
 
 BANC = os.path.join('tools', 'banc_e23.js')
