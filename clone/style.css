@@ -87,6 +87,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--fon
 /* Halo d'ambiance (signature du MODE NUIT) : un seul halo bleu derriere tout, reglable via Apparence (Menu). */
 #root{ --halo-rgb:59,130,246; --halo-a:.30; --halo:rgba(var(--halo-rgb),var(--halo-a)); }
 #root.light-mode{ background:var(--bg); } /* mode jour = clair epure, pas de halo */
+/* 🍎 E23 (03/12/2026, plein écran iPhone) — barre d'état TRANSLUCIDE : la page passe SOUS l'heure et la batterie. La zone du haut (`env(safe-area-inset-top)`, 59 px sur un iPhone récent, 0 partout ailleurs) est déjà
+   respectée par chaque en-tête (témoin E23-B1). ⛔ Le style translucide impose une heure BLANCHE : en mode jour (fond clair) elle serait illisible → une bande sombre, de la hauteur de la zone sûre, lui sert de fond.
+   Hauteur 0 hors iPhone installé : invisible ailleurs. `#root` n'a ni `transform` ni `filter` : le `fixed` se place par rapport à l'écran. z-index sous l'écran de lancement (100000). */
+#root.light-mode::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0C0C0E;z-index:99999;pointer-events:none}
 html.no-halo #root{ background:var(--bg); } /* Apparence \00ab Fond uni \00bb */
 .appr-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 8px;border-radius:12px;border:none;background:var(--bg3);color:var(--t2);font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px var(--sep);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:all .18s;}
 .appr-btn.active{color:var(--t1);box-shadow:inset 0 0 0 2px var(--blue);background:rgba(91,168,255,.10);}
@@ -118,7 +122,10 @@ html.no-halo #root{ background:var(--bg); } /* Apparence \00ab Fond uni \00bb */
         sur un vrai téléphone. Un témoin du banc refuse cette écriture.
      ⏭️ Reste à faire, écrit pour ne pas le redécouvrir : sur un écran de 375 px, la date passe
         sur DEUX lignes et l'en-tête reprend 27 px (137 contre 110). C'est la disposition
-        titre/date, pas la marge — un autre sujet. */
+        titre/date, pas la marge — un autre sujet.
+     ⭐ 03/12/2026 (E23) — CE JOUR EST VENU : l'app repasse en `black-translucent` (index.html, mandat « plein écran »). `env(safe-area-inset-top)` vaut alors 59 px sur un iPhone récent, le `max()` reprend
+        son rôle et l'en-tête reste SOUS l'heure — le témoin E23-B1 le mesure état par état. Sur une app DÉJÀ installée, iOS garde le style d'origine tant qu'elle n'est pas réinstallée : le `max()` retombe
+        alors sur 12 px, comme avant. (L'option « translucide » écartée le 06/09 « pour l'instant » est reprise par ce mandat : la vérification écran par écran qu'elle demandait, c'est E23-B1.) */
   padding:max(env(safe-area-inset-top),12px) 16px 8px;   /* 44/14 (ft-v977) → 38/8 → 12/8 (06/09) */
   display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
   position:relative;
@@ -132,8 +139,8 @@ html.no-halo #root{ background:var(--bg); } /* Apparence \00ab Fond uni \00bb */
    y compris un écran FUTUR, ne le montre pas : AUCUNE liste d'écrans à tenir à jour (une liste oubliée = un en-tête qui revient sans bruit). `display:none` : il ne laisse AUCUNE bande vide,
    et rendre l'espace à l'écran ne déplace pas la barre du bas (ancrée en bas, `.nav{position:absolute;bottom:0}` — règle d'or #9, mesuré).
    ⛔ L'exception n'en est pas une : l'en-tête de la SÉANCE (état, chrono, ⋯, « Terminer ») vit dans le même bloc HTML mais c'est un en-tête MÉTIER — il reste sur l'écran Séance tant qu'une séance est
-   ouverte (`#root.on-log.seance-on`). ⚠️ Zone sûre iPhone : sans en-tête, `.screens` descend de `env(safe-area-inset-top)` (0 aujourd'hui — iOS réserve lui-même la barre d'état, voir plus haut —, et le
-   jour où l'app repasse en `black-translucent` le contenu ne passe pas sous l'encoche) ; le bandeau de mise à jour et le mode démo gèrent déjà l'encoche seuls (pas de double marge).
+   ouverte (`#root.on-log.seance-on`). ⚠️ Zone sûre iPhone : sans en-tête, `.screens` descend de `env(safe-area-inset-top)` (59 px sur un iPhone récent depuis E23, l'app étant en `black-translucent` ; 0 sur une app installée avant — iOS réserve alors lui-même la barre d'état,
+   voir plus haut —, et dans les deux cas le contenu ne passe pas sous l'encoche) ; le bandeau de mise à jour et le mode démo gèrent déjà l'encoche seuls (pas de double marge).
    Conséquence à dire : le « ? » d'aide de l'EN-TÊTE, le partage et la pastille Sheets ne sont plus que sur l'Accueil (le partage et l'aide détaillée restent dans le Menu). ⭐ L'aide de CHAQUE écran, elle, a gardé sa porte : le petit « ? » `#ctx-help` plus bas (lot A de la finale, 17/11) — un bouton, pas une barre. */
 #root:not(.on-home) .topbar{display:none;}
 #root.on-log.seance-on .topbar{display:flex;}
@@ -614,11 +621,22 @@ button:active{transform:scale(.95);}
 @keyframes btn-ripple{0%{transform:scale(0);opacity:.45;}100%{transform:scale(5);opacity:0;}}
 @keyframes logo-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,45,85,0);}50%{transform:scale(1.06);box-shadow:0 0 14px 4px rgba(255,45,85,.28);}}
 #tb-logo{animation:logo-pulse 3.5s ease-in-out infinite;}
-/* Splash iPhone (app installée) — caché par défaut, affiché via html.ios-boot, fondu auto en CSS (jamais bloqué) */
-#ios-splash{position:fixed;inset:0;z-index:100000;background:#0C0C0E;display:none;align-items:center;justify-content:center;}
-#ios-splash img{width:170px;height:170px;object-fit:contain;-webkit-user-drag:none;}
-html.ios-boot #ios-splash{display:flex;animation:iosSplashFade .5s ease 1.8s forwards;}
-@keyframes iosSplashFade{from{opacity:1;}to{opacity:0;visibility:hidden;}}
+/* ═══ ÉCRAN DE LANCEMENT (E23) — UN SEUL pour toutes les plateformes ; le comportement est dans le script de tête de index.html ═══
+   ⛔⛔ R30 : il REMPLACE l'ancien écran iPhone (`#ios-splash`, logo gris, `html.ios-boot`, fondu à 1,8 s + 0,5 s, iPhone installé seulement) :
+   celui-là recouvrait l'app 2,3 s quoi qu'il arrive. Celui-ci part dès que l'Accueil est dessiné (`html.ft-pret`), sans durée minimale.
+   ⭐ CADRAGE — recadrage SANS DÉFORMATION, ancré en BAS (l'anneau est à 95,5 % de la hauteur de l'image) : le cadre garde le rapport 768/1376 de l'image et couvre
+   l'écran ; sur un écran plus large qu'une affiche (≥ 62/100 : tablette, paysage, bureau) l'image est montrée ENTIÈRE, ses bords fondus dans le fond (`mask`).
+   L'anneau est un SVG de même cadre et de même viewBox (768×1376) : il suit l'image au pixel, quelle que soit la taille de l'écran.
+   ⚠️ iOS 14 ne connaît pas `aspect-ratio` : l'écran y reste un fond sombre, sans image, mais il ne bloque rien (limite connue, à constater sur un appareil, pas à contourner). */
+#ft-splash{display:none;position:fixed;inset:0;z-index:100000;background:#0B0906;overflow:hidden;transition:opacity .25s ease}
+html.ft-boot #ft-splash{display:block}
+html.ft-pret #ft-splash{opacity:0;pointer-events:none}
+#ft-splash .fts-cadre{position:absolute;left:50%;bottom:0;transform:translateX(-50%);aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}
+@media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
+#ft-splash img,#ft-splash svg{position:absolute;inset:0;width:100%;height:100%;-webkit-user-drag:none}
+#ft-splash .fts-piste{fill:none;stroke:#D4C5AD;stroke-opacity:.16;stroke-width:5}
+#ft-arc{fill:none;stroke:url(#ft-or);stroke-width:5;stroke-linecap:round;stroke-dasharray:117.81;stroke-dashoffset:117.81;transition:stroke-dashoffset .2s ease-out}
+@media (prefers-reduced-motion:reduce){#ft-splash,#ft-arc{transition:none}}
 .btn-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none;animation:btn-ripple .5s ease-out forwards;}
 .btn{width:100%;padding:15px;border:none;border-radius:var(--r);font-size:16px;font-weight:700;font-family:var(--font);cursor:pointer;transition:transform .15s,opacity .15s,background .15s,box-shadow .15s;letter-spacing:.3px;}
 .btn:active{transform:scale(.95);opacity:.9;}
