@@ -4297,7 +4297,7 @@ async function _fetchRestoreRaw(email, delaiMs){
   const ctrl=(delaiMs&&typeof AbortController!=='undefined')?new AbortController():null;
   const tId=ctrl?setTimeout(()=>ctrl.abort(),delaiMs):null;
   try{
-  const resp=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl?ctrl.signal:undefined,headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(email)});
+  const resp=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl?ctrl.signal:undefined,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'loadProfile',email,authCode:_authCode()})});
   const txt=await resp.text();
   let data;
   try{data=JSON.parse(txt);}catch(e){throw new Error('Réponse non-JSON : '+txt.substring(0,120));}
@@ -4345,13 +4345,6 @@ async function doRestoreAccount(){
     const data=await _fetchRestoreRaw(email);
     console.log('[FT restore] raw server response',JSON.stringify(data).substring(0,500));
 
-    /* 🔒 F3 — un VERROU d'essais ou une INDISPONIBILITÉ n'est pas un « code incorrect » : on le dit avec son délai, et le code rangé sur
-       l'appareil n'est PAS effacé. */
-    if(_authEstVerrou(data)||_authEstIndispo(data)){
-      if(st){st.style.display='block';st.style.color='var(--orange)';st.textContent='🔒 '+_authVerrouTexte(data);}
-      if(btn){btn.disabled=false;btn.textContent='🔄 Restaurer';}
-      return;
-    }
     // Compte protégé par un code perso → demander le code (et réessayer)
     if(data&&data.error==='auth'){
       const hadCode=!!_authCode();
@@ -4468,7 +4461,7 @@ async function debugRestore(){
   if(!S.email){toast('Pas d\'email configuré','error');return;}
   toast('Test API en cours…','info');
   try{
-    const resp=await fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(S.email)});
+    const resp=await fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'loadProfile',email:S.email,authCode:_authCode()})});
     const txt=await resp.text();
     console.log('[FT debug restore]',txt);
     toast('Réponse API : '+txt.substring(0,80),'info');
@@ -4503,7 +4496,7 @@ async function debugPremiumCheck(){
   }
   try{
     // 1. check loadProfile (POST) — résultat premium
-    const r=await fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(S.email)});
+    const r=await fetch(S.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'loadProfile',email:S.email,authCode:_authCode()})});
     const txt=await r.text();
     let d=null;try{d=JSON.parse(txt);}catch(_){}
     const srvPrem=d&&d.premium===true;

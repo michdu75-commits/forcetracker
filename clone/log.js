@@ -253,7 +253,7 @@ function _garderLigneVisible(el){
   try{
     const row=el.closest('.set-row')||el, scr=el.closest('.screen'); if(!scr) return;
     const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-    const r=row.getBoundingClientRect(), bas=vh-16, haut=96;   // 96 : sous l'en-tête de séance
+    const r=row.getBoundingClientRect(), bas=vh-16, tb=document.querySelector('#root.on-log.seance-on .topbar'), hr=tb?tb.getBoundingClientRect():null, haut=hr&&hr.height>0?hr.bottom+17:96;   // sous l'en-tête de séance, à son VRAI bas + 17 (la marge d'avant : 96 = 79 + 17) ; 96 si absent / masqué / hauteur 0 (E23 : la zone sûre l'agrandit sur iPhone)
     if(r.bottom>bas) scr.scrollTop+=r.bottom-bas;
     else if(r.top<haut) scr.scrollTop-=haut-r.top;
   }catch(e){}
@@ -7843,9 +7843,7 @@ async function _pdfOuvrir(f){
       // ⚠️ Une COPIE fraîche à chaque essai : pdf.js prend possession du tampon et le
       // détache. Le réutiliser tel quel ferait échouer la 2ᵉ tentative pour une raison
       // qui n'a rien à voir avec le mot de passe.
-      // 🔒 SECU-01 : `isEvalSupported:false` vit DANS le littéral, donc à CHAQUE essai (mot de passe compris) — ne pas le
-      // déplacer sous une condition. Témoin : tests/parcours/pdf_securite.js (B-F1PDFJS) ; dossier de la correction : privé (D-192).
-      const opts={ data:new Uint8Array(buf.slice(0)), isEvalSupported:false };
+      const opts={ data:new Uint8Array(buf.slice(0)) };
       if(mdp!==undefined) opts.password=mdp;
       return await pdfjsLib.getDocument(opts).promise;
     }catch(e){
