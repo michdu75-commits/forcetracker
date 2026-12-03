@@ -60,7 +60,7 @@ A_JETONLIGNE = "    if(jetonValide) return bon() ? {ok:true, opted:true} : {ok:f
 A_RAZ = "        if(v.fenetre.length || v.jour) _authRaz_(email);\n"
 A_NOTER = "      _authEchecNoter_(email);\n      return {ok:false, opted:true, blocked:false};\n"
 A_SERIE0 = "  if (typeof LockService === 'undefined' || !LockService || typeof LockService.getUserLock !== 'function') return fn();\n"
-A_TRY1 = "if (!v.tryLock(3000)) return _AUTH_SANS_VERROU_; }"
+A_TRY1 = "if (!v.tryLock(ms || 3000)) return _AUTH_SANS_VERROU_; }"
 A_TRY2 = "  catch (e) { return _AUTH_SANS_VERROU_; }\n"
 A_FIN = "  try { return fn(); } finally { try { v.releaseLock(); } catch (e) {} }\n"
 A_SANS = "    return r === _AUTH_SANS_VERROU_ ? {ok:false, opted:true, indeterminate:true} : r;"
@@ -71,7 +71,7 @@ A_MINUITTZ = "    var h = Utilities.formatDate(new Date(), Session.getScriptTime
 A_REGEX = r"!/^\d{6}$/.test(newCode)"
 A_FMTLIGNE = ("    if (!body.remove && !/^\\d{6}$/.test(newCode)) return json_({status:'error', error:'format'}); // F3 : un NOUVEAU code fait EXACTEMENT 6 chiffres (sauf désactivation) — "
               "vérifié AVANT le code e-mail (il n'est pas consommé) ; les anciens codes restent valides\n")
-A_APRESCONSO = "    delete map[email]; save();\n    // 2a) DÉSACTIVATION"
+A_APRESCONSO = "    if (verdict) return json_(verdict);\n    // 2a) DÉSACTIVATION"   # 03/12/2026 : la consommation du code vit désormais DANS la fermeture `_confirmSerie_` ; « après la consommation » = juste après `if (verdict) …`
 A_CATCHB = "  }catch(e){ return {ok:false, opted:true, indeterminate:true}; }\n"
 A_CATCHC = "  catch(e){ return {ok:false, opted:false, indeterminate:true}; }  // (c) on ne sait pas si le compte est protégé → refus RÉESSAYABLE\n"
 A_INDET = "  if (a && a.indeterminate) return { status: 'error', error: 'unavailable', retryable: true };\n"
@@ -83,8 +83,8 @@ A_J20 = "var _AUTH_JOUR_MAX_    = 20; "
 A_MINUIT = "    return (s > 0 && s <= 86400) ? s : 3600;\n"
 A_DATE = "q.date === Utilities.formatDate(new Date(), tz, 'yyyyMMdd') && "
 A_CLE = "function _authCleCache_(email) { return 'af_' + String(email).slice(0, 240); }"
-A_RAZSET = "    _authRaz_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)\n"
-A_RAZREM = "if (body.remove) { sp.deleteProperty('auth_' + email); _authRaz_(email); return"
+A_RAZSET = "    _authRazSerie_(email);   // F3 : la preuve par e-mail est la VOIE DE RÉCUPÉRATION — elle défait un verrou (jamais le contraire : elle ne passe pas par `_authCheck_`)\n"
+A_RAZREM = "if (body.remove) { sp.deleteProperty('auth_' + email); _authRazSerie_(email); return"
 A_JDC = "  return !!(j.ok && String(j.email).toLowerCase() === String(email || '').toLowerCase());"
 A_LECT = "_lectureAutorisee_(email, body.authCode, _jetonDuCompte_(body.token, email))"
 A_ECRIT = "    const _a = _authCheck_(email, body.authCode, _id.mode === 'jeton');"
@@ -179,7 +179,7 @@ MUT = [
     m("MF3-26e les chiffres arabes ou pleine chasse comptent comme des chiffres (Unicode)", [(CO, A_REGEX, r"!/^\p{N}{6}$/u.test(newCode)")], F3('T11')),
     m("MF3-26f la règle des 6 chiffres s'applique AUSSI à la désactivation de la protection (qui n'a pas de nouveau code)", [(CO, r"if (!body.remove && !/^\d{6}$/.test(newCode))", r"if (!/^\d{6}$/.test(newCode))")], F3('T8b')),
     m("MF3-26g le format n'est contrôlé qu'APRÈS la consommation du code reçu par e-mail (un format refusé fait perdre le code)",
-      [(CO, A_FMTLIGNE, ""), (CO, A_APRESCONSO, "    delete map[email]; save();\n    if (!body.remove && !/^\\d{6}$/.test(newCode)) return json_({status:'error', error:'format'});\n    // 2a) DÉSACTIVATION")], F3('T11c')),
+      [(CO, A_FMTLIGNE, ""), (CO, A_APRESCONSO, "    if (verdict) return json_(verdict);\n    if (!body.remove && !/^\\d{6}$/.test(newCode)) return json_({status:'error', error:'format'});\n    // 2a) DÉSACTIVATION")], F3('T11c')),
     m("MF3-26h les ANCIENS codes sont refusés à la vérification dès qu'ils n'ont pas 6 chiffres (la règle déborde sur ce qui existe déjà)",
       [(CO, A_BON, "    var bon=function(){ return /^\\d{6}$/.test(String(code)) && _sha256hex_(salt+'|'+String(code==null?'':code))===hash; };\n")], F3('T11b')),
     m("MF3-28 la récupération par e-mail (nouveau code) n'efface plus le verrou", [(CO, A_RAZSET, "")], F3('T8a')),
@@ -193,8 +193,8 @@ MUT = [
     m("MF3-35 la tentative n'est plus jouée sous le verrou : comparaison et inscription hors verrou (le service de verrou est ignoré)", [(CO, A_SERIE0, "  return fn();\n")], F3('T16a', 'T16b', 'T17a')),
     m("MF3-36 le verrou d'utilisateur n'est jamais rendu", [(CO, A_FIN, "  return fn();\n")], F3('T16a')),
     m("MF3-37 REINJECTION : sans verrou obtenu (occupé, service qui lève) la tentative est ÉVALUÉE quand même — l'ancien repli sans verrou",
-      [(CO, A_TRY1, "if (!v.tryLock(3000)) v = null; }"), (CO, A_TRY2, "  catch (e) { v = null; }\n")], F3('T16b', 'T17a'), 'REINJECTION'),
-    m("MF3-38 l'attente du verrou d'utilisateur passe de 3 s à 20 s", [(CO, "v.tryLock(3000)", "v.tryLock(20000)")], F3('T16a')),
+      [(CO, A_TRY1, "if (!v.tryLock(ms || 3000)) v = null; }"), (CO, A_TRY2, "  catch (e) { v = null; }\n")], F3('T16b', 'T17a'), 'REINJECTION'),
+    m("MF3-38 l'attente du verrou d'utilisateur passe de 3 s à 20 s", [(CO, "v.tryLock(ms || 3000)", "v.tryLock(ms || 20000)")], F3('T16a')),
     m("MF3-39 un jeton valide passe PAR le verrou d'utilisateur (le chemin du légitime n'est plus gratuit, et un verrou occupé le bloque)",
       [(CO, A_JETONLIGNE, "    if(jetonValide){ var rj = _authSerie_(function(){ return bon() ? {ok:true, opted:true} : {ok:false, opted:true, blocked:false}; }); return rj === _AUTH_SANS_VERROU_ ? {ok:false, opted:true, indeterminate:true} : rj; }\n")], F3('T16a', 'T16c')),
     m("MF3-40 le verrou renvoie le sel et l'empreinte du code (fuite dans la réponse)",
@@ -273,7 +273,7 @@ MUT = [
     m("Q03 ÉQUIVALENTE — le seuil de 10 minutes s'écrit en millisecondes", [(CO, "(Date.now() - dernier) > 10 * 60 * 1000", "(Date.now() - dernier) > 600000")], [], 'OK'),
     m("Q04 ÉQUIVALENTE — la clé de cache du verrou change de préfixe", [(CO, A_CLE, A_CLE.replace("'af_'", "'afail_'"))], [], 'OK'),
     m("Q05 ÉQUIVALENTE — la fenêtre s'écrit 900 000 ms", [(CO, A_MS15, "var _AUTH_FENETRE_MS_  = 900000;")], [], 'OK'),
-    m("Q07 ÉQUIVALENTE — l'attente du verrou d'utilisateur s'écrit 3 × 1000 ms", [(CO, "v.tryLock(3000)", "v.tryLock(3 * 1000)")], [], 'OK'),
+    m("Q07 ÉQUIVALENTE — l'attente du verrou d'utilisateur s'écrit 3 × 1000 ms", [(CO, "v.tryLock(ms || 3000)", "v.tryLock(ms || 3 * 1000)")], [], 'OK'),
     m("Q08 ÉQUIVALENTE — la lecture d'état du pré-contrôle est renommée (`v0` → `avant`)", [(CO, A_V0DECL, "    var avant = _authVerrou_(email);"), (CO, A_V0, A_V0.replace('v0', 'avant'))], [], 'OK'),
     m("Q09 ÉQUIVALENTE — la règle des 6 chiffres s'écrit `[0-9]{6}` au lieu de `\\d{6}`", [(CO, A_REGEX, r"!/^[0-9]{6}$/.test(newCode)")], [], 'OK'),
     m("Q06 ÉQUIVALENTE — un nom de variable local du client est renommé", [(AP, "        const _verrou=_authEstVerrou(d2)||_authEstIndispo(d2);\n        if(!_verrou){", "        const _verrou=_authEstVerrou(d2)||_authEstIndispo(d2);\n        if(!_verrou){ /* RAS */")], [], 'OK', 'ecran'),
