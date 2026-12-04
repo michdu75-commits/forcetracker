@@ -87,7 +87,7 @@ module.exports.ecran = async function (t, b, PORT) {
   const proteger = async (pg, cliquer) => {
     await pg.click(cliquer); await pg.waitForTimeout(900);
     await pg.click('#protect-send-btn'); await pg.waitForTimeout(500);
-    await pg.fill('#protect-emailcode', CODE_MAIL); await pg.fill('#protect-newcode', '9876');
+    await pg.fill('#protect-emailcode', CODE_MAIL); await pg.fill('#protect-newcode', '987654');
     await pg.click('#protect-activate-btn'); await pg.waitForTimeout(2600);
   };
 
@@ -106,7 +106,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await proteger(X.pg, '#ob-email-msg button.btn-red');
     const e2 = await etat(X.pg);
     t('AN-02 ⛔ sécurisation (code email + code perso, la fenêtre existante) → jeton conservé, compte RESTAURÉ (20 séances), attente levée, 20 en ligne',
-      e2.code === '9876' && e2.jeton === JETON_CODE && e2.nbSess === 20 && !e2.flag && X.enLigne(SANS) === 20 && X.st.appels.indexOf('setAccessCode') >= 0, js({ e2, appels: X.st.appels }));
+      e2.code === '987654' && e2.jeton === JETON_CODE && e2.nbSess === 20 && !e2.flag && X.enLigne(SANS) === 20 && X.st.appels.indexOf('setAccessCode') >= 0, js({ e2, appels: X.st.appels }));
     await X.pg.evaluate(() => { const f = document.getElementById('ob-email-final'); if (f) f.value = ''; });
     // AUTH-SIGNUP-STRICT-01 : après la preuve, l'inscription se termine SEULE (plus de 2ᵉ appui) — on n'appuie que si le bouton est encore là.
     const h = await X.pg.$('#ob-start-btn'); if (h && await h.isVisible()) { await h.scrollIntoViewIfNeeded(); await h.click(); } await X.pg.waitForTimeout(800);

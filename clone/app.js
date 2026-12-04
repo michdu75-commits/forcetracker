@@ -10071,7 +10071,8 @@ function protectDisable(){
 
 // ─── PWA INSTALL ─────────────────────────────────────────────
 // _isIOS : const booléen déclaré dans log.js (top-level, partagé)
-function _isStandalone(){return window.matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;}
+// E23 : « installée » = `standalone` OU `fullscreen` (le manifeste demande le plein écran, repli `standalone`). Même définition dans index.html (détection précoce).
+function _isStandalone(){return window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||!!navigator.standalone;}
 function _isIOSInApp(){
   if(!_isIOS) return false;
   const ua = navigator.userAgent;
@@ -11491,6 +11492,7 @@ if(typeof _applyColorblind==='function')_applyColorblind();
 if(typeof _applyLeftHand==='function')_applyLeftHand();
 filterEx();
 goScreen('home', document.getElementById('nb-home'));
+if(typeof window._ftSplashPret==='function') window._ftSplashPret();   // E23 : l'Accueil est dessiné, fin de l'écran de lancement (index.html, script de tête)
 /* Notifier l'utilisateur s'il y a une séance en cours non terminée.
    ⛔ 04/09/2026 — 3ᵉ endroit qui lisait « des exercices » au lieu de « une séance ouverte » :
    quelqu'un qui rouvrait l'app avec 45 min de cardio non enregistrées n'était prévenu par

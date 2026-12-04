@@ -4,6 +4,9 @@
   "description": "Ton coach de force personnel",
   "start_url": "./",
   "display": "standalone",
+  "display_override": [
+    "fullscreen"
+  ],
   "background_color": "#0C0C0E",
   "theme_color": "#FF2D55",
   "orientation": "portrait-primary",
