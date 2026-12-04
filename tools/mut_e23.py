@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CONTROLE NEGATIF — E23 (03/12/2026 : l'ecran de lancement unique et le plein ecran) : les temoins E23-* savent-ils ROUGIR ?
+"""CONTROLE NEGATIF — E23 (03/12/2026 : l'ecran de lancement unique et le plein ecran ; lot A/C reecrit le 04/12/2026 apres la recette iPhone « anneau seul, aucune image ») : les temoins E23-* savent-ils ROUGIR ?
 
 [!!] DANS LA COPIE MUTEE : chaque mutation est appliquee a un ARBRE COPIE, jamais au depot (BUGS.md §60).
 Chaque mutation REMET UN DEFAUT (ou retire une protection) ; le banc `tools/banc_e23.js` doit alors rougir AU MOINS UNE fois. Une mutation qui laisse
 le banc vert = un temoin qui ne protege rien (R17 / R35 : « un scenario qui ne peut pas rougir ne mesure rien, il rassure »). Point de depart : 0 rouge sur
 l'arbre sain, mesure d'abord. Une ancre perimee affiche INVALIDE (jamais un faux vert).
-Chaque mutation dit dans QUELLE partie du banc elle doit etre vue : ('pur', None) source seule (instantane) · ('ecran', 'A1|A3|…') — E23_SEUL.
+Chaque mutation dit dans QUELLE partie du banc elle doit etre vue : ('pur', None) source seule (instantane) · ('ecran', 'C2') ou ('ecran', 'A5,C4') — E23_SEUL.
+Lot A/C (32 mutations) : le declenchement (A01-A04) · la sortie, dont LE DEFAUT D'ORIGINE A05 (sortie liee a l'app) · la chronologie (A06-A15) · l'image peinte et decodee (A16-A19) · le cadrage (A20-A23) · le bouton « + » (A24) · le cache (A25-A30) · l'image (A31) · l'anneau (A32). Lot B (36) : le plein ecran.
 Usage : python3 tools/mut_e23.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=T01 : une mutation · MUT_SANS_BASE=1 : sauter le point de depart)
 A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_e23.py
 """
@@ -18,22 +19,28 @@ IMAGE = 'lancement-milo.webp'
 AJOUT_OCTET = '<<AJOUT D\'UN OCTET>>'      # mutation BINAIRE : l'image n'est plus celle qui a ete fournie
 
 # ── ancres (le texte EXACT du code sain) ──
-A_APPEL = "if(typeof window._ftSplashPret==='function') window._ftSplashPret();   // E23 : l'Accueil est dessiné, fin de l'écran de lancement (index.html, script de tête)\n"
-A_GOHOME = "goScreen('home', document.getElementById('nb-home'));\n"
-H_FLAG = "try{if(localStorage.getItem('ft4_just_updated')==='1')return;}catch(e){}"
-H_COMPTE = "function compte(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&t.src){n++;arc(.85*Math.min(n,12)/12);}}"
-H_ECOUTE = "document.addEventListener('load',compte,true);document.addEventListener('error',compte,true);"
-H_PRET = "arc(1);H.classList.add('ft-pret');"
-H_LOAD = "window.addEventListener('load',function(){window._ftSplashPret();});"
-H_HUIT = "setTimeout(function(){window._ftSplashPret();},8000);"
-H_RETRAIT = "setTimeout(function(){var s=document.getElementById('ft-splash');if(s&&s.parentNode)s.parentNode.removeChild(s);},450);"
+# lot A / C : l'écran de lancement (correctif du 04/12/2026 : 100 % CSS, durée fixe, application installée seulement, image dans le tiroir stable)
+H_FLAG = "if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');"
+H_INSTALLEE = "if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');}catch(e){}return;}"
 H_CY = '<circle id="ft-arc" cx="384" cy="1313.5" r="18.75"'
+I_IMG = '<img src="lancement-milo.webp" alt="" decoding="sync">'
 C_CADRE = "aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}"
 C_ENTIER = "@media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{height:100%;"
-C_BOOT = "html.ft-boot #ft-splash{display:block}"
+C_FONDU = "html.ft-boot #ft-splash{display:block;animation:ftSplashFade .5s ease 1.8s forwards}"
+C_FONDU_CLES = "@keyframes ftSplashFade{from{opacity:1}to{opacity:0;visibility:hidden}}"
+C_ANNEAU = "html.ft-boot #ft-arc{animation:ftArc 1.8s ease-out forwards}"
+C_ANNEAU_CLES = "@keyframes ftArc{to{stroke-dashoffset:0}}"
+C_REDUIT = "@media (prefers-reduced-motion:reduce){html.ft-boot #ft-arc{animation:none;stroke-dashoffset:0}}"
 C_Z = "z-index:100000;background:#0B0906;"
-C_PRET = "html.ft-pret #ft-splash{opacity:0;pointer-events:none}"
-S_PRECACHE = "  './lancement-milo.webp',   // E23 : l'écran de lancement (une IMAGE : jamais bloquante pour l'installation — voir CORE_ESSENTIEL ; précachée pour qu'il s'affiche aussi hors ligne)\n"
+S_IMGRE = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo[^/]*\.webp$/;"
+S_PRECACHE = "  './lancement-milo.webp',   // E23 : l'écran de lancement — une IMAGE, donc rangée dans le tiroir STABLE `ft-images` (voir IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne\n"
+S_IMGRE_AVANT = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\//;"
+S_IMGRE_STRICT = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo\.webp$/;"
+S_MANQUANTES = "for (const url of IMG_ASSETS){ if (!(await cache.match(url))) missing.push(url); }"
+S_PURGE = "k !== CACHE && k !== IMG_CACHE && k !== OCR_CACHE"
+S_ORIGINE = "if (url.origin !== self.location.origin) return;"
+A_GOHOME = "goScreen('home', document.getElementById('nb-home'));\n"
+C_BASE = "#ft-splash{display:none;position:fixed;"
 # lot B (plein écran iPhone) : chaque en-tête respecte la zone sûre ; la bande du mode jour
 B_META = '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
 B_TOPBAR = "padding:max(env(safe-area-inset-top),12px) 16px 8px;"
@@ -63,45 +70,76 @@ B_TIPS = "const tips=(screen==='home'&&_pleinEcranAndroid())?" + B_LIGNE + ".con
 
 # (nom, [(fichier, avant, apres)], attendu, (partie, scenarios))
 MUT = [
-    # ── lot A : l'ecran de lancement ──
+    # ── lot A / C : l'ecran de lancement (correctif du 04/12/2026 : 100 % CSS, duree fixe, application installee seulement, image dans le tiroir stable) ──
+    # (1) le DECLENCHEMENT : application installee seulement, jamais au redemarrage d'une mise a jour, des la 1re peinture
     ('A01 ⛔⛔ le DRAPEAU de redémarrage de mise à jour n\'est plus lu : l\'écran de lancement rejoue au redémarrage (le second logo)',
-     [(IX, H_FLAG, "")], 'GARDE', ('ecran', 'A5')),
-    ('A02 ⛔⛔ l\'appel de fin d\'`app.js` est retiré : l\'écran ne part plus qu\'au « load » de la page (le défaut d\'un écran qui attend inutilement)',
-     [(AP, A_APPEL, "")], 'GARDE', ('ecran', 'A1')),
-    ('A03 ⛔⛔ l\'appel de fin est posé AVANT `goScreen` : l\'écran part sur un Accueil pas encore dessiné',
-     [(AP, A_GOHOME + A_APPEL, A_APPEL + A_GOHOME)], 'GARDE', ('ecran', 'A1')),
-    ('A04 ⛔⛔ une DURÉE MINIMALE d\'une seconde est remise avant la sortie (l\'ancien écran à durée fixe)',
-     [(IX, H_PRET, "arc(1);setTimeout(function(){H.classList.add('ft-pret');},1000);")], 'GARDE', ('ecran', 'A1')),
-    ('A05 ⛔ la sortie ne retient plus les appuis… mais ne les relâche pas : `pointer-events:none` est retiré de la sortie',
-     [(CS, C_PRET, "html.ft-pret #ft-splash{opacity:0}")], 'GARDE', ('ecran', 'A1')),
-    ('A06 ⛔ l\'élément n\'est plus RETIRÉ de la page (une couche invisible reste par-dessus l\'app)',
-     [(IX, H_RETRAIT, "")], 'GARDE', ('ecran', 'A1')),
-    ('A07 ⛔ l\'écran est posé SOUS l\'app (z-index bas) : on voit l\'app se construire par-dessus',
+     [(IX, H_FLAG, "document.documentElement.classList.add('ft-boot');")], 'GARDE', ('ecran', 'A5')),
+    ('A02 ⛔⛔ la condition « application INSTALLÉE » est retirée : un simple onglet de navigateur subit l\'écran de lancement (2,3 s de plus devant le site)',
+     [(IX, H_INSTALLEE, H_INSTALLEE.replace("if(isStandalone){", "{"))], 'GARDE', ('ecran', 'C4')),
+    ('A03 ⛔⛔ le CSS ignore le drapeau (`display:block` par défaut) : l\'écran recouvre l\'app dans TOUS les contextes, redémarrage de mise à jour compris',
+     [(CS, C_BASE, C_BASE.replace("display:none", "display:block"))], 'GARDE', ('ecran', 'A5,C4')),
+    ('A04 ⛔ le drapeau n\'est posé qu\'avec 0,4 s de retard : la 1ʳᵉ peinture montre l\'Accueil, pas l\'écran de lancement',
+     [(IX, H_FLAG, "if(localStorage.getItem('ft4_just_updated')!=='1')setTimeout(function(){document.documentElement.classList.add('ft-boot');},400);")], 'GARDE', ('ecran', 'A1')),
+    # (2) la SORTIE : durée fixe, jamais liée à l'app (le défaut de la recette iPhone du 04/12 : sortie liée à « l'Accueil est dessiné »)
+    ('A05 ⛔⛔⛔ LE DÉFAUT D\'ORIGINE : l\'écran repart dès que l\'Accueil est dessiné (sortie liée à l\'app, `app.js`) — sur un démarrage rapide il part avant que l\'image soit peinte',
+     [(AP, A_GOHOME, A_GOHOME + "document.documentElement.classList.remove('ft-boot');\n")], 'GARDE', ('ecran', 'C2')),
+    ('A06 ⛔⛔ l\'écran repart au « load » de la page (sortie liée au chargement) : encore une sortie qui dépend de l\'app',
+     [(IX, H_INSTALLEE, "window.addEventListener('load',function(){document.documentElement.classList.remove('ft-boot');});" + H_INSTALLEE)], 'GARDE', ('ecran', 'C2')),
+    ('A07 ⛔⛔ la durée tenue passe de 1,8 s à 0,2 s : l\'écran ne se voit plus (la chronologie n\'est plus celle que Michel a réglée)',
+     [(CS, C_FONDU, C_FONDU.replace("1.8s", ".2s"))], 'GARDE', ('ecran', 'C2')),
+    ('A08 ⛔ la durée tenue passe à 5 s : l\'écran retarde l\'app de 5,5 s',
+     [(CS, C_FONDU, C_FONDU.replace("1.8s", "5s"))], 'GARDE', ('ecran', 'C2')),
+    ('A09 ⛔⛔⛔ le fondu perd `forwards` : à la fin de l\'animation l\'écran REVIENT, opaque, par-dessus l\'app — pour toujours',
+     [(CS, C_FONDU, C_FONDU.replace(" forwards", ""))], 'GARDE', ('ecran', 'C2')),
+    ('A10 ⛔⛔⛔ l\'état final du fondu perd `visibility:hidden` : l\'écran est transparent mais reste PAR-DESSUS l\'app et retient tous les appuis',
+     [(CS, C_FONDU_CLES, C_FONDU_CLES.replace(";visibility:hidden", ""))], 'GARDE', ('ecran', 'C2')),
+    ('A11 ⛔⛔ l\'animation du fondu est retirée : l\'écran ne part JAMAIS (un piège — il reste tant que la page est ouverte)',
+     [(CS, C_FONDU, "html.ft-boot #ft-splash{display:block}")], 'GARDE', ('ecran', 'C2')),
+    ('A12 ⛔⛔ l\'anneau n\'est plus animé : il reste vide pendant tout l\'écran',
+     [(CS, C_ANNEAU, "html.ft-boot #ft-arc{animation:none}")], 'GARDE', ('ecran', 'C3')),
+    ('A13 ⛔ la durée de l\'anneau diverge de celle du fondu (1 s au lieu de 1,8 s — la durée est écrite DEUX fois dans le CSS) : l\'anneau finit avant la fin de l\'attente',
+     [(CS, C_ANNEAU, C_ANNEAU.replace("1.8s", "1s"))], 'GARDE', ('ecran', 'C2')),
+    ('A14 ⛔ l\'anneau perd `forwards` : il se vide d\'un coup à la fin de son animation',
+     [(CS, C_ANNEAU, C_ANNEAU.replace(" forwards", ""))], 'GARDE', ('ecran', 'C2')),
+    ('A15 ⛔ la règle « réduire les animations » est retirée : l\'anneau bouge malgré le réglage de la personne',
+     [(CS, C_REDUIT, "")], 'GARDE', ('ecran', 'C4')),
+    # (3) l'IMAGE : peinte, et décodée avant l'affichage
+    ('A16 ⛔⛔ le décodage redevient asynchrone (`decoding="async"`) : l\'image peut apparaître après le fond',
+     [(IX, I_IMG, I_IMG.replace('decoding="sync"', 'decoding="async"'))], 'GARDE', ('ecran', 'C1')),
+    ('A17 ⛔ l\'attribut `decoding` est retiré : le navigateur choisit seul quand décoder',
+     [(IX, I_IMG, I_IMG.replace(' decoding="sync"', ''))], 'GARDE', ('ecran', 'C1')),
+    ('A18 ⛔⛔⛔ l\'image pointe vers un fichier qui n\'existe pas : l\'anneau seul sur un fond uni (le défaut vu sur iPhone, quelle qu\'en soit la cause)',
+     [(IX, I_IMG, I_IMG.replace("lancement-milo.webp", "lancement-milo-absente.webp"))], 'GARDE', ('ecran', 'C1,A1')),
+    ('A19 ⛔ l\'écran est posé SOUS l\'app (z-index bas) : on voit l\'app se construire par-dessus',
      [(CS, C_Z, "z-index:5;background:#0B0906;")], 'GARDE', ('ecran', 'A1')),
-    ('A08 ⛔⛔ l\'anneau ignore les événements des scripts (aucun pas : il saute de zéro à 100 %)',
-     [(IX, H_COMPTE, "function compte(e){}")], 'GARDE', ('ecran', 'A3')),
-    ('A09 ⛔⛔ l\'écouteur est posé sur `window` au lieu de `document` (mesuré : l\'événement `load` d\'un script ne remonte jamais jusqu\'à `window` — l\'anneau ne bougerait pas)',
-     [(IX, H_ECOUTE, "window.addEventListener('load',compte,true);window.addEventListener('error',compte,true);")], 'GARDE', ('ecran', 'A3')),
-    ('A10 ⛔⛔ le garde-fou du « load » est retiré : le code de l\'app échoue, l\'écran reste jusqu\'à la minuterie (8 s)',
-     [(IX, H_LOAD, "")], 'GARDE', ('ecran', 'A4')),
-    ('A11 ⛔⛔ la minuterie de 8 s est retirée : un script qui ne finit jamais garde l\'écran POUR TOUJOURS',
-     [(IX, H_HUIT, "")], 'GARDE', ('ecran', 'A4')),
-    ('A12 ⛔ le retrait de la page oublie la minuterie de 450 ms… et celle de 8 s : ni retrait ni garde-fou final',
-     [(IX, H_HUIT, ""), (IX, H_LOAD, "")], 'GARDE', ('ecran', 'A4')),
-    ('A13 ⛔⛔ le rapport de l\'image n\'est plus imposé (`aspect-ratio` retiré) : le cadre s\'écrase',
+    # (4) le CADRAGE
+    ('A20 ⛔⛔ le rapport de l\'image n\'est plus imposé (`aspect-ratio` retiré) : le cadre s\'écrase',
      [(CS, C_CADRE, "height:max(100%,calc(100vw*1376/768))}")], 'GARDE', ('ecran', 'A6')),
-    ('A14 ⛔ le « cover » est perdu (`height:100%` seul) : à 375×667 un liseré sombre apparaît sur les côtés',
+    ('A21 ⛔ le « cover » est perdu (`height:100%` seul) : à 375×667 un liseré sombre apparaît sur les côtés',
      [(CS, C_CADRE, "aspect-ratio:768/1376;height:100%}")], 'GARDE', ('ecran', 'A6')),
-    ('A15 ⛔ l\'image n\'est plus montrée ENTIÈRE sur tablette / paysage (la règle de pleine hauteur est retirée)',
+    ('A22 ⛔ l\'image n\'est plus montrée ENTIÈRE sur tablette / paysage (la règle de pleine hauteur est retirée)',
      [(CS, C_ENTIER, "@media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{")], 'GARDE', ('ecran', 'A6')),
-    ('A16 ⛔⛔ l\'anneau n\'est plus posé sur son emplacement (13,5 unités plus haut)',
+    ('A23 ⛔⛔ l\'anneau n\'est plus posé sur son emplacement (13,5 unités plus haut)',
      [(IX, H_CY, '<circle id="ft-arc" cx="384" cy="1300" r="18.75"')], 'GARDE', ('ecran', 'A6')),
-    ('A17 ⛔⛔ l\'image est retirée du précache du service worker : hors ligne, l\'écran de lancement n\'a plus d\'image',
-     [(SW, S_PRECACHE, "")], 'GARDE', ('ecran', 'A7')),
-    ('A18 ⛔⛔ l\'écran de lancement DÉPLACE le bouton central « + » pendant qu\'il est affiché (règle d\'or #9)',
-     [(CS, C_BOOT, C_BOOT + "\nhtml.ft-boot #nb-log{transform:translateY(-6px)}")], 'GARDE', ('ecran', 'A8')),
-    ('A19 ⛔⛔⛔ l\'IMAGE n\'est plus celle qui a été fournie (un octet de plus : réencodage, recompression, remplacement)',
+    ('A24 ⛔⛔ l\'écran de lancement DÉPLACE le bouton central « + » pendant qu\'il est affiché (règle d\'or #9)',
+     [(CS, C_FONDU, C_FONDU + "\nhtml.ft-boot #nb-log{transform:translateY(-6px)}")], 'GARDE', ('ecran', 'A8')),
+    # (5) le CACHE : l'image est téléchargée UNE fois (service worker : tiroir stable `ft-images`)
+    ('A25 ⛔⛔⛔ l\'image revient dans le tiroir VERSIONNÉ (le motif `IMG_RE` ne la reconnaît plus) : chaque mise à jour du code la retélécharge',
+     [(SW, S_IMGRE, S_IMGRE_AVANT)], 'GARDE', ('ecran', 'C5')),
+    ('A26 ⛔⛔ une mise à jour retélécharge TOUTES les images, même présentes (le test « seulement les manquantes » est retiré)',
+     [(SW, S_MANQUANTES, "for (const url of IMG_ASSETS){ missing.push(url); }")], 'GARDE', ('ecran', 'C5')),
+    ('A27 ⛔⛔ le tiroir stable `ft-images` est PURGÉ à l\'activation d\'une nouvelle version : l\'image est retéléchargée à chaque mise à jour',
+     [(SW, S_PURGE, "k !== CACHE && k !== OCR_CACHE")], 'GARDE', ('ecran', 'C5')),
+    ('A28 ⛔⛔ l\'image n\'est plus servie par le cache (le service worker laisse passer sa requête) : un téléchargement à CHAQUE ouverture, et plus d\'image hors ligne',
+     [(SW, S_ORIGINE, S_ORIGINE + "\n  if (/lancement-milo/.test(url.pathname)) return;")], 'GARDE', ('ecran', 'C5')),
+    ('A29 ⛔⛔ l\'image est retirée du précache : au tout premier lancement hors ligne (avant toute réouverture en ligne), elle n\'existe pas',
+     [(SW, S_PRECACHE, "")], 'GARDE', ('ecran', 'C5')),
+    ('A30 ⛔ le motif ne reconnaît que le nom EXACT `lancement-milo.webp` : une image remplacée (`lancement-milo-<repère>.webp`) retournerait dans le tiroir versionné',
+     [(SW, S_IMGRE, S_IMGRE_STRICT)], 'GARDE', ('ecran', 'C5')),
+    ('A31 ⛔⛔⛔ l\'IMAGE n\'est plus celle qui a été fournie (un octet de plus : réencodage, recompression, remplacement)',
      [(IMAGE, AJOUT_OCTET, "")], 'GARDE', ('pur', None)),
+    ('A32 ⛔ l\'anneau n\'arrive jamais à 100 % (il s\'arrête à mi-chemin) : la fin de l\'écran ne « se remplit » pas',
+     [(CS, C_ANNEAU_CLES, C_ANNEAU_CLES.replace("stroke-dashoffset:0", "stroke-dashoffset:60"))], 'GARDE', ('ecran', 'C3')),
     # ── lot B (iPhone) : le plein écran. Chaque mutation REMET le défaut qu'un en-tête collé sous l'heure ferait voir ──
     ('B01 ⛔⛔ l\'en-tête de l\'Accueil ignore la zone sûre (12 px en dur) : le titre et les boutons passent SOUS l\'heure',
      [(CS, B_TOPBAR, "padding:12px 16px 8px;")], 'GARDE', ('ecran', 'B1')),

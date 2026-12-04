@@ -670,9 +670,10 @@ t('⛔ … et le plafond GLOBAL n\'a pas bougé (c\'est lui qui borne vraiment l
         return /AI_GLOBAL_MAX'\), 10\) \|\| 600/.test(c);})());
 // E23 : ce témoin visait l'ancien splash iPhone (`ios-boot`, retiré — R30, raison écrite dans index.html) ; il vise maintenant l'écran de lancement UNIQUE, avec la MÊME garantie
 // (le redémarrage de mise à jour ne rejoue pas un second écran de démarrage). La version qui s'EXÉCUTE vit dans tests/parcours/e23_lancement.js (E23-A5).
+// Correctif du 04/12/2026 : le drapeau se pose maintenant PAR LA CLASSE, en une ligne, seulement pour l'app installée et jamais au redémarrage de mise à jour (le test garde son libellé : la promesse est la même).
 t('⭐ l\'écran de lancement est SAUTÉ au redémarrage de mise à jour (flag ft4_just_updated lu en tête, AVANT de poser ft-boot)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-        const m=s.match(/try\{if\(localStorage\.getItem\('ft4_just_updated'\)==='1'\)return;\}catch\(e\)\{\}\s*H\.classList\.add\('ft-boot'\)/);
+        const m=s.match(/isStandalone\)\{try\{if\(localStorage\.getItem\('ft4_just_updated'\)!=='1'\)document\.documentElement\.classList\.add\('ft-boot'\)/);
         return !!m;})());
 t('⭐ le Suivi photos vide renvoie vers l\'Étude du corps (« c\'est mal informé », Michel 31/07)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'setup.js'),'utf8');

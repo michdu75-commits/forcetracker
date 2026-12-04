@@ -148,7 +148,7 @@ const PRECACHE = [
   // Polices (hébergées localement — plus de dépendance Google Fonts)
   './fonts/manrope-variable.woff2', './fonts/spacegrotesk-variable.woff2', './fonts/pacifico-400.woff2',
   './force-tracker-logo-gray.png', './force-tracker-logo-splash.gif', './force-tracker-logo-topbar.gif', './force-tracker-logo-final.png',
-  './lancement-milo.webp',   // E23 : l'écran de lancement (une IMAGE : jamais bloquante pour l'installation — voir CORE_ESSENTIEL ; précachée pour qu'il s'affiche aussi hors ligne)
+  './lancement-milo.webp',   // E23 : l'écran de lancement — une IMAGE, donc rangée dans le tiroir STABLE `ft-images` (voir IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne
   // Captures d'écran du guide-film (Menu → Guide de l'application)
   './guide/home.jpg','./guide/etat-du-jour.jpg','./guide/profil.jpg','./guide/seance.jpg',
   './guide/recup-moniteur.jpg','./guide/calendrier.jpg','./guide/programmes.jpg','./guide/progres.jpg','./guide/bilan.jpg','./guide/coach.jpg','./guide/milo-direct.jpg','./guide/milo-seance.jpg','./guide/milo-completer.jpg','./guide/milo-frequence.jpg','./guide/milo-apprend.jpg','./guide/milo-memoire.jpg',
@@ -280,7 +280,14 @@ const IMG_CACHE = 'ft-images';
    images, n'est jamais vidé par une mise à jour : téléchargé UNE fois, gardé. */
 const OCR_CACHE = 'ft-ocr';
 const OCR_RE = /\/lib\/ocr\//;
-const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\//;
+/* 🚀 L'IMAGE DE L'ÉCRAN DE LANCEMENT (E23, 04/12/2026) vit dans le tiroir STABLE, comme toutes les images — pas dans CACHE.
+   MESURÉ (vrai Chromium, vrai service worker, serveur qui compte chaque envoi) : rangée dans CACHE (versionné) elle était
+   RE-TÉLÉCHARGÉE à CHAQUE mise à jour (172 Ko, une fois par version) ; dans `ft-images` elle est téléchargée UNE fois puis plus
+   jamais (ouvertures, versions, mode avion) — sauf si le tiroir est vidé (« Vider le cache », purge iOS) : `precacheImages` la
+   remet alors, une fois. ⛔ UN TIROIR STABLE NE SE RENOUVELLE PAS TOUT SEUL : une image REMPLACÉE sous le même nom resterait
+   l'ancienne. Pour changer l'écran de lancement : un NOUVEAU NOM `lancement-milo-<repère>.webp` (le motif ci-dessous le reconnaît),
+   changé dans index.html ET dans PRECACHE — même règle que les vignettes de « Choisir un exercice » (23/10). */
+const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo[^/]*\.webp$/;
 const IMG_ASSETS = PRECACHE.filter(u => IMG_RE.test(u));
 
 // Fichiers ESSENTIELS (code + polices + libs + logos) — petits → install RAPIDE.

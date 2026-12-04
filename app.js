@@ -11519,7 +11519,6 @@ if(typeof _applyColorblind==='function')_applyColorblind();
 if(typeof _applyLeftHand==='function')_applyLeftHand();
 filterEx();
 goScreen('home', document.getElementById('nb-home'));
-if(typeof window._ftSplashPret==='function') window._ftSplashPret();   // E23 : l'Accueil est dessiné, fin de l'écran de lancement (index.html, script de tête)
 /* Notifier l'utilisateur s'il y a une séance en cours non terminée.
    ⛔ 04/09/2026 — 3ᵉ endroit qui lisait « des exercices » au lieu de « une séance ouverte » :
    quelqu'un qui rouvrait l'app avec 45 min de cardio non enregistrées n'était prévenu par
