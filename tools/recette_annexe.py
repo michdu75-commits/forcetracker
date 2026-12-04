@@ -60,6 +60,24 @@ def _env_garde():
     return e
 
 
+def _declarer_horloge():
+    """⏱️ L'HORLOGE DES SUITES ANNEXES (D-196 → D-199) : la MÊME que celle de la passe, déclarée UNE fois pour tout le bloc annexe (jamais recalculée si un lanceur parent l'a déjà déclarée :
+    la ligne de commande de `tests/_horloge.js` est idempotente) et héritée par chaque suite et par leurs enfants (garde réseau → module d'horloge).
+    Par défaut VIRTUELLE : les suites voient 08 h 00 (heure de Paris) à la date réelle du lancement, puis le temps s'écoule normalement (FT_HORLOGE_REF=HH:MM pour un autre régime) ;
+    FT_HORLOGE=reel : le comportement d'avant. HEURE RÉELLE de lancement ≠ HEURE VIRTUELLE de référence.
+    ⛔ Jamais à l'heure réelle EN SILENCE : rien de déclaré (module absent, référence illisible, sortie vide) = refus, avant de lancer la moindre suite. Rend le dictionnaire déclaré, ou None."""
+    h = subprocess.run(['node', os.path.join(RACINE, 'tests', '_horloge.js'), '--json'], capture_output=True, text=True, env=dict(os.environ, NODE_OPTIONS=''))
+    try:
+        d = json.loads(h.stdout) if h.returncode == 0 else {}
+    except ValueError:
+        d = {}
+    if not d or not ('FT_HORLOGE_DECALAGE_MS' in d or d.get('FT_HORLOGE') == 'reel'):
+        print('⛔ horloge des suites annexes : le lanceur n\'a RIEN déclaré (ni décalage, ni FT_HORLOGE=reel) — une suite à l\'heure réelle ne doit jamais l\'être en silence · %s' % ((h.stderr.strip() or h.stdout.strip() or 'aucune sortie')[:200]))
+        return None
+    os.environ.update(d)
+    return d
+
+
 def rouges_de(sortie):
     """Les libellés des témoins rouges. Une ligne de TOTAL (« ❌ 24/25 », « ❌ ÉCHEC ») n'en est pas un.
     Formats reconnus : « ❌ libellé » (suites), « ❌ ROUGE libellé  >> détail » (bancs)."""
@@ -285,6 +303,11 @@ def main():
     depart = etat_git()
     sale = depart[0] != 0 or bool(depart[1].strip())
     print('═══ BLOC ANNEXE DE LA RECETTE — %d suite(s) ═══' % len(suites))
+    hl = _declarer_horloge()      # ⏱️ l'horloge du bloc annexe, déclarée UNE fois, AVANT la première suite (refus si rien n'est déclaré)
+    if hl is None:
+        return 2
+    print('  ⏱️ %s' % ('horloge VIRTUELLE : les suites voient %s (heure de Paris, date réelle) · fuseau Europe/Paris' % hl['FT_HORLOGE_REF'] if 'FT_HORLOGE_DECALAGE_MS' in hl
+                       else 'horloge RÉELLE (FT_HORLOGE=reel) : comportement d\'avant'))
     if sale:
         print('  %s ARBRE NON PROPRE au départ%s : ce résultat décrit l\'arbre de travail, PAS un commit — il ne vaut pas preuve de livraison.' % ('❌' if strict else '⚠️ ', ' (--strict : refus)' if strict else ''))
         if strict:

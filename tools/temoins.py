@@ -39,7 +39,7 @@ RE_TEMOIN = re.compile(r'^\s+(✅|❌) (.*)$')
 RE_T_GEN = re.compile(r'^\s*(✅|❌) (?!\d+\s*/\s*\d+$)(?!Toutes les données)(?!ÉCHEC)(.*)$')
 RE_B_GEN = re.compile(r'^\s+(OK)\s+(.*?)(?:\s{3}.*)?$')
 RE_ROUGE = re.compile(r'^\s*❌')                      # à QUELQUE indentation que ce soit (colonne 0 comprise)
-RE_INFRA = re.compile(r'^D031S-II? ')
+RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')                 # + D031S-VIII (l'horloge de la passe, D-196 → D-199) : jouée dans CHAQUE processus, comptée une seule fois
 # Les SUITES ANNEXES (tools/recette_annexe.py) n'ont pas toutes le format de la passe : « ✅ libellé » en colonne 0 (calendrier, milo-noyau), à 2 espaces
 # (la plupart), « OK  libellé » (bancs). Une ligne de TOTAL (« ✅ 24/24 », « Total 10 · … ») n'est pas un témoin.                 # l'infrastructure du garde réseau (jouée dans CHAQUE processus répartis)
 # ⭐ L'IDENTITÉ D'UN TÉMOIN (INFRA-QA-01 · L0, 2ᵉ passe, 16/11/2026 — contre-expertise défaut 5) : un libellé est un SQUELETTE (le texte, dates et heures
@@ -52,10 +52,28 @@ RE_INFRA = re.compile(r'^D031S-II? ')
 RE_DATE_HEURE = re.compile(r'(?P<d>(?<![\d-])\d{4}-\d{2}-\d{2}(?![\d-])|(?<![\d/])\d{2}/\d{2}/\d{4}(?![\d/]))(?P<h>\s*(?:·|,|@|à|-)?\s*(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?![\d:]))?')
 
 
+def _jour_horloge_virtuelle():
+    """⏱️ Le jour de PARIS du « maintenant » de DÉPART des tests, quand le lanceur a déclaré une horloge virtuelle (D-196 → D-199) : lancement réel + décalage, en ms.
+    ⛔ Jamais le jour UTC de la machine : entre 00 h et 01 h (02 h en été) à Paris, la machine dit encore la veille alors que les tests (Node et pages) voient le jour de Paris — les
+    identités des libellés qui portent une date calculée depuis « aujourd'hui » (PS-E13, PS-E14, B-D086-⑫a…) rougiraient à tort (mesuré le 01/12/2026 sur une passe lancée à 00 h 09 :
+    5 manques au lieu de 1 avec le jour UTC). None si l'horloge est réelle (FT_HORLOGE=reel, rien de déclaré, valeur illisible) : on garde alors le jour de la machine, comme avant."""
+    e = os.environ
+    if e.get('FT_HORLOGE') == 'reel' or not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):
+        return None
+    try:
+        import zoneinfo
+        t = (int(e['FT_HORLOGE_LANCEMENT_REEL_MS']) + int(e['FT_HORLOGE_DECALAGE_MS'])) / 1000.0
+        return datetime.datetime.fromtimestamp(t, zoneinfo.ZoneInfo('Europe/Paris')).date()
+    except Exception:
+        return None
+
+
 def jour_passe(jour=None):
-    """Le jour de la passe : argument, sinon FT_JOUR_PASSE (AAAA-MM-JJ, utilisé par les arènes qui pilotent l'horloge), sinon aujourd'hui."""
+    """Le jour de la passe : argument, sinon FT_JOUR_PASSE (AAAA-MM-JJ, utilisé par les arènes qui pilotent l'horloge), sinon le jour de PARIS de l'horloge virtuelle déclarée par le
+    lanceur (D-196 → D-199), sinon aujourd'hui (le jour de la machine, comme avant)."""
     j = jour or os.environ.get('FT_JOUR_PASSE')
-    return datetime.date.fromisoformat(j) if isinstance(j, str) and j else (j or datetime.date.today())
+    if isinstance(j, str) and j: return datetime.date.fromisoformat(j)
+    return j or _jour_horloge_virtuelle() or datetime.date.today()
 
 
 def _date_de(texte):
@@ -431,7 +449,7 @@ def calibrer_annexe(suite, ids, chemin=MANIFESTE, commit='', accepter_retraits=F
 
 
 def fusion_repartie(analyses):
-    """K journaux de la passe répartie → l'équivalent SÉQUENTIEL : l'infrastructure du garde (D031S-I/II) est jouée dans CHAQUE processus, donc comptée une seule
+    """K journaux de la passe répartie → l'équivalent SÉQUENTIEL : l'infrastructure du garde (D031S-I/II) et de l'horloge (D031S-VIII) est jouée dans CHAQUE processus, donc comptée une seule
     fois (on retire (K−1) × ses témoins). Rend (Counter d'identités, [anomalies])."""
     k = len(analyses)
     total = collections.Counter()

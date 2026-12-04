@@ -50,6 +50,11 @@ if (globalThis[MARQUE]) { module.exports = globalThis[MARQUE]; return; }     // 
 const fs = require('fs'), path = require('path'), net = require('net'), dns = require('dns'), dgram = require('dgram'),
       cp = require('child_process'), Module = require('module');
 const SOI = __filename;
+/* ⏱️ L'HORLOGE VIRTUELLE DES PASSES (tests/_horloge.js, D-031 sans dépendance horaire) : inactive tant que le lanceur n'a rien déclaré. Une COPIE du
+   garde sans ce fichier (les outils de mutation qui ne copient que quelques fichiers) reste valable ; mais si une horloge est DÉCLARÉE et que le module
+   manque ou plante, on s'arrête : fermé par défaut — un décalage promis et non appliqué ferait croire à une passe indépendante de l'heure. */
+let HORLOGE = null;
+try { HORLOGE = require('./_horloge.js'); } catch (e) { if (process.env.FT_HORLOGE_DECALAGE_MS || !(e && e.code === 'MODULE_NOT_FOUND')) throw e; }
 const PROXY_MORT = 'http://127.0.0.1:9';
 const ARGS_NAV = ['--proxy-server=' + PROXY_MORT, '--proxy-bypass-list=localhost;127.0.0.1;::1',
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1',
@@ -218,6 +223,7 @@ async function installerContexte(c) {
   if (!c || CONTEXTES.has(c)) return;
   patcherPaquet('BrowserContext', c);
   CONTEXTES.add(c); compte.contextes++;
+  if (HORLOGE && await HORLOGE.pourContexte(c)) compte.horloge = (compte.horloge || 0) + 1;     // ⏱️ le même « maintenant » dans la page (D031S-VIII ⑧ compare les deux compteurs)
   // ⛔ LA PREMIÈRE ROUTE, donc la DERNIÈRE consultée : tout ce que les tests ne simulent pas finit ici
   await poserRefus(c);
   c.on('request', (rq) => { if (!estLocalUrl(rq.url())) { let hote = ''; try { hote = new URL(rq.url()).host; } catch (e) {} EN_COURS.set(rq, { hote, action: actionDe(rq), methode: rq.method() }); } });

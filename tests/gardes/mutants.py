@@ -57,6 +57,9 @@ MUT = [
     ('T25', TEM, "            jetons.append((h, h))", "            pass", 'l\'HEURE collée à une date est un jeton significatif (07:30 ≠ 08:30)'),
     ('T26', TEM, "LIBELLES_A_HORLOGE = (re.compile(r\"l'heure de consultation\"),)", "LIBELLES_A_HORLOGE = ()", 'un libellé qui DÉCLARE porter l\'horloge de la passe voit son heure neutralisée'),
     ('T27', TEM, "        if m.group('h') and not horloge:", "        if m.group('h'):", 'la déclaration d\'horloge est honorée (sinon faux rouge d\'une passe à l\'autre)'),
+    # ── 30/11/2026 (D-196 → D-199) : l'horloge de la passe est déclarée par le lanceur, jamais à l'heure réelle EN SILENCE ──
+    ('HM01', VAL, '''[ -n "${FT_HORLOGE_DECALAGE_MS:-}" ] || [ "${FT_HORLOGE:-}" = "reel" ] || {''', '''true || {''', '⏱️ le lanceur REFUSE de démarrer si rien n\'est déclaré (ni décalage, ni FT_HORLOGE=reel)'),
+    ('HM02', VAL, '''eval "$(NODE_OPTIONS= node tests/_horloge.js --export)" ||''', '''true ||''', '⏱️ le lanceur déclare l\'horloge (décalage, référence, fuseau) AVANT le runner'),
 ]
 
 
@@ -75,6 +78,13 @@ MUT_REP = [
     ('RM08', REP, "    ok = ok and ok_i\n", "    pass\n", '① ⑤ ⑥ lecture de chaque journal'),
     ('RM09', REP, "    if c == 0: print('  ✅ ② p%d", "    if True: print('  ✅ ② p%d", '② code de sortie de chaque processus'),
     ('RM10', REP, "if not mauvais: print('  ✅ ⑥ aucun plantage", "if True: print('  ✅ ⑥ aucun plantage", '⑥ aucun module planté'),
+    # ── 30/11/2026 (D-196 → D-199) : l'horloge de la passe, déclarée UNE fois pour les K processus, consignée, jamais à l'heure réelle EN SILENCE ──
+    ('RM15', REP, "if not HORLOGE or not ('FT_HORLOGE_DECALAGE_MS' in HORLOGE or HORLOGE.get('FT_HORLOGE') == 'reel'):", "if False:", '⏱️ le lanceur REFUSE de démarrer si rien n\'est déclaré'),
+    ('RM16', REP, "os.environ.update(HORLOGE)", "pass", '⏱️ l\'horloge déclarée est HÉRITÉE par les K processus'),
+    ('RM17', REP, "'fuseau': HORLOGE.get('TZ', 'machine'),", "'fuseau': 'machine',", '⏱️ PASSE.json consigne le fuseau de la passe'),
+    ('RM18', REP, "RE_INFRA = re.compile(r'^\\s+(✅|❌) (D031S-(?:II?|VIII) .*)$')", "RE_INFRA = re.compile(r'^\\s+(✅|❌) (D031S-II? .*)$')", '⏱️ les témoins de l\'horloge (D031S-VIII) sont de l\'infrastructure : comptés UNE fois'),
+    ('RM19', REP, "'GARDE RÉSEAU NON PROUVÉ', 'HORLOGE DE LA PASSE NON PROUVÉE')", "'GARDE RÉSEAU NON PROUVÉ')", '⏱️ « HORLOGE DE LA PASSE NON PROUVÉE » rend la passe INVALIDE (⑥)'),
+    ('RM20', REP, "'mode': 'virtuelle' if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE else 'réelle',", "'mode': 'virtuelle',", '⏱️ PASSE.json dit si la passe était virtuelle ou RÉELLE'),
 ]
 
 
@@ -101,6 +111,10 @@ MUT_ANN = [
     ('AM19', TEM, "    man.setdefault('annexes_prov', {})[suite] = {", "    man.setdefault('annexes_prov_x', {})[suite] = {", 'annexe : la provenance de chaque calibration est écrite'),
     ('AM20', ANN, "'--accepter-retraits' in sys.argv", "False", 'annexe : le drapeau --accepter-retraits est transmis à calibrer_annexe'),
     ('AM21', ANN, "                manque = {} if calibrer else temoins.comparer(ids, annexes[su['id']])[0]", "                manque = temoins.comparer(ids, annexes[su['id']])[0]", 'annexe : en --calibrer le retrait est jugé avec un diff lisible (pas par une simple erreur d\'identité)'),
+    # ── 30/11/2026 (D-196 → D-199) : l'horloge du bloc annexe, déclarée UNE fois avant la première suite, jamais à l'heure réelle EN SILENCE ──
+    ('AM22', ANN, "    hl = _declarer_horloge()", "    hl = {'FT_HORLOGE': 'reel'}", '⏱️ le lanceur des annexes déclare l\'horloge AVANT la première suite'),
+    ('AM23', ANN, "    if hl is None:\n        return 2\n", "    if False:\n        return 2\n", '⏱️ le lanceur des annexes REFUSE de démarrer si rien n\'est déclaré'),
+    ('AM24', ANN, "    os.environ.update(d)\n    return d", "    return d", '⏱️ l\'horloge déclarée est HÉRITÉE par chaque suite annexe'),
 ]
 
 
@@ -141,6 +155,9 @@ MUT_TEM = [
     ('CM06', TEM, '''    if len(a['totaux']) != 1 or a['totaux'][0][1] != 0 or a['n_ok'] != a['totaux'][0][0] or a['rouges'] != 0:''', '''    if False:''', 'calibrage : une passe entièrement verte et cohérente'),
     ('CM07', TEM, "        if retires and not accepter_retraits:\n            lignes = [", "        if False:\n            lignes = [", 'calibrer_annexe (appel direct) : un retrait sans accord est refusé'),
     ('CM08', TEM, " or x.get('n') != sum(an[s].values())", " or False", 'une provenance d\'annexe incohérente (N ≠ somme) invalide le manifeste'),
+    ('CM09', TEM, "RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')", "RE_INFRA = re.compile(r'^D031S-II? ')", '⏱️ fusion_repartie : l\'horloge (D031S-VIII), jouée dans chaque processus, est comptée UNE fois'),
+    ('CM10', TEM, "    return j or _jour_horloge_virtuelle() or datetime.date.today()", "    return j or datetime.date.today()", '⏱️ le JOUR de la passe suit l\'horloge virtuelle déclarée (Paris), pas le jour UTC de la machine'),
+    ('CM11', TEM, "    if e.get('FT_HORLOGE') == 'reel' or not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", "    if not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", '⏱️ FT_HORLOGE=reel (le comportement d\'avant) garde le jour de la machine'),
 ]
 
 
