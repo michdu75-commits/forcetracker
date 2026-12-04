@@ -3964,3 +3964,8 @@ programmes de plus, parce qu'elles portent sur la **méthode** :
    ne l'ont PAS résolu** : ils donnent les séances, jamais un calendrier hebdomadaire ni un plan
    « jour off ». La question reste entière ;
 3. que fait-on en cas d'**écart** (restaurant, aliment absent) ?
+
+## 🧪 LIBELLÉS DE TÉMOINS SANS NUMÉRO DE VERSION — idée consignée par Claude N°1 le 04/12/2026 *(NON demandée, pas un chantier : R15, il faut l'accord de Michel)*
+**Constat mesuré** : à chaque version, les témoins dont le **libellé contient le numéro de version** changent d'identité (l'identité d'un témoin vient de son libellé) et doivent être retirés puis recalibrés. Pour `ft-v1271` : six témoins MAJV (`MAJV-C3`, `MAJV-E3`, `MAJV-C2`, `MAJV-G2`, `MAJV-G5`, `MAJV-E5` ; identités 28180972ffd9 · 93c5363c9e42 · 9e993309e878 · a4375f984d20 · a594dbdd4de2 · c5ba853ddeb8), retirés nominativement et justifiés (R30). Ce n'est pas un défaut — la règle d'identité fait son travail — c'est un **coût récurrent** : chaque publication rejoue un retrait nominatif et un calibrage de plus.
+**Piste** (R2 : une information, un propriétaire — le numéro de version vit dans `sw.js` et `app.js`, pas dans le libellé de six témoins) : écrire ces libellés sans numéro (« la version affichée… » au lieu de « ft-v1270… »). ⛔ **À ne faire qu'au moment d'un calibrage qui retire DÉJÀ ces identités**, jamais en dehors, sinon on crée un retrait pour rien.
+**Ce que coûte de ne rien faire** : six identités à retirer nominativement à chaque version, une ligne de plus dans l'entrée du journal, un contrôle de plus à relire. **Décision : à Michel** (consigné ici pour que l'idée ne disparaisse pas avec la session, R27).
