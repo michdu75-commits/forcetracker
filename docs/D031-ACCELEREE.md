@@ -79,7 +79,37 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
 1. `passe_repartie.py` dit **PASSE RÉPARTIE VALIDE** (les 8 conditions) ;
 2. la méthode est **qualifiée pour l'état courant** : aucun « déclencheur de requalification » (ci-dessous) n'a changé
    depuis la dernière qualification réussie ;
-3. elle tourne **seule** sur la machine, **hors des fenêtres de minuit** (21:40–22:05 et 23:40–00:05 UTC).
+3. elle tourne **seule** sur la machine, **dans le créneau sûr — heure RÉELLE de Paris, été comme hiver : départ à partir
+   de 03 h 30, fin avant 23 h 30** (détail, formule et exception ci-dessous ; règle du 30/11/2026, `D-196`).
+
+**⏱️ Le créneau sûr — la condition 3 en détail** *(règle du 30/11/2026, GO de Michel ; elle REMPLACE les « fenêtres de minuit » en UTC)*
+- **Départ au plus tôt : 03 h 30 (Paris)**, toute l'année. **Fin au plus tard : 23 h 30 (Paris).** **Départ au plus tard =
+  23 h 30 − 1,2 × la dernière durée mesurée** (arrondi vers le bas à 5 min ; à réappliquer dès que la suite grossit).
+- **Avec les dernières passes mesurées** (28/11/2026, `BUGS.md` §168 : **répartie 55,2 min**, 00:11 → 01:06 UTC ;
+  **classique 117 min**, 01:06 → 03:04 UTC) : **répartie : départ au plus tard 22 h 20** · **classique : départ au plus
+  tard 21 h 05**. *(Les durées du 24/10 — 37,2 et 96,2 min, tableau du §8 — sont périmées pour ce calcul.)*
+- **Pourquoi** : (a) avant 01 h (hiver) ou 02 h (été) à Paris, le jour UTC et le jour de Paris ne coïncident pas — des
+  fixtures datées en UTC disent « hier » pendant que la page dit « aujourd'hui » ; (b) la nuit des changements d'heure,
+  02 h–03 h n'existe pas (mars) ou existe deux fois (octobre) ; (c) une passe ne doit franchir **ni minuit de Paris ni
+  minuit UTC** ; (d) la bascule du soir de 20 h n'est plus un obstacle : le bloc `CXXV` est vert à l'heure réelle
+  (22 h 16), à 14 h et à 21 h posées (mesuré le 30/11/2026).
+- **⛔ Pourquoi l'ancienne règle est retirée (R30)** : les « fenêtres de minuit » (21:40–22:05 et 23:40–00:05 UTC) étaient
+  écrites pour l'heure d'été (22:00 UTC = minuit à Paris). **Depuis le 25/10/2026, minuit à Paris = 23:00 UTC** : la
+  première ne protégeait plus rien, et la règle autorisait une passe entre 23 h 40 et minuit, heure de Paris.
+- **Heures consignées** : les heures **réelles** de départ et de fin sont notées dans le compte rendu de la passe ; une
+  passe sortie du créneau est **à confirmer** (R2, la classique tranche), jamais validée d'office.
+- **Vocabulaire — ne pas confondre** : l'**heure réelle de lancement** est celle de l'horloge de la machine quand la passe
+  démarre : **c'est la seule dont parle ce créneau**. L'**heure virtuelle de référence** est celle que verraient les
+  tests au départ **si** une horloge virtuelle (chantier en développement local, **non qualifié, non en service**) était
+  active : elle ne change rien à ce créneau tant que ce chantier n'est pas qualifié ; une fois qualifié, il remplacera
+  cette condition par « à toute heure ».
+- **⛔ Aucune application rétroactive** (décision de Michel, 30/11/2026) : cette règle ne vaut que pour les passes
+  **lancées après son entrée en vigueur**. **Exception explicite** : la D-031 complète du candidat de Claude N°2,
+  **programmée à 00:10 UTC (01 h 10 à Paris) le 01/12/2026**, l'a été sous la règle précédente, qu'elle respecte (hiver,
+  hors nuit de changement d'heure : le jour UTC et le jour de Paris coïncident dès 01 h 00 à Paris) : **elle reste
+  valide ; aucune requalification et aucune confirmation supplémentaire ne lui sont demandées au titre de cette règle.**
+- **Règle précédente — retirée, gardée ici pour les passes antérieures** : « hors des fenêtres de minuit (21:40–22:05 et
+  23:40–00:05 UTC) ».
 
 **La classique reste OBLIGATOIRE** :
 - **R1 · requalification** (une classique **et** une répartie sur le **même commit**, comparaison **IDENTIQUE**) quand
