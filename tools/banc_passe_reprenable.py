@@ -71,7 +71,15 @@ def lancer(J, cmd, extra=(), attendre=True, K='3'):
 
 CAT = 'cat %s/p{i}.log' % F
 def propre(): return git('status', '--porcelain', '--untracked-files=all').stdout.strip() == ''
-def etat(J): return json.load(open(os.path.join(J, 'etat.json'), encoding='utf-8'))
+def etat(J):
+    try: return json.load(open(os.path.join(J, 'etat.json'), encoding='utf-8'))
+    except (OSError, ValueError): return {'tranches': {str(i): {'statut': 'absent', 'tentatives': []} for i in range(3)}}      # l'outil a refusé de démarrer : les témoins rougissent, le banc ne plante pas
+def lire_octets(chemin):
+    try: return open(chemin, 'rb').read()
+    except OSError: return b''
+def verdict_passe(J):
+    try: return json.load(open(os.path.join(J, 'PASSE.json'), encoding='utf-8')).get('verdict')
+    except (OSError, ValueError): return None
 def attendre_etat(J, pred, delai=90):
     t0 = time.time()
     while time.time() - t0 < delai:
@@ -86,6 +94,12 @@ def tuer(proc):
     proc.wait()
 def modifier_etat(J, f):
     e = etat(J); f(e); json.dump(e, open(os.path.join(J, 'etat.json'), 'w', encoding='utf-8'))
+def mtimes(J):
+    out = []
+    for i in range(3):
+        try: out.append(os.path.getmtime(os.path.join(J, 'p%d.log' % i)))
+        except OSError: out.append(None)
+    return out
 def nb(J, i): return len(etat(J)['tranches'][str(i)]['tentatives'])
 def statuts(J): return {i: etat(J)['tranches'][str(i)]['statut'] for i in range(3)}
 def part(i): return os.path.join(REPO, 'tests/parcours/runner.part-3-%d.js' % i)
@@ -96,7 +110,7 @@ temoin('B-PREP-01a', 'sans interruption : 3 tranches scellées, 1 tentative chac
 temoin('B-PREP-01b', 'les conditions ⓪ ③ ④b ⑥ ⑦ ⑧ ⑨ ⑩ sont toutes vertes (⑨ : les 9 876 identités du manifeste gelé)',
        all(('✅ ' + x) in s for x in ('⓪', '⑥', '⑦', '⑩', '⑧', '③', '④b')) and not re.search(r'^\s*❌', s, re.M) and 'les 9876 témoins attendus' in s, s[-700:])
 temoin('B-PREP-01c', 'équivalent séquentiel = 9 876 ✅ · 0 ❌ (le garde compté une fois)', 'équivalent séquentiel : 9876 ✅ · 0 ❌' in s, s[-400:])
-temoin('B-PREP-01d', 'un banc n\'est JAMAIS une preuve : verdict forcé NON VALIDE et code 1', c == 1 and 'passe de banc, JAMAIS une preuve' in s and json.load(open(os.path.join(J, 'PASSE.json')))['verdict'] == 'NON VALIDE', s[-300:])
+temoin('B-PREP-01d', 'un banc n\'est JAMAIS une preuve : verdict forcé NON VALIDE et code 1', c == 1 and 'passe de banc, JAMAIS une preuve' in s and verdict_passe(J) == 'NON VALIDE', s[-300:])
 temoin('B-PREP-01e', 'arbre de travail PROPRE à l\'arrivée (aucune copie découpée)', propre())
 
 # ── B-PREP-02 : l'interruption sans trace de rouge est REJOUÉE — et SEULE la tranche inachevée ─────────────────
@@ -104,13 +118,13 @@ J = os.path.join(TMP, 'j02')
 cmd_bloque = 'if [ {i} = 1 ]; then head -n 60 %s/p1.log; sleep 600; else cat %s/p{i}.log; fi' % (F, F)
 p = lancer(J, cmd_bloque, attendre=False)
 pret = attendre_etat(J, lambda e: e['tranches']['0']['statut'] == 'scellee' and e['tranches']['2']['statut'] == 'scellee' and e['tranches']['1']['statut'] == 'en_cours')
-sceau0 = open(os.path.join(J, 'p0.sceau.json'), 'rb').read() if pret else b''
+sceau0 = lire_octets(os.path.join(J, 'p0.sceau.json')) if pret else b''
 tuer(p)
 temoin('B-PREP-02a', 'processus tué sans prévenir : 0 et 2 scellées, 1 « en cours », des copies découpées restent (le redémarrage ne nettoie rien)', pret and any(os.path.exists(part(i)) for i in range(3)))
 modifier_etat(J, lambda e: e['tranches']['1']['tentatives'][-1].update({'boot_id': 'ancien-demarrage'}))      # le conteneur a redémarré : l'identifiant de démarrage du noyau a changé
 c, s = lancer(J, CAT)
 temoin('B-PREP-02b', 'la reprise ne rejoue QUE la tranche 1 (0 et 2 gardent leur unique tentative et leur sceau, octet pour octet)',
-       nb(J, 0) == 1 and nb(J, 2) == 1 and nb(J, 1) == 2 and open(os.path.join(J, 'p0.sceau.json'), 'rb').read() == sceau0, s[:700])
+       nb(J, 0) == 1 and nb(J, 2) == 1 and nb(J, 1) == 2 and lire_octets(os.path.join(J, 'p0.sceau.json')) == sceau0 != b'', s[:700])
 temoin('B-PREP-02c', 'le verdict DIT la reprise : 1 tranche rejouée, 1 redémarrage constaté ; toutes les conditions vertes',
        'REPRISE : 1 tranche(s) rejouée(s) après interruption, 1 redémarrage(s)' in s and '✅ ⑩' in s and 'équivalent séquentiel : 9876' in s, s[-900:])
 temoin('B-PREP-02d', 'l\'ancien journal interrompu est GARDÉ (p1.tentative1.log), jamais effacé', os.path.exists(os.path.join(J, 'p1.tentative1.log')))
@@ -138,24 +152,26 @@ for champ, valeur, nom in (('arbre', 'deadbeef', 'arbre'), ('K', 4, 'nombre de t
                            ('distant', 'deadbeef', 'distant'), ('jour_utc', '2000-01-01', 'jour UTC'), ('jour_paris', '2000-01-01', 'jour de Paris')):
     J = os.path.join(TMP, 'j05' + champ); lancer(J, CAT)
     modifier_etat(J, lambda e, ch=champ, va=valeur: e.update({ch: va}))
-    mt = [os.path.getmtime(os.path.join(J, 'p%d.log' % i)) for i in range(3)]
+    mt = mtimes(J)
     c, s = lancer(J, CAT)
     temoin('B-PREP-05-' + champ, 'reprise REFUSÉE si « %s » n\'est plus celui du premier départ (rien ne tourne, journaux intacts)' % nom,
-           c == 1 and 'REPRISE REFUSÉE' in s and nom in s and mt == [os.path.getmtime(os.path.join(J, 'p%d.log' % i)) for i in range(3)], s[-300:])
+           c == 1 and 'REPRISE REFUSÉE' in s and nom in s and mt == mtimes(J) and None not in mt, s[-300:])
 
 # ── B-PREP-06 : sceau trafiqué ou absent ─────────────────────────────────────────────────────────────────────────
 J = os.path.join(TMP, 'j06'); lancer(J, CAT)
 with open(os.path.join(J, 'p0.log'), 'a', encoding='utf-8') as f: f.write('\n')
 c, s = lancer(J, CAT)
 temoin('B-PREP-06a', 'un journal modifié après son sceau est REFUSÉ (empreinte), on ne rejoue pas pour « réparer »', c == 1 and 'absent ou ne correspond plus' in s, s[-300:])
-J = os.path.join(TMP, 'j06b'); lancer(J, CAT); os.remove(os.path.join(J, 'p1.sceau.json'))
+J = os.path.join(TMP, 'j06b'); lancer(J, CAT)
+try: os.remove(os.path.join(J, 'p1.sceau.json'))
+except OSError: pass
 c, s = lancer(J, CAT)
 temoin('B-PREP-06b', 'un sceau disparu est REFUSÉ (l\'état dit « scellée » sans preuve)', c == 1 and 'absent ou ne correspond plus' in s, s[-300:])
 
 # ── B-PREP-07 : --recommencer ARCHIVE, n'efface pas ─────────────────────────────────────────────────────────────
 J = os.path.join(TMP, 'j07'); lancer(J, CAT)
 c, s = lancer(J, CAT, extra=('--recommencer',))
-arch = [d for d in os.listdir(J) if d.startswith('archive-')]
+arch = [d for d in (os.listdir(J) if os.path.isdir(J) else []) if d.startswith('archive-')]
 temoin('B-PREP-07', '--recommencer archive l\'ancien état (journaux, sceaux, registre) puis repart de zéro, conditions vertes',
        len(arch) == 1 and all(os.path.exists(os.path.join(J, arch[0], n)) for n in ('etat.json', 'p0.log', 'p0.sceau.json')) and nb(J, 0) == 1 and '✅ ⑩' in s, s[-300:])
 
@@ -177,7 +193,9 @@ temoin('B-PREP-09', 'SIGTERM : code 130, tranche 1 « en cours » (rejouable), c
 # ── B-PREP-10 : W = 1 (une à la fois) et défaut (W = K) ───────────────────────────────────────────────────────────
 def intervalles(trace):
     deb, fin = {}, {}
-    for l in open(trace):
+    try: lignes = open(trace).read().splitlines()
+    except OSError: lignes = []
+    for l in lignes:
         q, i, t = l.split(); (deb if q == 'debut' else fin)[int(i)] = float(t)
     return sorted((deb[i], fin[i]) for i in deb if i in fin)
 def chevauchement(iv): return any(iv[k][1] > iv[k + 1][0] for k in range(len(iv) - 1))
@@ -200,15 +218,18 @@ temoin('B-PREP-11', 'une copie laissée par une session tuée est retirée avant
 
 # ── B-PREP-13 : au PREMIER échec, plus aucune tranche n'est lancée (on ne dépense pas des heures sur une passe déjà perdue) ──────
 J = os.path.join(TMP, 'j13')
-rouge0 = 'if [ {i} = 0 ]; then sed "0,/^ *✅/s//  ❌/" %s/p0.log; else cat %s/p{i}.log; fi' % (F, F)
-c, s = lancer(J, rouge0, extra=('--travailleurs', '1'))
+rouge0 = 'if [ {i} = 0 ]; then sed "0,/^ *✅/s//  ❌/" %s/p0.log; elif [ {i} = 1 ]; then sleep 4; cat %s/p1.log; else cat %s/p{i}.log; fi' % (F, F, F)
+c, s = lancer(J, rouge0, extra=('--travailleurs', '2'))
 e = etat(J)['tranches']
-temoin('B-PREP-13', 'une tranche en rouge arrête la distribution : les suivantes ne sont JAMAIS lancées (« jamais jouée(s) »), verdict NON VALIDE',
-       e['0']['statut'] == 'echec' and e['1']['tentatives'] == [] and e['2']['tentatives'] == [] and 'jamais jouée(s)' in s, s[-400:])
+temoin('B-PREP-13', 'une tranche en rouge arrête la distribution : la tranche 2 n\'est JAMAIS lancée (la 1, déjà en route, va au bout), « jamais jouée(s) », NON VALIDE',
+       e['0']['statut'] == 'echec' and e['1']['statut'] == 'scellee' and e['2']['tentatives'] == [] and 'tranche(s) 2 jamais jouée(s)' in s, s[-400:])
 
 # ── B-PREP-12 : un sceau qui ne dit plus la même chose que le registre est repéré À L'ARRIVÉE (⑩), pas seulement au départ ──
 J = os.path.join(TMP, 'j12'); lancer(J, CAT)
-sc = os.path.join(J, 'p1.sceau.json'); d = json.load(open(sc, encoding='utf-8')); d['jour_paris'] = '2000-01-01'; json.dump(d, open(sc, 'w', encoding='utf-8'))
+sc = os.path.join(J, 'p1.sceau.json')
+try:
+    d = json.load(open(sc, encoding='utf-8')); d['jour_paris'] = '2000-01-01'; json.dump(d, open(sc, 'w', encoding='utf-8'))
+except (OSError, ValueError): pass
 c, s = lancer(J, CAT)
 temoin('B-PREP-12', 'un sceau d\'un AUTRE jour de Paris que celui du registre : ⑩ ❌ « sceaux incohérents » (une passe à cheval sur deux jours n\'est pas une passe)', '❌ ⑩' in s and 'sceaux incohérents' in s and 'p1 : jour_paris' in s, s[-400:])
 
