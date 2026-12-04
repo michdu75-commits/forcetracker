@@ -621,22 +621,29 @@ button:active{transform:scale(.95);}
 @keyframes btn-ripple{0%{transform:scale(0);opacity:.45;}100%{transform:scale(5);opacity:0;}}
 @keyframes logo-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,45,85,0);}50%{transform:scale(1.06);box-shadow:0 0 14px 4px rgba(255,45,85,.28);}}
 #tb-logo{animation:logo-pulse 3.5s ease-in-out infinite;}
-/* ═══ ÉCRAN DE LANCEMENT (E23) — UN SEUL pour toutes les plateformes ; le comportement est dans le script de tête de index.html ═══
-   ⛔⛔ R30 : il REMPLACE l'ancien écran iPhone (`#ios-splash`, logo gris, `html.ios-boot`, fondu à 1,8 s + 0,5 s, iPhone installé seulement) :
-   celui-là recouvrait l'app 2,3 s quoi qu'il arrive. Celui-ci part dès que l'Accueil est dessiné (`html.ft-pret`), sans durée minimale.
+/* ═══ ÉCRAN DE LANCEMENT (E23) — UN SEUL, pour l'application INSTALLÉE ; 100 % CSS, MÊME MÉCANISME QUE L'ANCIEN ÉCRAN iPHONE (ft-v362/363) ═══
+   `html.ft-boot` est posé par le script de tête de index.html (application installée, hors redémarrage de mise à jour) ; ENSUITE PLUS RIEN NE LE PILOTE : il apparaît à la
+   première peinture, reste 1,8 s (l'anneau se remplit pendant ce temps), puis s'efface en 0,5 s (`visibility:hidden` à la fin : plus aucun appui retenu). Aucune dépendance au
+   chargement du code, de l'image ou de l'Accueil : il ne peut ni rester ni partir trop tôt. ⚙️ LA DURÉE EST ÉCRITE DEUX FOIS, À CHANGER ENSEMBLE : `1.8s` dans `ftSplashFade`
+   (le délai avant le fondu) et dans `ftArc` (la durée de l'anneau).
+   ⛔⛔ R30 : (1) il REMPLACE l'ancien écran iPhone (`#ios-splash`, logo gris, `html.ios-boot`) ; (2) la 1ʳᵉ version d'E23 le faisait partir « dès que l'Accueil est dessiné »
+   (`html.ft-pret`, un script, aucune durée minimale) — recette iPhone du 04/12/2026 : l'anneau seul pendant 0,13 s, l'image jamais vue (l'Accueil était dessiné avant que
+   l'image soit peinte). Cette logique est RETIRÉE, pas désactivée : ne pas la remettre (détail : index.html, script de tête, et BUGS.md §182).
    ⭐ CADRAGE — recadrage SANS DÉFORMATION, ancré en BAS (l'anneau est à 95,5 % de la hauteur de l'image) : le cadre garde le rapport 768/1376 de l'image et couvre
    l'écran ; sur un écran plus large qu'une affiche (≥ 62/100 : tablette, paysage, bureau) l'image est montrée ENTIÈRE, ses bords fondus dans le fond (`mask`).
    L'anneau est un SVG de même cadre et de même viewBox (768×1376) : il suit l'image au pixel, quelle que soit la taille de l'écran.
    ⚠️ iOS 14 ne connaît pas `aspect-ratio` : l'écran y reste un fond sombre, sans image, mais il ne bloque rien (limite connue, à constater sur un appareil, pas à contourner). */
-#ft-splash{display:none;position:fixed;inset:0;z-index:100000;background:#0B0906;overflow:hidden;transition:opacity .25s ease}
-html.ft-boot #ft-splash{display:block}
-html.ft-pret #ft-splash{opacity:0;pointer-events:none}
+#ft-splash{display:none;position:fixed;inset:0;z-index:100000;background:#0B0906;overflow:hidden}
+html.ft-boot #ft-splash{display:block;animation:ftSplashFade .5s ease 1.8s forwards}
+@keyframes ftSplashFade{from{opacity:1}to{opacity:0;visibility:hidden}}
 #ft-splash .fts-cadre{position:absolute;left:50%;bottom:0;transform:translateX(-50%);aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}
 @media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
 #ft-splash img,#ft-splash svg{position:absolute;inset:0;width:100%;height:100%;-webkit-user-drag:none}
 #ft-splash .fts-piste{fill:none;stroke:#D4C5AD;stroke-opacity:.16;stroke-width:5}
-#ft-arc{fill:none;stroke:url(#ft-or);stroke-width:5;stroke-linecap:round;stroke-dasharray:117.81;stroke-dashoffset:117.81;transition:stroke-dashoffset .2s ease-out}
-@media (prefers-reduced-motion:reduce){#ft-splash,#ft-arc{transition:none}}
+#ft-arc{fill:none;stroke:url(#ft-or);stroke-width:5;stroke-linecap:round;stroke-dasharray:117.81;stroke-dashoffset:117.81}
+html.ft-boot #ft-arc{animation:ftArc 1.8s ease-out forwards}
+@keyframes ftArc{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){html.ft-boot #ft-arc{animation:none;stroke-dashoffset:0}}
 .btn-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none;animation:btn-ripple .5s ease-out forwards;}
 .btn{width:100%;padding:15px;border:none;border-radius:var(--r);font-size:16px;font-weight:700;font-family:var(--font);cursor:pointer;transition:transform .15s,opacity .15s,background .15s,box-shadow .15s;letter-spacing:.3px;}
 .btn:active{transform:scale(.95);opacity:.9;}
