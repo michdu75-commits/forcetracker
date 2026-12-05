@@ -146,7 +146,7 @@ tests/parcours/repartition-3.json tests/parcours/comparaison-normalisation.json`
 - **Retour arrière rejoué à blanc** : sans les 6 fichiers, l'arbre est identique à master (`5cf5b8cb`) et
   `check_regles` est vert.
 
-## 9. La reprise par tranches (QUALIF-REPRISE-01, 05/12/2026) — ⚠️ PROPOSITION QUALIFIÉE EN LOCAL, **NON ADOPTÉE**
+## 9. La reprise par tranches (QUALIF-REPRISE-01, 05/12/2026) — ✅ OUTIL INTÉGRÉ SUR MASTER (GO de Michel, 05/12) · ⚠️ la POLITIQUE du §5 est INCHANGÉE
 > **Pourquoi** : quatre redémarrages du conteneur en quatre jours ; une passe interrompue ne valait RIEN (aucune ligne de
 > total) — jusqu'à ≈ 2 h de calcul perdues. ⛔ **Ce paragraphe ne change PAS la politique du §5** tant que Michel n'a pas
 > décidé (règle d'or #15). Détail, chiffres et limites : `BUGS.md` §181.
@@ -172,6 +172,9 @@ python3 tools/mut_passe_reprenable.py                # la garde de mutations (22
 - **Limites dites** : un SIGKILL n'est pas un redémarrage du conteneur (la détection n'en est éprouvée que par le banc) ·
   **rien ne se relance seul** : quelqu'un doit relancer la même commande · les identités `MAJV-*` liées au numéro de
   version obligent à recalibrer le manifeste à chaque changement de numéro (idée à part, non construite).
-- **Décisions à prendre par Michel** : (1) la définition d'une passe valide par tranches ; (2) la classique reste
-  obligatoire (R1 → R4) ; (3) le seuil de durée d'une tranche ; (4) le GO du push (outils + documentation, aucun fichier
-  applicatif, aucun numéro de version).
+- **Décisions de Michel (05/12/2026)** : ✅ **GO du push** donné (outils + documentation, aucun fichier applicatif, aucun numéro de
+  version), avec une **exception PONCTUELLE** pour les six identités `MAJV-*` liées au numéro de version, **exclusivement pour cette
+  intégration** ; le verdict NON VALIDE de la passe sur l'arbre fusionné reste consigné ; **aucun assouplissement permanent des
+  critères D-031** (la classique reste obligatoire, R1 → R4). **Restent à prendre** : la définition d'une passe valide *par tranches*
+  (reprise comprise) comme politique officielle, et le seuil de durée d'une tranche. **À coordonner avec N°1** : supprimer
+  définitivement la dépendance des libellés `MAJV-*` au numéro de version, en mutualisant le prochain calibrage avec E9.
