@@ -1,0 +1,173 @@
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   🔁 E21 — LA REPRISE AUTOMATIQUE DES CHARGES MANQUANTES (B1) · LE REMPLACEMENT D'UN PROGRAMME (B2) · LA CHARGE PAR HALTÈRE À L'IMPORT (B3) — blocs B-E21-*
+   Claude N°2 (Séance), 05/12/2026 — ticket `SEANCE-V4-REPRISE-01` (`BUGS.md` §149 ①). Cadre : dossiers E19 (diagnostic), E20 (v2, critères C1 à C16) et E21 (v3, qui PRÉVAUT) de Claude N°3, avis du coordinateur, GO de Michel.
+   ⛔ Un témoin protège un INVARIANT, pas une implémentation : tout se lit par ce que l'app ÉCRIT dans la séance chargée (`S.wkt`) et par ce qu'elle MONTRE, jamais par le nom d'une fonction interne.
+   ⛔ L'historique « ancien » est à la FORME RÉELLE de ft-v1267 : des séances d'avant le 24/11, SANS `progId` ni `progDayId` (garde C15 : une séance « ancienne » ne porte jamais `progId`, contre la dérive de SCHIS-I09).
+   ⛔ Données 100 % INVENTÉES, dates RELATIVES (jamais en dur), 0 appel réel (Worker, Apps Script, Anthropic, Supabase interceptés).
+   Banc : tools/banc_seance_e21.js · contrôle négatif : tools/mut_seance_e21.py
+   Préfixes : E21-A (B1 · la transition) · E21-B (B1 · la priorité et la provenance) · E21-C (B1 · séance libre et Milo) · E21-D (B2 · le remplacement) · E21-E (B3 · l'import « par haltère »)
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+'use strict';
+
+const BASE_LS = { ft4_ob2: '1', ft4_name: 'Testeur', ft4_premium: 'true', ft4_guide_shown: '1', ft4_wn_seen: '999', ft4_rest: '130' };
+const clone = x => JSON.parse(JSON.stringify(x));
+const js = x => String(JSON.stringify(x)).slice(0, 700);
+const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* Une série de programme : charge (null = NON prescrite) · reps · type · repos. Un exercice : nom + séries. Un jour : libellé + exercices. */
+const SE = (kg, reps, type, rest) => ({ kg, reps, type: type || 'N', rest: rest || 0 });
+const EXO = (name, sets, extra) => Object.assign({ name, note: '', sets }, extra || {});
+/* L'EXERCICE de Michel (recette C16) et ses voisins : le haut du corps d'un programme importé SANS charge prescrite (la charge « s'adapte »). */
+const N_SPOTO = 'Spoto Press', N_FACE = 'Face Pull', N_INCL = 'Développé Incliné Haltères', N_TRAC = 'Traction', N_CURL = 'Curl Biceps', N_SQ = 'Squat à la Barre';
+const JOUR_HAUT = () => ({ label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [SE(null, 8), SE(null, 8), SE(null, 8)]), EXO(N_FACE, [SE(null, 12), SE(null, 12), SE(null, 12)]), EXO(N_INCL, [SE(null, 10), SE(null, 10), SE(null, 10)]), EXO(N_TRAC, [SE(null, 6), SE(null, 6)])] });
+const JOUR_BAS = () => ({ label: 'BAS DU CORPS', exs: [EXO(N_SQ, [SE(null, 5), SE(null, 5), SE(null, 5)]), EXO(N_TRAC, [SE(null, 8), SE(null, 8)])] });   // « Traction » figure dans DEUX jours : la garde lourd / léger
+/** Une séance ENREGISTRÉE d'avant le 24/11 : AUCUN `progId`, AUCUN `progDayId` (la forme de ft-v1267) ; `jours` = il y a combien de jours ; `exs` = [[nom, [[kg, reps, type?], …]], …]. */
+const ANC = (jours, libelle, exs) => ({ id: 1700000000000 + jours, ts: 1700000000000 + jours, date: '@' + jours, progLabel: libelle, exs: exs.map(([n, ss]) => ({ name: n, sets: ss.map(([kg, reps, type]) => ({ kg, reps, type: type || 'N', done: true })) })), volume: 1, synced: true, uniConv: 1 });
+const LU = w => w.exs.map(e => ({ n: e.name, kg: e.sets.map(s => s.kg).join(','), reps: e.sets.map(s => s.reps).join(',') }));
+const kgDe = (w, nom) => { const e = w.exs.find(x => x.name === nom); return e ? e.sets.map(s => s.kg).join(',') : '∅'; };
+const repsDe = (w, nom) => { const e = w.exs.find(x => x.name === nom); return e ? e.sets.map(s => s.reps).join(',') : '∅'; };
+
+module.exports.ecran = async function (t, b, PORT) {
+  console.log('\n═══ B-E21. LA REPRISE AUTOMATIQUE DES CHARGES MANQUANTES — E21 B1 · B2 · B3 (l\'app conduite) ═══');
+  const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  await cx.route(/supabase\.co|anthropic\.com/, r => r.abort());
+  await cx.route(/workers\.dev|script\.google\.com/, async r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }));
+  const pg = await cx.newPage(); const errs = []; pg.on('pageerror', x => errs.push(x.message));
+  pg.setDefaultTimeout(8000);
+  await pg.addInitScript(`(()=>{try{ if(sessionStorage.getItem('_e21'))return; sessionStorage.setItem('_e21','1'); localStorage.clear();
+    const D=${JSON.stringify(BASE_LS)}; Object.keys(D).forEach(k=>localStorage.setItem(k,D[k]));}catch(e){}})();`);
+  await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(2500);
+  const section = async (nom, fn) => { console.log('\n─── B-E21-' + nom + ' ───'); try { await fn(); } catch (e) { t('E21-' + nom + ' ⛔ la section n\'a pas pu aller au bout', false, String(e && e.message || e).slice(0, 300)); } };
+
+  await pg.evaluate(() => {
+    const iso = d => { const x = new Date(Date.now() - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    window.H = {
+      iso,
+      /** Repart d'un compte vierge : programmes et historique donnés ; dates `'@n'` = il y a n jours, id de programme `'@@n'` = id HORODATÉ créé il y a n jours (`'p' + Date.now()`, la forme de l'import). */
+      raz(progs, hist) {
+        document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+        S.customExercises = []; S.sessions = (hist || []).map(s => Object.assign({}, s, { date: iso(+String(s.date).slice(1)), ts: Date.now() - (+String(s.date).slice(1)) * 864e5, id: Date.now() - (+String(s.date).slice(1)) * 864e5 }));
+        S.programmes = (progs || []).map(p => Object.assign({}, p, { id: String(p.id).startsWith('@@') ? 'p' + (Date.now() - (+String(p.id).slice(2)) * 864e5) : p.id }));
+        S.wkt = null; S.prs = {}; S.exRestPref = {}; S.defRest = 130;
+        const tj = today(), pm = new Date(Date.UTC(+tj.slice(0, 4), +tj.slice(5, 7) - 2, 15));
+        S.lastWeekSummary = tj; S.lastMonthSummary = pm.getUTCFullYear() + '-' + String(pm.getUTCMonth() + 1).padStart(2, '0');
+        persist();
+      },
+      charge(i, j) { S.wkt = null; if (S.programmes[i].days && S.programmes[i].days.length) _loadProgDayVraiment(i, j || 0); else _loadProgVraiment(i); return JSON.parse(JSON.stringify(S.wkt)); },
+      hist() { return JSON.stringify(S.sessions); },
+      progs() { return JSON.stringify(S.programmes); }
+    };
+  });
+  const raz = (progs, hist) => pg.evaluate(([p, h]) => { H.raz(p, h); }, [progs || [], hist || []]);
+  const charge = (i, j) => pg.evaluate(([i, j]) => H.charge(i, j), [i, j || 0]);
+  const PROG = (id, jours, name) => ({ id, name: name || 'Programme importé fictif', prescrit: true, weeks: 0, startDate: '', days: jours });
+
+  // ═══ A. LA TRANSITION (R1) — un programme importé, des séances d'AVANT le 24/11 sans identifiant : les charges non prescrites se remplissent seules ═══
+  await section('A', async () => {
+    /* Le cas de Michel : programme importé il y a 40 jours (id horodaté), jamais fait depuis le 24/11 ; deux séances « HAUT DU CORPS » d'avant, sans identifiant, après l'import. */
+    const hist = [
+      ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [62.5, 8], [62.5, 7]]], [N_FACE, [[20, 12], [20, 12], [22.5, 11]]], [N_INCL, [[24, 10], [24, 10], [26, 9]]], [N_TRAC, [[0, 6], [0, 6]]]]),
+      ANC(20, 'HAUT DU CORPS', [[N_SPOTO, [[57.5, 8], [57.5, 8], [60, 7]]], [N_FACE, [[17.5, 12], [17.5, 12], [20, 11]]], [N_INCL, [[22, 10], [22, 10], [24, 9]]], [N_TRAC, [[0, 6], [0, 5]]]])];
+    await raz([PROG('@@40', [JOUR_HAUT(), JOUR_BAS()])], hist);
+    const avant = await pg.evaluate(() => H.hist());
+    const w = await charge(0, 0);
+    t('E21-A01 ⭐⭐ C1 — un jour de programme IMPORTÉ, jamais fait depuis le 24/11, dont une séance ancienne (sans identifiant) porte le même libellé : les charges NON prescrites sont REMPLIES AU CHARGEMENT, sans geste — celles de la plus récente de ces séances (Spoto Press 60 · 62,5 · 62,5)',
+      kgDe(w, N_SPOTO) === '60,62.5,62.5' && kgDe(w, N_FACE) === '20,20,22.5' && kgDe(w, N_INCL) === '24,24,26', js(LU(w)));
+    t('E21-A02 ⛔ … et les RÉPÉTITIONS écrites par le programme restent celles du programme (8 · 12 · 10), jamais celles de l\'historique',
+      repsDe(w, N_SPOTO) === '8,8,8' && repsDe(w, N_FACE) === '12,12,12' && repsDe(w, N_INCL) === '10,10,10', js(LU(w)));
+    t('E21-A03 ⛔ C3 — « Traction » figure dans DEUX jours (haut et bas) : la garde lourd / léger la laisse VIDE pour la source « dernière fois » ; la source « séance de ce jour » (preuve en quatre conditions) la fournit, jamais celle d\'un autre jour',
+      kgDe(w, N_TRAC) === '0,0', js(LU(w)));
+    t('E21-A04 ⛔ C14 — l\'historique est IDENTIQUE octet pour octet : charger un jour ne modifie aucune ancienne séance',
+      (await pg.evaluate(() => H.hist())) === avant, '');
+  });
+
+  // ═══ A'. LA PREUVE EN QUATRE CONDITIONS DE LA SOURCE « SÉANCE DE CE JOUR D'AVANT LE 24/11 » (v3) ═══
+  await section('A2', async () => {
+    const ses = (j, lib) => ANC(j, lib, [[N_TRAC, [[10, 6], [10, 6]]], [N_SPOTO, [[70, 8], [70, 8], [70, 8]]]]);
+    /* C1b — condition 3 : la séance ancienne est ANTÉRIEURE à la création du programme (un autre programme, supprimé, avait un jour de même libellé). */
+    await raz([PROG('@@10', [JOUR_HAUT(), JOUR_BAS()])], [ses(30, 'HAUT DU CORPS')]);
+    let w = await charge(0, 0);
+    t('E21-A05 ⭐ C1b — une séance ancienne ANTÉRIEURE à la création du programme (celle d\'un autre programme, supprimé, au même libellé « HAUT DU CORPS ») n\'est JAMAIS reprise comme « ce jour » : « Traction » (dans deux jours) reste vide',
+      kgDe(w, N_TRAC) === ',' || kgDe(w, N_TRAC) === 'null,null', js(LU(w)));
+    /* C1b — condition 2 : un AUTRE programme ENREGISTRÉ a un jour au même libellé. */
+    await raz([PROG('@@40', [JOUR_HAUT(), JOUR_BAS()]), PROG('@@50', [{ label: 'HAUT DU CORPS', exs: [EXO(N_CURL, [SE(10, 10)])] }], 'Autre programme')], [ses(13, 'HAUT DU CORPS')]);
+    w = await charge(0, 0);
+    t('E21-A06 ⭐ C1b — un AUTRE programme enregistré porte aussi un jour « HAUT DU CORPS » : la séance ancienne ne peut pas être attribuée à CE jour — « Traction » reste vide',
+      kgDe(w, N_TRAC) === ',' || kgDe(w, N_TRAC) === 'null,null', js(LU(w)));
+    /* C1c — condition 3 : la date de création du programme est INCONNUE (identifiant posé au premier chargement, sans date). */
+    await raz([PROG('pk3j9x2a1b', [JOUR_HAUT(), JOUR_BAS()])], [ses(13, 'HAUT DU CORPS')]);
+    w = await charge(0, 0);
+    t('E21-A07 ⭐ C1c — l\'identifiant du programme ne date rien (posé au premier chargement, pas à l\'import) : la source « séance de ce jour » ne joue PAS — « Traction » (dans deux jours) reste vide',
+      kgDe(w, N_TRAC) === ',' || kgDe(w, N_TRAC) === 'null,null', js(LU(w)));
+    /* C1d — condition 4 : au moins DEUX exercices en commun (tous, si le jour n'en a qu'un). Ici un seul exercice commun (« Traction »). */
+    await raz([PROG('@@40', [JOUR_HAUT(), JOUR_BAS()])], [ANC(13, 'HAUT DU CORPS', [[N_TRAC, [[10, 6], [10, 6]]], [N_CURL, [[14, 10]]]])]);
+    w = await charge(0, 0);
+    t('E21-A08 ⭐ C1d — une séance ancienne de même libellé qui ne partage QU\'UN exercice avec le jour n\'est pas reprise comme « ce jour » : « Traction » reste vide',
+      kgDe(w, N_TRAC) === ',' || kgDe(w, N_TRAC) === 'null,null', js(LU(w)));
+  });
+
+  // ═══ P. LES PRESCRIPTIONS ET LES VALEURS CONNUES NE BOUGENT JAMAIS (C2, C11) ═══
+  await section('P', async () => {
+    const hist = [ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [62.5, 8], [62.5, 7]]], [N_FACE, [[20, 12], [20, 12], [22.5, 11]]]])];
+    /* C2 — une charge PRESCRITE (100 · 0 écrit · « à vide » · PDC) n'est jamais remplacée, avec ou sans historique. */
+    const J = { label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [SE(100, 8), SE(0, 8), Object.assign(SE(0, 8), { vide: true })]), EXO(N_FACE, [Object.assign(SE(0, 12), { pdc: 10 }), SE(null, 12), SE(null, 12)])] };
+    await raz([PROG('@@40', [J, JOUR_BAS()])], hist);
+    const w = await charge(0, 0);
+    t('E21-A09 ⭐⭐ C2 — les charges PRESCRITES (100 · un 0 ÉCRIT · « à vide ») ne sont jamais remplacées par l\'historique, même quand une séance ancienne a d\'autres valeurs',
+      kgDe(w, N_SPOTO) === '100,0,0' && w.exs[0].sets[2].vide === true, js(LU(w)));
+    t('E21-A10 ⛔ C2 — un PDC / lest ÉCRIT reste (la 1ʳᵉ série de Face Pull) ; et seul le CHAMP VIDE (série 2 et 3, charge non prescrite) prend l\'historique',
+      w.exs[1].sets[0].pdc === 10 && String(w.exs[1].sets[1].kg) === '20' && String(w.exs[1].sets[2].kg) === '22.5', js(w.exs[1].sets));
+  });
+
+  // ═══ B. LES SOURCES DE L'ÉTAPE 2, LES ÉCHAUFFEMENTS ET LA CHARGE INCONNUE (C4 · C6 · C11) ═══
+  await section('B', async () => {
+    /* Une séance ENREGISTRÉE avec identités (la forme d'après le 24/11) : le programme '@@40', le jour d'identité `jid`. */
+    const NEUF = (jours, jid, libelle, exs) => Object.assign(ANC(jours, libelle, exs), { progId: 'PROG', progDayId: jid });
+    const jourHaut = () => Object.assign(JOUR_HAUT(), { id: 'j-haut' });
+    const unique = (a, b) => egal(a, b);
+    /* C6 — H07 assoupli : la DERNIÈRE séance du jour n'a pas « Face Pull » ; une séance plus ancienne du MÊME jour (même identité) l'avait : sa charge vide vient de celle-là. */
+    const pHaut = () => Object.assign(PROG('@@40', [jourHaut(), JOUR_BAS()]), {});
+    await raz([pHaut()], []);
+    const idProg = await pg.evaluate(() => S.programmes[0].id);
+    const histC6 = [NEUF(3, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), NEUF(10, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [60, 8], [60, 8]]], [N_FACE, [[20, 12], [20, 12], [22.5, 12]]]])].map(s => Object.assign(s, { progId: idProg }));
+    await raz([pHaut()], histC6);
+    await pg.evaluate(() => { S.programmes[0].id = S.sessions[0].progId; });
+    let w = await charge(0, 0);
+    t('E21-B01 ⭐⭐ C6 (H07 assoupli, source i) — la dernière séance du jour n\'a pas « Face Pull » : sa charge VIDE vient de la séance PLUS ANCIENNE du même jour (20 · 20 · 22,5) ; « Spoto Press » garde la dernière séance (65), jamais l\'ancienne (60)',
+      kgDe(w, N_FACE) === '20,20,22.5' && kgDe(w, N_SPOTO) === '65,65,65', js(LU(w)));
+    /* C11 — D4 : une charge INCONNUE enregistrée la dernière fois reste inconnue (jamais un 0, jamais l'ancienne valeur) ; c'est l'information la plus récente. */
+    const histC11 = [NEUF(3, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[null, 8], [65, 8], [65, 8]]]]).constructor === Object ? Object.assign(NEUF(3, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: idProg }) : null];
+    histC11[0].exs[0].sets[0].kg = null;                                    // la 1ʳᵉ série : charge INCONNUE la dernière fois (la personne l'a laissée vide)
+    histC11.push(Object.assign(NEUF(10, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [60, 8], [60, 8]]]]), { progId: idProg }));
+    await raz([pHaut()], histC11);
+    await pg.evaluate(() => { S.programmes[0].id = S.sessions[0].progId; });
+    w = await charge(0, 0);
+    t('E21-B02 ⭐⭐ C11 (D4) — une charge INCONNUE enregistrée la dernière fois reste inconnue : la 1ʳᵉ série de Spoto Press reste VIDE (jamais un 0, jamais le 60 d\'une séance plus ancienne) ; les deux autres reprennent 65',
+      kgDe(w, N_SPOTO) === ',65,65', js(LU(w)));
+    /* C4 — les échauffements : un échauffement vide ne prend QU'UN échauffement de l'historique (rang exact, sans répéter le dernier) ; jamais une série de travail. */
+    const JE = () => ({ id: 'j-e', label: 'JOUR E', exs: [EXO(N_SQ, [SE(null, 8, 'É'), SE(null, 5, 'É'), SE(null, 3, 'É'), SE(null, 5), SE(null, 5)]), EXO(N_CURL, [SE(null, 12, 'É'), SE(null, 10), SE(null, 10)])] });
+    await raz([PROG('@@40', [JE()])], [ANC(13, 'JOUR E', [[N_SQ, [[40, 8, 'É'], [60, 5, 'É'], [100, 5], [100, 5]]], [N_CURL, [[20, 10], [20, 10]]]])]);
+    w = await charge(0, 0);
+    const sq = w.exs.find(x => x.name === N_SQ), cu = w.exs.find(x => x.name === N_CURL);
+    t('E21-B03 ⭐⭐ C4 — échauffements : les DEUX échauffements du Squat prennent ceux de l\'historique à rang exact (40 · 60) ; le 3ᵉ, sans échauffement correspondant, reste VIDE (jamais le dernier répété) ; les séries de travail prennent 100',
+      unique(sq.sets.map(s => s.kg), [40, 60, null, 100, 100]), js(sq.sets.map(s => [s.type, s.kg])));
+    t('E21-B04 ⭐⭐ C4 — l\'historique de « Curl » n\'a AUCUN échauffement : l\'échauffement du programme reste VIDE (jamais une série de travail) ; les séries de travail prennent 20',
+      unique(cu.sets.map(s => s.kg), [null, 20, 20]), js(cu.sets.map(s => [s.type, s.kg])));
+  });
+
+  // ═══ C. LA SÉANCE LIBRE, L'AJOUT D'UN EXERCICE, LA SÉANCE DE MILO (D-a · C7) ═══
+  await section('C', async () => {
+    /* La dernière fois de « Spoto Press » est dans un JOUR DE PROGRAMME (65 kg, il y a 3 jours) ; la dernière séance LIBRE (50 kg) date d'il y a 20 jours. */
+    const prog = Object.assign(ANC(3, 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: 'pZ', progDayId: 'jZ' });
+    const libre = ANC(20, 'Séance libre', [[N_SPOTO, [[50, 8], [50, 8], [50, 8]]]]);
+    await raz([], [prog, libre]);
+    const ajout = await pg.evaluate(name => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); const w = JSON.parse(JSON.stringify(S.wkt)); return { w, precedent: getPrev(name).map(s => s.kg) }; }, N_SPOTO);
+    const e = ajout.w.exs[0];
+    t('E21-C01 ⭐⭐ C7 (D-a) — séance LIBRE : l\'ajout d\'un exercice reprend la DERNIÈRE FOIS de l\'exercice, où qu\'elle soit (65 kg, le jour de programme d\'il y a 3 jours) — exactement ce que montre « Précédent » — et NON la dernière séance LIBRE (50)',
+      e.sets.length >= 2 && e.sets[0].type === 'É' && e.sets[0].kg === null && String(e.sets[1].kg) === '65' && String(e.sets[2].kg) === '65' && String(ajout.precedent[0]) === '65', js({ ajoute: e.sets.map(s => [s.type, s.kg]), precedent: ajout.precedent }));
+    /* Sans aucune source : la charge reste INCONNUE (jamais un 0 inventé). */
+    await raz([], []);
+    const vide = await pg.evaluate(name => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); return JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map(s => s.kg))); }, 'Zorglub Presse Quantique');
+    t('E21-C02 ⛔ D4 — un exercice SANS historique : la charge reste inconnue (`null`), jamais un 0 inventé', vide.every(x => x === null), js(vide));
+  });
+};

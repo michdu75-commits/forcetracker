@@ -181,7 +181,9 @@ module.exports.ecran = async function (t, b, PORT) {
       (await ph(1, 0)) === '' && (await ph(1, 1)) === '' && /63/.test(await prevTxt(1, 0)), js({ ph: await ph(1, 0), prev: await prevTxt(1, 0) }));
     await valider(1, 0);
     const c1 = await ligne(1, 0);
-    t('SCFH-C02 ⭐⭐⭐ valider cette charge vide, sans rien taper : elle RESTE inconnue (`null`) — ni 63 (autre programme) ni 99 (séance libre), ni zéro inventé, ni PDC', c1.kg === null && c1.pdc === '' && c1.done, js(c1));
+    /* ⚠️ RÉÉCRITS LE 05/12/2026 (E21 B1, SEANCE-V4-REPRISE-01 ; décision D-b des dossiers E20 / E21, GO de Michel) : un champ de charge VIDE (non prescrit) prend désormais, AU CHARGEMENT, la dernière fois de l'exercice — la source de « Précédent » (étape 2, source (iii) : l'exercice ne figure que dans un jour du programme) ; avant, il restait inconnu
+       (D-164 : « jamais l'historique d'un autre contexte »). Ce qui RESTE protégé : la prescription écrite (PDC +12, le zéro écrit n° 3) n'est jamais remplacée ; la VALEUR reprise est la plus RÉCENTE (63, l'autre programme, il y a 5 jours — pas la séance libre à 99 d'il y a 9 jours) ; un zéro TAPÉ reste un zéro ; l'historique n'est pas modifié. */
+    t('SCFH-C02 ⭐⭐⭐ (E21 B1) la charge qui était VIDE a pris la dernière fois au chargement (63 : la plus RÉCENTE, l\'autre programme — jamais 99, la séance libre plus ancienne) ; la valider sans rien taper la garde (63), sans zéro inventé ni PDC', c1.kg === 63 && c1.pdc === '' && c1.done, js(c1));
     await taper(KG(1, 1), '0'); await valider(1, 1);
     const c2 = await ligne(1, 1);
     t('SCFH-C03 ⭐⭐ un ZÉRO ÉCRIT au clavier puis ✓ : 0 (un zéro écrit reste un zéro), pas la suggestion d\'ailleurs', c2.kg === 0 && c2.pdc === '' && c2.done, js(c2));
@@ -189,8 +191,8 @@ module.exports.ecran = async function (t, b, PORT) {
     t('SCFH-C04 ⭐⭐ l\'exercice au poids du corps : le champ de charge ne suggère ni « 99 » ni « PDC−20 » (la séance libre) ni « 63 »', (await ph(0, 0)) === '' && (await ph(0, 1)) === '' && (await ph(0, 2)) === '', js([await ph(0, 0), await ph(0, 1), await ph(0, 2)]));
     await valider(0, 0); await valider(0, 1); await valider(0, 2);
     const c3 = [await ligne(0, 0), await ligne(0, 1), await ligne(0, 2)];
-    t('SCFH-C05 ⭐⭐⭐ PDC + lest prescrit (+12) : ✓ garde le PDC+12 ; la charge inconnue (n°2) RESTE inconnue — le « PDC−20 » de la séance libre / de l\'autre programme n\'est pas repris, aucun PDC inventé ; le zéro écrit (n°3) reste 0',
-      c3[0].pdc === 12 && c3[0].kg === 0 && c3[1].kg === null && c3[1].pdc === '' && c3[2].kg === 0 && c3[2].pdc === '', js(c3));
+    t('SCFH-C05 ⭐⭐⭐ (E21 B1) PDC + lest prescrit (+12) : ✓ garde le PDC+12 ; la charge qui était inconnue (n°2) prend la dernière fois À RANG EXACT (le 2ᵉ travail de la séance la plus récente : « PDC−20 », recopié tel qu\'enregistré) ; le zéro ÉCRIT (n°3) reste 0, sans PDC',
+      c3[0].pdc === 12 && c3[0].kg === 0 && c3[1].kg === 0 && c3[1].pdc === -20 && c3[2].kg === 0 && c3[2].pdc === '', js(c3));
     // dropset : la suggestion de la ligne courante (2ᵉ endroit où le champ de charge est dessiné)
     await voir(2);
     const phs = await pg.evaluate(() => [...document.querySelectorAll('#ex-block-2 input[inputmode="decimal"]')].map((i) => i.placeholder));
@@ -198,7 +200,7 @@ module.exports.ecran = async function (t, b, PORT) {
     t('SCFH-C07 ⭐ l\'historique d\'ailleurs n\'est pas modifié par tout cela (octet pour octet), et aucun appel au modèle n\'est parti (toute requête hors du serveur local est coupée)', JSON.stringify((await sess())) === avant && dehors.every((d) => d.a !== 'coach' && !/anthropic/.test(d.u)), js(dehors.slice(0, 3)));
     // C08 — fin de séance : la charge inconnue est enregistrée telle quelle (null), rien d'inventé
     const fin = await pg.evaluate(async () => { S.wkt.exs.forEach((e) => e.sets.forEach((s) => { s.done = true; })); await finishWorkout(); await new Promise((r) => setTimeout(r, 14)); const s = S.sessions.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]; return JSON.parse(JSON.stringify({ zo: s.exs.find((e) => e.name === 'Zorglub Presse Quantique').sets.map((x) => x.kg), tr: s.exs.find((e) => e.name === 'Tractions (Pull-up)').sets.map((x) => [x.kg, x.pdc === undefined ? '' : x.pdc]) })); });
-    t('SCFH-C08 ⭐⭐ la séance ENREGISTRÉE garde les états tels quels : charge inconnue = `null`, zéro écrit = 0, PDC+12 ; aucune suggestion d\'ailleurs n\'y est entrée', egal(fin.zo, [null, 0]) && egal(fin.tr, [[0, 12], [null, ''], [0, '']]), js(fin));
+    t('SCFH-C08 ⭐⭐ (E21 B1) la séance ENREGISTRÉE garde les états tels quels : la charge reprise au chargement (63) et le zéro écrit (0) pour le Zorglub ; PDC+12 · PDC−20 (la dernière fois, à rang exact) · 0 pour les Tractions — rien n\'est ajouté ni retiré à l\'enregistrement', egal(fin.zo, [63, 0]) && egal(fin.tr, [[0, 12], [0, -20], [0, '']]), js(fin));
 
     // C09 — l'HISTORIQUE ADMISSIBLE (même programme, même jour, par identité) reste proposé : la série dont la charge est vide (retouche plus récente) reprend la dernière fois par ✓
     await raz([PROG()], await AILLEURS());
@@ -221,7 +223,10 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { S.wkt = { date: today(), exs: [{ name: 'Zorglub Presse Quantique', note: '', sets: [{ kg: 0, reps: 10, type: 'N', done: false, rm1: 0, rest: 60 }] }] }; persist(); });
     await voir(0);
     const lib2 = await ph(0, 0); await valider(0, 0); const lib2k = await ligne(0, 0);
-    t('SCFH-C11 ⭐⭐ séance LIBRE : la dernière séance libre (57) reste proposée et ✓ la reprend ; la séance d\'un PROGRAMME (63) n\'est pas proposée, ✓ ne la reprend pas (0, rien d\'inventé)', lib1 === '57' && lib1k.kg === 57 && lib2 === '' && lib2k.kg === 0, js({ lib1, lib1k, lib2, lib2k }));
+    /* ⚠️ RÉÉCRITS LE 05/12/2026 (E21 B1, D-a — ticket SEANCE-V4-REPRISE-01 ; dossiers E20 / E21 de N°3, GO de Michel) : L'ARBITRAGE « SÉANCE LIBRE » DU 18/11 EST REMPLACÉ. Avant : une séance libre ne lisait que les séances LIBRES (la séance d'un programme, même plus récente, était SAUTÉE) ; depuis : l'ajout d'un exercice, d'une série, la suggestion grise, la
+       validation ✓, le remplacement, la base d'un dropset et les DEUX portes de Milo reprennent la dernière fois de l'exercice, OÙ QU'ELLE SOIT — la source de « Précédent » (`getPrev`) : la plus RÉCENTE gagne (99 · 63 dans ces fixtures), jamais un zéro inventé, et un exercice SANS historique reste inconnu (`null`). Les gardes d'AMBIGUÏTÉ (SCFH-F11 · F13 : deux blocs de même nom → rien, le rang n'est jamais lu)
+       et celles d'un JOUR DE PROGRAMME (SCFH-C01 · C04 · C06 · D01 · E10 : la suggestion d'un exercice du programme ne change pas) restent ENTIÈRES. Douze oracles de ce fichier suivent la nouvelle règle : C11 · E01 · E02 · E05 · E09 · E17 · E19 · E20 · E21 · E22 · E22b · F15. */
+    t('SCFH-C11 ⭐⭐ (E21 B1, D-a) séance LIBRE : la dernière fois de l\'exercice, OÙ QU\'ELLE SOIT, est proposée et ✓ la reprend — la séance libre (57), et la séance d\'un PROGRAMME (63) quand c\'est elle la dernière fois — jamais un zéro inventé', lib1 === '57' && lib1k.kg === 57 && lib2 === '63' && lib2k.kg === 63, js({ lib1, lib1k, lib2, lib2k }));
   });
 
   await section('D', async () => {
@@ -270,10 +275,10 @@ module.exports.ecran = async function (t, b, PORT) {
     await hist(hLib); await seanceLibre();
     const av1 = JSON.stringify(await sess());
     const e1 = await ajoute(ZO);
-    t('SCFH-E01 ⭐⭐⭐ ajouter un exercice à une séance LIBRE : la valeur est celle de la dernière séance LIBRE (57) — la séance d\'un programme, plus récente (99), est sautée, pas lue ; l\'historique n\'est pas modifié', egal(ks(e1), [null, 57, 57]) && av1 === JSON.stringify(await sess()), js(ks(e1)));
+    t('SCFH-E01 ⭐⭐⭐ (E21 B1, D-a) ajouter un exercice à une séance LIBRE : la valeur est celle de la dernière fois, OÙ QU\'ELLE SOIT — la séance d\'un programme, plus récente (99), pas la séance libre plus ancienne (57) ; l\'historique n\'est pas modifié', egal(ks(e1), [null, 99, 99]) && av1 === JSON.stringify(await sess()), js(ks(e1)));
     await hist([await autre([ZO], 99, 1)]); await seanceLibre();
     const e2 = await ajoute(ZO);
-    t('SCFH-E02 ⭐⭐⭐ … et sans AUCUNE séance libre pour cet exercice (seulement la séance d\'un programme, 99) : rien n\'est repris — la charge reste INCONNUE (null, plus un zéro inventé — lot Z), jamais 99', egal(ks(e2), [null, null, null]) && e2.every((s) => s.reps === 5), js(e2));
+    t('SCFH-E02 ⭐⭐⭐ (E21 B1, D-a) … et sans AUCUNE séance libre pour cet exercice (seulement la séance d\'un programme, 99) : la dernière fois (99) est reprise — l\'échauffement du haut reste vide (aucun échauffement dans l\'historique) et garde les répétitions par défaut du produit (5) ; les séries de travail reprennent aussi les répétitions de la série d\'avant (7)', egal(ks(e2), [null, 99, 99]) && e2[0].reps === 5 && e2.slice(1).every((s) => s.reps === 7), js(e2));
     await hist([await libre([ZO], 57, 4, { exs: [ex0(ZO, [SD(17, 7), SD(17, 7)]), ex0(ZO, [SD(34, 7), SD(34, 7)])] })]); await seanceLibre();
     const e3 = await ajoute(ZO);
     t('SCFH-E03 ⭐⭐ deux blocs HOMONYMES dans la dernière séance libre (17 et 34) : on ne sait pas lequel est « le même » — AUCUNE valeur (inconnue · inconnue · inconnue, plus des zéros inventés — lot Z), ni le 1ᵉʳ ni le dernier', egal(ks(e3), [null, null, null]), js(ks(e3)));
@@ -282,7 +287,7 @@ module.exports.ecran = async function (t, b, PORT) {
     t('SCFH-E04 ⭐⭐ le ZÉRO ancien reste zéro (0) et la charge ANCIENNE inconnue reste inconnue (`null`), jamais un nombre inventé', egal(ks(e4), [null, 0, null]), js(ks(e4)));
     await hist([await autre([TR], 99, 1, { exs: [ex0(TR, [SD(0, 5, { pdc: -20 })])] }), await libre([TR], 57, 4, { exs: [ex0(TR, [SD(0, 5, { pdc: 12 }), SD(0, 5, { pdc: 12 })])] })]); await seanceLibre();
     const e5 = await ajoute(TR);
-    t('SCFH-E05 ⭐⭐ le poids du corps suit la source admissible : la dernière séance libre disait PDC + lest 12 → les séries ajoutées le redisent (+12) ; le « PDC − 20 » d\'un programme plus récent n\'est pas repris', e5.slice(1).every((s) => s.pdc === 12 && s.kg === 0) && e5.every((s) => s.pdc !== -20), js(e5));
+    t('SCFH-E05 ⭐⭐ (E21 B1, D-a) le poids du corps suit la dernière fois, OÙ QU\'ELLE SOIT : la plus récente (le programme) disait « PDC − 20 » → les séries ajoutées le redisent (−20, 0 kg) ; le « PDC + 12 » de la séance libre plus ancienne n\'est pas repris', e5.slice(1).every((s) => s.pdc === -20 && s.kg === 0) && e5.every((s) => s.pdc !== 12), js(e5));
     await hist([await libre(['Exo Perso Fictif 34'], 57, 4)]); await seanceLibre();
     const av6 = JSON.stringify(await sess());
     const e6 = await ajoute('Exo Perso Fictif 34');
@@ -305,7 +310,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { S.wkt.exs.pop(); });
     await hist([await autre([ZO], 63, 1)]);
     const f3 = await ajoute(ZO);
-    t('SCFH-E09 ⭐ la dernière fois est celle d\'un AUTRE programme (63) : rien — jamais empruntée', egal(ks(f3), [null, null, null]), js(ks(f3)));
+    t('SCFH-E09 ⭐ (E21 B1) la dernière fois est celle d\'un AUTRE programme (63) : un exercice ajouté à la main — qui figure dans ZÉRO jour de ce programme — la reprend (l\'échauffement du haut reste vide) ; sans historique il resterait inconnu', egal(ks(f3), [null, 63, 63]), js(ks(f3)));
 
     // ── 3. addSet : jamais la charge d'un autre programme ; la copie VOLONTAIRE de la série voisine de la séance en cours reste ──
     await raz([PROG1()], []); await charge(0, 0);
@@ -354,7 +359,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await hist([await autre([ZO], 99, 1), await libre([ZO], 57, 4)]);
     await seanceLibre([ex0(ZO, [SN(0, 10)])]); await voir(0);
     const i1 = await ph(0, 0); await valider(0, 0); const i1k = await kgDe(0, 0);
-    t('SCFH-E17 ⭐⭐⭐ séance LIBRE, une séance de programme PLUS RÉCENTE (99) et une séance libre plus ancienne (57) : le champ propose 57 (la dernière séance libre) et ✓ la reprend ; jamais 99', i1 === '57' && i1k === 57, js({ i1, i1k }));
+    t('SCFH-E17 ⭐⭐⭐ (E21 B1, D-a) séance LIBRE, une séance de programme PLUS RÉCENTE (99) et une séance libre plus ancienne (57) : le champ propose 99 (la dernière fois, où qu\'elle soit) et ✓ la reprend ; jamais le 57 plus ancien', i1 === '99' && i1k === 99, js({ i1, i1k }));
     await hist([await libre([ZO], 57, 4, { exs: [ex0(ZO, [SD(17, 7)]), ex0(ZO, [SD(34, 7)])] })]);
     await seanceLibre([ex0(ZO, [SN(0, 10)])]); await voir(0);
     const i2 = await ph(0, 0); await valider(0, 0); const i2k = await kgDe(0, 0);
@@ -362,7 +367,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await hist([await autre([TR], 99, 1, { exs: [ex0(TR, [SD(0, 5, { pdc: -20 })])] }), await libre([TR], 57, 4, { exs: [ex0(TR, [SD(0, 5, { pdc: 12 })])] })]);
     await seanceLibre([ex0(TR, [SN(0, 5)])]); await voir(0);
     const i3 = await ph(0, 0); await valider(0, 0); const i3k = await pg.evaluate(() => S.wkt.exs[0].sets[0].pdc);
-    t('SCFH-E19 ⭐⭐ séance libre au poids du corps : le champ propose « PDC+12 » (la dernière séance libre), ✓ le reprend ; jamais le « PDC−20 » du programme plus récent', i3 === 'PDC+12' && i3k === 12, js({ i3, i3k }));
+    t('SCFH-E19 ⭐⭐ (E21 B1, D-a) séance libre au poids du corps : le champ propose « PDC−20 » (la dernière fois, celle du programme plus récent), ✓ le reprend ; jamais le « PDC+12 » de la séance libre plus ancienne', i3 === 'PDC−20' && i3k === -20, js({ i3, i3k }));
 
     // ── 5. remplacer un exercice · dropset · séance de Milo : la même source ──
     await raz([], null);
@@ -370,7 +375,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const r1 = await pg.evaluate((n) => _exerciceRemplacant(n, [{ type: 'N' }, { type: 'N' }], null).sets.map((s) => s.kg), ZO);
     await hist([await autre([ZO], 99, 1)]);
     const r2 = await pg.evaluate((n) => _exerciceRemplacant(n, [{ type: 'N' }, { type: 'N' }], null).sets.map((s) => s.kg), ZO);
-    t('SCFH-E20 ⭐⭐ « Remplacer l\'exercice » : le nouvel exercice reprend la dernière séance LIBRE (57 · 57) ; sans séance libre il part à charge INCONNUE (null · null, plus un zéro inventé — lot Z), jamais 99', egal(r1, [57, 57]) && egal(r2, [null, null]), js({ r1, r2 }));
+    t('SCFH-E20 ⭐⭐ (E21 B1, D-a) « Remplacer l\'exercice » : le nouvel exercice reprend la dernière fois, où qu\'elle soit — la plus récente (le programme, 99 · 99) ; jamais le 57 plus ancien', egal(r1, [99, 99]) && egal(r2, [99, 99]), js({ r1, r2 }));
     const dropset = (sets, h) => pg.evaluate(async ([sets, h]) => { S.sessions = h; S.wkt = { date: today(), exs: [{ name: 'Zorglub Presse Quantique', note: '', sets }] }; _dropCfgEi = 0; _dropCfgPct = 10; _dropCfgDir = 'down'; _dropCfgPaliers = 3; applyDropset(); return JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map((s) => s.kg))); }, [sets, h]);
     /* ⚖️ ORACLE RÉÉCRIT (lot Z, 18/11/2026 — arbitrage de Michel : « une charge inconnue n'est jamais transformée en zéro ; un zéro explicite n'est jamais écrasé par l'historique »). L'INVARIANT est gardé : la base d'un dropset sur une série SANS charge
        vient de la dernière séance LIBRE (57), jamais d'un programme (99) ; sans rien d'admissible rien n'est inventé. Ce qui change : « SANS charge » se dit désormais INCONNUE (`null`) — avant, le test la posait en zéro écrit (`0`) et exigeait que `0||57`
@@ -379,19 +384,19 @@ module.exports.ecran = async function (t, b, PORT) {
     const d2 = await dropset([SN(null, 8)], [await autre([ZO], 99, 1), await libre([ZO], 57, 4)]);
     const d3 = await dropset([SN(null, 8)], []);
     const d4 = await dropset([SN(0, 8)], [await autre([ZO], 99, 1), await libre([ZO], 57, 4)]);
-    t('SCFH-E21 ⭐⭐ dropset créé sur une série SANS charge (inconnue) : le départ vient de la dernière séance libre (57), jamais d\'un programme (99) ; sans rien d\'admissible les paliers restent INCONNUS (null, jamais un zéro) ; un ZÉRO écrit reste 0 même devant une source admissible',
-      d1.length === 3 && d1.every((k) => k === null) && d2[0] === 57 && d2.every((k) => k > 0 && k <= 57) && d3.length === 3 && d3.every((k) => k === null) && d4.length === 3 && d4.every((k) => k === 0), js({ d1, d2, d3, d4 }));
+    t('SCFH-E21 ⭐⭐ (E21 B1, D-a) dropset créé sur une série SANS charge (inconnue) : le départ vient de la dernière fois, où qu\'elle soit — la plus récente (99, le programme), les paliers se calculent DEPUIS lui ; sans AUCUN historique les paliers restent INCONNUS (null, jamais un zéro) ; un ZÉRO écrit reste 0 même devant une source',
+      d1.length === 3 && d1[0] === 99 && d1.every((k) => k > 0 && k <= 99) && d2[0] === 99 && d2.every((k) => k > 0 && k <= 99) && d3.length === 3 && d3.every((k) => k === null) && d4.length === 3 && d4.every((k) => k === 0), js({ d1, d2, d3, d4 }));
     const milo = (h) => pg.evaluate(async ([h]) => { S.sessions = h; S.wkt = null; persist(); _pendingMiloSessions = [{ label: 'Séance fictive 17', exs: [{ name: 'Zorglub Presse Quantique', sets: [{ kg: 0, reps: 10, type: 'N', rest: 60 }, { kg: 0, reps: 10, type: 'N', rest: 60 }] }] }]; _startSessionFromMilo(0, null); return S.wkt ? JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map((s) => s.kg))) : null; }, [h]);
     const m1 = await milo([await autre([ZO], 99, 1), await libre([ZO], 57, 4)]);
     const m2 = await milo([await autre([ZO], 99, 1)]);
     /* ↪️ ORACLE RÉÉCRIT le 18/11/2026 (lot S, consigne du lot Z « inconnue ≠ zéro ») — INVARIANT GARDÉ : jamais la valeur d'un programme (99). Sans source admissible, la charge de Milo « non précisée » était un 0 INVENTÉ (`pp?pp.kg:0`) : elle est maintenant INCONNUE (`null`). */
-    t('SCFH-E22 ⭐⭐ séance de MILO (une séance libre) : sans charge donnée, « la dernière fois » est la dernière séance LIBRE (57 · 57), jamais celle d\'un programme (99) ; sans séance libre → charge inconnue (null · null), pas un zéro inventé', egal(m1, [57, 57]) && egal(m2, [null, null]), js({ m1, m2 }));
+    t('SCFH-E22 ⭐⭐ (E21 B1, D-a) séance de MILO (une séance libre) : sans charge donnée, « la dernière fois » est celle de l\'exercice, où qu\'elle soit — la plus récente (le programme, 99 · 99), pas la séance libre plus ancienne (57)', egal(m1, [99, 99]) && egal(m2, [99, 99]), js({ m1, m2 }));
     // la 2ᵉ PORTE de Milo (`_applyMiloSession` : une séance tourne déjà, « remplacer ») lit la MÊME source — avant : la dernière fois de tous les programmes, par POSITION
     const milo2 = (h) => pg.evaluate(([h]) => { S.sessions = h; _pendingMiloSessions = [{ label: 'Séance fictive 17', exs: [{ name: 'Zorglub Presse Quantique', sets: [{ kg: 0, reps: 10, type: 'N', rest: 60 }, { kg: 0, reps: 10, type: 'N', rest: 60 }] }] }]; _miloPendingIdx = 0; _miloPendingBtn = null;
       S.wkt = { date: today(), startHour: 10, exs: [{ name: 'Exercice fictif à remplacer', sets: [{ kg: 0, reps: 5, done: false, type: 'N', rm1: 0 }] }] }; _applyMiloSession('replace'); return S.wkt ? JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map((s) => s.kg))) : null; }, [h]);
     const n1 = await milo2([await autre([ZO], 99, 1), await libre([ZO], 57, 4)]);
     const n2 = await milo2([await autre([ZO], 99, 1)]);
-    t('SCFH-E22b ⭐⭐ … la SECONDE porte de Milo (une séance tourne déjà, « remplacer ») lit la même source : 57 · 57 depuis la dernière séance libre, charge inconnue (null · null — oracle réécrit le 18/11 : plus de zéro inventé) sans elle — jamais 99', egal(n1, [57, 57]) && egal(n2, [null, null]), js({ n1, n2 }));
+    t('SCFH-E22b ⭐⭐ (E21 B1, D-a) … la SECONDE porte de Milo (une séance tourne déjà, « remplacer ») lit la même source : 99 · 99 (la dernière fois, où qu\'elle soit), que la séance libre plus ancienne existe ou non', egal(n1, [99, 99]) && egal(n2, [99, 99]), js({ n1, n2 }));
     t('SCFH-E23 aucun appel au modèle n\'est parti pendant ces scénarios (toute requête hors du serveur local est coupée)', dehors.every((d) => d.a !== 'coach' && !/anthropic/.test(d.u)), js(dehors.slice(0, 3)));
   });
 
@@ -512,7 +517,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([], [await ail([ZO], 'p-scfh-autre', 63, 7, 1)]);
     await pg.evaluate(() => { S.wkt = { date: today(), exs: [{ name: 'Zorglub Presse Quantique', note: '', sets: [{ kg: 0, reps: 10, type: 'N', done: false, rm1: 0, rest: 60 }] }] }; persist(); }); await voir(0);
     const j2 = await champs(0, 0); const jr2 = await repr();
-    t('SCFH-F15 ⭐⭐ une séance de PROGRAMME ne reprend pas une séance libre (champs vides, `_reprise` null) et une séance LIBRE ne reprend pas un programme — et réciproquement rien n\'est inventé', egal(j1, ['', '']) && egal(jr, [null]) && egal(j2, ['', '']) && egal(jr2, [null]), js({ j1, jr, j2, jr2 }));
+    t('SCFH-F15 ⭐⭐ (E21 B1, D-a) une séance de PROGRAMME ne reprend pas une séance libre (champs vides, `_reprise` null : la garde de ce jour reste ENTIÈRE) ; une séance LIBRE reprend, elle, la dernière fois de l\'exercice où qu\'elle soit — ici la séance d\'un programme (63 · 63, répétitions 7) — et rien n\'est inventé', egal(j1, ['', '']) && egal(jr, [null]) && egal(j2, ['7', '63']) && egal(jr2, [[63, 63]]), js({ j1, jr, j2, jr2 }));
     // F17 — le dropset dessine ses répétitions par un 2ᵉ chemin (la ligne courante) : même source admissible, donc rien d'un autre programme
     await raz([{ id: 'p-scfh-s17', name: 'Fictif S17', days: [{ label: 'JOUR A', exs: [EXO(CU, [SE(40, 10, 'N', 60), SE(36, 10, 'N', 0), SE(32, 10, 'N', 0)], { dropset: { paliers: 2, pct: 10, direction: 'down' } })] }] }], [await ail([CU], 'p-scfh-autre', 99, 7, 1)]);
     await charge(0, 0); await voir(0);

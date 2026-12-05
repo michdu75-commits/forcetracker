@@ -226,7 +226,9 @@ module.exports.ecran = async function (t, b, PORT) {
       S.sessions = H.hostile(['Zorglub Presse Quantique']); persist();
       return { prescrit: p.prescrit, w: H.charge(S.programmes.length - 1).exs[0].sets.map(s => s.kg + 'x' + s.reps).join() };
     });
-    t('SCHIS-S07 ⭐ un programme CRÉÉ dans l\'éditeur est « prescrit » : 1ᵉʳ usage = ses valeurs (55 × 10, puis deux charges INCONNUES × 10 — la charge non écrite reste vide : null depuis D-164, plus 0), pas l\'historique hostile (77)', crea.prescrit === true && crea.w === '55x10,nullx10,nullx10', js(crea));
+    /* ⚠️ RÉÉCRIT LE 05/12/2026 (E21 B1, ticket SEANCE-V4-REPRISE-01 ; dossiers E20 / E21 de N°3, GO de Michel) — l'ARBITRAGE a changé, l'invariant protégé reste : la charge PRESCRITE (55) n'est JAMAIS remplacée par l'historique. Avant, les deux charges NON écrites restaient vides (D-164 :
+       « jamais l'historique d'un autre contexte ») ; depuis E21 B1 (étape 2, D-b), un champ VIDE prend la dernière fois de l'exercice — ici un programme à UN seul jour, donc la source « dernière fois » est permise (77, l'historique hostile). Les dix lignes de cette famille d'oracles (SCHIS-S07, SCCH-A08, SCFH-C02 · C05 · C08, ICF-B04 · B05 · B16 · H02 · H03) sont réécrites ensemble, par la même décision. */
+    t('SCHIS-S07 ⭐ un programme CRÉÉ dans l\'éditeur est « prescrit » : 1ᵉʳ usage = ses valeurs ÉCRITES (55 × 10 : jamais remplacée) — et seules les deux charges NON écrites prennent la dernière fois de l\'exercice (77 × 10, E21 B1 étape 2 : un programme à un seul jour)', crea.prescrit === true && crea.w === '55x10,77x10,77x10', js(crea));
 
     // S8 — un programme d'AVANT (ni `prescrit`, ni identifiant de jour) : RÉÉCRIT LE 16/11/2026 (D-163, sondes H02/H03) — il suit la MÊME règle que les autres : 1ᵉʳ usage = SA prescription, jamais l'historique d'un autre contexte ; aucun `prescrit` ajouté (aucune migration)
     const anc = await pg.evaluate(() => {

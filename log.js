@@ -10804,9 +10804,14 @@ function _reprise(bloc,w,exs){
   const base=exs||((w===undefined&&S.wkt&&S.wkt.exs)||[]), lst=base.indexOf(e)>=0?base:base.concat([e]);
   let jour;
   if(c.progId)jour=_seancesDeCeJour(c);
-  else{ const v=_seancesExercice(e.name).find(x=>x&&x.sess&&!x.sess.progId); jour=v?[v.sess]:[]; }
+  else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }   // E21 B1 (D-a, GO de Michel 05/12) : une séance LIBRE (ajout, série, suggestion grise, ✓, séance de Milo) reprend la dernière fois de l'exercice, OÙ QU'ELLE SOIT — la source de « Précédent » (`getPrev`) ; avant : « la dernière séance LIBRE seulement » (arbitrage du 18/11, remplacé)
   const h=_prevDuJour(jour,e,lst);
-  return h.sets.length?{sess:jour[0],sets:h.sets}:null;
+  if(h.sets.length)return {sess:jour[0],sets:h.sets};
+  if(c.progId&&!e.exId){                                      // E21 B1 : un exercice AJOUTÉ à la main dans un jour de programme (un bloc SANS identité de programme) suit l'étape 2 (sources (i) (ii) (iii)) — un exercice absent du programme figure dans ZÉRO jour : la source « dernière fois » lui est permise. Un exercice DU programme (avec `exId`) a déjà reçu l'étape 2 au chargement : la suggestion grise, ✓ et « + série » gardent leur règle d'avant (D-164 / D-163), rien n'est suggéré en double
+    const prog=(S.programmes||[]).find(p=>p&&p.id===c.progId);
+    if(prog){ const day=c.progDayId?(prog.days||[]).find(d=>d&&d.id===c.progDayId):null; const b=_blocHistorique(e,lst,{prog,label:c.progLabel,day},jour); if(b)return {sess:b.sess,sets:b.sets}; }
+  }
+  return null;
 }
 /* La série d'avant qui correspond à chaque série du MODÈLE (par rôle : échauffement ↔ échauffement, travail ↔ travail), ou `null` — le pré-remplissage d'un exercice ou d'une série qu'on AJOUTE (même rapprochement que « Précédent », source admissible seulement). */
 function _reprisesPour(bloc,modele,w,exs){ const v=_reprise(bloc,w,exs); return v?_prevAligne(v.sets,modele):(modele||[]).map(()=>null); }
@@ -10859,7 +10864,73 @@ function _prevDuJour(seances,e,exs){
    ajoutée depuis n'en a pas (sa prescription reste). Sans identités (séance d'avant) : le rapprochement par RÔLE d'avant (`_prevAligne`), inchangé. */
 function _seriesAvant(prev,sets){
   if(!(prev||[]).some(x=>x&&x.sid))return _prevAligne(prev,sets);
-  return (sets||[]).map(s=>_serieParIdentite(prev,s));
+  const ids=(sets||[]).map(s=>_serieParIdentite(prev,s));
+  if(!ids.some(Boolean))return _prevAligne(prev,sets);   // E21 B1 (R2) : la séance d'avant porte des identités de série mais AUCUNE n'est partagée avec le jour chargé (après un remplacement, une structure refaite) — le chargement retombe sur le RÔLE, exactement comme « Précédent » (`_prevAligneDetail`) ; si quelques identités seulement sont partagées, rien ne change
+  return ids;
+}
+/* 🔁 E21 · B1 — LA REPRISE AUTOMATIQUE DES CHARGES MANQUANTES (ticket SEANCE-V4-REPRISE-01, BUGS.md §149 ① ; dossiers E19 / E20 / E21 de Claude N°3, la v3 PRÉVAUT ; GO de Michel du 05/12/2026).
+   ⛔ L'historique ne remplit QUE ce que l'étape 1 laisse VIDE (D1, D-163, D-168 inchangées) : une charge ou des répétitions PRESCRITES, une retouche manuelle, un PDC / « à vide » ÉCRIT ne bougent JAMAIS, et une charge dont la dernière séance de CE jour dit « inconnue » reste inconnue (la personne l'a laissée vide : c'est l'information la plus récente, D4).
+   ⭐ L'ÉTAPE 2 cherche la première source qui contient l'exercice, dans cet ordre : (i) une séance PLUS ANCIENNE de CE jour (même identité) · (ii) une séance de ce jour D'AVANT le 24/11 (sans identifiant) SEULEMENT avec la PREUVE en quatre conditions (`_seancesAnciennesDuJour`) · (iii) la dernière fois de l'exercice
+   (la source de « Précédent »), SEULEMENT s'il ne figure que dans UN jour du programme — la garde lourd / léger : un exercice présent dans deux jours ne la consulte jamais. Aucune source → le champ reste VIDE (D4). Le RANG d'un exercice ou d'une série n'est JAMAIS lu.
+   ⛔ Lecture seule : ni l'historique ni le programme ne sont modifiés ; une valeur reprise de l'historique ne devient JAMAIS une prescription (elle ne devient une adaptation réalisée que si la séance est terminée avec elle). */
+function _libJour(d,i){ return (d&&d.label)||('Jour '+(i+1)); }
+/* La DATE DE CRÉATION d'un programme, quand l'identifiant la dit : `'p'+Date.now()` (import, enregistrement, création) — 12 à 14 chiffres décimaux. Un identifiant posé plus tard au premier chargement (`_idStable` : préfixe + base 36 + aléa) ne date RIEN. 0 = inconnue. */
+function _creationProg(prog){ const m=/^p(\d{12,14})$/.exec(String(prog&&prog.id||'')); const n=m?+m[1]:0; return (n>1.5e12&&n<4e12)?n:0; }
+function _autreProgrammeALibelle(prog,label){
+  return (S.programmes||[]).some(q=>q&&q!==prog&&(!prog||q.id!==prog.id)&&((q.days&&q.days.length)?q.days.some((d,i)=>_libJour(d,i)===label):q.name===label));
+}
+function _partageExercices(sess,exsJour){
+  const noms=[...new Set((exsJour||[]).filter(Boolean).map(x=>x.name))];
+  const dans=new Set(((sess&&(sess.exs||sess.exercises))||[]).filter(Boolean).map(x=>x.name));
+  const n=noms.filter(x=>dans.has(x)).length;
+  return n>0&&n>=Math.min(2,noms.length);
+}
+/* ⭐ LA PREUVE EN QUATRE CONDITIONS (v3) — une séance ANCIENNE, sans identifiant, n'est reprise comme « CE jour » que si les QUATRE sont réunies : (1) son libellé est IDENTIQUE à celui du jour et UNIQUE dans ce programme ; (2) AUCUN autre programme enregistré n'a de jour à ce libellé ;
+   (3) la DATE DE CRÉATION du programme est connue (identifiant horodaté) et la séance lui est POSTÉRIEURE ; (4) elle partage AU MOINS DEUX exercices avec ce jour, en noms exacts (tous, si le jour n'en a qu'un). Une seule condition manque → la source (ii) ne joue pas pour ce jour (l'étape (iii) reste possible, exercice par exercice, avec sa propre garde).
+   La plus récente d'abord (`_cmpSeances`). `day` : le jour (absent pour un programme à UN seul jour, dont le libellé EST le nom). */
+function _seancesAnciennesDuJour(prog,label,day,exsJour){
+  if(!prog||!label)return [];
+  const unique=(prog.days&&prog.days.length)?_joursMemeLibelle(prog,label)===1:true;                       // (1) libellé unique dans ce programme
+  if(!unique||_autreProgrammeALibelle(prog,label))return [];                                            // (2) aucun autre programme enregistré à ce libellé
+  const cree=_creationProg(prog); if(!cree)return [];                                                     // (3) la date de création est connue…
+  return _seancesTrain().filter(s=>s&&!s.progId&&!s.progDayId&&s.progLabel===label&&_tsSeance(s)>cree&&_partageExercices(s,exsJour)).sort(_cmpSeances);   // …la séance lui est postérieure ; (4) ≥ 2 exercices en commun
+}
+/* La garde « un seul jour » (lourd / léger) : l'exercice figure-t-il dans AU PLUS UN jour du programme (nom exact) ? Un exercice absent du programme (ajouté à la main) figure dans zéro jour : permis. */
+function _exerciceDansUnSeulJour(prog,e){
+  if(!prog||!e)return false;
+  if(!(prog.days&&prog.days.length))return true;
+  return prog.days.filter(d=>d&&(d.exs||[]).some(x=>x&&x.name===e.name)).length<=1;
+}
+/* Le bloc d'historique qui sert l'étape 2 pour l'exercice `e` (parmi les exercices `exs` du jour) : `{sets,sess,nature}` ou `null`. `jour` : les séances faites de CE jour (la plus récente d'abord) ; la 1ʳᵉ est celle de l'étape 1, on lit les PLUS ANCIENNES. */
+function _blocHistorique(e,exs,ctx,jour){
+  const parSeance=(liste,nature)=>{ for(const s of liste){ const h=_prevDuJour([s],e,exs); if(h.sets.length)return {sets:h.sets,sess:s,nature}; } return null; };
+  let r=parSeance((jour||[]).slice(1),'jour');                                                              // (i) une séance PLUS ANCIENNE de CE jour
+  if(r)return r;
+  r=parSeance(_seancesAnciennesDuJour(ctx.prog,ctx.label,ctx.day,exs),'ancien');                           // (ii) une séance de ce jour d'AVANT le 24/11, avec preuve
+  if(r)return r;
+  /* (iii) la dernière fois de l'exercice, s'il ne figure que dans un jour — ET si son NOM désigne UN seul bloc de la séance : deux blocs de même nom (le curl du programme et un curl ajouté), « lequel est le même ? » on ne sait pas → rien (jamais par le rang) */
+  if(_exerciceDansUnSeulJour(ctx.prog,e)&&(exs||[]).filter(x=>x&&x!==e&&x.name===e.name).length===0){ const v=_prevSeance(e.name); if(v)return {sets:v.sets,sess:v.sess,nature:'derniere'}; }
+  return null;
+}
+/* L'étape 2 sur UN exercice déjà construit (`obj`, par l'étape 1) : remplit, série par série, la charge et les répétitions encore VIDES. `pa` : les séries d'avant de l'étape 1 (`_seriesAvant`) — une série qui y avait une source (même à charge inconnue) n'est JAMAIS touchée. */
+function _completerVides(e,obj,pa,jour,exs,ctx){
+  const vide=(s0,so,i,champ)=>{
+    if(pa[i]||(s0&&s0.ed&&s0.ed[champ]>0))return false;                                                       // l'étape 1 a une source / une retouche manuelle : elle gagne
+    if(champ==='kg')return !_kgConnu(so.kg)&&!so.vide&&_pdcDe(so)===null&&so.type!=='D';                      // ni prescrite, ni « à vide », ni PDC écrit, ni palier de dropset (calculé depuis la charge de départ)
+    return so.reps===null&&!so.maxi;
+  };
+  const besoin=obj.sets.some((so,i)=>vide(e.sets[i],so,i,'kg')||vide(e.sets[i],so,i,'reps'));
+  if(!besoin)return;
+  const src=_blocHistorique(e,exs,ctx,jour);
+  if(!src)return;
+  const ech=s=>!!(s&&(s.type==='É'||s.type==='W'));
+  const al=_prevAligneDetail(src.sets,obj.sets);
+  obj.sets.forEach((so,i)=>{
+    const x=al[i]; if(!x||!x.p)return;
+    if(ech(so)&&!x.exact)return;                                                                              // un échauffement ne prend un échauffement que de rang EXACT (jamais le dernier répété, jamais une série de travail)
+    if(vide(e.sets[i],so,i,'kg')&&_kgConnu(x.p.kg)){ so.kg=x.p.kg; Object.assign(so,_pdcVideDe(x.p)); }
+    if(vide(e.sets[i],so,i,'reps')&&x.p.reps!==null&&x.p.reps!==undefined&&x.p.reps!=='')so.reps=x.p.reps;
+  });
 }
 /* 🧵 UN SEUL PROPRIÉTAIRE de « quelle série d'avant est LA MIENNE ? » (R2, assemblage du 17/11/2026) : la même identité `sid`, le même rôle (échauffement / travail), et UNE seule candidate. Lue par le chargement d'un jour
    (`_seriesAvant`) ET par la colonne « Précédent » / la suggestion grise / le commentaire de la dernière fois (`_prevAligneDetail`) — la copie qui y avait été recopiée pouvait diverger de la première. */
@@ -10875,7 +10946,7 @@ function _serieParIdentite(prev,s){
    · D-168 : un champ ÉDITÉ À LA MAIN (`set.ed.kg` / `set.ed.reps` / `set.ed.rest`, l'instant de la retouche, posé par l'éditeur) PLUS RÉCENT que la séance qui le reprendrait garde la valeur du programme ; les autres séries ET les autres champs de la même
      série gardent leur progression. Le REPOS suit la même règle depuis le 16/11 (sondes H09/H10) : ce que la séance d'avant avait pour cette série, sauf retouche plus récente du repos ; un repos inconnu (0) dans l'historique laisse celui du programme.
    ⛔ Aucun nom d'exercice n'est lu pour décider (seulement pour départager, en dernier recours, des blocs d'AVANT les identités) : des séries, des types, des instants et des identifiants. */
-function _exsDeProgramme(exs,jour,repsDef){
+function _exsDeProgramme(exs,jour,repsDef,ctx){
   return (exs||[]).map(e=>{
     const h=_prevDuJour(jour||[],e,exs), prev=h.sets, ts=h.ts;
     // Pré-remplissage PAR SÉRIE depuis la séance précédente (comme la colonne « Précédent » et addSet) — série i → sa série d'avant, sinon valeur du programme.
@@ -10901,6 +10972,7 @@ function _exsDeProgramme(exs,jour,repsDef){
         ...(s.restTxt?{restTxt:String(s.restTxt)}:{})   // IMPORT-IA-FIDELITE-01 : la consigne de repos écrite (une plage) suit la série
       };
     })};
+    if(ctx)_completerVides(e,obj,_pa,jour,exs,ctx);                      // E21 B1 : l'étape 2 — l'historique ne remplit QUE ce que l'étape 1 laisse vide (sans `ctx` — un appelant qui ne connaît pas le programme —, jamais)
     if(e.group){obj.group=e.group;obj.groupType=e.groupType||'super';} // propage le superset
     _recopierDropset(e,obj);                                              // LOT 6 / ML-A
     return obj;
@@ -10914,7 +10986,7 @@ function _loadProgDayVraiment(progIdx,dayIdx){
   _assurerIdentites(prog,day);                                  // D-163 : les identités (programme · jour · exercices · séries) se posent ici, paresseusement (persistées par le `persist()` plus bas) — aucun autre champ n'est touché
   const _jour=_seancesDuJour(prog,_lbl,day);                    // D-163 : TOUS les programmes — les séances faites de CE jour de CE programme, la plus récente d'abord
   // D-163 : « précédent » = la dernière séance de CE JOUR du programme (par identifiant), jamais l'historique d'ailleurs (voir plus haut).
-  S.wkt={date:today(),progLabel:_lbl,progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10)};
+  S.wkt={date:today(),progLabel:_lbl,progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10,{prog,label:_lbl,day})};
   /* 🏃 ft-v1168 — LE CARDIO PART DANS SON BLOC, Y COMPRIS POUR UN PROGRAMME IMPORTÉ AVANT.
      ⛔⛔ POSÉ ICI, AVANT les avertissements : ceux-ci lisent `S.wkt.exs` et s'ATTACHENT aux
         exercices. Extraire APRÈS laisserait la ligne de cardio recevoir des avertissements de
@@ -11345,7 +11417,7 @@ function _loadProgVraiment(idx){
     date:today(),
     progLabel:prog.name,
     progId:prog.id,
-    exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5)
+    exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5,{prog,label:prog.name,day:null})
   };
   /* 🏃 ft-v1168 — LA JUMELLE DU CARDIO AUSSI (R8). Un programme à UN SEUL jour n'a pas d'objet
      `day` : c'est le programme lui-même qui porte ses exercices. On passe donc `prog`, et le

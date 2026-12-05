@@ -220,20 +220,22 @@ module.exports.ecran = async function (t, b, PORT) {
     t('ICF-B02 ⭐⭐ 1ᵉʳ USAGE — le squat prescrit « 115·107,5·107,5 » s\'ouvre en 115·107,5·107,5 (jamais 80·92,5·102,5 : le top set et les back-off ne sont pas remplacés par une autre méthode)',
       sq.sets.map(s => s.kg).join(',') === '115,107.5,107.5', sq.sets.map(s => s.kg).join(','));
     t('ICF-B03 ⭐ la barre « à vide » reste « à vide » à la séance (`vide`, 0 kg) — la charge d\'une série d\'historique ne la remplace pas', dc.sets[0].vide === true && dc.sets[0].kg === 0 && !dc.sets[1].vide, js(dc.sets.slice(0, 2)));
-    t('ICF-B04 ⛔ une donnée NON PRESCRITE (« charge adaptée ») reste vide à la séance : rien n\'est écrit à la place de la personne (charge inconnue : null, pas un zéro) — sa suggestion est le grisé du champ',
-      rien.sets.every(s => s.kg === null && !s.vide), js(rien.sets));
+    /* ⚠️ RÉÉCRITS LE 05/12/2026 (E21 B1, SEANCE-V4-REPRISE-01 ; décision D-b des dossiers E20 / E21, GO de Michel) — c'est le cas de Michel : un programme IMPORTÉ dont une ligne ne prescrit AUCUNE charge (« Charge adaptée »). Avant, elle restait vide à la séance (D-164 : « jamais l'historique d'une séance libre ») ; depuis E21 B1, un champ VIDE prend la
+       dernière fois de l'exercice (étape 2, source (iii) : « Leg Curl » ne figure que dans UN jour) — ici 55, l'historique. Ce qui RESTE protégé (B01 · B02 · B03 ci-dessus) : toute valeur ÉCRITE par le document, la barre « à vide » — jamais remplacées. Une charge INCONNUE d'un exercice SANS historique reste `null` (E21-A, C11). */
+    t('ICF-B04 ⛔ (E21 B1) une donnée NON PRESCRITE (« charge adaptée ») prend, au chargement, la dernière fois de l\'exercice (55, l\'historique de la personne) : elle ne reste plus vide à la place de la personne ; rien n\'est un zéro inventé, et aucune ligne « à vide » n\'apparaît',
+      rien.sets.every(s => s.kg === 55 && !s.vide), js(rien.sets));
     const ph = await pg.evaluate(() => { const r = n => { const row = document.getElementById('sr-' + n); const i = row ? row.querySelectorAll('.sinp') : []; return { kg: i[1] ? i[1].placeholder : null, valeur: i[1] ? i[1].value : null }; };
       const a = { vide: r('0-0'), travail: r('0-5') }; _expandedEx = 2; renderExBlocks(); a.rien = r('2-0'); a.prevRien = document.querySelector('#sr-2-0 .sprev').textContent.replace(/\s+/g, ' ').trim(); _expandedEx = 0; renderExBlocks(); a.prevTravail = document.querySelector('#sr-0-5 .sprev').textContent.replace(/\s+/g, ' ').trim(); return a; });
-    t('ICF-B05 ⭐ l\'HISTORIQUE RESTE VISIBLE dans la colonne « Précédent » (97,5 · 55) mais n\'est plus SUGGÉRÉ dans le champ de charge : il vient d\'une séance LIBRE, pas de ce jour de ce programme (arbitrage du 17/11/2026 — oracle RÉÉCRIT : il exigeait le grisé « 97.5 » / « 55 » ; l\'invariant « l\'historique reste visible » est gardé, « à vide » sur la barre aussi)',
-      ph.vide.kg === 'à vide' && ph.travail.valeur === '85' && ph.travail.kg === '' && ph.rien.valeur === '' && ph.rien.kg === '' && /97[.,]5/.test(ph.prevTravail) && /55/.test(ph.prevRien), js(ph));
+    t('ICF-B05 ⭐ (E21 B1) l\'HISTORIQUE RESTE VISIBLE dans la colonne « Précédent » (97,5 · 55) ; la charge PRESCRITE (85) n\'est jamais remplacée et le champ ne porte pas de grisé ; la charge qui n\'était pas prescrite (Leg Curl) est REMPLIE avec la dernière fois (55) ; « à vide » sur la barre aussi',
+      ph.vide.kg === 'à vide' && ph.travail.valeur === '85' && ph.travail.kg === '' && ph.rien.valeur === '55' && ph.rien.kg === '' && /97[.,]5/.test(ph.prevTravail) && /55/.test(ph.prevRien), js(ph));
     const gp = await pg.evaluate(() => ({ prev: getPrev('Développé Couché').length, kg: getPrev('Développé Couché').map(s => s.kg).join(',') }));
     t('ICF-B06 ⛔ `getPrev` (la colonne « Précédent » et la feuille « 4 dernières séances ») lit toujours l\'historique, tous programmes confondus — inchangé', gp.prev === 6 && gp.kg === '45,65,82.5,97.5,97.5,97.5', js(gp));
 
     // B1bis — VALIDER d'un appui ✓ : la barre « à vide » s'enregistre à 0 kg (jamais `NaN` : le champ porte le TEXTE « à vide »), la suggestion grise d'une donnée non prescrite est reprise par l'appui (mécanisme de toutes les séries)
     const tap = await pg.evaluate(() => { toggleSet(0, 0); _expandedEx = 2; renderExBlocks(); toggleSet(2, 0); const a = S.wkt.exs[0].sets[0], b = S.wkt.exs[2].sets[0]; _expandedEx = 0; renderExBlocks();
       return { vide: { kg: a.kg, vide: !!a.vide, done: !!a.done, reps: a.reps }, rien: { kg: b.kg, vide: !!b.vide, done: !!b.done } }; });
-    t('ICF-B16 ⭐ valider la barre « à vide » d\'un appui ✓ : 0 kg, `vide` conservé, jamais NaN ; valider la charge NON prescrite ne reprend RIEN d\'une séance libre (55) : elle reste inconnue (`null`) — arbitrage du 17/11/2026 (oracle RÉÉCRIT : il exigeait kg = 55, « le seul chemin par lequel l\'historique entre » ; l\'historique d\'une séance libre n\'entre plus par ✓, seul celui du même jour du même programme)',
-      tap.vide.kg === 0 && tap.vide.vide === true && tap.vide.done === true && tap.vide.reps === 10 && tap.rien.kg === null && tap.rien.vide === false && tap.rien.done === true, js(tap));
+    t('ICF-B16 ⭐ (E21 B1) valider la barre « à vide » d\'un appui ✓ : 0 kg, `vide` conservé, jamais NaN ; valider la charge qui n\'était pas prescrite garde la valeur déjà reprise au chargement (55, la dernière fois) — jamais un zéro ni un `NaN`',
+      tap.vide.kg === 0 && tap.vide.vide === true && tap.vide.done === true && tap.vide.reps === 10 && tap.rien.kg === 55 && tap.rien.vide === false && tap.rien.done === true, js(tap));
 
     // B2 — un AUTRE jour du même programme : le développé couché SECONDAIRE ne reprend pas les séries lourdes du jour 1
     const w2 = await charger(idx, 1);
@@ -446,12 +448,16 @@ module.exports.ecran = async function (t, b, PORT) {
     const HIST2 = [{ id: 1763000000000, ts: 1763000000000, date: '2026-11-01', progLabel: 'Séance libre', exs: ['Développé Couché', 'Squat à la Barre', 'Traction', 'Curl Marteau'].map(n => ({ name: n, sets: [{ kg: 30, reps: 12, type: 'N', done: true }, { kg: 30, reps: 12, type: 'N', done: true }] })), volume: 1, synced: true, uniConv: 1 }];
     await pg.evaluate(([h]) => { S.sessions = h; persist(); }, [HIST2]);
     const charges = []; for (let d = 0; d < pr.days.length; d++) { const w = await charger(ir, d); charges.push(w.exs.map(forme)); }
-    t('ICF-H02 ⭐⭐ D1 — programme → SÉANCE chargée : exactement la prescription du document, champ par champ, sur les deux jours — malgré un historique différent (30 × 12) — l\'historique reste visible, il ne remplace rien',
-      JSON.stringify(charges) === JSON.stringify(attendu), js({ attendu: attendu[0][0], charge: charges[0] && charges[0][0] }));
+    /* ⚠️ RÉÉCRIT LE 05/12/2026 (E21 B1, SEANCE-V4-REPRISE-01 ; décision D-b des dossiers E20 / E21, GO de Michel) : D1 reste ENTIER — tout champ ÉCRIT par le document (séries, types, charges, « à vide », reps, repos, consignes, commentaires) est celui du document, malgré l'historique (30 × 12). Ce qui change : une charge que le document
+       NE prescrit PAS (ici « Traction », écrite `0` dans le document = non indiquée, `null`) prend la dernière fois de l'exercice (30, l'historique posé exprès) ; un exercice SANS historique (« Rowing Poitrine Appuyée ») reste vide. `attenduH2` = le document + ce seul remplissage, calculé par la règle (jamais par un nom d'exercice). */
+    const nomsHist = new Set(HIST2[0].exs.map(x => x.name));
+    const attenduH2 = JSON.parse(JSON.stringify(attendu)).map(d => d.map(e => nomsHist.has(e.n) ? Object.assign(e, { s: e.s.map(x => { const c = x.split('|'); if (c[1] === '' && c[2] !== 'true') c[1] = '30'; return c.join('|'); }) }) : e));
+    t('ICF-H02 ⭐⭐ D1 — programme → SÉANCE chargée : tout champ ÉCRIT par le document est exactement celui du document, champ par champ, sur les deux jours — malgré un historique différent (30 × 12) ; seule une charge NON prescrite prend la dernière fois (E21 B1 : « Traction », 30) ; l\'historique reste visible',
+      JSON.stringify(charges) === JSON.stringify(attenduH2), js({ attendu: attenduH2[0][2], charge: charges[0] && charges[0][2] }));
     // H3 — la séance ENREGISTRÉE (toutes les séries validées) : les mêmes champs, rattachée au programme et au jour
     const rec = await pg.evaluate(async ([i]) => { S.wkt = null; _loadProgDayVraiment(i, 0); S.wkt.exs.forEach(e => e.sets.forEach(s => { s.done = true; })); await finishWorkout(); const se = S.sessions[0]; return JSON.parse(JSON.stringify({ exs: se.exs, progId: se.progId, progLabel: se.progLabel })); }, [ir]);
     t('ICF-H03 ⭐ D1 — SÉANCE enregistrée : les mêmes champs que ceux chargés (séries, types, charges, « à vide », reps, repos et consigne, commentaires), séries toutes validées, rattachée au programme et au jour',
-      JSON.stringify(rec.exs.map(forme)) === JSON.stringify(attendu[0]) && rec.exs.every(e => e.sets.every(s => s.done === true)) && rec.progId === pr.id && rec.progLabel === 'JOUR RICHE A', js({ progId: rec.progId === pr.id, label: rec.progLabel }));
+      JSON.stringify(rec.exs.map(forme)) === JSON.stringify(attenduH2[0]) && rec.exs.every(e => e.sets.every(s => s.done === true)) && rec.progId === pr.id && rec.progLabel === 'JOUR RICHE A', js({ progId: rec.progId === pr.id, label: rec.progLabel }));
   });
 
   // ═══ I. ÉCHAUFFEMENTS — conservation exacte (étude des échauffements, nuit n°2) : une ligne de musculation n'est jamais prise pour du cardio (ses séries ne DISPARAISSENT pas), ni enregistrée avec une lettre hors N / É / X ═══
