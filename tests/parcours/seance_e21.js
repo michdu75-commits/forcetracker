@@ -345,6 +345,124 @@ module.exports.ecran = async function (t, b, PORT) {
     t('E21-F13 ⭐ `prescritLe` VOYAGE avec la sauvegarde cloud (le serveur rend les programmes tels quels) : le corps envoyé le porte', typeof pl === 'number' && !!corps && Array.isArray(corps.programmes) && corps.programmes[0] && corps.programmes[0].prescritLe === pl, js(corps ? { n: (corps.programmes || []).length, p: corps.programmes && corps.programmes[0] && corps.programmes[0].prescritLe } : 'aucun saveProfile intercepté'));
   });
 
+  // ═══ H. B3 — LA CHARGE « PAR HALTÈRE » À L'IMPORT (D-d · C12 · C13 · C13b · C13c ; D-166 maintenue : aucune conversion rétroactive, aucune multiplication en séance) ═══
+  await section('H', async () => {
+    const N2 = 'Développé Incliné Haltères', N2B = 'Écarté Haltères', N2C = 'Développé Haltères Assis', N1 = 'Rowing Haltère (Tirage Horizontal)', NB = 'Squat à la Barre', NINC = 'Zorglub Presse Quantique';
+    const DX = (name, kgs, extra) => Object.assign({ name, sets: kgs.length, reps: 8, repsPerSet: kgs.map(() => 8), specialSets: [], kg: 0, kgPerSet: kgs, supersetGroup: '', setType: '', note: '' }, extra || {});
+    const doc = exs => ({ name: 'Document haltères fictif', weeks: 0, startDate: '', days: [{ label: 'JOUR 1', exercises: exs }] });
+    /** Le VRAI chemin de réception d'un document (celui d'`analyzeImportPhotos`, sans réseau) jusqu'à l'aperçu. */
+    const recevoir = d => pg.evaluate(d => { impRecommencer(true); _impExtracted = d; _impLireCharges(); _mergeImportSeances(); _mergeImportBlocsEch(); _impConserverSpeciales(); _vmMatchExtracted(); _impCardioAConfirmer(); _impOuverts.clear(); document.getElementById('ov-import-prog').classList.add('open'); _renderImpConfirm(); impGoStep(4); }, d);
+    const lire = () => pg.evaluate(() => ({
+      ex: _impExtracted.days[0].exercises.map(e => ({ n: e.name, kg: e.kgPerSet.slice(), note: e.note })),
+      txt: document.getElementById('imp-preview').innerText.replace(/\s+/g, ' '),
+      doc: !!document.getElementById('imp-halt-doc'),
+      docTxt: (document.getElementById('imp-halt-doc') || { innerText: '' }).innerText.replace(/\s+/g, ' '),
+      lig: [...document.querySelectorAll('#imp-preview .imp-halt-lig')].map(x => x.innerText.replace(/\s+/g, ' ')),
+      ment: [...document.querySelectorAll('#imp-preview .imp-halt-ment')].map(x => x.innerText.replace(/\s+/g, ' '))
+    }));
+    const kg = (r, nom) => { const e = r.ex.find(x => x.n === nom); return e ? e.kg.join(',') : '∅'; };
+
+    // H01 — C13 : une mention écrite suit SA ligne : deux haltères connu → total ; un bras → tel quel ; inconnu → rien (le texte reste)
+    await recevoir(doc([DX(N2, ['24 kg par haltère', '24 kg par haltère', '24 kg par haltère']), DX(N1, ['20 kg par haltère', '20 kg par haltère']), DX(NINC, ['24 kg par haltère', '24 kg par haltère'])]));
+    let r = await lire();
+    t('E21-H01 ⭐⭐ C13 — « 24 kg par haltère » sur un exercice à DEUX haltères du catalogue → le TOTAL (48), et l\'aperçu le dit : « 48 kg (écrit : 24 kg par haltère) » ; sur un exercice à UN bras (« Rowing Haltère ») → 20 tel quel (D-166)',
+      kg(r, N2) === '48,48,48' && kg(r, N1) === '20,20' && r.ment.some(x => /48 kg \(écrit : 24 kg par haltère\)/.test(x)), js({ kg: r.ex.map(e => [e.n, e.kg.join(',')]), ment: r.ment }));
+    const inconnu = r.ex.find(x => x.n === NINC);
+    t('E21-H02 ⛔ C13c — sur un exercice INCONNU du catalogue : AUCUNE conversion (la charge reste non renseignée) et le texte écrit reste dans la note ; jamais un ×2 sur un exercice à un bras ni sur l\'inconnu',
+      inconnu && inconnu.kg.every(x => x === null) && /24 kg par haltère/.test(inconnu.note) && !/48/.test(JSON.stringify(inconnu.kg)), js(inconnu));
+    t('E21-H03 ⭐ une mention lue laisse sa trace dans la NOTE de l\'exercice (« Charge écrite : 24 kg par haltère (retenu : 48 kg au total, deux haltères) ») — le texte du document n\'est jamais perdu',
+      /Charge écrite : 24 kg par haltère \(retenu : 48 kg au total, deux haltères\)/.test(r.ex.find(x => x.n === N2).note), js(r.ex.find(x => x.n === N2)));
+
+    // H04 — C13b : un document MIXTE : A « 24 kg par haltère » → 48 ; B « 48 kg au total » → 48 ; C « 26 kg » (nombre seul) → un choix POUR CETTE LIGNE, sinon non renseignée ; une réponse globale n'écrase jamais A ni B
+    await recevoir(doc([DX(N2, ['24 kg par haltère', '24 kg par haltère']), DX(N2B, ['48 kg au total', '48 kg au total']), DX(N2C, ['26 kg', '26 kg'])]));
+    r = await lire();
+    t('E21-H04 ⭐⭐ C13b — document MIXTE : A (« 24 kg par haltère ») → 48 ; B (« 48 kg au total ») → 48 ; C (« 26 kg », nombre seul, deux haltères) → NON RENSEIGNÉE (aucune hypothèse globale) avec une proposition POUR CETTE LIGNE ; aucune question « pour le document »',
+      kg(r, N2) === '48,48' && kg(r, N2B) === '48,48' && kg(r, N2C) === ',' && r.doc === false && r.lig.length === 1 && /26 kg/.test(r.lig[0]) && /Par haltère \(52 au total\)/.test(r.lig[0]) && /Au total \(26\)/.test(r.lig[0]) && /Laisser vide/.test(r.lig[0]), js({ kg: r.ex.map(e => [e.n, e.kg.join(',')]), doc: r.doc, lig: r.lig }));
+    t('E21-H05 ⛔ C13b — la ligne sans mention garde son texte en note (« Charge non précisée : 26 kg ») tant que la personne n\'a pas choisi',
+      /Charge non précisée : 26 kg/.test(r.ex.find(x => x.n === N2C).note), js(r.ex.find(x => x.n === N2C)));
+    await pg.evaluate(() => impHaltDoc('haltere'));    // une réponse GLOBALE sur un document mixte : refusée, ni A ni B ni C ne bougent
+    r = await lire();
+    t('E21-H06 ⭐⭐ C13b — une réponse globale n\'écrase JAMAIS les lignes qui portent leur mention : sur un document mixte elle est sans effet (A 48 · B 48 · C reste vide)', kg(r, N2) === '48,48' && kg(r, N2B) === '48,48' && kg(r, N2C) === ',', js(r.ex.map(e => [e.n, e.kg.join(',')])));
+    await pg.evaluate(() => impHaltLigne(0, 2, 0, 'haltere'));
+    r = await lire();
+    const apres1 = kg(r, N2C);
+    await pg.evaluate(() => impHaltLigne(0, 2, 0, 'total'));
+    r = await lire();
+    const apres2 = kg(r, N2C);
+    await pg.evaluate(() => impHaltLigne(0, 2, 0, null));
+    r = await lire();
+    t('E21-H07 ⭐⭐ C13b — le choix POUR CETTE LIGNE : « par haltère » → 52 ; « au total » → 26 ; « annuler » → de nouveau non renseignée ; A et B n\'ont pas bougé (48 · 48)', apres1 === '52,52' && apres2 === '26,26' && kg(r, N2C) === ',' && kg(r, N2) === '48,48' && kg(r, N2B) === '48,48', js({ apres1, apres2, final: kg(r, N2C) }));
+
+    // H08 — C13c : « 2 × 24 kg » reste NON LU ; trois réponses POUR CETTE LIGNE
+    await recevoir(doc([DX(N2, ['2 x 24 kg', '2 x 24 kg', '2 x 24 kg'])]));
+    r = await lire();
+    t('E21-H08 ⭐⭐ C13c — « 2 × 24 kg » reste NON LU (jamais « 2 » ni « 24 » d\'office) ; l\'aperçu propose, POUR CETTE LIGNE : « Deux haltères de 24 (48 au total) » · « 24 kg sur 2 séries » · « Laisser vide »',
+      kg(r, N2) === ',,' && r.lig.length === 1 && /Deux haltères de 24 \(48 au total\)/.test(r.lig[0]) && /24 kg sur 2 séries/.test(r.lig[0]) && /Laisser vide/.test(r.lig[0]), js({ kg: kg(r, N2), lig: r.lig }));
+    await pg.evaluate(() => impHaltLigne(0, 0, 0, 'deux')); r = await lire(); const deux = kg(r, N2), noteDeux = r.ex[0].note;
+    await pg.evaluate(() => impHaltLigne(0, 0, 0, 'serie')); r = await lire(); const serie = kg(r, N2);
+    await pg.evaluate(() => impHaltLigne(0, 0, 0, 'vide')); r = await lire(); const vide = kg(r, N2), noteVide = r.ex[0].note;
+    t('E21-H09 ⭐⭐ C13c — « deux haltères de 24 » → 48 ; « 24 kg sur 2 séries » → 24 ; « laisser vide » → non renseignée ; le texte écrit reste dans la note à chaque état (« Charge écrite : … (retenu : 48 kg …) » puis « Charge non lue : 2 x 24 kg »)',
+      deux === '48,48,48' && serie === '24,24,24' && vide === ',,' && /Charge écrite : 2 x 24 kg \(retenu : 48 kg au total, deux haltères\)/.test(noteDeux) && /Charge non lue : 2 x 24 kg/.test(noteVide) && !/retenu/.test(noteVide), js({ deux, serie, vide, noteDeux, noteVide }));
+
+    // H10 — le DOCUMENT SANS AUCUNE MENTION : une question pour le document, appliquée à ces seuls nombres ; sans réponse, tel qu'écrit
+    await recevoir(doc([DX(N2, [24, 24, 24]), DX(NB, [100, 100]), DX(N1, [20, 20])]));
+    r = await lire();
+    t('E21-H10 ⭐⭐ D-d — document SANS aucune mention : UNE question pour le document, qui ne nomme QUE l\'exercice à deux haltères (Développé Incliné Haltères — ni le squat à la barre, ni le rowing à un bras) ; sans réponse, rien n\'est converti (24 · 100 · 20 tels qu\'écrits)',
+      r.doc && /Développé Incliné Haltères/.test(r.docTxt) && !/Squat/.test(r.docTxt) && !/Rowing/.test(r.docTxt) && kg(r, N2) === '24,24,24' && kg(r, NB) === '100,100' && kg(r, N1) === '20,20', js({ doc: r.docTxt, kg: r.ex.map(e => [e.n, e.kg.join(',')]) }));
+    await pg.evaluate(() => impHaltDoc('haltere')); r = await lire(); const h2 = [kg(r, N2), kg(r, NB), kg(r, N1)];
+    await pg.evaluate(() => impHaltDoc('total')); r = await lire(); const h3 = [kg(r, N2), kg(r, NB), kg(r, N1)];
+    await pg.evaluate(() => impHaltDoc('haltere')); await pg.evaluate(() => impHaltDoc(null)); r = await lire(); const h4 = [kg(r, N2), kg(r, NB), kg(r, N1)];
+    t('E21-H11 ⭐⭐ D-d — la réponse du document ne touche QUE les nombres seuls des exercices à deux haltères : « par haltère » → 48 (le squat à la barre 100 et le rowing à un bras 20 ne bougent pas) ; « au total » → 24 ; « annuler » → 24',
+      egal(h2, ['48,48,48', '100,100', '20,20']) && egal(h3, ['24,24,24', '100,100', '20,20']) && egal(h4, ['24,24,24', '100,100', '20,20']), js({ h2, h3, h4 }));
+
+    // H12 — l'ENREGISTREMENT lit la même chose que l'aperçu (R2) ; aucune trace transitoire dans le programme ; D-166 : aucune multiplication au chargement (48 → 48, 20 → 20)
+    await pg.evaluate(() => impHaltDoc('haltere'));
+    const sauve = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    const pr = sauve[sauve.length - 1];
+    t('E21-H12 ⭐⭐ D-d — après « par haltère » l\'enregistrement écrit 48 pour le développé incliné (100 et 20 intacts) ; AUCUNE trace transitoire (`_kgLig`, `_kgMixte`, `_kgHalt`) dans le programme enregistré',
+      pr.days[0].exs[0].sets.every(s => s.kg === 48) && pr.days[0].exs[1].sets.every(s => s.kg === 100) && pr.days[0].exs[2].sets.every(s => s.kg === 20) && !/_kgLig|_kgMixte|_kgHalt/.test(JSON.stringify(sauve)), js(pr.days[0].exs.map(e => [e.name, e.sets.map(s => s.kg).join(',')])));
+    const w2 = await charge(0, 0);
+    t('E21-H13 ⛔ C12 (D-166) — au CHARGEMENT en séance, aucune multiplication : 48 reste 48 (deux haltères), 20 reste 20 (un bras) ; rien n\'est converti rétroactivement',
+      kgDe(w2, N2) === '48,48,48' && kgDe(w2, N1) === '20,20', js(LU(w2)));
+    // H14 — sans réponse, l'enregistrement garde les nombres TELS QU'ÉCRITS (le comportement d'avant, jamais une conversion silencieuse)
+    await recevoir(doc([DX(N2, [24, 24, 24])]));
+    const sauve0 = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    t('E21-H14 ⛔ D-d — SANS réponse à la question, l\'enregistrement garde 24 tel qu\'écrit (aucune conversion silencieuse, aucun blocage : la question informe sans bloquer)', sauve0[0].days[0].exs[0].sets.every(s => s.kg === 24), js(sauve0[0].days[0].exs[0].sets.map(s => s.kg)));
+
+    // H15 — les lignes regroupées (échauffement + travail) gardent leur proposition À LEUR série
+    await recevoir(doc([DX(N2 + ' - échauffement', [10, 10]), DX(N2, ['2 x 24 kg', '2 x 24 kg', '2 x 24 kg'])]));
+    r = await lire();
+    const unique = r.ex.length === 1;
+    await pg.evaluate(() => impHaltLigne(0, 0, 0, 'deux')); r = await lire();
+    t('E21-H15 ⭐ le regroupement échauffement + travail d\'un MÊME exercice garde la proposition à SES séries : la réponse « deux haltères » n\'écrit que les 3 séries de travail (10 · 10 · 48 · 48 · 48), jamais l\'échauffement',
+      unique && r.ex[0].kg.join(',') === '10,10,48,48,48', js({ unique, kg: r.ex.map(e => [e.n, e.kg.join(',')]) }));
+  });
+
+  // ═══ I. LE FORMAT DES PRESCRIPTIONS DE MILO, CÔTÉ APP (v3 §2.2 · C2b · C8 · C8b) — « ne rien donner » ≠ « écrire un zéro, une barre à vide, le poids du corps » ═══
+  await section('I', async () => {
+    const NM = 'Développé Couché';
+    /* La dernière fois : une séance LIBRE d'il y a 5 jours, Développé Couché 80 kg (et deux échauffements 30 · 50). */
+    const hist = () => [ANC(5, 'Séance libre', [[NM, [[30, 8, 'É'], [50, 5, 'É'], [80, 8], [80, 8], [80, 8]]]])];
+    const milo = (sets, extra) => Object.assign({ label: 'Séance fictive de Milo', exs: [{ name: NM, sets }] }, extra || {});
+    const lance = async (sess) => { await raz([], hist()); return pg.evaluate(s => { _pendingMiloSessions = [_normalizeMiloSession(s)]; S.wkt = null; _startSessionFromMilo(0); return JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map(x => ({ kg: x.kg, type: x.type, vide: x.vide || false, pdc: x.pdc === undefined ? null : x.pdc })))); }, sess); };
+    const kgs = r => r.map(x => x.kg === null ? 'null' : String(x.kg)).join(',');
+    let r = await lance(milo([{ kg: 60, reps: 6 }, { kg: 60, reps: 6 }, { kg: 60, reps: 6 }]));
+    t('E21-I01 ⭐⭐ C2b — Milo écrit 60 kg : 60, jamais le 80 de la dernière fois (une prescription de Milo ne se remplace jamais)', kgs(r) === '60,60,60', js(r));
+    r = await lance(milo([{ kg: 0, reps: 6 }, { kg: 0, reps: 6 }, { kg: 0, reps: 6 }]));
+    t('E21-I02 ⭐⭐ C2b — ANCIEN format (aucun marqueur) : un 0 reste « Milo n\'a rien précisé » → la dernière fois par rôle (échauffements 30 · 50 de l\'historique : la 1ʳᵉ série de Milo est ici de travail, rang exact 80) — jamais un zéro inventé', kgs(r) === '80,80,80', js(r));
+    r = await lance(milo([{ kg: 0, reps: 6 }, { kg: null, reps: 6 }, { kg: 0, reps: 6 }], { fmt: 2 }));
+    t('E21-I03 ⭐⭐ C2b — NOUVEAU format (`fmt:2`) : « kg:0 » est un zéro ÉCRIT (gardé : 0 · 0), « kg:null » est NON DONNÉE (→ la dernière fois : 80)', kgs(r) === '0,80,0', js(r));
+    r = await lance(milo([{ kg: 0, vide: true, reps: 6 }, { kg: 0, pdc: 10, reps: 6 }, { kg: 0, reps: 6 }]));
+    t('E21-I04 ⭐⭐ C2b — « à vide » et « poids du corps » écrits par Milo sont gardés SANS marqueur (l\'ancien format ne les produit jamais) : 1ʳᵉ série barre à vide, 2ᵉ PDC+10, jamais le 80 ; la 3ᵉ (un 0 nu, ancien format) reprend la dernière fois',
+      r[0].kg === 0 && r[0].vide === true && r[1].kg === 0 && r[1].pdc === 10 && r[1].vide === false && String(r[2].kg) === '80', js(r));
+    r = await lance(milo([{ kg: 40, reps: 8, type: 'É' }, { kg: 60, reps: 5, type: 'É' }, { kg: 100, reps: 5 }, { kg: 100, reps: 5 }]));
+    t('E21-I05 ⭐⭐ C8b — les paliers d\'échauffement ÉCRITS par Milo (40 · 60) ne sont ni retirés ni recalés par l\'historique (30 · 50) ; ses séries de travail (100) non plus ; le nombre de séries ne diminue pas',
+      r.length === 4 && kgs(r) === '40,60,100,100' && r[0].type === 'É' && r[1].type === 'É', js(r));
+    /* Aucune trace du marqueur `ecrit` dans la séance enregistrée : il vit dans la séance de Milo en attente, jamais dans l'historique. */
+    const trace = await pg.evaluate(() => JSON.stringify(S.wkt).includes('"ecrit"'));
+    t('E21-I06 ⛔ le marqueur interne `ecrit` n\'arrive jamais dans la séance chargée ni, donc, dans l\'historique', trace === false, '');
+  });
+
   // ═══ G. GARDE DE BANC (C15) — l'historique « ancien » est à la forme RÉELLE de ft-v1267 : jamais de `progId` (dérive de SCHIS-I09) ═══
   await section('G', async () => {
     const ancien = ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8]]]]);

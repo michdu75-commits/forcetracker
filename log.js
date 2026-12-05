@@ -8165,12 +8165,50 @@ function _restBrut(ex,s){
        la note (`_impLireCharges`) ; un texte sans chiffre (« charge confortable ») ne devient jamais un nombre.
    Forme canonique d'un tableau de charges : nombre > 0 · `'vide'` · `null` (non renseignée), toujours de la longueur des séries. Lecture idempotente. */
 const _KG_VIDE=/^(?:(?:la )?barre(?: (?:a vide|seule|vide))?|(?:a )?vide)$/;
-function _kgLu(v){
+/* 🏋️ E21 B3 (v3 §3.4, D-d, GO de Michel du 05/12/2026 ; D-166 MAINTENUE) — LA MENTION « PAR HALTÈRE » N'EST PLUS CONVERTIE EN SILENCE. Défaut avéré (lecture, dossier E20) : « 24 kg par haltère » valait 24 — `parseFloat` s'arrête au premier mot, la mention disparaissait sans un mot, et une
+   charge de DEUX haltères (48 au total, la convention de l'app : « le poids qui bouge ») était enregistrée à moitié. LIGNE PAR LIGNE, jamais sur la foi d'une seule ligne : une mention écrite sur une ligne ne vaut que POUR CETTE LIGNE.
+   · « par haltère » (et « /haltère », « chaque haltère », « par main », « each », « per dumbbell ») : exercice du catalogue à DEUX haltères → le TOTAL (×2) ; exercice à un bras (`estUnilateral`, D-166) → le poids écrit ; exercice INCONNU ou autre matériel → aucune conversion (charge non lue, le texte reste en note) ;
+   · « au total » / « en tout » : tel qu'écrit ; · « 2 × 24 kg », « 24 kg × 2 », « 2 haltères de 24 » : ambigu (deux haltères ? deux séries ?) → non lu, la PERSONNE tranche pour cette ligne (aperçu) ;
+   · un nombre SEUL sur un exercice à deux haltères : voir `_impLireCharges` (une question pour le document, ou un choix par ligne si le document mêle les deux écritures).
+   ⛔ Aucun nom d'exercice n'entre dans `_kgLu` : la CLASSE de l'exercice (`cls`, valeur ou fonction paresseuse) vient de `_classeHalteres`. ⛔ Aucune conversion rétroactive ni en séance : seule la lecture d'un DOCUMENT importé. */
+const _MENT_HALT=/(?:^|[^a-z])(?:par|chaque|each|per)\s*(?:haltere|halteres|main|mains|bras|dumbbell|dumbbells|db)(?![a-z])|\/\s*(?:haltere|main|db)(?![a-z])/;
+const _MENT_TOT=/(?:^|[^a-z])(?:au total|en tout|total)(?![a-z])/;
+function _kgMention(v){
+  if(typeof v!=='string')return null;
+  const s=v.trim(), z=_naz(s);
+  if(!/\d/.test(s)||_PLAGE_TXT.test(s))return null;
+  const nums=s.match(/\d+(?:[.,]\d+)?/g)||[];
+  if(nums.length===1){
+    if(_MENT_HALT.test(z))return {kind:'haltere',val:numFR(nums[0])};
+    if(_MENT_TOT.test(z))return {kind:'total',val:numFR(nums[0])};
+  }
+  const m=z.match(/^\s*2\s*(?:x|×|\*)\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*$/)||z.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*(?:x|×|\*)\s*2\s*$/)||z.match(/^\s*2\s*halteres?\s*(?:de|a)\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*$/);
+  return m?{kind:'deux',val:numFR(m[1])}:null;
+}
+/* La CLASSE d'un exercice pour ces mentions : `'deux'` (exercice du catalogue à DEUX haltères, bilatéral : « Haltères » au pluriel, matériel libre, pas unilatéral) · `'un'` (exercice du catalogue qu'on refait de l'autre côté, D-166) · `null` (inconnu du catalogue, autre matériel, ou doute — jamais deviné, R29 :
+   doubler à tort une charge est une erreur qui touche la personne). Le nom est résolu COMME le regroupement de l'import (`_cleBlocImport` : rattachement `auto` seulement). */
+function _classeHalteres(name){
+  if(!name)return null;
+  let nom=String(name).trim();
+  try{ const r=(typeof _matchExercise==='function')?_matchExercise(nom):null; if(r&&r.tier==='auto'&&r.match)nom=r.match; }catch(e){}
+  let cat=null; try{ cat=exNomCatalogue(nom); }catch(e){}
+  if(!cat||!exId(cat))return null;
+  try{ if(estUnilateral(cat))return 'un'; }catch(e){}
+  try{ if(_exEquip(cat)==='libre'&&/halteres(?![a-z])/.test(_naz(cat))&&!/kettlebell|goblet|gobelet|landmine|farmer|fermier|swing/.test(_naz(cat)))return 'deux'; }catch(e){}
+  return null;
+}
+function _kgLu(v,cls){
   if(v==null||v==='')return {n:null,vide:false};
   if(typeof v==='number')return (isFinite(v)&&v>=0)?{n:v,vide:false}:{n:null,vide:false};
   const s=String(v).trim();
   if(_KG_VIDE.test(_naz(s)))return {n:0,vide:true};
   if(!/\d/.test(s))return {n:null,vide:false};
+  const mt=_kgMention(s);                                               // E21 B3 : la mention écrite sur CETTE ligne décide de CETTE ligne
+  if(mt){
+    if(mt.kind==='total')return {n:mt.val,vide:false,mention:mt};
+    if(mt.kind==='haltere'){ const c=(typeof cls==='function')?cls():cls; return (c==='deux'||c==='un')?{n:c==='deux'?2*mt.val:mt.val,vide:false,mention:mt}:{n:null,vide:false}; }
+    return {n:null,vide:false,amb:mt};                                  // « 2 × 24 » : deux haltères ou deux séries ? la PERSONNE tranche (aperçu, pour cette ligne)
+  }
   if(/\d\s*[x×*]\s*\d/i.test(s))return {n:null,vide:false};             // « 2 x 30 kg » : deux haltères ou deux séries ? on ne devine pas (R29) — jamais « 2 kg »
   /* ⚖️ D-164 / D-166 (16/11/2026) — DEUX LECTURES QUI CONVERTISSAIENT EN SILENCE, mesurées : `parseFloat` s'arrête au premier mot, donc « 10 kg lest » valait 10 kg (c'est un
      LEST, pas une charge : le poids du corps n'y est pas) et « 2 haltères de 15 » valait 2 kg (deux haltères de 15 : 15 chacun ou 30 en tout ?). Aucune des deux n'est une charge
@@ -8180,17 +8218,28 @@ function _kgLu(v){
   const x=numFR(s.replace(/kg/ig,''));                                  // « 137,5 kg » → 137.5 ; « 57-63 » → 57 (parseFloat s'arrête au tiret : la BORNE BASSE)
   return (isFinite(x)&&x>=0)?{n:x,vide:false}:{n:null,vide:false};
 }
-function _kgCanon(ex,n){
+/* `lire` (E21 B3) : vrai SEULEMENT à la réception du document (`_impLireCharges`) — alors `lig` dit, série par série, ce que la lecture a retenu d'une MENTION (`ment` : « 48 kg (écrit : 24 kg par haltère) »), d'une écriture ambiguë (`amb` : « 2 × 24 ») ou d'un NOMBRE SEUL sur un exercice à deux haltères (`nu`).
+   Partout ailleurs (`_seriesImport`, l'aperçu : des charges déjà canoniques) la classe de l'exercice n'est même pas calculée tant qu'aucune mention n'est lue (le rattachement catalogue coûte). */
+function _kgCanon(ex,n,lire){
   const brut=(ex&&Array.isArray(ex.kgPerSet))?ex.kgPerSet:[];
+  let _c; const cls=()=>(_c===undefined?(_c=_classeHalteres(ex&&ex.name)):_c);
+  const ligne=(lu,txt,i)=>{
+    if(!lire)return null;
+    const ecrit=(typeof txt==='string')?txt.trim():(txt==null?'':String(txt)+' kg');
+    if(lu.amb)return {i,t:'amb',ecrit,val:lu.amb.val,choix:null,init:null};
+    if(lu.mention&&lu.mention.kind==='haltere'&&lu.n>0)return {i,t:'ment',ecrit,val:lu.mention.val,kg:lu.n};
+    if(!lu.mention&&lu.n>0&&!lu.vide&&cls()==='deux')return {i,t:'nu',ecrit,v:lu.n,choix:null,init:lu.n};
+    return null;
+  };
   if(brut.length){
-    const lus=brut.map(_kgLu);
+    const lus=brut.map(v=>_kgLu(v,cls));
     if(brut.length!==n)                                                  // ⛔ jamais aligné : on ne sait pas QUELLE série manque
-      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n)};
+      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n),lig:[]};
     const positif=lus.some(x=>x.n>0);
-    return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null};
+    return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null,lig:lus.map((x,i)=>ligne(x,brut[i],i)).filter(Boolean)};
   }
-  const u=_kgLu(ex&&ex.kg);                                              // une charge pour tout l'exercice
-  return {kgs:Array(n).fill(u.n>0?u.n:(u.vide?'vide':null)),partiel:null};
+  const u=_kgLu(ex&&ex.kg,cls);                                          // une charge pour tout l'exercice
+  return {kgs:Array(n).fill(u.n>0?u.n:(u.vide?'vide':null)),partiel:null,lig:Array.from({length:n},(_,i)=>ligne(u,ex&&ex.kg,i)).filter(Boolean)};
 }
 /* La forme CANONIQUE d'une lecture : ce que `_fusionneBlocImport` et `_impMaterialiser` réécrivent dans `kgPerSet` (le `0` et le `null` ne se confondent plus). */
 function _kgPerSetDe(x){ return x.kgs.map((k,i)=>x.vides[i]?'vide':(k>0?k:null)); }
@@ -8199,6 +8248,9 @@ function _kgPerSetDe(x){ return x.kgs.map((k,i)=>x.vides[i]?'vide':(k>0?k:null))
    par le mot. ⛔ Une seule fois (idempotent) et seulement quand le document a écrit une fourchette — jamais une phrase inventée. Le nombre, lui, est lu par `_kgLu` / `_seriesImport`. */
 const _PLAGE_TXT=/^\s*\d+(?:[.,]\d+)?\s*(?:[-–—‐‑−]|à|a)\s*\d+(?:[.,]\d+)?\s*(?:kg)?\s*$/i;
 function _impLireCharges(){
+  /* E21 B3 — UN DOCUMENT « MIXTE » (au moins une charge qui porte sa propre mention, « par haltère » ou « au total ») : aucune hypothèse globale — le document sait distinguer les deux écritures, donc un nombre SEUL est ambigu pour de bon : un choix par ligne (jamais écrasé par une réponse globale). */
+  const mixte=((_impExtracted&&_impExtracted.days)||[]).some(day=>(day.exercises||[]).some(ex=>ex&&[ex.kg].concat(Array.isArray(ex.kgPerSet)?ex.kgPerSet:[]).some(v=>{ const m=_kgMention(v); return !!m&&(m.kind==='haltere'||m.kind==='total'); })));
+  if(_impExtracted)_impExtracted._kgMixte=mixte;
   ((_impExtracted&&_impExtracted.days)||[]).forEach(day=>(day.exercises||[]).forEach(ex=>{
     if(!ex)return;
     const n=(ex.repsPerSet&&ex.repsPerSet.length)?ex.repsPerSet.length:Math.max(1,parseInt(ex.sets)||1);
@@ -8208,19 +8260,65 @@ function _impLireCharges(){
     /* ⛔ D4 (nuit du 15 au 16/11) — « PRÉSERVER L'INFORMATION SOURCE » : une charge ÉCRITE mais qu'on ne sait pas lire (« 2 x 30 kg » : deux haltères ou deux séries ? · « Charge adaptée » · « confortable »)
        restait « non renseignée » SANS QUE RIEN NE LE DISE : le texte du document disparaissait, l'aperçu ne montrait ni charge ni raison. Le texte reste maintenant à la FIN de la note (une fois, jamais en double si la note
        le porte déjà) et l'aperçu le DIT ; aucun nombre n'est deviné (R29). Les fourchettes (ci-dessus) et les tableaux incomplets (ci-dessous) avaient déjà leur trace : c'était le seul cas sans. */
-    const nonLus=[], illisible=v=>{ if(typeof v!=='string')return; const s=v.trim(); if(!s||!/[A-Za-zÀ-ÿ0-9]/.test(s)||!s.replace(/kg/ig,'').trim()||_PLAGE_TXT.test(s))return; const k=_kgLu(s); if(k.n===null&&!k.vide&&nonLus.indexOf(s)<0)nonLus.push(s); };
+    const nonLus=[], illisible=v=>{ if(typeof v!=='string')return; const s=v.trim(); if(!s||!/[A-Za-zÀ-ÿ0-9]/.test(s)||!s.replace(/kg/ig,'').trim()||_PLAGE_TXT.test(s))return; const k=_kgLu(s,()=>_classeHalteres(ex.name)); if(k.n===null&&!k.vide&&nonLus.indexOf(s)<0)nonLus.push(s); };
     illisible(ex.kg); (Array.isArray(ex.kgPerSet)?ex.kgPerSet:[]).forEach(illisible);
-    const K=_kgCanon(ex,n);
+    const K=_kgCanon(ex,n,true);
+    /* E21 B3 — un nombre SEUL d'un exercice à deux haltères, dans un document MIXTE : « non renseignée » jusqu'au choix de la personne (le texte reste en note) ; dans un document SANS aucune mention : gardé tel qu'écrit, une question pour le document (`impHaltDoc`). */
+    K.lig.forEach(e=>{ if(e.t==='nu'&&mixte){ K.kgs[e.i]=null; e.init=null; } });
+    if(K.lig.length)ex._kgLig=K.lig; else delete ex._kgLig;              // transitoire (comme `_kgPartiel`) : l'aperçu le dit, jamais enregistré dans le programme
     ex.kgPerSet=K.kgs;                                                   // la forme canonique, à la longueur des séries
     if(K.partiel)ex._kgPartiel=[{nom:ex.name,n,valeurs:K.partiel}]; else delete ex._kgPartiel;
     if(nonLus.length)ex._kgNonLue=nonLus;                                // transitoire (comme `_kgPartiel`) : l'aperçu le dit, jamais enregistré dans le programme
     vus.forEach(x=>{ const note=String(ex.note||''); if(note.indexOf(x.m)<0)ex.note=(note?note+' | ':'')+x.lib+' : '+x.m; });
     nonLus.forEach(m=>{ const note=String(ex.note||''); if(note.indexOf(m)<0)ex.note=(note?note+' | ':'')+'Charge non lue : '+m; });
+    (ex._kgLig||[]).forEach(e=>_kgNoteLig(ex,e));                         // E21 B3 : le texte ÉCRIT d'une mention ou d'un nombre ambigu reste dans la note, avec ce qui a été retenu
     if(K.partiel&&K.partiel.length){      // les valeurs LUES d'une lecture incomplète restent écrites À LA FIN de la note, une fois : l'aperçu disparaît à « Enregistrer », la note non (R29 : on montre les éléments, la personne place)
       const note=String(ex.note||''), lues='Charges lues : '+K.partiel.join(' · ')+' ('+K.partiel.length+' pour '+n+' série'+(n>1?'s':'')+')';
       if(note.indexOf(lues)<0&&!/\d+ pour \d+ s[ée]ries?/i.test(note))ex.note=(note?note+' | ':'')+lues;   // le Worker préparé écrit déjà « (4 pour 5 séries) » : jamais deux fois
     }
   }));
+}
+/* 🏋️ E21 B3 — LES RÉPONSES DE LA PERSONNE, UN SEUL PROPRIÉTAIRE (R2). `ex._kgLig` (transitoire, jamais enregistré) : une entrée par série concernée — `ment` (lue d'une mention, rien à répondre), `amb` (« 2 × 24 » : deux haltères ou deux séries ?), `nu` (un nombre SEUL d'un exercice à deux haltères). `choix` = la réponse, `init` = la charge de réception
+   (rien, ou le nombre tel qu'écrit) : « annuler » y revient. Une réponse écrit la charge DANS `kgPerSet` et dans la note — le texte écrit n'est jamais perdu. ⛔ Aucune conversion hors de ce geste. */
+function _kgRetenu(e,choix){
+  if(e.t==='amb')return choix==='deux'?2*e.val:(choix==='serie'?e.val:null);
+  if(e.t==='nu')return choix==='haltere'?2*e.v:(choix==='total'?e.v:(choix==='vide'?null:e.init));
+  return e.kg;
+}
+function _kgNoteLig(ex,e){
+  const esc=String(e.ecrit).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('(?: \\| )?(?:Charge non lue|Charge écrite|Charge non précisée) : '+esc+'(?: \\((?:retenu[^)]*|par haltère ou au total \\?)\\))?');
+  let seg='';
+  if(e.t==='ment')seg='Charge écrite : '+e.ecrit+' (retenu : '+(+e.kg)+' kg'+(e.kg===2*e.val?' au total, deux haltères':', un seul bras')+')';
+  else if(e.t==='amb')seg=e.choix==='deux'?'Charge écrite : '+e.ecrit+' (retenu : '+(2*e.val)+' kg au total, deux haltères)':(e.choix==='serie'?'Charge écrite : '+e.ecrit+' (retenu : '+e.val+' kg par série)':'Charge non lue : '+e.ecrit);
+  else if(e.t==='nu'){
+    if(e.choix==='haltere')seg='Charge écrite : '+e.ecrit+' (retenu : '+(2*e.v)+' kg au total, deux haltères)';
+    else if(e.choix==='vide'||(e.choix==null&&e.init===null))seg='Charge non précisée : '+e.ecrit+' (par haltère ou au total ?)';
+  }
+  const note=String(ex.note||''), had=re.test(note);
+  let out=note;
+  if(had)out=note.replace(re,m=>seg?((m.indexOf(' | ')===0?' | ':'')+seg):'');
+  else if(seg)out=(note?note+' | ':'')+seg;
+  ex.note=out.replace(/^ \| /,'');
+}
+function _kgChoisir(ex,e,choix){
+  e.choix=choix||null;
+  const v=_kgRetenu(e,e.choix);
+  if(Array.isArray(ex.kgPerSet))ex.kgPerSet[e.i]=v>0?v:null;
+  _kgNoteLig(ex,e);
+}
+/* Les entrées qu'une PERSONNE peut trancher, regroupées par texte écrit (une charge d'exercice écrite une fois vaut pour toutes ses séries : une seule proposition). */
+function _kgGroupes(ex){
+  const g=[];
+  ((ex&&ex._kgLig)||[]).forEach(e=>{ if(e.t==='ment')return; const k=e.t+'|'+e.ecrit; let x=g.find(y=>y.k===k); if(!x){ x={k,t:e.t,ecrit:e.ecrit,val:e.val,v:e.v,es:[]}; g.push(x); } x.es.push(e); });
+  return g;
+}
+function impHaltLigne(di,ei,gi,choix){ const ex=_impEx(di,ei), g=ex&&_kgGroupes(ex)[gi]; if(!g)return; g.es.forEach(e=>_kgChoisir(ex,e,choix)); _renderImpConfirm(); }
+function impHaltDoc(choix){
+  const d=_impExtracted; if(!d||d._kgMixte)return;                       // un document MIXTE n'a pas de réponse globale : un choix par ligne
+  d._kgHalt=choix||null;
+  (d.days||[]).forEach(day=>(day.exercises||[]).forEach(ex=>((ex&&ex._kgLig)||[]).forEach(e=>{ if(e.t==='nu')_kgChoisir(ex,e,choix||null); })));
+  _renderImpConfirm();
 }
 // Déplie un exercice importé en séries : c'est la MÊME convention que `_buildProgDay`
 // (repsPerSet s'il existe, sinon `sets` × `reps` uniformes) — R2, une seule règle de lecture.
@@ -8318,9 +8416,10 @@ function _cleBlocImport(ex){
 }
 function _blocCompatible(ex){ return !!ex&&!ex.supersetGroup&&String(ex.setType||'').toUpperCase()!=='D'; }
 function _fusionneBlocImport(lignes){
-  const R=[],K=[],T=[],RE=[],SP=[],PK=[],NL=[];let nW=0,nLW=0;
+  const R=[],K=[],T=[],RE=[],SP=[],PK=[],NL=[],LG=[];let nW=0,nLW=0;
   lignes.forEach(l=>{
     const x=_seriesImport(l),ty=_typesLigneImport(l),off=R.length;
+    if(Array.isArray(l._kgLig))l._kgLig.forEach(e=>LG.push(Object.assign({},e,{i:e.i+off})));   // E21 B3 : une mention / une proposition d'UNE ligne suit sa série dans l'exercice regroupé (même décalage que les séries « en couleur »)
     R.push(...x.reps);K.push(..._kgPerSetDe(x));RE.push(...x.rests);   // les charges restent CANONIQUES (barre « vide » ≠ non renseignée) et alignées ligne par ligne
     if(Array.isArray(l._kgPartiel))PK.push(...l._kgPartiel);          // une lecture incomplète d'UNE ligne reste signalée sur l'exercice regroupé
     if(Array.isArray(l._kgNonLue))l._kgNonLue.forEach(m=>{ if(NL.indexOf(m)<0)NL.push(m); });   // une charge écrite non lue d'UNE ligne aussi
@@ -8336,6 +8435,7 @@ function _fusionneBlocImport(lignes){
   o.repsPerSet=R;o.kgPerSet=K;o.setTypePerSet=T;o.sets=R.length;
   if(PK.length)o._kgPartiel=PK; else delete o._kgPartiel;
   if(NL.length)o._kgNonLue=NL; else delete o._kgNonLue;
+  if(LG.length)o._kgLig=LG; else delete o._kgLig;
   /* Repos PAR SÉRIE, toujours à la longueur des séries : une ligne sans repos garde « rien » ('') — le repos du travail ne
      déborde JAMAIS sur l'échauffement. ⛔ Et `rest` (celui de l'exercice) est vidé : `_restBrut` le lirait comme repli pour
      chaque série vide, c'est-à-dire qu'il recouvrirait le repos d'échauffement par celui du travail. */
@@ -8824,6 +8924,36 @@ function _impGroupesSeries(v){
    `null` (ou absent) = le document ne l'écrit pas ; `0` n'est PAS cela — c'est l'ancienne valeur « vide » des programmes déjà enregistrés,
    qui garde son ancien comportement. */
 function _repsHtml(r){ return (r==null)?`<span class="imp-nr">${REPS_NON_RENSEIGNE}</span>`:_escNote(String(r)); }
+/* 🏋️ E21 B3 — CE QUE L'APERÇU DIT DES CHARGES « PAR HALTÈRE » (v3 §3.4). La question du DOCUMENT : seulement si le document ne porte AUCUNE mention et qu'il a des nombres seuls sur des exercices à deux haltères ; sans réponse, ils restent tels qu'écrits (aucune conversion, R24 : informer sans bloquer) ;
+   un document MIXTE n'a pas de question globale. Les lignes : « 48 kg (écrit : 24 kg par haltère) » pour une mention lue ; une proposition POUR CETTE LIGNE (« 2 × 24 », ou un nombre seul d'un document mixte), sans réponse la charge reste vide et le texte reste en note. */
+function _impHaltDocHtml(d){
+  if(!d||d._kgMixte)return '';
+  const noms=[]; (d.days||[]).forEach(day=>(day.exercises||[]).forEach(ex=>{ if(((ex&&ex._kgLig)||[]).some(e=>e.t==='nu')&&noms.indexOf(ex.name)<0)noms.push(ex.name); }));
+  if(!noms.length)return '';
+  const r=d._kgHalt;
+  const rep=r==='haltere'?'<b>Réponse : par haltère</b> — ces nombres sont doublés (le total des deux haltères, comme dans l\'app).':(r==='total'?'<b>Réponse : au total</b> — ces nombres restent tels qu\'écrits.':'Sans réponse, ces nombres restent tels qu\'écrits (au total).');
+  return `<div class="imp-prop" id="imp-halt-doc"><div>🏋️ <b>Exercices à deux haltères</b> (${noms.map(_escNote).join(', ')}) : dans ce document, les charges sont-elles écrites <b>par haltère</b> ou <b>au total</b> ? Je ne le devine pas. ${rep}</div>`
+    +`<div class="imp-prop-b"><button class="${r==='haltere'?'imp-b-ok':''}" onclick="impHaltDoc('haltere')">Par haltère (×2)</button><button class="${r==='total'?'imp-b-ok':''}" onclick="impHaltDoc('total')">Au total</button>${r?`<button onclick="impHaltDoc(null)">Annuler</button>`:''}</div></div>`;
+}
+function _impHaltHtml(di,ei,ex,d){
+  const L=(ex&&ex._kgLig)||[]; if(!L.length)return '';
+  let h='';
+  const vus=[]; L.filter(e=>e.t==='ment').forEach(e=>{ if(vus.indexOf(e.ecrit)>=0)return; vus.push(e.ecrit); h+=`<div class="imp-info imp-halt-ment">🏋️ ${_escNote(String(+e.kg))} kg (écrit : ${_escNote(e.ecrit)})</div>`; });
+  _kgGroupes(ex).forEach((g,gi)=>{
+    const c=g.es[0].choix, b=(rep,lib,ok)=>`<button${ok?' class="imp-b-ok"':''} onclick="impHaltLigne(${di},${ei},${gi},'${rep}')">${lib}</button>`;
+    const annul=` · <span onclick="impHaltLigne(${di},${ei},${gi},null)" style="color:var(--t3);cursor:pointer;text-decoration:underline;">annuler</span>`;
+    if(g.t==='amb'){
+      if(c==='deux'||c==='serie')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='deux'?_escNote(String(2*g.val))+' kg au total (deux haltères)':_escNote(String(g.val))+' kg par série'}${annul}</div>`;
+      else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : <b>deux haltères de ${_escNote(String(g.val))}</b> ou <b>${_escNote(String(g.val))} kg sur 2 séries</b> ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)',true)}${b('serie',_escNote(String(g.val))+' kg sur 2 séries')}${b('vide','Laisser vide')}</div></div>`;
+    }else if(g.t==='nu'&&d&&d._kgMixte){
+      if(c==='haltere'||c==='total')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='haltere'?_escNote(String(2*g.v))+' kg au total (par haltère)':_escNote(String(g.v))+' kg au total'}${annul}</div>`;
+      else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : ce document écrit ailleurs « par haltère » ou « au total » — ici, <b>rien n'est précisé</b>. <b>Par haltère</b> (${_escNote(String(2*g.v))} au total) ou <b>au total</b> (${_escNote(String(g.v))}) ? <b>À toi de dire</b> pour cette ligne. Sans réponse, la charge reste vide et le texte reste dans la note.</div><div class="imp-prop-b">${b('haltere','Par haltère ('+_escNote(String(2*g.v))+' au total)')}${b('total','Au total ('+_escNote(String(g.v))+')')}${b('vide','Laisser vide')}</div></div>`;
+    }
+  });
+  return h;
+}
 function _impLigneGroupe(g,avecLib){
   const s=g.s, n=s.length;
   const memes=s.every(x=>x.kg===s[0].kg&&!!x.vide===!!s[0].vide&&String(x.reps)===String(s[0].reps));
@@ -8910,7 +9040,8 @@ function _renderImpConfirm(){
             ${ex._echFusion?`<div class="imp-info">🔥 dont ${ex._echFusion} série${ex._echFusion>1?'s':''} d'échauffement — ${ex._echLignes} ligne${ex._echLignes>1?'s':''} du document regroupée${ex._echLignes>1?'s':''} ici</div>`:''}
             ${v.some(x=>x.reps==null)?`<div class="imp-info">🔢 Répétitions non écrites dans le document : rien n'est inventé, tu les saisiras pendant la séance.</div>`:''}
             ${(ex._kgPartiel&&ex._kgPartiel.length)?`<div class="imp-info" style="color:var(--gold);">⚠️ Charges incomplètes dans la lecture du document : ${ex._kgPartiel.map(p=>_escNote(p.valeurs.length+' charge'+(p.valeurs.length>1?'s':'')+' lue'+(p.valeurs.length>1?'s':'')+' pour '+p.n+' série'+(p.n>1?'s':'')+(p.valeurs.length?' ('+p.valeurs.join(' · ')+')':''))).join(' · ')}. Rien n'est deviné ni décalé : les charges lues restent écrites dans la note de l'exercice, tu les placeras dans l'éditeur ou à la séance.</div>`:''}
-            ${(ex._kgNonLue&&ex._kgNonLue.length)?`<div class="imp-info" style="color:var(--gold);">⚠️ Charge écrite non lue dans le document : « ${ex._kgNonLue.map(_escNote).join(' », « ')} ». Rien n'est deviné : le texte reste écrit dans la note de l'exercice, tu saisiras la charge dans l'éditeur ou à la séance.</div>`:''}
+            ${(()=>{ const nl=(ex._kgNonLue||[]).filter(m=>!_kgGroupes(ex).some(g=>g.t==='amb'&&g.ecrit===m&&(g.es[0].choix==='deux'||g.es[0].choix==='serie'))); return nl.length?`<div class="imp-info" style="color:var(--gold);">⚠️ Charge écrite non lue dans le document : « ${nl.map(_escNote).join(' », « ')} ». Rien n'est deviné : le texte reste écrit dans la note de l'exercice, tu saisiras la charge dans l'éditeur ou à la séance.</div>`:''; })()}
+            ${_impHaltHtml(di,ei,ex,d)}
             ${prop?`<div class="imp-prop"><div>🔗 Les <b>${nProp} série${nProp>1?'s':''} d'échauffement</b> juste au-dessus (« ${_escNote(prop.name)} ») semblent faire partie de cet exercice. Le nom ou le matériel n'est pas identique dans le document : <b>à toi de dire</b>.</div>`
               +`<div class="imp-prop-b"><button class="imp-b-ok" onclick="impGrouperEch(${di},${ei})">Regrouper en un exercice</button><button onclick="impGarderSepares(${di},${ei})">Garder séparés</button></div></div>`:''}
             ${ex._cardioPropose?`<div class="imp-prop"><div>🏃 Cette ligne ressemble à un échauffement de <b>cardio</b> (${_escNote(String(ex._cardioPropose.duration))} min), mais son nom n'est pas un cardio connu : <b>à toi de dire</b>. Rien n'est rangé au cardio sans ton oui ; sans réponse, elle reste un exercice et ses séries sont gardées.</div>`
@@ -8925,7 +9056,7 @@ function _renderImpConfirm(){
           </div>`;
   };
   const guillemet=String.fromCharCode(34);
-  el.innerHTML=total+_vmNouveauBandeau(_nbNeuf)+(d.days||[]).map((day,di)=>`
+  el.innerHTML=total+_impHaltDocHtml(d)+_vmNouveauBandeau(_nbNeuf)+(d.days||[]).map((day,di)=>`
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;">
       <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
       <div id="imp-day-${di}">
@@ -10046,15 +10177,26 @@ function _normalizeMiloSession(sess){
        ⛔ On la laisse BRUTE ("A", "B") : la transformation en identifiant unique appartient à
        `_appliqueMiloSession`, qui en est le propriétaire (R2). */
     supersetGroup:ex.supersetGroup,
-    sets:(Array.isArray(ex.sets)?ex.sets:[]).map(s=>({
-      // 0 = « Milo n'a rien précisé » (le repli sur l'historique se décide dans _startSessionFromMilo).
-      // ⚠️ Ne PAS mettre 10 par défaut ici : on ne pourrait plus distinguer « Milo a dit 10 » de « Milo n'a rien dit ».
-      reps:s.maxi?0:(parseInt(s.reps)||0),
-      kg:parseFloat(s.kg)||0,
-      maxi:!!s.maxi,
-      type:(s&&T[s.type])?s.type:'N',
-      rest:_secRepos(s.rest)
-    }))
+    sets:(Array.isArray(ex.sets)?ex.sets:[]).map(s=>{
+      /* ⭐ E21 B1 (v3 §2.2, GO de Michel du 05/12/2026) — CE QUE MILO ÉCRIT VRAIMENT : « 0 » ne distinguait pas « Milo ne donne rien » de « Milo écrit un zéro, une barre à vide, le poids du corps ». Quatre états, `ecrit` dit « Milo l'a écrit, l'historique n'y touche pas » :
+         · `vide:true` (barre à vide) et `pdc` numérique (poids du corps, lest ou assistance) : deux champs que l'ancien format ne produit JAMAIS → lus partout, sans marqueur ;
+         · `kg:0` ÉCRIT et `kg:null` NON DONNÉ ne se distinguent que dans le NOUVEAU format (`sess.fmt===2`, publié avec la consigne du Worker, à part — B1-W) : sans lui, un 0 reste « Milo n'a rien précisé » (le comportement d'avant, compatible).
+         ⛔ Jamais déduit d'un nom d'exercice. Une charge > 0 est déjà gardée (D-164). */
+      const kgN=parseFloat(s.kg)||0, pdc=(typeof s.pdc==='number'&&isFinite(s.pdc))?s.pdc:null, vide=(s.vide===true&&!(kgN>0)&&pdc===null);
+      const zeroEcrit=!!(sess&&sess.fmt===2)&&kgN===0&&s.kg!==null&&s.kg!==undefined&&s.kg!==''&&+s.kg===0&&pdc===null&&!vide;
+      return {
+        // 0 = « Milo n'a rien précisé » (le repli sur l'historique se décide dans _startSessionFromMilo).
+        // ⚠️ Ne PAS mettre 10 par défaut ici : on ne pourrait plus distinguer « Milo a dit 10 » de « Milo n'a rien dit ».
+        reps:s.maxi?0:(parseInt(s.reps)||0),
+        kg:kgN,
+        maxi:!!s.maxi,
+        type:(s&&T[s.type])?s.type:'N',
+        rest:_secRepos(s.rest),
+        ...(pdc!==null&&!(kgN>0)?{pdc,ecrit:true}:{}),
+        ...(vide?{vide:true,ecrit:true}:{}),
+        ...(zeroEcrit?{ecrit:true}:{})
+      };
+    })
   });
   const out={
     label:String(sess.label||'Séance de Milo'),
@@ -10065,6 +10207,14 @@ function _normalizeMiloSession(sess){
   const _cd=_cardioDeclare(sess);
   if(_cd) out.cardio=_cd;
   return out;
+}
+/* 🤖 UNE SÉRIE DE MILO DEVIENT UNE SÉRIE DE LA SÉANCE — UN SEUL PROPRIÉTAIRE POUR LES DEUX PORTES (R2 ; elles recopiaient chacune les mêmes lignes). `s` : la série normalisée de Milo (`_normalizeMiloSession`) ; `pp` : sa série d'avant (la dernière fois, ou `null`).
+   CE QUE MILO ÉCRIT NE SE REMPLACE JAMAIS : des kilos (`kg>0`, D-164) · un zéro, une barre à vide ou le poids du corps qu'il a ÉCRITS (`ecrit`, E21 B1 v3 §2.2) ; seul ce qu'il ne dit pas se complète depuis la dernière fois — sans source admissible : charge INCONNUE (`null`), jamais un zéro inventé (D-164, 18/11/2026). */
+function _serieMilo(s,pp){
+  const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));
+  const reps=s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10));               // série « maxi » = vide, à saisir
+  const etat=(s.kg>0)?{}:(s.ecrit?(_pdcDe(s)!==null?{pdc:s.pdc}:(s.vide?{vide:true}:{})):_pdcRepris(pp));   // D-164 : Milo a donné des kilos → eux seuls ; Milo a écrit PDC / à vide → cela ; sinon la dernière fois, PDC compris
+  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...etat};
 }
 function _startSessionFromMilo(idx,btn){
   const data=(typeof _pendingMiloSessions!=='undefined')?_pendingMiloSessions[idx]:null;
@@ -10083,12 +10233,7 @@ function _startSessionFromMilo(idx,btn){
        lui reproche une montée en charge trop courte qu'il a lui-même écrite (arrivé le 18/08,
        après le même incident le 15/08 côté app). Il suit la séance jusque dans l'historique,
        puisque `sess.exs` est copié depuis `S.wkt.exs`. Lu par `_verdictMontee` (coach.js). */
-    const _o={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>{
-      const pp=_pa[i];
-      const kg=(s.kg>0)?s.kg:(pp?pp.kg:null);                                // Milo d'abord, sinon la dernière fois ; sans source admissible : charge INCONNUE (`null`), jamais un zéro inventé (D-164, 18/11/2026)
-      const reps=s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10));               // idem (série « maxi » = vide, à saisir)
-      return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : Milo a donné des kilos → eux seuls ; sinon la dernière fois, PDC compris
-    })};
+    const _o={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : UNE SEULE construction pour les deux portes (R2) — voir `_serieMilo`
     /* 🔗 L'étiquette de superset voyage AVEC l'exercice jusqu'au point de croisement.
        ⛔ On la transporte sur l'objet plutôt que de rezipper `data.exs` par INDICE plus bas :
        `_extraireCardioMilo` peut RETIRER des exercices de la liste, et un alignement par
@@ -10347,12 +10492,7 @@ function _applyMiloSession(mode){
        reprochait ensuite à la personne des charges qu'il avait lui-même prescrites. C'est
        très exactement l'incident du 18/08, par une porte qu'on n'avait pas regardée.
        *Le même marqueur, deux portes, une seule équipée* — R8 encore. */
-    const obj={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>{
-      const pp=_pa[i];
-      return {kg:(s.kg>0)?s.kg:(pp?pp.kg:null),   // sans source admissible : inconnue (`null`), jamais un zéro inventé (18/11/2026)
-              reps:s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10)),
-              maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : voir `_startSessionFromMilo`
-    })};
+    const obj={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : la même construction que l'autre porte (`_serieMilo`)
     if(e.supersetGroup!=null) obj.supersetGroup=e.supersetGroup;   // l'étiquette voyage sur l'objet
     return obj;
   });
