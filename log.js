@@ -1282,6 +1282,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     +`<div class="ex-name">${_escNote(ex.name)}${_uniTag} <span style="color:var(--t3);font-weight:400;font-size:13px">▾</span></div>`
     +``
     +`<div class="ex-meta">${doneSets.length}/${ex.sets.length} ${(ex.dropset&&!_dropDebut(ex))?'palier':'série'}${ex.sets.length>1?'s':''}${ex.dropset?' · '+(ex.dropset.direction==='down'?'⬇':'⬆')+ex.dropset.pct+'%':''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · 1RM ~'+fmt(maxRM)+'kg':''}${_recLest?' · lest max +'+fmt(_recLest.lest)+' kg':''}</div>`
+    +_provLigne(ex)               // 🏷️ E21 B1 : d'où viennent les charges — une ligne discrète, en mémoire seulement
     +`</div>`
     +`<div style="pointer-events:auto;flex-shrink:0;display:flex;align-items:center;gap:4px;" onclick="event.stopPropagation()">`
     +((!inGroup&&!ex.dropset&&exCount>1)?_gripHtml(ei):'')
@@ -4201,6 +4202,7 @@ function addExercise(name){
      tous programmes confondus ». Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
+  { const _rr=_reprise(name); if(_rr) sets.forEach((s,i)=>{ if(_pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',_rr.nature,_rr.sess&&_rr.sess.date,_rr.nature==='derniere'?_extraSource(_rr.sess):''); }); }   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement)
   S.wkt.exs.push({name,sets});
   _expandedEx=S.wkt.exs.length-1;
   persist();renderExBlocks();
@@ -10806,10 +10808,10 @@ function _reprise(bloc,w,exs){
   if(c.progId)jour=_seancesDeCeJour(c);
   else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }   // E21 B1 (D-a, GO de Michel 05/12) : une séance LIBRE (ajout, série, suggestion grise, ✓, séance de Milo) reprend la dernière fois de l'exercice, OÙ QU'ELLE SOIT — la source de « Précédent » (`getPrev`) ; avant : « la dernière séance LIBRE seulement » (arbitrage du 18/11, remplacé)
   const h=_prevDuJour(jour,e,lst);
-  if(h.sets.length)return {sess:jour[0],sets:h.sets};
+  if(h.sets.length)return {sess:jour[0],sets:h.sets,nature:c.progId?'jour':'derniere'};
   if(c.progId&&!e.exId){                                      // E21 B1 : un exercice AJOUTÉ à la main dans un jour de programme (un bloc SANS identité de programme) suit l'étape 2 (sources (i) (ii) (iii)) — un exercice absent du programme figure dans ZÉRO jour : la source « dernière fois » lui est permise. Un exercice DU programme (avec `exId`) a déjà reçu l'étape 2 au chargement : la suggestion grise, ✓ et « + série » gardent leur règle d'avant (D-164 / D-163), rien n'est suggéré en double
     const prog=(S.programmes||[]).find(p=>p&&p.id===c.progId);
-    if(prog){ const day=c.progDayId?(prog.days||[]).find(d=>d&&d.id===c.progDayId):null; const b=_blocHistorique(e,lst,{prog,label:c.progLabel,day},jour); if(b)return {sess:b.sess,sets:b.sets}; }
+    if(prog){ const day=c.progDayId?(prog.days||[]).find(d=>d&&d.id===c.progDayId):null; const b=_blocHistorique(e,lst,{prog,label:c.progLabel,day},jour); if(b)return {sess:b.sess,sets:b.sets,nature:b.nature}; }
   }
   return null;
 }
@@ -10873,6 +10875,34 @@ function _seriesAvant(prev,sets){
    ⭐ L'ÉTAPE 2 cherche la première source qui contient l'exercice, dans cet ordre : (i) une séance PLUS ANCIENNE de CE jour (même identité) · (ii) une séance de ce jour D'AVANT le 24/11 (sans identifiant) SEULEMENT avec la PREUVE en quatre conditions (`_seancesAnciennesDuJour`) · (iii) la dernière fois de l'exercice
    (la source de « Précédent »), SEULEMENT s'il ne figure que dans UN jour du programme — la garde lourd / léger : un exercice présent dans deux jours ne la consulte jamais. Aucune source → le champ reste VIDE (D4). Le RANG d'un exercice ou d'une série n'est JAMAIS lu.
    ⛔ Lecture seule : ni l'historique ni le programme ne sont modifiés ; une valeur reprise de l'historique ne devient JAMAIS une prescription (elle ne devient une adaptation réalisée que si la séance est terminée avec elle). */
+/* 🏷️ E21 B1 — LA PROVENANCE EXACTE DES CHARGES (v3, décision 4 de Michel : « discrète, exacte, en mémoire seulement »). Notée AU MOMENT où un champ est rempli (nature de la source, sa date, son jour ou programme), PAR CHAMP, dans une mémoire de LA PAGE (`WeakMap` : ni `S`, ni l'historique, ni l'export, ni la synchronisation,
+   ni le contexte de Milo — C14b) ; elle DISPARAÎT d'elle-même quand la personne change la valeur (la valeur notée ≠ la valeur courante) et au redémarrage de l'app (les séries rechargées sont de NOUVEAUX objets) plutôt que de devenir fausse. ⛔ JAMAIS calculée depuis la colonne « Précédent », qui reste une comparaison. */
+const _provCh=new WeakMap();
+function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
+function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
+function _libProv(p){
+  switch(p.nat){
+    case 'prescrit': return 'prescrit par le programme';
+    case 'document': return 'document du '+_jjmm(p.date);
+    case 'retouche': return 'ta retouche du '+_jjmm(p.date);
+    case 'jour': return 'comme le '+_jjmm(p.date)+' (même jour)';
+    case 'ancien': return 'séance du '+_jjmm(p.date)+', avant la mise à jour';
+    case 'derniere': return 'dernière fois : '+_jjmm(p.date)+' ('+(p.extra||'séance libre')+')';
+    case 'milo': return 'prescrit par Milo';
+  }
+  return '';
+}
+/* Le texte de la source d'une séance d'historique (pour « dernière fois ») : « programme « X » » quand la séance en venait, sinon « séance libre ». */
+function _extraSource(sess){ if(!sess||(!sess.progId&&!sess.progLabel&&!sess.progDayId))return 'séance libre'; if(!sess.progId)return sess.progLabel&&sess.progLabel!=='Séance libre'?'séance « '+sess.progLabel+' »':'séance libre'; const p=(S.programmes||[]).find(q=>q&&q.id===sess.progId); return 'programme « '+((p&&p.name)||sess.progLabel||'?')+' »'; }
+/* La ligne discrète de la carte : les sources DISTINCTES des charges de l'exercice, avec les numéros de séries (« Charges : prescrites (séries 1-2) · comme le 20/11, même jour (série 3) »). Une valeur que la personne a changée n'a plus de source (la mention disparaît). */
+function _provLigne(ex){
+  const g=[];
+  ((ex&&ex.sets)||[]).forEach((s,i)=>{ const r=_provCh.get(s), p=r&&r.kg; if(!p||p.val!==s.kg)return; const lib=_libProv(p); if(!lib)return; const f=g.find(x=>x.lib===lib); if(f)f.n.push(i+1); else g.push({lib,n:[i+1]}); });
+  if(!g.length)return '';
+  const rang=n=>{ const o=[]; let a=n[0], b=n[0]; for(let k=1;k<=n.length;k++){ if(n[k]===b+1){ b=n[k]; continue; } o.push(a===b?String(a):a+'-'+b); a=n[k]; b=n[k]; } return o.join(', '); };
+  const txt=g.map(x=>(x.lib==='prescrit par le programme'?'prescrites':x.lib)+' ('+(x.n.length>1||/-|,/.test(rang(x.n))?'séries ':'série ')+rang(x.n)+')').join(' · ');
+  return '<div class="ex-prov">Charges : '+_escNote(txt)+'</div>';
+}
 function _libJour(d,i){ return (d&&d.label)||('Jour '+(i+1)); }
 /* La DATE DE CRÉATION d'un programme, quand l'identifiant la dit : `'p'+Date.now()` (import, enregistrement, création) — 12 à 14 chiffres décimaux. Un identifiant posé plus tard au premier chargement (`_idStable` : préfixe + base 36 + aléa) ne date RIEN. 0 = inconnue. */
 function _creationProg(prog){ const m=/^p(\d{12,14})$/.exec(String(prog&&prog.id||'')); const n=m?+m[1]:0; return (n>1.5e12&&n<4e12)?n:0; }
@@ -10928,7 +10958,7 @@ function _completerVides(e,obj,pa,jour,exs,ctx){
   obj.sets.forEach((so,i)=>{
     const x=al[i]; if(!x||!x.p)return;
     if(ech(so)&&!x.exact)return;                                                                              // un échauffement ne prend un échauffement que de rang EXACT (jamais le dernier répété, jamais une série de travail)
-    if(vide(e.sets[i],so,i,'kg')&&_kgConnu(x.p.kg)){ so.kg=x.p.kg; Object.assign(so,_pdcVideDe(x.p)); }
+    if(vide(e.sets[i],so,i,'kg')&&_kgConnu(x.p.kg)){ so.kg=x.p.kg; Object.assign(so,_pdcVideDe(x.p)); _noterProv(so,'kg',src.nature,src.sess&&src.sess.date,src.nature==='derniere'?_extraSource(src.sess):''); }   // la provenance EXACTE, notée à l'instant du remplissage (mémoire seulement)
     if(vide(e.sets[i],so,i,'reps')&&x.p.reps!==null&&x.p.reps!==undefined&&x.p.reps!=='')so.reps=x.p.reps;
   });
 }
@@ -10972,6 +11002,15 @@ function _exsDeProgramme(exs,jour,repsDef,ctx){
         ...(s.restTxt?{restTxt:String(s.restTxt)}:{})   // IMPORT-IA-FIDELITE-01 : la consigne de repos écrite (une plage) suit la série
       };
     })};
+    /* 🏷️ E21 B1 — la provenance de l'ÉTAPE 1, notée à l'instant du remplissage (mémoire seulement) : la dernière séance de ce jour (« comme le … (même jour) »), la retouche manuelle (« ta retouche du … »), la prescription (« prescrit par le programme » / « document du … »). Une charge inconnue n'a pas de source. */
+    obj.sets.forEach((so,i)=>{
+      const s0=e.sets[i]||{}, pp=_pa[i], ed=s0.ed||{};
+      if(!_kgConnu(so.kg)&&_pdcDe(so)===null&&!so.vide)return;
+      if(pp&&!(ed.kg>ts))_noterProv(so,'kg','jour',(jour&&jour[0]&&jour[0].date)||'');
+      else if(ed.kg>0)_noterProv(so,'kg','retouche',ed.kg);
+      else if(ctx&&ctx.prog&&ctx.prog.prescritLe)_noterProv(so,'kg','document',ctx.prog.prescritLe);
+      else _noterProv(so,'kg','prescrit','');
+    });
     if(ctx)_completerVides(e,obj,_pa,jour,exs,ctx);                      // E21 B1 : l'étape 2 — l'historique ne remplit QUE ce que l'étape 1 laisse vide (sans `ctx` — un appelant qui ne connaît pas le programme —, jamais)
     if(e.group){obj.group=e.group;obj.groupType=e.groupType||'super';} // propage le superset
     _recopierDropset(e,obj);                                              // LOT 6 / ML-A

@@ -39,7 +39,7 @@ module.exports.ecran = async function (t, b, PORT) {
   await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(2500);
   const section = async (nom, fn) => { console.log('\n─── B-E21-' + nom + ' ───'); try { await fn(); } catch (e) { t('E21-' + nom + ' ⛔ la section n\'a pas pu aller au bout', false, String(e && e.message || e).slice(0, 300)); } };
 
-  await pg.evaluate(() => {
+  const installerH = () => pg.evaluate(() => {
     const iso = d => { const x = new Date(Date.now() - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     window.H = {
       iso,
@@ -58,6 +58,7 @@ module.exports.ecran = async function (t, b, PORT) {
       progs() { return JSON.stringify(S.programmes); }
     };
   });
+  await installerH();
   const raz = (progs, hist) => pg.evaluate(([p, h]) => { H.raz(p, h); }, [progs || [], hist || []]);
   const charge = (i, j) => pg.evaluate(([i, j]) => H.charge(i, j), [i, j || 0]);
   const PROG = (id, jours, name) => ({ id, name: name || 'Programme importé fictif', prescrit: true, weeks: 0, startDate: '', days: jours });
@@ -169,5 +170,49 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([], []);
     const vide = await pg.evaluate(name => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); return JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map(s => s.kg))); }, 'Zorglub Presse Quantique');
     t('E21-C02 ⛔ D4 — un exercice SANS historique : la charge reste inconnue (`null`), jamais un 0 inventé', vide.every(x => x === null), js(vide));
+  });
+
+  // ═══ D. LA PROVENANCE EXACTE — en mémoire seulement (C1e · C6b · C7b · C14b · C16b) ═══
+  await section('D', async () => {
+    const texteProv = (ei) => pg.evaluate((ei) => { _expandedEx = ei; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + ei + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
+    const jj = (j) => pg.evaluate((j) => { const x = new Date(Date.now() - j * 864e5); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0'); }, j);
+    /* C1e — (ii) a servi : « séance du 18/11, avant la mise à jour » (ici, la date de la séance ancienne). */
+    const hist = [ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [62.5, 8], [62.5, 7]]], [N_FACE, [[20, 12], [20, 12], [22.5, 11]]]])];
+    await raz([PROG('@@40', [JOUR_HAUT(), JOUR_BAS()])], hist);
+    await charge(0, 0);
+    let tx = await texteProv(0);
+    const d13 = await jj(13);
+    t('E21-D01 ⭐⭐ C1e — la carte dit d\'où viennent les charges : « séance du ' + d13 + ', avant la mise à jour » (la source (ii), la séance ancienne) ; jamais « dernière fois » ni « Précédent »', /Charges : séance du \d\d\/\d\d, avant la mise à jour \(séries 1-3\)/.test(tx) && tx.indexOf(d13) >= 0, tx);
+    /* C14b — aucune trace de provenance dans l'historique, l'export, la synchronisation, le contexte de Milo ; et elle disparaît après un redémarrage de l'app. */
+    const trace = await pg.evaluate(() => { const bout = JSON.stringify([S.sessions, S.programmes, S.wkt, S.prs]) + JSON.stringify(Object.keys(localStorage).map(k => localStorage.getItem(k))); return /avant la mise à jour|même jour|dernière fois :|prescrit par le programme|ex-prov|_prov/.test(bout); });
+    t('E21-D02 ⛔ C14b — AUCUNE trace de la provenance dans l\'historique, le programme, la séance enregistrée ni le stockage local (en mémoire seulement)', trace === false, '');
+    await pg.evaluate(() => { persist(); }); await pg.reload(); await pg.waitForTimeout(1800); await installerH();
+    tx = await pg.evaluate(() => { try { S.wkt && S.wkt.exs.length; } catch (e) {} _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent : ''; });
+    t('E21-D03 ⛔ C14b — après un REDÉMARRAGE de l\'app, la mention a DISPARU (plutôt que de devenir fausse) ; la séance, elle, est toujours là', tx === '' && (await pg.evaluate(() => !!(S.wkt && S.wkt.exs && S.wkt.exs.length))), tx);
+    /* C6b — une séance plus ancienne DU MÊME JOUR (même identité) a servi : « comme le 13/11 (même jour) ». */
+    const NEUFP = (jours, jid, libelle, exs) => Object.assign(ANC(jours, libelle, exs), { progId: 'PROG', progDayId: jid });
+    await raz([Object.assign(PROG('@@40', [Object.assign(JOUR_HAUT(), { id: 'j-haut' }), JOUR_BAS()]), {})], []);
+    const idp = await pg.evaluate(() => S.programmes[0].id);
+    const h6 = [NEUFP(3, 'j-haut', 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), NEUFP(10, 'j-haut', 'HAUT DU CORPS', [[N_FACE, [[20, 12], [20, 12], [22.5, 12]]]])].map(s => Object.assign(s, { progId: idp }));
+    await raz([Object.assign(PROG('@@40', [Object.assign(JOUR_HAUT(), { id: 'j-haut' }), JOUR_BAS()]), {})], h6);
+    await pg.evaluate(() => { S.programmes[0].id = S.sessions[0].progId; });
+    await charge(0, 0);
+    const d10 = await jj(10), d3 = await jj(3);
+    const txF = await texteProv(1), txS = await texteProv(0);
+    t('E21-D04 ⭐⭐ C6b — « Face Pull » (absent de la dernière séance du jour) : « comme le ' + d10 + ' (même jour) » ; « Spoto Press » (la dernière séance du jour) : « comme le ' + d3 + ' (même jour) » — la vraie séance qui a servi, jamais une autre',
+      txF === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)' && txS === 'Charges : comme le ' + d3 + ' (même jour) (séries 1-3)', js({ txF, txS }));
+    /* C7b — séance libre : « dernière fois : 20/11 (programme « X ») », la vraie source, même si « Précédent » montre la même séance. */
+    const prog = Object.assign(ANC(3, 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: 'pZ', progDayId: 'jZ' });
+    await raz([Object.assign(PROG('pZ', [JOUR_HAUT()], 'Mon programme importé'), {})], [prog]);
+    const tx7 = await pg.evaluate((name) => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, N_SPOTO);
+    t('E21-D05 ⭐⭐ C7b — séance libre : « dernière fois : ' + d3 + ' (programme « Mon programme importé ») », la vraie source (la séance du programme), pas « séance libre »', /^Charges : dernière fois : \d\d\/\d\d \(programme « Mon programme importé »\) \(séries 2-3\)$/.test(tx7) && tx7.indexOf(d3) >= 0, tx7);
+    /* La mention disparaît quand la personne CHANGE la valeur (jamais fausse) ; et la règle d'or #9 : le bouton central « + » ne bouge pas quand la ligne apparaît. */
+    await pg.evaluate(() => { S.wkt.exs[0].sets[1].kg = 99; renderExBlocks(); });
+    const txApres = await pg.evaluate(() => { const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
+    t('E21-D06 ⭐ une valeur que la personne a CHANGÉE n\'a plus de source : la mention de la série 2 disparaît (série 3 seule)', /\(série 3\)$/.test(txApres) && txApres.indexOf('2-3') < 0, txApres);
+    const fab = await pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].join(','); });
+    await pg.evaluate(() => { document.querySelectorAll('.ex-prov').forEach(e => e.remove()); });
+    const fab2 = await pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].join(','); });
+    t('E21-D07 ⭐⭐ règle d\'or #9 — le bouton central « + » Séance NE BOUGE PAS quand la ligne de provenance est là ou non (position et taille mesurées)', fab === fab2 && fab.split(',')[2] > 40, fab + ' vs ' + fab2);
   });
 };

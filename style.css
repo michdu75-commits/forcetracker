@@ -703,6 +703,7 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
 .ex-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--sep);background:rgba(255,255,255,.02);}
 .ex-name{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--t1);letter-spacing:.3px;}
 .ex-meta{font-size:14px;color:var(--t3);margin-top:2px;font-weight:600;}
+.ex-prov{font-size:11px;line-height:1.3;color:var(--t3);margin-top:2px;font-weight:400;opacity:.85;}   /* E21 B1 : d'où viennent les charges — discret, jamais une action (R24) */
 /* Pastille « 🔀 par bras / par jambe » — exercice unilatéral (11/08/2026).
    Discrète mais tapable : elle ouvre l'aide qui dit QUEL POIDS NOTER, la seule
    question qui se pose en salle. Elle ne pousse rien hors de l'écran (inline). */
