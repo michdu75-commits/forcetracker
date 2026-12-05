@@ -220,6 +220,8 @@ python3 tools/mut_passe_reprenable.py                # la garde de mutations (22
 > mois (« 10 mois » le 28/11, « 11 mois » dès le 01/12 : un effet du changement de mois, **pas** de l'horloge). Aucun témoin rouge ;
 > un défaut dans l'outillage (le jour de la passe, voir « trouvé en chemin » 4), corrigé.
 
+> ✅ **QUALIFICATION COMPLÈTE du 05/12/2026 — VERTE** (Q0 → Q3, trois commits qualifiés en chaîne `7081aa32` → `f829f7a4` → `58d8bd4c`, branche locale `claude/d031-horloge-integration-2026-12-05`, **non poussée**). Cinq répartie à cinq heures virtuelles (03:30 · 08:00 · 13:00 · 20:15 · 22:15) **valides** (celle de 08:00 hors identités, qui se calibrent après elle), calibrage MAJV, une classique à 08:00 **VALIDE**, les **cinq comparaisons classique ↔ répartie identiques** témoin par témoin (A11, A13) ; **les six identités MAJV ne portent plus le numéro de version**. **Ce que ça ne prouve pas** : WebKit ; le contrôle de dérive A12 (R4 avec `FT_HORLOGE=reel`) n'est pas joué ici. **La règle du créneau (§5, condition 3) reste en vigueur** jusqu'à la **décision écrite de Michel (A14)** ; la qualification est **périmée** si master bouge avant l'intégration.
+
 **Le principe — décaler, jamais figer, jamais accélérer.** Au lancement, le lanceur déclare UN décalage constant ; tout processus de la passe (le runner,
 ses enfants, le backend simulé, chaque page) voit `Date.now() = temps réel + décalage`. Les minuteurs, `performance.now` et `process.hrtime` ne changent
 pas : un chronomètre qui ne compte plus ou un repos qui dérive rougissent comme avant. Par défaut, les tests voient **08 h 00 de Paris, à la date réelle
