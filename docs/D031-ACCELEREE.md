@@ -79,10 +79,15 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
 1. `passe_repartie.py` dit **PASSE RÉPARTIE VALIDE** (les 8 conditions) ;
 2. la méthode est **qualifiée pour l'état courant** : aucun « déclencheur de requalification » (ci-dessous) n'a changé
    depuis la dernière qualification réussie ;
-3. elle tourne **seule** sur la machine, **dans le créneau sûr — heure RÉELLE de Paris, été comme hiver : départ à partir
-   de 03 h 30, fin avant 23 h 30** (détail, formule et exception ci-dessous ; règle du 30/11/2026, `D-196`).
+3. elle tourne **seule** sur la machine, **à n'importe quelle heure** : l'horloge virtuelle (08 h 00 de Paris, à la date réelle) et `TZ=Europe/Paris` sont posés par le lanceur
+   et prouvés par les témoins `D031S-VIII` (**A14, décision de Michel, 05/12/2026, `D-200`**). Avec `FT_HORLOGE=reel` (contrôle de dérive R4, diagnostic), le créneau sûr
+   ci-dessous — **heure RÉELLE de Paris, départ à partir de 03 h 30, fin avant 23 h 30** — s'applique de nouveau.
+   *(Ancienne condition 3, remplacée le 05/12/2026 et gardée ici (R30) : « elle tourne seule sur la machine, dans le créneau sûr — heure RÉELLE de Paris, été comme hiver : départ à partir
+   de 03 h 30, fin avant 23 h 30 » ; elle reste la règle de toute passe à l'horloge réelle et de toute passe lancée avant cette date.)*
 
 **⏱️ Le créneau sûr — la condition 3 en détail** *(règle du 30/11/2026, GO de Michel ; elle REMPLACE les « fenêtres de minuit » en UTC)*
+> ↪️ **05/12/2026 (A14, `D-200`)** : ce créneau n'est plus la règle par défaut (la D-031 tourne à toute heure sous horloge virtuelle) ; il s'applique **encore** avec `FT_HORLOGE=reel`
+> (contrôle de dérive R4, diagnostic) et à toute passe lancée avant cette date. Texte conservé tel qu'écrit.
 - **Départ au plus tôt : 03 h 30 (Paris)**, toute l'année. **Fin au plus tard : 23 h 30 (Paris).** **Départ au plus tard =
   23 h 30 − 1,2 × la dernière durée mesurée** (arrondi vers le bas à 5 min ; à réappliquer dès que la suite grossit).
 - **Avec les dernières passes mesurées** (28/11/2026, `BUGS.md` §168 : **répartie 55,2 min**, 00:11 → 01:06 UTC ;
@@ -103,6 +108,7 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
   tests au départ **si** une horloge virtuelle (chantier en développement local, **non qualifié, non en service**) était
   active : elle ne change rien à ce créneau tant que ce chantier n'est pas qualifié ; une fois qualifié, il remplacera
   cette condition par « à toute heure ».
+  ↪️ **Fait le 05/12/2026** : qualifié (§ 10) et adopté (A14, `D-200`) — la condition 3 est remplacée ; ce chantier est EN SERVICE.
 - **⛔ Aucune application rétroactive** (décision de Michel, 30/11/2026) : cette règle ne vaut que pour les passes
   **lancées après son entrée en vigueur**. **Exception explicite** : la D-031 complète du candidat de Claude N°2,
   **programmée à 00:10 UTC (01 h 10 à Paris) le 01/12/2026**, l'a été sous la règle précédente, qu'elle respecte (hiver,
@@ -123,6 +129,9 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
 - **R4 · contrôle de dérive** : une classique **au moins une fois par semaine où une publication intervient**, sur le même commit qu'une
   répartie, comparée. C'est le seul filet contre une **dépendance d'ordre entre modules** (un module qui ne passe
   que parce qu'un autre, désormais dans un autre processus, a laissé un état) — aucune des 8 conditions ne la voit.
+  ⭐ **Précisé le 05/12/2026 (A14, consigne de Michel)** : ce contrôle se joue **à l'horloge RÉELLE** (`FT_HORLOGE=reel`), dans le créneau sûr ci-dessus (heure RÉELLE de Paris,
+  départ ≥ 03 h 30, fin ≤ 23 h 30) : c'est lui qui voit ce que l'horloge virtuelle ne peut pas voir — une dépendance à l'heure réelle de la machine. **Sa première occurrence
+  est à jouer à la prochaine publication** (le contrôle de dérive A12 n'a pas été joué dans la qualification du 05/12).
 
 **Ce qui ne change pas** : `D-031` (sur quel arbre la passe doit avoir tourné ; ce qu'on peut ajouter après elle),
 le sélecteur de recette, les bancs à part, les petits bancs pendant le travail.
@@ -209,8 +218,12 @@ python3 tools/mut_passe_reprenable.py                # la garde de mutations (22
   (reprise comprise) comme politique officielle, et le seuil de durée d'une tranche. **À coordonner avec N°1** : supprimer
   définitivement la dépendance des libellés `MAJV-*` au numéro de version, en mutualisant le prochain calibrage avec E9.
 
+**⛔ Règle de la reprise par tranches — jamais de mélange de références horaires** *(consigne de Michel, 05/12/2026, `D-200`)*. Une passe reprise **garde la référence horaire de son premier départ** : le même `FT_HORLOGE_REF` (ou `08:00` par défaut), ou le même `FT_HORLOGE=reel`. **On ne réunit JAMAIS des tranches jouées sous des références différentes** — leurs identités et certains libellés dépendent de l'heure vue par les tests (le libellé `B-D086-⑫a` affiche l'heure de la passe). Au moindre doute (référence oubliée à la reprise, journal sans référence lisible), **on repart de zéro**. ⚠️ **Limite dite, pas cachée** : les sceaux de reprise de Claude N°2 **ne portent pas encore le régime horaire** — la règle est de **discipline**, l'outil ne la vérifie pas ; ajouter le régime au sceau (consigné le 05/12, **NON construit**) modifierait `tools/passe_repartie.py`, outil de N°2, et rouvrirait la qualification de l'arbre : à décider avec Michel.
+
 ## 10. ⏱️ L'horloge virtuelle des passes — « la D-031 à toute heure » (Lot 1, 30/11/2026 ; `D-196` → `D-199`)
 
+> ✅ **MISE À JOUR du 05/12/2026 (soir) — QUALIFIÉ, A14 VALIDÉE, INTÉGRÉ SUR MASTER** (GO de Michel, `D-200`) : « A14 validée. GO pour l'intégration d'E9 sur master, sans modification applicative ni changement de version. Conserve le contrôle hebdomadaire R4 à l'heure réelle. Attention à la reprise par tranches : ne mélange jamais des tranches provenant de références horaires différentes. Ne rejoue pas les qualifications acquises si l'arbre qualifié est inchangé. Préviens directement N°2 dès l'intégration vérifiée. » La condition 3 du § 5 est **remplacée** par « à n'importe quelle heure » (l'ancien texte est gardé dans le § 5) ; le contrôle R4 hebdomadaire **reste à l'horloge RÉELLE** ; la reprise par tranches ne mélange jamais deux références horaires (§ 9). **Version : aucune** (outillage de test ; production `ft-v1272` inchangée). L'« ÉTAT » et la note de qualification qui suivent sont **l'état d'avant l'intégration, conservés tels qu'écrits**.
+>
 > ⚠️ **ÉTAT : DÉVELOPPÉ ET TESTÉ EN LOCAL SUR UNE BRANCHE INDÉPENDANTE — NON QUALIFIÉ, NON FUSIONNÉ, RIEN EN SERVICE.** La qualification complète
 > (R1, balayage horaire, calibrage des nouvelles identités) attend la publication du candidat de Claude N°2. **Tant qu'elle n'est pas faite, c'est
 > la règle du créneau (§5, condition 3) qui s'applique.**

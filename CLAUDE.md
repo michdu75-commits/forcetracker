@@ -27,7 +27,7 @@
 **entière** en 3 processus (`python3 tools/passe_repartie.py 3`, ~37 min au lieu de ~96, **8 conditions**). ⛔ La
 classique `tools/passe_valide.sh` reste **obligatoire** : **R1** requalification (un des 6 fichiers,
 l'infrastructure du runner ou du garde, l'environnement, la répartition) · **R2** confirmer tout rouge ou anomalie ·
-**R3** refus du découpeur · **R4** au moins **une fois par semaine où une publication intervient**. Aucun
+**R3** refus du découpeur · **R4** au moins **une fois par semaine où une publication intervient**. ⏱️ *Depuis le 05/12/2026 (A14, `D-200`) la D-031 tourne à toute heure sous horloge virtuelle ; **R4 reste à l'heure RÉELLE** (`FT_HORLOGE=reel`, créneau 03 h 30 → 23 h 30) et la reprise par tranches ne mélange jamais deux références horaires.* Aucun
 rééquilibrage des 3 processus pour le moment. → `docs/D031-ACCELEREE.md`
 
 14. **📄 Un PDF à CHAQUE fin de session** (étude · audit · plan · dossier · compte rendu) — **hors du dépôt** (il est public), **autonome**, **daté dans son nom**, et **vérifié après génération** (*un PDF muet ressemble à un PDF réussi*). ⛔ Il ne remplace **jamais** la réponse en clair : *le PDF est la mémoire, le message est la réponse*. → `docs/REGLES-OR.md#14`
