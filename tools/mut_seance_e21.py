@@ -20,9 +20,14 @@ LIBREJ = "  else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }"
 LIBREJ_ANCIEN = "  else{ const v=_seancesExercice(e.name).find(x=>x&&x.sess&&!x.sess.progId); jour=v?[v.sess]:[]; }"
 DOCG = "      const docGagne=(edTs,ecrit)=>!!ecrit&&docTs>ts&&docTs>(edTs||0);"
 PRESC_IMP = "    prescritLe:Date.now(),                            // E21 B2 : l'instant où CE document écrit ses prescriptions"
-PRESC_SAV = "    prescritLe:Date.now(),                  // E21 B2 : l'instant de ces prescriptions"
+PRESC_SAV = "    prog.prescritLe=Date.now();"
 SIDS = "  if(!ids.some(Boolean))return _prevAligne(prev,sets);"
 KGMILO = "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));"
+MULTIMONO = "  if(jR&&!jN)return nouveau;"
+SAV_ECRIT = "    if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;"
+AVERT_IMP = "+' '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites"
+AVERT_SAV = "  const _av=_cible?_avertRemplacementJours(_cible,1,'sauvegarde'):'';"
+IMP_ECRIT = "      S.programmes[idx]=prog;\n      persist();impRecommencer(true);closeImportProg();"
 
 MUT = [
     # ══ B1 — la reprise automatique des charges manquantes ══
@@ -85,10 +90,12 @@ MUT = [
      [(LO, "    let src=null;\n    if(sN.length===1&&sR.length===1)src=sR[0];", "    let src=(b||[])[(a||[]).indexOf(eN)]||null;\n    if(false)src=sR[0];")], 'GARDE'),
     ('M27 C10b le commentaire unique ne departage plus deux blocs de meme nom',
      [(LO, "    else if(sR.length){ const fN=", "    else if(false){ const fN=")], 'GARDE'),
-    ('M28 C10 un programme a PLUSIEURS jours remplace par un programme a UN seul jour lui transmet son identite (toutes les seances de tous les jours s\'y rattachent)',
-     [(LO, "  if(jR&&!jN)return nouveau;", "")], 'GARDE'),
+    ('M28 C10 / decision du 05/12 (a) un programme a PLUSIEURS jours remplace par « Sauvegarder comme programme » (forme sans jours) lui transmet son identite (toutes les seances de tous les jours s\'y rattachent)',
+     [(LO, MULTIMONO, "  if(false)return nouveau;")], 'GARDE'),
+    ('M28b C10 / D-c l\'exception « identite neuve » s\'etend A TORT a un DOCUMENT d\'un seul jour (un import porte `days` : ses seances se rattachent par `progDayId`, l\'id doit rester celui de X)',
+     [(LO, MULTIMONO, "  if((jR&&!jN)||(jR&&jN&&remplace.days.length>1&&nouveau.days.length===1))return nouveau;")], 'GARDE'),
     ('M29 C9 « Sauvegarder comme programme » sous le meme nom n\'herite plus des identites',
-     [(LO, "if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;", "if(idx>=0){S.programmes[idx]=prog;")], 'GARDE'),
+     [(LO, SAV_ECRIT, "    if(idx>=0){S.programmes[idx]=prog;")], 'GARDE'),
     ('M30 C9b `prescritLe` n\'est plus pose a l\'import (le document n\'est plus date)',
      [(LO, PRESC_IMP, "")], 'GARDE'),
     ('M31 `prescritLe` n\'est plus pose par « Sauvegarder comme programme »',
@@ -102,8 +109,8 @@ MUT = [
      [(LO, "return (c==='deux'||c==='un')?{n:", "return (true)?{n:")], 'GARDE'),
     ('M35 C13b une reponse GLOBALE s\'applique aussi a un document MIXTE (elle ecrase les lignes qui portent leur mention)',
      [(LO, "  const d=_impExtracted; if(!d||d._kgMixte)return;", "  const d=_impExtracted; if(!d)return;")], 'GARDE'),
-    ('M36 C13b un nombre seul d\'un document MIXTE reste lu tel quel (au lieu de « non renseignee » jusqu\'au choix)',
-     [(LO, "if(e.t==='nu'&&mixte){ K.kgs[e.i]=null; e.init=null; }", "if(false){ K.kgs[e.i]=null; e.init=null; }")], 'GARDE'),
+    ('M36 decision du 05/12 (3) un nombre seul d\'un exercice a deux haltères est lu « au total » PAR DEFAUT (document mixte OU sans mention) : la charge n\'est plus « non renseignee » jusqu\'a la reponse',
+     [(LO, "K.lig.forEach(e=>{ if(e.t==='nu'){ K.kgs[e.i]=null; e.init=null; } });", "K.lig.forEach(e=>{ if(false){ K.kgs[e.i]=null; e.init=null; } });")], 'GARDE'),
     ('M37 C13b « 48 kg au total » est multiplie (la mention « au total » n\'est plus lue comme un total)',
      [(LO, "if(mt.kind==='total')return {n:mt.val,", "if(mt.kind==='total')return {n:2*mt.val,")], 'GARDE'),
     ('M38 C13c « 2 x 24 kg » est devine (deux haltères d\'office)',
@@ -122,6 +129,31 @@ MUT = [
      [(LO, "(ppKg?(_kgConnu(ppKg.kg)?ppKg.kg:null):(_kgConnu(s.kg)?s.kg:null))", "(ppKg?(_kgConnu(ppKg.kg)?2*ppKg.kg:null):(_kgConnu(s.kg)?2*s.kg:null))")], 'GARDE'),
     ('M52 D-166 la garde d\'ambiguite « n x m » d\'avant B3 est retiree : « 3 * 10 kg » est lu « 3 kg » (la mention ne reconnait que « 2 x … » ; la lettre « x » et le signe « × » sont de toute facon attrapes par la garde « deux nombres separes par un mot » : seul « * » ne passe que par celle-ci)',
      [(LO, "  if(/\\d\\s*[x×*]\\s*\\d/i.test(s))return {n:null,vide:false};", "  if(false)return {n:null,vide:false};")], 'GARDE'),
+    # ══ Decisions de Michel du 05/12, relayees par N°3 — avertissement multi→mono, historique intact, charge ambigue ══
+    ('M53 decision du 05/12 (b) la confirmation « Remplacer » de l\'IMPORT n\'avertit plus qu\'un programme de plusieurs jours est remplace par un seul',
+     [(LO, AVERT_IMP, "+' '+'Tes séances déjà faites")], 'GARDE'),
+    ('M54 decision du 05/12 (b) « Sauvegarder comme programme » sous le meme nom n\'avertit plus (le remplacement part sans question)',
+     [(LO, AVERT_SAV, "  const _av='';")], 'GARDE'),
+    ('M55 decision du 05/12 l\'avertissement se montre aussi pour plusieurs jours → plusieurs jours (il ne vaut que pour plusieurs → un seul)',
+     [(LO, "  if(!(n>1&&nbJoursNouveau===1))return '';", "  if(!(n>1))return '';")], 'GARDE'),
+    ('M56 decision du 05/12 (c) « Sauvegarder comme programme » reecrit l\'ancien historique (les seances de X sont rattachees au nouveau programme)',
+     [(LO, SAV_ECRIT, "    if(idx>=0){const _o=S.programmes[idx].id;_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;S.sessions.forEach(s=>{if(s.progId===_o){s.progId=prog.id;delete s.progDayId;}});")], 'GARDE'),
+    ('M57 decision du 05/12 (c) l\'import « Remplacer » reecrit l\'ancien historique (les seances de X perdent leur jour : `progDayId` efface — l\'id de X est GARDE a l\'import, D-c, donc re-rattacher `progId` ne changerait rien)',
+     [(LO, IMP_ECRIT, "      {const _o=S.programmes[idx].id;S.sessions.forEach(s=>{if(s.progId===_o)delete s.progDayId;});}\n" + IMP_ECRIT)], 'GARDE'),
+    ('M58 decision du 05/12 (b) « Sauvegarder comme programme » ECRIT d\'abord, avertit ensuite (l\'avertissement n\'est plus AVANT toute ecriture)',
+     [(LO, "showConfirm('Remplacer ce programme ?',_av+'Il sera remplacé par la séance en cours.',_ecrire,'Remplacer');", "{_ecrire();showConfirm('Remplacer ce programme ?',_av+'Il sera remplacé par la séance en cours.',()=>{},'Remplacer');}")], 'GARDE'),
+    ('M59 decision du 05/12 (b) « Annuler » a l\'avertissement ecrit quand meme le remplacement',
+     [(LO, "_av+'Il sera remplacé par la séance en cours.',_ecrire,'Remplacer');", "_av+'Il sera remplacé par la séance en cours.',_ecrire,'Remplacer','Annuler',_ecrire);")], 'GARDE'),
+    ('M63 relecture de N°3 (R25) l\'avertissement de l\'IMPORT redit la phrase FAUSSE « il ne reprendra pas leurs charges » (les prescriptions de Y restent et (iii) propose la derniere fois) au lieu de dire ce qui se perd : « le programme n\'aura plus que ce jour »',
+     [(LO, "?X+', le document n\\'en a qu\\'un : le programme n\\'aura plus que ce jour. '", "?X+', le document n\\'en a qu\\'un : il ne reprendra pas leurs charges. '")], 'GARDE'),
+    ('M60 decision du 05/12 (3) la conversion « par haltere » ne se VOIT plus (« 48 kg (ecrit : 24 kg) » n\'est plus affiche)',
+     [(LO, "      if(d._kgHalt==='haltere')h+=`<div class=\"imp-info imp-halt-ment\">", "      if(false)h+=`<div class=\"imp-info imp-halt-ment\">")], 'GARDE'),
+    ('M61 decision du 05/12 (3) un bouton de la question du document est PRESELECTIONNE (« au total » choisi d\'avance)',
+     [(LO, "<button class=\"${r==='total'?'imp-b-ok':''}\" onclick=\"impHaltDoc('total')\">", "<button class=\"imp-b-ok\" onclick=\"impHaltDoc('total')\">")], 'GARDE'),
+    ('M62 decision du 05/12 (3) le texte ecrit d\'une charge sans reponse n\'est plus garde dans la note (« Charge non precisee : … »)',
+     [(LO, "else if(e.choix==='vide'||(e.choix==null&&e.init===null))seg=", "else if(e.choix==='vide')seg=")], 'GARDE'),
+    ('M64 R15 (reponse a N°3) toucher a cote de la confirmation EXECUTE le remplacement au lieu de le refuser (le fond de la confirmation lance l\'action)',
+     [('index.html', '<div class="overlay" id="ov-confirm" data-no-dismiss onclick="if(event.target===this)closeConfirm()">', '<div class="overlay" id="ov-confirm" data-no-dismiss onclick="if(event.target===this)confirmOk()">')], 'GARDE'),
     # ══ Milo ══
     ('M45 C2b un zero ECRIT par Milo (nouveau format) est lu comme « rien precise » (la derniere fois le remplace)',
      [(LO, KGMILO, "const kg=(s.kg>0)?s.kg:(pp?pp.kg:null);")], 'GARDE'),

@@ -8263,8 +8263,9 @@ function _impLireCharges(){
     const nonLus=[], illisible=v=>{ if(typeof v!=='string')return; const s=v.trim(); if(!s||!/[A-Za-zÀ-ÿ0-9]/.test(s)||!s.replace(/kg/ig,'').trim()||_PLAGE_TXT.test(s))return; const k=_kgLu(s,()=>_classeHalteres(ex.name)); if(k.n===null&&!k.vide&&nonLus.indexOf(s)<0)nonLus.push(s); };
     illisible(ex.kg); (Array.isArray(ex.kgPerSet)?ex.kgPerSet:[]).forEach(illisible);
     const K=_kgCanon(ex,n,true);
-    /* E21 B3 — un nombre SEUL d'un exercice à deux haltères, dans un document MIXTE : « non renseignée » jusqu'au choix de la personne (le texte reste en note) ; dans un document SANS aucune mention : gardé tel qu'écrit, une question pour le document (`impHaltDoc`). */
-    K.lig.forEach(e=>{ if(e.t==='nu'&&mixte){ K.kgs[e.i]=null; e.init=null; } });
+    /* E21 B3 — un nombre SEUL d'un exercice à deux haltères : « non renseignée » jusqu'à la réponse de la personne, le texte ÉCRIT reste en note (décision de Michel du 05/12/2026, relayée par N°3 : « conserver le texte original, sans interpréter silencieusement une charge par haltère comme un total ») ; dans un document SANS mention la réponse est UNE question pour le document (`impHaltDoc`), dans un
+       document MIXTE un choix par ligne. Sans réponse, l'historique remplit la charge en séance (D-b). Ranger « 24 » dans le champ faute de réponse, c'est le ranger comme un TOTAL — le défaut d'origine. */
+    K.lig.forEach(e=>{ if(e.t==='nu'){ K.kgs[e.i]=null; e.init=null; } });
     if(K.lig.length)ex._kgLig=K.lig; else delete ex._kgLig;              // transitoire (comme `_kgPartiel`) : l'aperçu le dit, jamais enregistré dans le programme
     ex.kgPerSet=K.kgs;                                                   // la forme canonique, à la longueur des séries
     if(K.partiel)ex._kgPartiel=[{nom:ex.name,n,valeurs:K.partiel}]; else delete ex._kgPartiel;
@@ -8931,7 +8932,7 @@ function _impHaltDocHtml(d){
   const noms=[]; (d.days||[]).forEach(day=>(day.exercises||[]).forEach(ex=>{ if(((ex&&ex._kgLig)||[]).some(e=>e.t==='nu')&&noms.indexOf(ex.name)<0)noms.push(ex.name); }));
   if(!noms.length)return '';
   const r=d._kgHalt;
-  const rep=r==='haltere'?'<b>Réponse : par haltère</b> — ces nombres sont doublés (le total des deux haltères, comme dans l\'app).':(r==='total'?'<b>Réponse : au total</b> — ces nombres restent tels qu\'écrits.':'Sans réponse, ces nombres restent tels qu\'écrits (au total).');
+  const rep=r==='haltere'?'<b>Réponse : par haltère</b> — ces nombres sont doublés (le total des deux haltères, comme dans l\'app).':(r==='total'?'<b>Réponse : au total</b> — ces nombres sont gardés tels qu\'écrits.':'Sans réponse, ces charges restent <b>non renseignées</b> (le texte écrit reste dans la note) : l\'historique les remplira à la séance.');
   return `<div class="imp-prop" id="imp-halt-doc"><div>🏋️ <b>Exercices à deux haltères</b> (${noms.map(_escNote).join(', ')}) : dans ce document, les charges sont-elles écrites <b>par haltère</b> ou <b>au total</b> ? Je ne le devine pas. ${rep}</div>`
     +`<div class="imp-prop-b"><button class="${r==='haltere'?'imp-b-ok':''}" onclick="impHaltDoc('haltere')">Par haltère (×2)</button><button class="${r==='total'?'imp-b-ok':''}" onclick="impHaltDoc('total')">Au total</button>${r?`<button onclick="impHaltDoc(null)">Annuler</button>`:''}</div></div>`;
 }
@@ -8946,6 +8947,8 @@ function _impHaltHtml(di,ei,ex,d){
       if(c==='deux'||c==='serie')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='deux'?_escNote(String(2*g.val))+' kg au total (deux haltères)':_escNote(String(g.val))+' kg par série'}${annul}</div>`;
       else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
       else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : <b>deux haltères de ${_escNote(String(g.val))}</b> ou <b>${_escNote(String(g.val))} kg sur 2 séries</b> ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)',true)}${b('serie',_escNote(String(g.val))+' kg sur 2 séries')}${b('vide','Laisser vide')}</div></div>`;
+    }else if(g.t==='nu'&&d&&!d._kgMixte){
+      if(d._kgHalt==='haltere')h+=`<div class="imp-info imp-halt-ment">🏋️ ${_escNote(String(2*g.v))} kg (écrit : ${_escNote(g.ecrit)})</div>`;      // la conversion se VOIT : « 48 kg (écrit : 24 kg) »
     }else if(g.t==='nu'&&d&&d._kgMixte){
       if(c==='haltere'||c==='total')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='haltere'?_escNote(String(2*g.v))+' kg au total (par haltère)':_escNote(String(g.v))+' kg au total'}${annul}</div>`;
       else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
@@ -9200,7 +9203,7 @@ function _debutRemplacementTxt(cible){
 /* 🔗 E21 B2 (v3 §3 · D-c, GO de Michel du 05/12/2026) — REMPLACER UN PROGRAMME NE COUPE PAS SON HISTORIQUE. Une séance enregistrée désigne son programme (`progId`), son jour (`progDayId`) et ses exercices (`exId`) par des IDENTITÉS ; un remplacement qui fabriquait un programme neuf
    (`'p'+Date.now()`, jours et exercices sans identité) rendait toutes les séances d'avant invisibles pour le nouveau programme : les charges « s'adaptent » ne reprenaient plus rien. UN SEUL PROPRIÉTAIRE (R2), lu par l'import « Remplacer » ET par « Sauvegarder comme programme » sous le même nom.
    RÈGLES (exactes, sans rapprochement approché — jamais un nom voisin, un ordre, un score ; le RANG n'est JAMAIS lu) :
-   · le programme remplaçant GARDE l'`id` du remplacé — sauf quand le remplacé a PLUSIEURS jours et le remplaçant UN seul : toutes les séances de tous les jours s'y rattacheraient (le programme à un seul jour « EST le jour », `_seancesDuJour`), on ne devine pas → il garde son identité neuve ;
+   · le programme remplaçant GARDE l'`id` du remplacé — sauf quand le remplacé a PLUSIEURS jours et le remplaçant UN programme SANS jours (« Sauvegarder comme programme ») : toutes les séances de tous les jours s'y rattacheraient (le programme à un seul jour « EST le jour », `_seancesDuJour`), on ne devine pas → il garde son identité neuve ;
    · un JOUR hérite de l'identité d'un jour du remplacé SEULEMENT si le libellé est IDENTIQUE et UNIQUE des deux côtés (deux jours « HAUT DU CORPS », lourd et léger, ne reçoivent rien) ; un remplacé à UN seul jour est lu comme un jour portant le NOM du programme (les séances d'avant se rattachent par ce libellé) ;
    · un EXERCICE (dans un jour apparié) hérite de l'`exId` SEULEMENT si le nom exact est identique et UNIQUE des deux côtés, sinon si le COMMENTAIRE (`note`) est unique parmi les blocs de ce nom des deux côtés (le rapprochement de `_prevDuJour`) ; deux blocs que rien ne distingue n'héritent de rien ;
    · les SÉRIES n'héritent de rien (les séries d'une séance d'avant se rapprochent par rôle, `_seriesAvant`) ;
@@ -9209,7 +9212,7 @@ function _debutRemplacementTxt(cible){
 function _heriterDeCible(nouveau,remplace){
   if(!nouveau||!remplace||!remplace.id)return nouveau;
   const jN=!!(nouveau.days&&nouveau.days.length), jR=!!(remplace.days&&remplace.days.length);
-  if(jR&&!jN)return nouveau;                                    // plusieurs jours → un seul : l'identité ne se transmet pas (voir plus haut)
+  if(jR&&!jN)return nouveau;                                    // plusieurs jours → UN programme sans jours (« Sauvegarder comme programme ») : l'identité ne se transmet pas (voir plus haut) — décision de Michel du 05/12, relayée par N°3 : exception acceptée, avec avertissement, l'ancien historique conservé. ⚠️ Un DOCUMENT d'un seul jour garde la règle ordinaire (D-c) : il porte `days`, ses séances se rattachent par `progDayId`, jamais toutes au même jour
   nouveau.id=remplace.id;
   const note=x=>String(x&&x.note||'').trim();
   const exacts=(a,b)=>(a||[]).forEach(eN=>{
@@ -9236,6 +9239,18 @@ function _heriterDeCible(nouveau,remplace){
   }else exacts(nouveau.exs,remplace.exs);
   return nouveau;
 }
+/* ⚠️ E21 B2 (décision de Michel du 05/12/2026, relayée par N°3 : « remplacement d'un programme de plusieurs jours par un seul : exception acceptée, AVEC AVERTISSEMENT et conservation de l'ancien historique ») — UN SEUL texte (R2), lu par la confirmation de « Remplacer » ET par celle de « Sauvegarder comme programme » sous le même nom, AVANT toute écriture.
+   Il ne s'affiche que dans ce cas (le cas courant ne gagne aucune étape). Les séances d'avant ne sont ni modifiées ni rattachées au nouveau programme : elles restent dans l'historique, le Progrès et « Précédent ».
+   ⛔ Il dit ce qui se PERD vraiment, et seulement ça (R25, relecture de N°3) : le programme n'aura plus que ce jour. Il ne dit PAS « il ne reprendra pas leurs charges » — c'est faux : les prescriptions du nouveau programme restent (D1) et, pour les champs vides, (iii) propose la dernière fois de chaque exercice (dans un programme d'un seul jour, chaque exercice ne figure que dans un jour).
+   Deux portes, deux phrases (la même information n'a pas le même sujet : un document qu'on importe · un nom sous lequel on enregistre) — `porte` = 'import' ou 'sauvegarde'. */
+function _avertRemplacementJours(remplace,nbJoursNouveau,porte){
+  const n=(remplace&&remplace.days&&remplace.days.length)||0;
+  if(!(n>1&&nbJoursNouveau===1))return '';
+  const X='« '+(remplace.name||'ce programme')+' » a '+n+' jours';
+  return (porte==='import'
+    ?X+', le document n\'en a qu\'un : le programme n\'aura plus que ce jour. '
+    :X+' ; enregistré sous ce nom, le programme n\'en aura plus qu\'un. ')+'Tes séances passées restent dans ton historique. ';
+}
 function finalImportProg(){
   if(!_impExtracted||!(_impExtracted.days||[]).length){toast('Aucun programme à importer','error');return;}
   if(!S.programmes)S.programmes=[];
@@ -9257,7 +9272,7 @@ function finalImportProg(){
     if(!(_remplaceCible&&_remplaceCible.idx===idx&&_remplaceCible.id===cible.id)){
       const nEx=(_impExtracted.days||[]).reduce((k,dj)=>k+(dj.exercises||[]).length,0);
       showConfirm('Remplacer ce programme ?',
-        'Cible : '+_descProg(cible,idx)+'. Il sera remplacé par « '+(_impExtracted.name||'ce programme')+' » ('+(_impExtracted.days||[]).length+' séance'+((_impExtracted.days||[]).length>1?'s':'')+', '+nEx+' exercice'+(nEx>1?'s':'')+'). '+_debutRemplacementTxt(cible)+' Tes séances déjà faites, tes records et tes autres programmes ne changent pas.',
+        'Cible : '+_descProg(cible,idx)+'. Il sera remplacé par « '+(_impExtracted.name||'ce programme')+' » ('+(_impExtracted.days||[]).length+' séance'+((_impExtracted.days||[]).length>1?'s':'')+', '+nEx+' exercice'+(nEx>1?'s':'')+'). '+_debutRemplacementTxt(cible)+' '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites, tes records et tes autres programmes ne changent pas.',
         ()=>{ _remplaceCible={idx,id:cible.id}; try{ finalImportProg(); } finally { _remplaceCible=null; } }, 'Remplacer');
       return;
     }
@@ -11569,7 +11584,6 @@ function saveAsProg(){
   if(!S.programmes)S.programmes=[];
   const prog={
     id:'p'+Date.now(),name,prescrit:true,   // D-163 : idem — ce que la séance a fait devient la prescription du 1ᵉʳ usage
-    prescritLe:Date.now(),                  // E21 B2 : l'instant de ces prescriptions (voir `_heriterDeCible`, `_exsDeProgramme`)
     exs:S.wkt.exs.map(ex=>{
       // note conservée : sous le MÊME nom, saveAsProg REMPLACE le programme — sans elle, la
       // consigne posée dans l'éditeur serait détruite au premier « Sauvegarder » (perte silencieuse).
@@ -11584,11 +11598,22 @@ function saveAsProg(){
       return o;
     })
   };
-  const idx=S.programmes.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}   // E21 B2 : « Sauvegarder comme programme » sous le même nom EST un remplacement — mêmes règles que l'import
-  else{S.programmes.push(prog);toast('"'+name+'" sauvegardé ✅','success');}
-  persist();
-  renderProgModal();
+  /* E21 B2 — « Sauvegarder comme programme » sous le MÊME nom EST un remplacement : mêmes règles que l'import (`_heriterDeCible`).
+     ⚖️ Décision de Michel du 05/12/2026 (relayée par N°3) : un programme de PLUSIEURS jours remplacé par UN SEUL est une exception acceptée, AVEC avertissement et
+     conservation de l'ancien historique. L'avertissement passe AVANT toute écriture (la cible est revérifiée par son nom au moment d'agir) ; le cas courant —
+     même nombre de jours, ou nouveau programme — n'ajoute AUCUNE question. */
+  const _ecrire=()=>{
+    const idx=S.programmes.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+    prog.prescritLe=Date.now();             // E21 B2 : l'instant où ces prescriptions sont ÉCRITES (pas celui de la confirmation demandée) — voir `_heriterDeCible`, `_exsDeProgramme`
+    if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}
+    else{S.programmes.push(prog);toast('"'+name+'" sauvegardé ✅','success');}
+    persist();
+    renderProgModal();
+  };
+  const _cible=S.programmes.find(p=>p.name.toLowerCase()===name.toLowerCase());
+  const _av=_cible?_avertRemplacementJours(_cible,1,'sauvegarde'):'';
+  if(_av)showConfirm('Remplacer ce programme ?',_av+'Il sera remplacé par la séance en cours.',_ecrire,'Remplacer');
+  else _ecrire();
 }
 /* ⛔⛔ LA TROISIÈME PORTE — LA SEULE QUI NE DEMANDAIT RIEN (ft-v1099).
    Charger un programme fait `S.wkt = {…}` : ça REMPLACE la séance en cours, en mémoire ET sur

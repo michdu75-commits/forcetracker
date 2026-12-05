@@ -277,11 +277,15 @@ async function ecran(t, b, PORT) {
 
   /* ══ C · L'IMPORT : une prescription écrite « PDC » reste identifiable, jamais convertie ni attribuée ═══════════════════════ */
   await section('C', 'import — « PDC », « lest », « 2 haltères » : le texte de la source reste, aucun kilo n\'est déduit', async () => {
-    const lu = await X.pg.evaluate(() => { const r = {}; ['PDC', 'pdc', 'Poids du corps', 'PDC + 10 kg', '10 kg lest', '+10 kg de lest', 'assistance 20 kg', 'BW', '2 haltères de 15', '2 x 30 kg', '20 kg', '62,5 kg', '30', '57-63 kg', '60kg-65kg', 'barre à vide', 'à vide', 'Barre', '0', 'charge confortable', 137.5].forEach(v => { const k = _kgLu(v); r[String(v)] = k.vide ? 'vide' : k.n; }); return r; });
+    const lu = await X.pg.evaluate(() => { const r = {}; ['PDC', 'pdc', 'Poids du corps', 'PDC + 10 kg', '10 kg lest', '+10 kg de lest', 'assistance 20 kg', 'BW', '2 haltères de 15', '12 puis 14', '2 x 30 kg', '20 kg', '62,5 kg', '30', '57-63 kg', '60kg-65kg', 'barre à vide', 'à vide', 'Barre', '0', 'charge confortable', 137.5].forEach(v => { const k = _kgLu(v); r[String(v)] = k.vide ? 'vide' : k.n; }); return r; });
     t('SCPDC-C1 ⭐ les mots du poids du corps (PDC, poids du corps, BW, lest, assistance) ne deviennent JAMAIS des kilos : « 10 kg lest » ≠ 10, « PDC + 10 kg » non lu',
       ['PDC', 'pdc', 'Poids du corps', 'PDC + 10 kg', '10 kg lest', '+10 kg de lest', 'assistance 20 kg', 'BW'].every(k => lu[k] === null), J(lu));
     t('SCPDC-C2 ⭐ D-166 : « 2 haltères de 15 » n\'est plus lu « 2 kg » (deux haltères de 15 : 15 chacun ou 30 en tout ? la personne tranche) ; « 2 x 30 kg » reste non lu',
       lu['2 haltères de 15'] === null && lu['2 x 30 kg'] === null, J({ a: lu['2 haltères de 15'], b: lu['2 x 30 kg'] }));
+    /* ↪️ E21 B3 (05/12/2026, R30) — « 2 haltères de 15 » est désormais nommé plus tôt par `_kgMention` (la forme « deux haltères de N » : jamais un kilo d'office) : la garde « deux nombres séparés par un MOT » n'y a plus son objet, et la mutation M28 qui la retire survivait.
+       Elle garde son objet pour tout ce que la mention ne nomme PAS : « 12 puis 14 » n'est ni « 12 kg » ni « 14 kg » (le premier nombre avant les mots) — il reste NON LU. */
+    t('SCPDC-C2b ⭐ D-166 : « 12 puis 14 » (deux nombres séparés par un mot que la mention ne nomme pas) n\'est jamais lu « 12 » — non lu ; la garde « deux nombres séparés par un mot » garde son objet (mutation M28)',
+      lu['12 puis 14'] === null, J({ a: lu['12 puis 14'] }));
     t('SCPDC-C3 ⭐ ce qui se lisait bien se lit toujours : 20 kg → 20 · 62,5 kg → 62,5 · 30 → 30 · 57-63 kg → 57 (borne basse) · 60kg-65kg → 60 · 137,5 → 137,5 · barre / à vide → « vide » · 0 → 0 · un texte sans chiffre → non lu',
       lu['20 kg'] === 20 && lu['62,5 kg'] === 62.5 && lu['30'] === 30 && lu['57-63 kg'] === 57 && lu['60kg-65kg'] === 60 && lu['137.5'] === 137.5 && lu['barre à vide'] === 'vide' && lu['à vide'] === 'vide' && lu['Barre'] === 'vide' && lu['0'] === 0 && lu['charge confortable'] === null, J(lu));
     const imp = await X.pg.evaluate(([TR, FI, RH, DC]) => { _impExtracted = { days: [{ label: 'J1', exercises: [

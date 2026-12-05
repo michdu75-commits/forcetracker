@@ -46,6 +46,8 @@ MUT = [
      [(LO, "        ...(s.restTxt?{restTxt:String(s.restTxt)}:{})   // IMPORT-IA-FIDELITE-01 : la consigne de repos écrite (une plage) suit la série\n", "")], 'GARDE'),
     ('C17 un exercice inconnu n\'est plus annoncé « sera créé » dans l\'aperçu',
      [(LO, "  if(_exerciceInconnu(ex.name,connus))return {k:'new',lib:'Sera créé · exercice perso'};\n", "")], 'GARDE'),
+    ('C18 E21 (05/12/2026, décision de Michel relayée par N°3 — oracle X01 RÉÉCRIT, R30) : un nombre SEUL sur un exercice à deux haltères (« Développé Militaire Haltères », 24) est de nouveau gardé « au total » en silence au lieu de rester NON RENSEIGNÉ sans réponse',
+     [(LO, "K.lig.forEach(e=>{ if(e.t==='nu'){ K.kgs[e.i]=null; e.init=null; } });", "K.lig.forEach(e=>{ if(false){ K.kgs[e.i]=null; e.init=null; } });")], 'GARDE'),
 ]
 
 BANC = os.path.join('tools', 'banc_import_corpus.js')

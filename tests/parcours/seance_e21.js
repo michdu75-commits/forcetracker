@@ -376,15 +376,79 @@ module.exports.ecran = async function (t, b, PORT) {
     // F10 — « Sauvegarder comme programme » SOUS LE MÊME NOM = un remplacement : mêmes règles (programme à un seul jour)
     const XS = () => ({ id: 'pX-e21', name: 'Mon programme fictif', prescrit: true, exs: [exX(N_SPOTO, 'xSp', 3, 8), exX(N_FACE, 'xFa', 3, 12)] });
     await raz([XS()], [SESSX(3, null, 'Mon programme fictif', [[N_SPOTO, 'xSp', [70, 70, 72.5]], [N_FACE, 'xFa', [25, 25, 25]]])]);
-    const sa = await pg.evaluate(() => { H.charge(0); S.wkt.exs[0].sets[0].kg = 77; document.getElementById('prog-name-inp').value = 'mon PROGRAMME fictif'; const a = Date.now(); saveAsProg(); return { progs: JSON.parse(JSON.stringify(S.programmes)), a, b: Date.now() }; });
+    const sa = await pg.evaluate(() => { H.charge(0); S.wkt.exs[0].sets[0].kg = 77; document.getElementById('prog-name-inp').value = 'mon PROGRAMME fictif'; const a = Date.now(); saveAsProg(); return { progs: JSON.parse(JSON.stringify(S.programmes)), a, b: Date.now(), conf: document.getElementById('ov-confirm').classList.contains('open') }; });
     const ps = sa.progs[0];
-    t('E21-F10 ⭐⭐ C9 — « Sauvegarder comme programme » sous le MÊME nom : un seul programme, qui garde l\'identité de X (`pX-e21`) et l\'identité de ses exercices (noms exacts uniques) ; `prescritLe` posé ; la 1ʳᵉ série porte la charge de la séance (77)',
-      sa.progs.length === 1 && ps.id === 'pX-e21' && idsEx(ps) === 'xSp,xFa' && ps.prescritLe >= sa.a && ps.prescritLe <= sa.b && ps.exs[0].sets[0].kg === 77, js({ id: ps.id, e: idsEx(ps), p: ps.prescritLe }));
-    // F11 — la FORME diffère : un programme à PLUSIEURS jours remplacé par un programme à UN seul jour ne lui transmet pas son identité (toutes les séances de tous ses jours s'y rattacheraient)
+    t('E21-F10 ⭐⭐ C9 — « Sauvegarder comme programme » sous le MÊME nom : un seul programme, qui garde l\'identité de X (`pX-e21`) et l\'identité de ses exercices (noms exacts uniques) ; `prescritLe` posé ; la 1ʳᵉ série porte la charge de la séance (77) ; le cas courant (même forme) n\'ajoute AUCUNE question',
+      sa.progs.length === 1 && ps.id === 'pX-e21' && idsEx(ps) === 'xSp,xFa' && ps.prescritLe >= sa.a && ps.prescritLe <= sa.b && ps.exs[0].sets[0].kg === 77 && !sa.conf, js({ id: ps.id, e: idsEx(ps), p: ps.prescritLe, conf: sa.conf }));
+
+    /* F11 — ⚖️ DÉCISION DE MICHEL DU 05/12/2026 (relayée par N°3) : « Remplacement d'un programme de plusieurs jours par un seul : exception acceptée, AVEC AVERTISSEMENT et CONSERVATION DE L'ANCIEN HISTORIQUE. »
+       LECTURE PRÉCISÉE PAR N°3 (message du 05/12, après-midi) : l'exception « identité neuve » ne vaut que pour la forme SANS `days` (« Sauvegarder comme programme » : un programme à un seul jour « EST le jour », toutes les séances de X s'y rattacheraient) ;
+       un DOCUMENT importé d'un seul jour porte `days` et suit la règle ordinaire (D-c) : il garde l'id de X, seul un jour au libellé identique et unique hérite de l'identité d'un jour. Trois invariants, chacun éprouvé par mutation :
+       (a) « Sauvegarder comme programme » : identité NEUVE ; import : identité de X gardée (D-c) ; (b) la confirmation AVERTIT avant toute écriture, à l'import comme à « Sauvegarder comme programme » — chaque porte dit ce qui se PERD vraiment (R25 : « le programme n'aura plus que ce jour »,
+       jamais « il ne reprendra pas leurs charges », qui est faux) ; (c) l'historique est intact — aucune séance n'est réécrite, ni rattachée au nouveau programme. */
+    const AVERT_SAV = /« Mon programme fictif » a 2 jours ; enregistré sous ce nom, le programme n'en aura plus qu'un\. Tes séances passées restent dans ton historique\./;
+    const AVERT_IMP = /« Mon programme fictif » a 2 jours, le document n'en a qu'un : le programme n'aura plus que ce jour\. Tes séances passées restent dans ton historique\./;
     await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
-    const sb = await pg.evaluate(() => { H.charge(0, 0); document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); return JSON.parse(JSON.stringify(S.programmes)); });
-    t('E21-F11 ⛔ C10 — un programme à PLUSIEURS jours remplacé par un programme à UN seul jour (« Sauvegarder comme programme ») ne lui transmet PAS son identité : sinon la séance du jour haut et celle du jour bas se rattacheraient toutes au même jour (jamais deviné) ; le nouveau programme reçoit la sienne',
-      sb.length === 1 && sb[0].id && sb[0].id !== 'pX-e21' && !sb[0].days, js({ id: sb[0].id, jours: !!sb[0].days }));
+    await charge(0, 0);   // charger un jour peut poser des identifiants : l'état « avant » se prend APRÈS, juste avant le geste
+    const hAvant = await pg.evaluate(() => H.hist()), pAvant = await pg.evaluate(() => H.progs());
+    const sb1 = await pg.evaluate(() => { document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, ok: document.getElementById('confirm-ok').textContent, progs: H.progs(), hist: H.hist() }; });
+    t('E21-F11 ⭐⭐ décision du 05/12 (b) — « Sauvegarder comme programme » sous le nom d\'un programme de 2 jours : la confirmation s\'ouvre et AVERTIT (« … a 2 jours ; enregistré sous ce nom, le programme n\'en aura plus qu\'un. Tes séances passées restent dans ton historique. ») AVANT toute écriture : les programmes et l\'historique sont encore intacts ; la phrase ne dit pas « charges » (fausse)',
+      sb1.ouvert && AVERT_SAV.test(sb1.msg) && !/charges/.test(sb1.msg) && sb1.ok === 'Remplacer' && sb1.progs === pAvant && sb1.hist === hAvant, js({ ouvert: sb1.ouvert, msg: sb1.msg, ok: sb1.ok, progsIntacts: sb1.progs === pAvant, histIntact: sb1.hist === hAvant }));
+    await pg.evaluate(() => confirmCancel());
+    const sbA = await pg.evaluate(() => ({ ouvert: document.getElementById('ov-confirm').classList.contains('open'), progs: H.progs(), hist: H.hist() }));
+    t('E21-F11b ⛔ « Annuler » à l\'avertissement : RIEN n\'est écrit (programme X intact avec ses 2 jours et son identité, historique intact)', !sbA.ouvert && sbA.progs === pAvant && sbA.hist === hAvant, js({ ouvert: sbA.ouvert, progsIntacts: sbA.progs === pAvant, histIntact: sbA.hist === hAvant }));
+    /* F11i — R15 (tous les chemins de fermeture, deux bugs vécus : ft-v466 puis ft-v629) : « Annuler » n'est PAS la seule sortie de la confirmation. Toucher à côté, le bouton retour (popstate), la touche Échap et le glissement vers le bas n'écrivent RIEN
+       non plus : ni programme, ni historique. (`ov-confirm` est `data-no-dismiss` : retour et glissement le laissent ouvert ; le fond la ferme sans exécuter l'action.) `ouvrir` rouvre la confirmation à chaque geste. */
+    const sorties = async ouvrir => {
+      const avant = await pg.evaluate(() => ({ progs: H.progs(), hist: H.hist() })), ecrit = {};
+      const gestes = {
+        fond: () => document.getElementById('ov-confirm').click(),
+        retour: () => window.dispatchEvent(new PopStateEvent('popstate')),
+        echap: () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); },
+        glisser: () => { const c = document.getElementById('ov-confirm').firstElementChild; const mk = (type, y) => { const e = new Event(type, { bubbles: true, cancelable: true }); const pt = { clientX: 100, clientY: y, target: c }; e.touches = type === 'touchend' ? [] : [pt]; e.changedTouches = [pt]; return e; }; c.dispatchEvent(mk('touchstart', 100)); c.dispatchEvent(mk('touchmove', 160)); c.dispatchEvent(mk('touchend', 300)); }
+      };
+      for (const g of Object.keys(gestes)) {
+        await pg.evaluate(ouvrir);
+        const ouverte = await pg.evaluate(() => document.getElementById('ov-confirm').classList.contains('open'));
+        await pg.evaluate(gestes[g]);
+        await pg.waitForTimeout(400);
+        const apres = await pg.evaluate(() => ({ progs: H.progs(), hist: H.hist() }));
+        ecrit[g] = { ouverte, ecrit: apres.progs !== avant.progs || apres.hist !== avant.hist };
+        await pg.evaluate(() => { try { closeConfirm(); } catch (e) {} });
+      }
+      return ecrit;
+    };
+    const sortiesSav = await sorties(() => { document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); });
+    t('E21-F11i ⛔ R15 — la confirmation de « Sauvegarder comme programme » : toucher à côté, retour, Échap et glissement n\'écrivent RIEN (comme « Annuler ») — la confirmation était bien ouverte avant chaque geste',
+      Object.values(sortiesSav).every(x => x.ouverte && !x.ecrit), js(sortiesSav));
+    const sb = await pg.evaluate(() => { document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); confirmOk(); return { progs: JSON.parse(H.progs()), hist: H.hist(), sess: JSON.parse(H.hist()) }; });
+    t('E21-F11c ⭐⭐ décision du 05/12 (a) — après « Remplacer » (« Sauvegarder comme programme ») : un seul programme, à UN jour sans `days`, qui reçoit une identité NEUVE (≠ `pX-e21`) : jamais celle de X, sinon les séances du jour haut ET du jour bas se rattacheraient toutes au même jour',
+      sb.progs.length === 1 && !!sb.progs[0].id && sb.progs[0].id !== 'pX-e21' && !sb.progs[0].days, js({ n: sb.progs.length, id: sb.progs[0] && sb.progs[0].id, jours: !!(sb.progs[0] && sb.progs[0].days) }));
+    t('E21-F11d ⭐⭐ décision du 05/12 (c) — l\'ancien historique est CONSERVÉ tel quel, octet pour octet : aucune séance réécrite, aucune ne perd son `progId` / `progDayId`, aucune n\'est rattachée au nouveau programme',
+      sb.hist === hAvant && sb.sess.length === 1 && sb.sess[0].progId === 'pX-e21' && sb.sess[0].progDayId === 'jx-haut' && sb.sess.every(s => s.progId !== sb.progs[0].id), js({ histIntact: sb.hist === hAvant, s: sb.sess.map(s => [s.progId, s.progDayId]), nouveau: sb.progs[0] && sb.progs[0].id }));
+    // … et l'avertissement ne se montre QUE dans ce cas : plusieurs jours → plusieurs jours n'ajoute aucune phrase
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    const imp2 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent }; }, Y_HB());
+    t('E21-F11e ⛔ décision du 05/12 — un programme de 2 jours remplacé par un document de 2 jours : la confirmation « Remplacer » s\'ouvre SANS l\'avertissement (« le programme n\'aura plus que ce jour » ne vaut que pour plusieurs jours → un seul)',
+      imp2.ouvert && /Il sera remplacé par/.test(imp2.msg) && !/n'aura plus que ce jour/.test(imp2.msg) && !/enregistré sous ce nom/.test(imp2.msg), js(imp2));
+    await pg.evaluate(() => confirmCancel());
+    // La porte IMPORT : « Remplacer » un programme de 2 jours par un document d'UN jour — l'avertissement de CETTE porte, AVANT toute écriture ; puis, confirmé : l'id de X est gardé (D-c), l'historique est intact
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    const hImp = await pg.evaluate(() => H.hist()), pImp = await pg.evaluate(() => H.progs());
+    const D1 = doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 8), EXI(N_FACE, 3, 12)] }]);
+    const imp1 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: H.progs(), hist: H.hist() }; }, D1);
+    t('E21-F11f ⭐⭐ décision du 05/12 (b) — à l\'IMPORT : « Remplacer » un programme de 2 jours par un document d\'UN jour avertit dans la confirmation (« … a 2 jours, le document n\'en a qu\'un : le programme n\'aura plus que ce jour. Tes séances passées restent dans ton historique. ») AVANT toute écriture ; la phrase ne dit pas « charges » (fausse)',
+      imp1.ouvert && AVERT_IMP.test(imp1.msg) && !/charges/.test(imp1.msg.split('Tes séances passées')[0]) && imp1.progs === pImp && imp1.hist === hImp, js({ ouvert: imp1.ouvert, msg: imp1.msg.slice(0, 400), progsIntacts: imp1.progs === pImp }));
+    const sortiesImp = await sorties(() => { finalImportProg(); });
+    t('E21-F11j ⛔ R15 — la confirmation « Remplacer » de l\'import : toucher à côté, retour, Échap et glissement n\'écrivent RIEN non plus — la confirmation était bien ouverte avant chaque geste',
+      Object.values(sortiesImp).every(x => x.ouverte && !x.ecrit), js(sortiesImp));
+    await pg.evaluate(() => { finalImportProg(); });   // la confirmation est rouverte pour la suite (le geste « Remplacer »)
+    const imp1b = await pg.evaluate(n => { confirmOk(); const v = _prevSeance(n); return { progs: JSON.parse(H.progs()), hist: H.hist(), precedent: !!v && v.sess === S.sessions[0] }; }, N_SPOTO);
+    t('E21-F11g ⭐⭐ décision du 05/12 (a)+(c) + D-c — l\'import confirmé : un seul programme à un jour qui GARDE l\'id de X (un document porte `days` : ses séances se rattachent par jour, jamais toutes au même) ; son jour « HAUT DU CORPS », au libellé identique et unique, hérite de l\'identité du jour haut ; ancien historique intact octet pour octet et toujours VISIBLE (« Précédent » retrouve la séance d\'avant)',
+      imp1b.progs.length === 1 && imp1b.progs[0].id === 'pX-e21' && imp1b.progs[0].days.length === 1 && imp1b.progs[0].days[0].id === 'jx-haut' && imp1b.hist === hImp && imp1b.precedent === true, js({ n: imp1b.progs.length, id: imp1b.progs[0] && imp1b.progs[0].id, jours: imp1b.progs[0] && imp1b.progs[0].days && imp1b.progs[0].days.map(d => d.id), histIntact: imp1b.hist === hImp, precedent: imp1b.precedent }));
+    const w11 = await charge(0, 0);
+    t('E21-F11h ⭐ D-c — le jour du document d\'un seul jour garde le lien avec l\'ancien historique : ses charges non prescrites reprennent la séance du jour haut (Spoto Press 70 · 70 · 72,5 ; Face Pull 25 · 25 · 25) ; rien du jour bas',
+      kgDe(w11, N_SPOTO) === '70,70,72.5' && kgDe(w11, N_FACE) === '25,25,25', js(LU(w11)));
 
     // F12 — `prescritLe` NE SE PERD PAS : modifier le programme à la main le garde, et il VOYAGE avec la sauvegarde cloud (R4 : un copieur qui ne le nomme pas le supprimerait)
     await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
@@ -463,16 +527,23 @@ module.exports.ecran = async function (t, b, PORT) {
     r = await lire();
     t('E21-H09b ⛔ D-166 — « 3 * 10 kg » reste NON LU (jamais « 3 kg » ni « 10 kg » d\'office), sans proposition « deux haltères » (seul « 2 × … » en est une) ; le texte écrit reste dans la note', kg(r, N2) === ',' && r.lig.length === 0 && /Charge non lue : 3 \* 10 kg/.test(r.ex[0].note), js({ kg: kg(r, N2), lig: r.lig, note: r.ex[0].note }));
 
-    // H10 — le DOCUMENT SANS AUCUNE MENTION : une question pour le document, appliquée à ces seuls nombres ; sans réponse, tel qu'écrit
+    /* H10 — ⚖️ DÉCISION DE MICHEL DU 05/12/2026 (relayée par N°3) : « Charges ambiguës à l'import : conserver le texte original, sans interpréter silencieusement une charge par haltère comme un total. »
+       Le DOCUMENT SANS AUCUNE MENTION : une question pour le document, appliquée à ces seuls nombres. ⛔ SANS RÉPONSE : la charge reste NON RENSEIGNÉE (l'historique la remplira à la séance, D-b) et le texte écrit reste dans la note
+       (visible à l'aperçu et dans l'éditeur) — ni « au total » ni « par haltère » par défaut, aucun bouton présélectionné. (Avant : sans réponse, « tel qu'écrit » = « au total » en silence — R30 : l'ancien oracle est RÉÉCRIT, avec cette raison.) */
     await recevoir(doc([DX(N2, [24, 24, 24]), DX(NB, [100, 100]), DX(N1, [20, 20])]));
     r = await lire();
-    t('E21-H10 ⭐⭐ D-d — document SANS aucune mention : UNE question pour le document, qui ne nomme QUE l\'exercice à deux haltères (Développé Incliné Haltères — ni le squat à la barre, ni le rowing à un bras) ; sans réponse, rien n\'est converti (24 · 100 · 20 tels qu\'écrits)',
-      r.doc && /Développé Incliné Haltères/.test(r.docTxt) && !/Squat/.test(r.docTxt) && !/Rowing/.test(r.docTxt) && kg(r, N2) === '24,24,24' && kg(r, NB) === '100,100' && kg(r, N1) === '20,20', js({ doc: r.docTxt, kg: r.ex.map(e => [e.n, e.kg.join(',')]) }));
-    await pg.evaluate(() => impHaltDoc('haltere')); r = await lire(); const h2 = [kg(r, N2), kg(r, NB), kg(r, N1)];
-    await pg.evaluate(() => impHaltDoc('total')); r = await lire(); const h3 = [kg(r, N2), kg(r, NB), kg(r, N1)];
-    await pg.evaluate(() => impHaltDoc('haltere')); await pg.evaluate(() => impHaltDoc(null)); r = await lire(); const h4 = [kg(r, N2), kg(r, NB), kg(r, N1)];
-    t('E21-H11 ⭐⭐ D-d — la réponse du document ne touche QUE les nombres seuls des exercices à deux haltères : « par haltère » → 48 (le squat à la barre 100 et le rowing à un bras 20 ne bougent pas) ; « au total » → 24 ; « annuler » → 24',
-      egal(h2, ['48,48,48', '100,100', '20,20']) && egal(h3, ['24,24,24', '100,100', '20,20']) && egal(h4, ['24,24,24', '100,100', '20,20']), js({ h2, h3, h4 }));
+    const prechoisi = await pg.evaluate(() => document.querySelectorAll('#imp-halt-doc .imp-b-ok').length);
+    t('E21-H10 ⭐⭐ D-d — document SANS aucune mention : UNE question pour le document, qui ne nomme QUE l\'exercice à deux haltères (Développé Incliné Haltères — ni le squat à la barre, ni le rowing à un bras) ; AUCUN bouton présélectionné ; SANS RÉPONSE la charge reste NON RENSEIGNÉE (le squat 100 et le rowing 20 tels qu\'écrits)',
+      r.doc && /Développé Incliné Haltères/.test(r.docTxt) && !/Squat/.test(r.docTxt) && !/Rowing/.test(r.docTxt) && prechoisi === 0 && kg(r, N2) === ',,' && kg(r, NB) === '100,100' && kg(r, N1) === '20,20', js({ doc: r.docTxt, prechoisi, kg: r.ex.map(e => [e.n, e.kg.join(',')]) }));
+    t('E21-H10b ⛔ décision du 05/12 — SANS réponse, le texte original reste dans la NOTE de l\'exercice (« Charge non précisée : 24 kg (par haltère ou au total ?) ») : rien n\'est perdu, rien n\'est interprété',
+      /Charge non précisée : 24 kg/.test(r.ex.find(x => x.n === N2).note) && r.ex.find(x => x.n === NB).note === '' && r.ex.find(x => x.n === N1).note === '', js(r.ex.map(e => [e.n, e.note])));
+    await pg.evaluate(() => impHaltDoc('haltere')); r = await lire(); const h2 = [kg(r, N2), kg(r, NB), kg(r, N1)], ment2 = r.ment.slice(), note2 = r.ex.find(x => x.n === N2).note;
+    await pg.evaluate(() => impHaltDoc('total')); r = await lire(); const h3 = [kg(r, N2), kg(r, NB), kg(r, N1)], ment3 = r.ment.slice();
+    await pg.evaluate(() => impHaltDoc('haltere')); await pg.evaluate(() => impHaltDoc(null)); r = await lire(); const h4 = [kg(r, N2), kg(r, NB), kg(r, N1)], note4 = r.ex.find(x => x.n === N2).note;
+    t('E21-H11 ⭐⭐ D-d — la réponse du document ne touche QUE les nombres seuls des exercices à deux haltères : « par haltère » → 48 (le squat à la barre 100 et le rowing à un bras 20 ne bougent pas) ; « au total » → 24 tel qu\'écrit ; « annuler » → de nouveau NON RENSEIGNÉE',
+      egal(h2, ['48,48,48', '100,100', '20,20']) && egal(h3, ['24,24,24', '100,100', '20,20']) && egal(h4, [',,', '100,100', '20,20']), js({ h2, h3, h4 }));
+    t('E21-H11b ⭐⭐ décision du 05/12 — la conversion SE VOIT : après « par haltère », l\'aperçu dit « 48 kg (écrit : 24 kg) » et la note garde le texte (« Charge écrite : 24 kg (retenu : 48 kg au total, deux haltères) ») ; après « au total » ou « annuler », aucune ligne de conversion',
+      ment2.some(x => /48 kg \(écrit : 24 kg\)/.test(x)) && /Charge écrite : 24 kg \(retenu : 48 kg au total, deux haltères\)/.test(note2) && ment3.length === 0 && /Charge non précisée : 24 kg/.test(note4), js({ ment2, note2, ment3, note4 }));
 
     // H12 — l'ENREGISTREMENT lit la même chose que l'aperçu (R2) ; aucune trace transitoire dans le programme ; D-166 : aucune multiplication au chargement (48 → 48, 20 → 20)
     await pg.evaluate(() => impHaltDoc('haltere'));
@@ -483,10 +554,21 @@ module.exports.ecran = async function (t, b, PORT) {
     const w2 = await charge(0, 0);
     t('E21-H13 ⛔ C12 (D-166) — au CHARGEMENT en séance, aucune multiplication : 48 reste 48 (deux haltères), 20 reste 20 (un bras) ; rien n\'est converti rétroactivement',
       kgDe(w2, N2) === '48,48,48' && kgDe(w2, N1) === '20,20', js(LU(w2)));
-    // H14 — sans réponse, l'enregistrement garde les nombres TELS QU'ÉCRITS (le comportement d'avant, jamais une conversion silencieuse)
+    // H14 — ⚖️ décision du 05/12 : SANS réponse, l'enregistrement ne fabrique AUCUNE charge (ni « 24 au total » ni « 48 par haltère »), garde le texte dans la note, et ne BLOQUE pas (la question informe sans bloquer)
     await recevoir(doc([DX(N2, [24, 24, 24])]));
     const sauve0 = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
-    t('E21-H14 ⛔ D-d — SANS réponse à la question, l\'enregistrement garde 24 tel qu\'écrit (aucune conversion silencieuse, aucun blocage : la question informe sans bloquer)', sauve0[0].days[0].exs[0].sets.every(s => s.kg === 24), js(sauve0[0].days[0].exs[0].sets.map(s => s.kg)));
+    t('E21-H14 ⛔ D-d — SANS réponse à la question, l\'enregistrement n\'écrit AUCUNE charge (non renseignée : `null`, jamais 24 ni 48), garde le texte écrit dans la note (« Charge non précisée : 24 kg … ») et ne bloque pas',
+      sauve0.length === 1 && sauve0[0].days[0].exs[0].sets.every(s => s.kg === null) && /Charge non précisée : 24 kg/.test(sauve0[0].days[0].exs[0].note || ''), js({ kg: sauve0[0].days[0].exs[0].sets.map(s => s.kg), note: sauve0[0].days[0].exs[0].note }));
+    await recevoir(doc([DX(N2, [24, 24, 24])]));
+    await pg.evaluate(() => impHaltDoc('total'));
+    const sauveT = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    t('E21-H14b ⭐ D-d — « au total » (réponse de la personne) : l\'enregistrement écrit 24 tel qu\'écrit, sans trace transitoire ; l\'inverse de « par haltère » (H12 : 48)', sauveT[0].days[0].exs[0].sets.every(s => s.kg === 24) && !/_kgLig|_kgMixte|_kgHalt/.test(JSON.stringify(sauveT)), js(sauveT[0].days[0].exs[0].sets.map(s => s.kg)));
+
+    // H16 — un exercice NON classé (ni deux haltères du catalogue, ni un bras) : le nombre seul reste tel qu'écrit, SANS question (décision du 05/12, point 4 : la classification des curls est à consigner pour le chantier Bibliothèque, pas à corriger ici)
+    await recevoir(doc([DX(NINC, [24, 24]), DX(NB, [100, 100])]));
+    r = await lire();
+    t('E21-H16 ⭐ un nombre seul sur un exercice NON classé (« Zorglub Presse Quantique ») et sur une barre : tel qu\'écrit (24 · 100), AUCUNE question pour le document, aucune note ajoutée',
+      kg(r, NINC) === '24,24' && kg(r, NB) === '100,100' && r.doc === false && r.lig.length === 0 && r.ex.every(e => e.note === ''), js({ kg: r.ex.map(e => [e.n, e.kg.join(','), e.note]), doc: r.doc }));
 
     // H15 — les lignes regroupées (échauffement + travail) gardent leur proposition À LEUR série
     await recevoir(doc([DX(N2 + ' - échauffement', [10, 10]), DX(N2, ['2 x 24 kg', '2 x 24 kg', '2 x 24 kg'])]));

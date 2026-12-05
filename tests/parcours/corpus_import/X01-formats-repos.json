@@ -2,7 +2,7 @@
  "id": "X01-formats-repos",
  "synthetique": true,
  "source": "synthetique-formats-repos",
- "decrit": "Programme inventé : un exercice par façon d'écrire un repos (« 2 mins », « 75 sec max », « Repos 40 sec maxi », « 1 . 20 min », « 2 à 3 mins », « 1.45 mins »), une charge « à calibrer » et un exercice dont les répétitions ne sont pas écrites. Contenu inventé.",
+ "decrit": "Programme inventé : un exercice par façon d'écrire un repos (« 2 mins », « 75 sec max », « Repos 40 sec maxi », « 1 . 20 min », « 2 à 3 mins », « 1.45 mins »), une charge « à calibrer » et un exercice dont les répétitions ne sont pas écrites. Contenu inventé. ⚖️ ORACLE RÉÉCRIT le 05/12/2026 (E21, R30 — décision de Michel relayée par N°3 : « conserver le texte original, sans interpréter silencieusement une charge par haltère comme un total ») : le 24 du « Développé Militaire Haltères » est un nombre SEUL sur un exercice à deux haltères ; sans réponse à la question du document, la charge reste NON RENSEIGNÉE (`null`) et le texte écrit reste dans la note. Avant : 24 enregistré, c'est-à-dire lu « au total » en silence.",
  "incertitudes": [],
  "aiOutput": {
   "name": "Programme synthétique X01-formats-repos",
@@ -149,42 +149,43 @@
       "series": [
        {
         "type": "N",
-        "kg": 24,
+        "kg": null,
         "reps": 5,
         "repos": 120,
         "reposTxt": ""
        },
        {
         "type": "N",
-        "kg": 24,
+        "kg": null,
         "reps": 5,
         "repos": 120,
         "reposTxt": ""
        },
        {
         "type": "N",
-        "kg": 24,
+        "kg": null,
         "reps": 5,
         "repos": 120,
         "reposTxt": ""
        },
        {
         "type": "N",
-        "kg": 24,
+        "kg": null,
         "reps": 5,
         "repos": 120,
         "reposTxt": ""
        },
        {
         "type": "N",
-        "kg": 24,
+        "kg": null,
         "reps": 5,
         "repos": 120,
         "reposTxt": ""
        }
       ],
       "noteContient": [
-       "RIR 2"
+       "RIR 2",
+       "Charge non précisée : 24 kg"
       ],
       "superset": "",
       "catalogueAttendu": "Développé Militaire Haltères",

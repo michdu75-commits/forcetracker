@@ -81,7 +81,8 @@ MUT = [
     ('M27 le début de cycle du programme remplacé est de nouveau perdu en silence',
      [(LO, "      prog.startDate=_debutRemplacement(S.programmes[idx]).date;   // IMPORT PDF 15/11", "      // prog.startDate=_debutRemplacement(S.programmes[idx]).date;   // IMPORT PDF 15/11")], 'GARDE'),
     ('M28 la confirmation ne dit plus le sort du début de cycle',
-     [(LO, "+'). '+_debutRemplacementTxt(cible)+' Tes séances déjà faites", "+'). Tes séances déjà faites")], 'GARDE'),
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B2 : la confirmation porte aussi l'avertissement « plusieurs jours → un seul », `_avertRemplacementJours`) — même intention : seule la phrase du début de cycle disparaît
+     [(LO, "+'). '+_debutRemplacementTxt(cible)+' '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites", "+'). '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites")], 'GARDE'),
     ('M29 un cycle déjà TERMINÉ est de nouveau conservé (une date inventée)',
      [(LO, "  const old=cible&&cible.startDate?_dateProgValide(cible.startDate,(_impExtracted&&_impExtracted.weeks)||cible.weeks):'';", "  const old=cible&&cible.startDate?cible.startDate:'';")], 'GARDE'),
     ('M30 la date écrite par le document ne l\'emporte plus sur celle du programme remplacé',
