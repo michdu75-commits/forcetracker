@@ -79,7 +79,43 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
 1. `passe_repartie.py` dit **PASSE RÉPARTIE VALIDE** (les 8 conditions) ;
 2. la méthode est **qualifiée pour l'état courant** : aucun « déclencheur de requalification » (ci-dessous) n'a changé
    depuis la dernière qualification réussie ;
-3. elle tourne **seule** sur la machine, **hors des fenêtres de minuit** (21:40–22:05 et 23:40–00:05 UTC).
+3. elle tourne **seule** sur la machine, **à n'importe quelle heure** : l'horloge virtuelle (08 h 00 de Paris, à la date réelle) et `TZ=Europe/Paris` sont posés par le lanceur
+   et prouvés par les témoins `D031S-VIII` (**A14, décision de Michel, 05/12/2026, `D-200`**). Avec `FT_HORLOGE=reel` (contrôle de dérive R4, diagnostic), le créneau sûr
+   ci-dessous — **heure RÉELLE de Paris, départ à partir de 03 h 30, fin avant 23 h 30** — s'applique de nouveau.
+   *(Ancienne condition 3, remplacée le 05/12/2026 et gardée ici (R30) : « elle tourne seule sur la machine, dans le créneau sûr — heure RÉELLE de Paris, été comme hiver : départ à partir
+   de 03 h 30, fin avant 23 h 30 » ; elle reste la règle de toute passe à l'horloge réelle et de toute passe lancée avant cette date.)*
+
+**⏱️ Le créneau sûr — la condition 3 en détail** *(règle du 30/11/2026, GO de Michel ; elle REMPLACE les « fenêtres de minuit » en UTC)*
+> ↪️ **05/12/2026 (A14, `D-200`)** : ce créneau n'est plus la règle par défaut (la D-031 tourne à toute heure sous horloge virtuelle) ; il s'applique **encore** avec `FT_HORLOGE=reel`
+> (contrôle de dérive R4, diagnostic) et à toute passe lancée avant cette date. Texte conservé tel qu'écrit.
+- **Départ au plus tôt : 03 h 30 (Paris)**, toute l'année. **Fin au plus tard : 23 h 30 (Paris).** **Départ au plus tard =
+  23 h 30 − 1,2 × la dernière durée mesurée** (arrondi vers le bas à 5 min ; à réappliquer dès que la suite grossit).
+- **Avec les dernières passes mesurées** (28/11/2026, `BUGS.md` §168 : **répartie 55,2 min**, 00:11 → 01:06 UTC ;
+  **classique 117 min**, 01:06 → 03:04 UTC) : **répartie : départ au plus tard 22 h 20** · **classique : départ au plus
+  tard 21 h 05**. *(Les durées du 24/10 — 37,2 et 96,2 min, tableau du §8 — sont périmées pour ce calcul.)*
+- **Pourquoi** : (a) avant 01 h (hiver) ou 02 h (été) à Paris, le jour UTC et le jour de Paris ne coïncident pas — des
+  fixtures datées en UTC disent « hier » pendant que la page dit « aujourd'hui » ; (b) la nuit des changements d'heure,
+  02 h–03 h n'existe pas (mars) ou existe deux fois (octobre) ; (c) une passe ne doit franchir **ni minuit de Paris ni
+  minuit UTC** ; (d) la bascule du soir de 20 h n'est plus un obstacle : le bloc `CXXV` est vert à l'heure réelle
+  (22 h 16), à 14 h et à 21 h posées (mesuré le 30/11/2026).
+- **⛔ Pourquoi l'ancienne règle est retirée (R30)** : les « fenêtres de minuit » (21:40–22:05 et 23:40–00:05 UTC) étaient
+  écrites pour l'heure d'été (22:00 UTC = minuit à Paris). **Depuis le 25/10/2026, minuit à Paris = 23:00 UTC** : la
+  première ne protégeait plus rien, et la règle autorisait une passe entre 23 h 40 et minuit, heure de Paris.
+- **Heures consignées** : les heures **réelles** de départ et de fin sont notées dans le compte rendu de la passe ; une
+  passe sortie du créneau est **à confirmer** (R2, la classique tranche), jamais validée d'office.
+- **Vocabulaire — ne pas confondre** : l'**heure réelle de lancement** est celle de l'horloge de la machine quand la passe
+  démarre : **c'est la seule dont parle ce créneau**. L'**heure virtuelle de référence** est celle que verraient les
+  tests au départ **si** une horloge virtuelle (chantier en développement local, **non qualifié, non en service**) était
+  active : elle ne change rien à ce créneau tant que ce chantier n'est pas qualifié ; une fois qualifié, il remplacera
+  cette condition par « à toute heure ».
+  ↪️ **Fait le 05/12/2026** : qualifié (§ 10) et adopté (A14, `D-200`) — la condition 3 est remplacée ; ce chantier est EN SERVICE.
+- **⛔ Aucune application rétroactive** (décision de Michel, 30/11/2026) : cette règle ne vaut que pour les passes
+  **lancées après son entrée en vigueur**. **Exception explicite** : la D-031 complète du candidat de Claude N°2,
+  **programmée à 00:10 UTC (01 h 10 à Paris) le 01/12/2026**, l'a été sous la règle précédente, qu'elle respecte (hiver,
+  hors nuit de changement d'heure : le jour UTC et le jour de Paris coïncident dès 01 h 00 à Paris) : **elle reste
+  valide ; aucune requalification et aucune confirmation supplémentaire ne lui sont demandées au titre de cette règle.**
+- **Règle précédente — retirée, gardée ici pour les passes antérieures** : « hors des fenêtres de minuit (21:40–22:05 et
+  23:40–00:05 UTC) ».
 
 **La classique reste OBLIGATOIRE** :
 - **R1 · requalification** (une classique **et** une répartie sur le **même commit**, comparaison **IDENTIQUE**) quand
@@ -93,6 +129,9 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
 - **R4 · contrôle de dérive** : une classique **au moins une fois par semaine où une publication intervient**, sur le même commit qu'une
   répartie, comparée. C'est le seul filet contre une **dépendance d'ordre entre modules** (un module qui ne passe
   que parce qu'un autre, désormais dans un autre processus, a laissé un état) — aucune des 8 conditions ne la voit.
+  ⭐ **Précisé le 05/12/2026 (A14, consigne de Michel)** : ce contrôle se joue **à l'horloge RÉELLE** (`FT_HORLOGE=reel`), dans le créneau sûr ci-dessus (heure RÉELLE de Paris,
+  départ ≥ 03 h 30, fin ≤ 23 h 30) : c'est lui qui voit ce que l'horloge virtuelle ne peut pas voir — une dépendance à l'heure réelle de la machine. **Sa première occurrence
+  est à jouer à la prochaine publication** (le contrôle de dérive A12 n'a pas été joué dans la qualification du 05/12).
 
 **Ce qui ne change pas** : `D-031` (sur quel arbre la passe doit avoir tourné ; ce qu'on peut ajouter après elle),
 le sélecteur de recette, les bancs à part, les petits bancs pendant le travail.
@@ -178,3 +217,90 @@ python3 tools/mut_passe_reprenable.py                # la garde de mutations (22
   critères D-031** (la classique reste obligatoire, R1 → R4). **Restent à prendre** : la définition d'une passe valide *par tranches*
   (reprise comprise) comme politique officielle, et le seuil de durée d'une tranche. **À coordonner avec N°1** : supprimer
   définitivement la dépendance des libellés `MAJV-*` au numéro de version, en mutualisant le prochain calibrage avec E9.
+
+**⛔ Règle de la reprise par tranches — jamais de mélange de références horaires** *(consigne de Michel, 05/12/2026, `D-200`)*. Une passe reprise **garde la référence horaire de son premier départ** : le même `FT_HORLOGE_REF` (ou `08:00` par défaut), ou le même `FT_HORLOGE=reel`. **On ne réunit JAMAIS des tranches jouées sous des références différentes** — leurs identités et certains libellés dépendent de l'heure vue par les tests (le libellé `B-D086-⑫a` affiche l'heure de la passe). Au moindre doute (référence oubliée à la reprise, journal sans référence lisible), **on repart de zéro**. ⚠️ **Limite dite, pas cachée** : les sceaux de reprise de Claude N°2 **ne portent pas encore le régime horaire** — la règle est de **discipline**, l'outil ne la vérifie pas ; ajouter le régime au sceau (consigné le 05/12, **NON construit**) modifierait `tools/passe_repartie.py`, outil de N°2, et rouvrirait la qualification de l'arbre : à décider avec Michel.
+
+## 10. ⏱️ L'horloge virtuelle des passes — « la D-031 à toute heure » (Lot 1, 30/11/2026 ; `D-196` → `D-199`)
+
+> ✅ **MISE À JOUR du 05/12/2026 (soir) — QUALIFIÉ, A14 VALIDÉE, INTÉGRÉ SUR MASTER** (GO de Michel, `D-200`) : « A14 validée. GO pour l'intégration d'E9 sur master, sans modification applicative ni changement de version. Conserve le contrôle hebdomadaire R4 à l'heure réelle. Attention à la reprise par tranches : ne mélange jamais des tranches provenant de références horaires différentes. Ne rejoue pas les qualifications acquises si l'arbre qualifié est inchangé. Préviens directement N°2 dès l'intégration vérifiée. » La condition 3 du § 5 est **remplacée** par « à n'importe quelle heure » (l'ancien texte est gardé dans le § 5) ; le contrôle R4 hebdomadaire **reste à l'horloge RÉELLE** ; la reprise par tranches ne mélange jamais deux références horaires (§ 9). **Version : aucune** (outillage de test ; production `ft-v1272` inchangée). L'« ÉTAT » et la note de qualification qui suivent sont **l'état d'avant l'intégration, conservés tels qu'écrits**.
+>
+> ⚠️ **ÉTAT : DÉVELOPPÉ ET TESTÉ EN LOCAL SUR UNE BRANCHE INDÉPENDANTE — NON QUALIFIÉ, NON FUSIONNÉ, RIEN EN SERVICE.** La qualification complète
+> (R1, balayage horaire, calibrage des nouvelles identités) attend la publication du candidat de Claude N°2. **Tant qu'elle n'est pas faite, c'est
+> la règle du créneau (§5, condition 3) qui s'applique.**
+>
+> 🧪 **Premier essai (pas 1.5 du plan) — passe répartie du 01/12/2026, lancée à 00 h 09 Paris** (la pire heure : Paris est déjà au 01/12, la machine encore au 30/11),
+> **53,2 min, 9 838 ✅ · 0 ❌ ; toutes les conditions vertes sauf ⑨** : 8 identités nouvelles à calibrer (`D031S-VIII`) et `PS-E44`, dont le libellé embarque le recul en
+> mois (« 10 mois » le 28/11, « 11 mois » dès le 01/12 : un effet du changement de mois, **pas** de l'horloge). Aucun témoin rouge ;
+> un défaut dans l'outillage (le jour de la passe, voir « trouvé en chemin » 4), corrigé.
+
+> ✅ **QUALIFICATION COMPLÈTE du 05/12/2026 — VERTE** (Q0 → Q3, trois commits qualifiés en chaîne `7081aa32` → `f829f7a4` → `58d8bd4c`, branche locale `claude/d031-horloge-integration-2026-12-05`, **non poussée**). Cinq répartie à cinq heures virtuelles (03:30 · 08:00 · 13:00 · 20:15 · 22:15) **valides** (celle de 08:00 hors identités, qui se calibrent après elle), calibrage MAJV, une classique à 08:00 **VALIDE**, les **cinq comparaisons classique ↔ répartie identiques** témoin par témoin (A11, A13) ; **les six identités MAJV ne portent plus le numéro de version**. **Ce que ça ne prouve pas** : WebKit ; le contrôle de dérive A12 (R4 avec `FT_HORLOGE=reel`) n'est pas joué ici. **La règle du créneau (§5, condition 3) reste en vigueur** jusqu'à la **décision écrite de Michel (A14)** ; la qualification est **périmée** si master bouge avant l'intégration.
+
+**Le principe — décaler, jamais figer, jamais accélérer.** Au lancement, le lanceur déclare UN décalage constant ; tout processus de la passe (le runner,
+ses enfants, le backend simulé, chaque page) voit `Date.now() = temps réel + décalage`. Les minuteurs, `performance.now` et `process.hrtime` ne changent
+pas : un chronomètre qui ne compte plus ou un repos qui dérive rougissent comme avant. Par défaut, les tests voient **08 h 00 de Paris, à la date réelle
+du lancement** (`D-197`), puis le temps s'écoule normalement. Module : `tests/_horloge.js` (chargé par le garde réseau, donc par `NODE_OPTIONS` dans tout
+enfant ; le point d'injection dans les pages est `installerContexte`, le même passage unique que le refus réseau).
+
+**Deux heures, jamais confondues.** L'**heure réelle de lancement** (horloge de la machine au départ) ne concerne que la règle du créneau (§5). L'**heure
+virtuelle de référence** est ce que voient les tests au départ (`FT_HORLOGE_REF=HH:MM`, `08:00` par défaut ; essais : matin 08:00, nuit 03:30,
+après-midi 13:00, soir 20:15, nuit tardive 22:15).
+
+| Variable | Posée par | Rôle |
+|---|---|---|
+| `FT_HORLOGE_DECALAGE_MS` | le lanceur, une fois, juste avant le runner | décalage constant ; hérité par tous les processus ; **jamais recalculé** s'il existe |
+| `FT_HORLOGE_LANCEMENT_REEL_MS` | le lanceur | l'heure **réelle** de lancement (ms) |
+| `FT_HORLOGE_REF` | l'exploitant (défaut `08:00`) | l'heure **virtuelle** de référence (Paris) |
+| `FT_HORLOGE=reel` | l'exploitant | interrupteur unique : ni décalage ni fuseau (le comportement d'avant : contrôle de dérive R4, diagnostic) |
+| `TZ=Europe/Paris` | le lanceur | fuseau unique des processus de la passe |
+
+**Trois modes** : *virtuelle* (déclarée) · *réelle déclarée* (`FT_HORLOGE=reel`) · *réelle implicite* (rien déclaré : un lanceur officiel **refuse de
+démarrer** ; un runner lancé à la main garde le comportement d'avant). Une déclaration **incohérente** (décalage illisible, fuseau autre que Paris,
+décalage ET `reel`) est un rouge : « à moitié virtuelle » est le pire des états.
+
+**Les 8 témoins `D031S-VIII`** (`tests/parcours/garde_reseau.js`, appelés par `debut()` / `fin()` : le runner n'a pas changé ; comptés une seule fois dans
+l'équivalent séquentiel, comme `D031S-I/II`) : ① déclaration cohérente · ② heure vue au départ (date de Paris du lancement, au plus 10 min après la
+référence : un export périmé rougit) · ③ écoulement réel (300 ms : Node, `vm`, page) · ④ même « maintenant » partout (`vm`, enfant, page, iframe) · ⑤
+compatibilité `page.clock.*` (`setFixedTime`, `install` + `fastForward`, `runFor`) · ⑥ identités (`Date`, `Intl` sans argument, aucun double décalage) ·
+⑦ cliquets statiques (date d'un fichier, `Temporal` / `Worker` / `expires=` / `timeOrigin`, `runInNewContext`) · ⑧ fin de passe : même jour de Paris,
+**même régime horaire qu'au départ** (entre deux bascules de l'application : 5 · 7 · 11 · 12 · 15 · 18 · 20 · 22 h — vaut pour un essai du **soir**, pas
+seulement « avant 11 h »), écoulement virtuel = écoulement réel, tous les contextes calés. Un témoin qui plante est un rouge nommé, jamais une passe
+qui s'arrête sans dire lequel.
+
+**Versions réelles** (précision de Michel) : lues à chaque passe, pas supposées (ℹ️ au début du journal, et `PASSE.json`). Mesuré le 30/11/2026 :
+**Playwright 1.63.0** dans le conteneur des passes (voie `node_modules`), navigateur **Chrome for Testing 158** ; `package.json` épingle **1.56.1** pour la
+CI. Le témoin ⑤ garde la compatibilité des horloges de test quelle que soit la version.
+
+**Contrôles** : `node tools/banc_horloge.js` (calcul sur 13 mois et les trois changements d'heure, ligne de commande idempotente, témoins verts à 6 régimes
+**et rouges quand ils le doivent** : 23 OK) · `python3 tools/mut_horloge.py` (**29 contrôles** : **26 mutants tués** — horloge figée, accélérée, Node non calé, pages
+non calées, `Date.now` énumérable, témoins affaiblis, intrusions —, **2 mutants sans effet restés verts** et **1 preuve dynamique du verrou**) · arène `tests/gardes`
+(les **trois** lanceurs déclarent l'horloge ou refusent de démarrer : E50–E54, A30–A32, R28–R33 ; l'horloge est comptée **une seule fois** : R28, TC12 ; le jour de la
+passe suit l'horloge : TC13 ; le comparateur classique ↔ répartie la compte aussi **une seule fois** : TC14 ; valide 67 · répartie 35 · annexe 40 · témoins 14 PASS) · mutants des lanceurs `tests/gardes/mutants.py` (HM01–HM02, RM15–RM20,
+AM22–AM24, CM09–CM12 : tous tués, chacun par le scénario visé) · garde réseau `tools/banc_garde_reseau.js` 46/46 et ses mutations `tools/mut_garde_reseau.py` **48/49** :
+la 49ᵉ, `R3`, est **déjà périmée sur master** (son ancre dans `log.js` a été réécrite par la mise à jour S2 de ft-v1269) — correctif d'une ligne validé sur copie jetable (R3 : 1/1,
+tuée par `D031S-VI ②`), **non appliqué** (hors du périmètre du Lot 1 ; à faire par une branche QA, sur l'accord de Michel).
+
+**Ce qui a été trouvé en chemin** (mesuré, pas supposé) : (1) `tools/nut_serveur_proc.js` comparait `Date.now()` à la date d'un dossier : sous un décalage
+de **+0,31 h**, 3 témoins de concurrence rouges (perte de mise à jour) ; corrigé (`__FT_HORLOGE.reel()`), 222/222 verts sous décalage positif et négatif.
+(2) La ligne de commande du lanceur n'affichait **rien** sous le garde préchargé (le module est déjà en cache) : un lanceur aurait lancé la passe à l'heure
+réelle sans le dire ; corrigé, et les lanceurs refusent de démarrer si rien n'est déclaré. (3) Mon propre témoin ② avait une condition redondante, vue par
+aucun mutant : retirée, remplacée par un scénario qui isole la date. (4) **Le jour de la passe côté Python** (`tools/temoins.py`, `jour_passe()`) suivait le jour
+**UTC de la machine** : entre 00 h et 01 h (02 h en été) à Paris, il dit la veille alors que les tests voient le jour de Paris. Mesuré sur les journaux réels du
+premier essai : avec le jour UTC, ⑨ montre **5 manques au lieu de 1** (`PS-E13`, `PS-E14`, `B-D086-⑫a` portent une date calculée depuis « aujourd'hui ») ; la passe n'y a
+échappé que de **7 minutes** (elle finissait à 00 h 02 UTC). Corrigé : le jour de Paris de (lancement réel + décalage), arène TC13 rouge avant / vert après, mutants
+CM10–CM11. (5) Le plan prévoyait aussi `tools/recette_annexe.py` : câblé ensuite (`_declarer_horloge`, A30–A32, AM22–AM24) — les 15 suites annexes (dates, calendrier,
+anneau, milo-noyau, bancs…) tournaient encore à l'heure réelle ; mesuré sur copie jetable : à l'heure réelle (01 h 30 Paris) et à 08 h 00 virtuelle, **14 suites sur 15
+donnent le même résultat** ; **une seule dépend de l'heure, `discussions`** (la taille du contexte de Milo, plafonds 71 801 et 76 720 caractères) : « maison » = 71 888 à 03:30 et
+à 01 h 30 réelle (rouge « défaut connu aggravé »), 71 793 à 08:00, 71 707 à 13:00, 71 891 à 20:15, 71 907 à 22:15 — les annexes se jouent donc à 08 h 00 par défaut, et le balayage
+portera sur la passe, pas sur elles. (6) À la relecture, trois trous dans mon propre contrôle négatif des lanceurs (l'horloge jamais comptée
+« une fois » dans l'arène répartie ; des parties fabriquées qui ne vérifiaient pas la réception de l'horloge ; une phrase de refus sans scénario) : comblés, 9 mutants
+nouveaux. (7) Mon texte disait « 29 mutations tuées » : exact pour 26 seulement (2 sans effet, 1 preuve dynamique) — corrigé ci-dessus. (8) **Le comparateur classique ↔ répartie** (`tools/comparer_passes.py`, critère A13) comptait les huit témoins de l'horloge (D031S-VIII) comme des témoins ordinaires : son `RE_INFRA` valait encore `D031S-II?` quand celui de `passe_repartie.py` et de `temoins.py` avait été étendu. Trouvé à la relecture, avant la qualification Q1 et jamais en passe : sur des journaux synthétiques (une classique et une répartie à trois processus portant la même infrastructure), la réunion gardait (K − 1) copies de trop de chaque témoin de l'horloge → « IDENTIQUE témoin par témoin : NON » à tort, donc un A13 rouge sans qu'aucune passe n'ait de défaut. Corrigé (une ligne, plus le texte du module), arène TC14 rouge avant / verte après, mutant CM12 tué par TC14. (9) **La preuve dynamique MD01 de `tools/mut_horloge.py` supposait le banc F2 vert à l'horloge réelle** — faux sur master : le banc autonome `tools/banc_f2_seances_union.js` y porte **2 rouges préexistants** (`F2A-G00` et `F2A-H00` : `reconstruireAncien()` ne retrouve plus ses repères dans le `Code.js` courant ; indépendant de l'horloge et de git, mesuré sur un export propre du master `aecfc2f5` : 209 ✅ / 2 ❌). Le contrôle attendait « 0 rouge avec le correctif » et l'obtenait à 2 : NON CONFORME (28/29) alors que le verrou n'y était pour rien (avec le correctif sous décalage 209 / 2 ; sans lui 206 / 5, soit **+3 rouges dus au verrou**). Il mesure maintenant ce qui le concerne, **l'effet du décalage** : le banc est joué à l'horloge réelle (référence), puis sous décalage avec le correctif (mêmes rouges, mêmes libellés), puis sans lui (au moins un rouge de plus) ; les rouges déjà présents à l'horloge réelle sont **dits à chaque exécution**, jamais masqués ; sur un arbre sain le critère est identique à l'ancien. **Reste à faire, hors D-031** : réparer les deux ancres périmées du banc F2 (travail F2 de N°1, non joué par la D-031).
+
+**Ne couvre pas** : `Temporal`, `Worker` / `SharedWorker`, `performance.timeOrigin` (l'app n'en emploie aucun ; ⑦ le vérifie) ; l'équivalence d'été ne
+s'observera pour de vrai qu'après le 28/03/2027 (le calcul est prouvé sur 13 mois) ; Windows non essayé ; **`tools/sous_garde.sh` n'a pas changé, exprès** : c'est
+l'enveloppe des commandes lancées à la main (bancs, mutations) ; sans lanceur parent qui l'ait déclarée, une telle commande garde l'heure réelle (le comportement
+d'avant) — `eval "$(node tests/_horloge.js --export)"` avant, si on la veut virtuelle (décision à confirmer par Michel) ; **le changement de MOIS reste une dépendance de
+date** (pas d'heure) : `PS-E44` change d'identité le 1ᵉʳ de chaque mois (« N mois en arrière ») — le manifeste se recalibre à chaque D-031 complète, un retrait de cette
+sorte demande `--accepter-retraits`.
+
+**Retour arrière** : `FT_HORLOGE=reel` rend le comportement d'avant sans rien retirer ; retirer le chantier = `git revert` du commit (outillage de test
+seulement : aucun fichier de l'application).

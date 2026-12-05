@@ -38,7 +38,7 @@
      qui échoue en silence laissait lire un origin/master périmé ; l'inconnu BLOQUE)
   ⑤ 0 rouge réel, à toute indentation, tous journaux confondus    ⑥ chaque journal se recoupe : ✅ = N annoncé, ❌ = K annoncé, et aucun
      « ⛔ MODULE … PLANTÉ », aucune « PASSE INTERROMPUE », aucun « GARDE RÉSEAU NON PROUVÉ »
-  ⑦ chaque tranche porte TOUS les témoins de l'infrastructure du garde (D031S-I et D031S-II), et les mêmes
+  ⑦ chaque tranche porte TOUS les témoins de l'infrastructure du garde et de l'horloge (D031S-I, II et VIII), et les mêmes
   ⑧ les copies découpées ont été retirées et l'arbre de travail est revenu PROPRE (git status vide, non suivis compris)
   ⑨ LES IDENTITÉS (tools/temoins.py) : la RÉUNION des tranches, ramenée à l'équivalent séquentiel, contient chaque témoin attendu avec son
      nombre — une tranche qui n'en joue que 100 sur 2 850, ou deux qui rejouent les mêmes, n'est plus une passe (R10/R11)
@@ -69,11 +69,11 @@ REP = 'tests/parcours/repartition-%d.json' % K
 RUNNER = 'tests/parcours/runner.js'
 PARTS = ['tests/parcours/runner.part-%d-%d.js' % (K, i) for i in range(K)]
 ETAT = os.path.join(J, 'etat.json')
-RE_INFRA = re.compile(r'^\s+(✅|❌) (D031S-II? .*)$')
+RE_INFRA = re.compile(r'^\s+(✅|❌) (D031S-(?:II?|VIII) .*)$')      # + D031S-VIII : l'horloge de la passe (D-196 → D-199)
 # ⛔ BANC SEULEMENT : une commande de tranche surchargée ne peut JAMAIS produire une passe valide (voir plus bas)
 CMD_BANC = os.environ.get('PASSE_TRANCHE_CMD')          # ex. « cat /fixtures/p{i}.log » ; {i} = numéro de tranche, {part} = copie découpée
 sh = lambda *c: subprocess.run(c, capture_output=True, text=True)
-SUSPECTS = ('a PLANTÉ', 'n\'a pas pu être CHARGÉ', 'PROMESSE REJETÉE SANS', 'PASSE INTERROMPUE AVANT LA LIGNE DE TOTAL', 'GARDE RÉSEAU NON PROUVÉ')
+SUSPECTS = ('a PLANTÉ', 'n\'a pas pu être CHARGÉ', 'PROMESSE REJETÉE SANS', 'PASSE INTERROMPUE AVANT LA LIGNE DE TOTAL', 'GARDE RÉSEAU NON PROUVÉ', 'HORLOGE DE LA PASSE NON PROUVÉE')
 
 
 def retirer_copies():
@@ -207,6 +207,18 @@ if v.returncode != 0:
     retirer_copies(); print(v.stdout[-2000:]); print('⛔ PASSE RÉPARTIE NON VALIDE — copies découpées NON CONFORMES'); sys.exit(1)
 A_JOUER = [i for i in range(K) if etat['tranches'][str(i)]['statut'] == 'a_faire']
 print('── découpe acceptée et contre-vérifiée ; la passe tourne (%d tranche(s) à jouer, %d à la fois)…' % (len(A_JOUER), W))
+# ⏱️ L'HORLOGE DE LA PASSE (D-196 → D-199) : déclarée UNE fois, héritée par les K processus (et leurs enfants, par la garde) — jamais recalculée par processus, sinon ils ne verraient pas le même « maintenant ».
+#    Par défaut VIRTUELLE : 08 h 00 de Paris à la date réelle du lancement (FT_HORLOGE_REF=HH:MM pour un autre régime) ; FT_HORLOGE=reel : le comportement d'avant. HEURE RÉELLE de lancement ≠ HEURE VIRTUELLE de référence.
+_h = subprocess.run(['node', 'tests/_horloge.js', '--json'], capture_output=True, text=True, env=dict(os.environ, NODE_OPTIONS=''))
+try: HORLOGE = json.loads(_h.stdout) if _h.returncode == 0 else {}
+except ValueError: HORLOGE = {}
+if not HORLOGE or not ('FT_HORLOGE_DECALAGE_MS' in HORLOGE or HORLOGE.get('FT_HORLOGE') == 'reel'):
+    print('⛔ horloge de la passe : le lanceur n\'a RIEN déclaré (ni décalage, ni FT_HORLOGE=reel) — une passe à l\'heure réelle ne doit jamais l\'être en silence · %s' % (_h.stderr.strip() or _h.stdout.strip() or 'aucune sortie'))
+    retirer_copies(); sys.exit(2)
+os.environ.update(HORLOGE)
+_hrl = datetime.datetime.now(datetime.timezone.utc)
+print('── horloge VIRTUELLE : les tests voient %s (heure de Paris, date réelle) · heure RÉELLE de lancement %s UTC · fuseau Europe/Paris' % (HORLOGE['FT_HORLOGE_REF'], _hrl.strftime('%H:%M')) if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE
+      else '── horloge RÉELLE (FT_HORLOGE=reel) : heure RÉELLE de lancement %s UTC — créneau d\'exploitation du §5 applicable' % _hrl.strftime('%H:%M'))
 T0 = time.time(); en_cours = {}; arret = []
 
 
@@ -291,7 +303,7 @@ if not mauvais: print('  ✅ ⑥ aucun plantage, aucune interruption, garde prou
 else: print('  ❌ ⑥ %s' % ' · '.join('p%d : %s' % m for m in mauvais)); ok = False
 infra = [collections.Counter(m.groups() for m in map(RE_INFRA.match, s.splitlines()) if m) for s in journaux]
 if infra[0] and all(x == infra[0] for x in infra) and all(v == '✅' for (v, _) in infra[0]):
-    print('  ✅ ⑦ chaque tranche porte les %d témoins du garde (D031S-I et D031S-II), tous verts' % sum(infra[0].values()))
+    print('  ✅ ⑦ chaque tranche porte les %d témoins du garde et de l\'horloge (D031S-I, II et VIII), tous verts' % sum(infra[0].values()))
 else: print('  ❌ ⑦ infrastructure du garde différente ou rouge selon les tranches : %s' % [sum(x.values()) for x in infra]); ok = False
 # ⑩ LES SCEAUX : une reprise n'est valable que si TOUT ce qui rend deux tranches comparables est resté pareil
 sceaux, incoh = [], []
@@ -328,11 +340,27 @@ if totaux and len(totaux) == K:
           % (T[0], T[1], K, T[0] - (K - 1) * G, T[1], G))
 if CMD_BANC:                         # ⛔ une commande de tranche surchargée = une passe de BANC : jamais une preuve
     print('  ⚠️  COMMANDE DE TRANCHE SURCHARGÉE (PASSE_TRANCHE_CMD) : passe de banc, JAMAIS une preuve — verdict forcé NON VALIDE.'); ok = False; ok_hors_identites = False
+def horloge_meta():
+    """⏱️ L'horloge de CETTE passe, pour PASSE.json : heure RÉELLE de lancement et de fin (Paris) ≠ heure VIRTUELLE de référence, décalage, fuseau, versions RÉELLES de Playwright et du navigateur
+    (lues dans le journal du processus 0, pas supposées). ⛔ Ne doit JAMAIS faire planter la fin de la passe : en cas de défaut, on note l'erreur au lieu de perdre le verdict."""
+    try:
+        v = re.search(r'versions réelles : Playwright (\S+) \(voie (\S+)\) · navigateur (\S+) · Node (\S+) · package.json épingle Playwright (\S+)', open(os.path.join(J, 'p0.log'), encoding='utf-8').read())
+        try: import zoneinfo; paris = lambda ts: datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d %H:%M')
+        except Exception: paris = lambda ts: datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+        return {'mode': 'virtuelle' if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE else 'réelle', 'heure_virtuelle_reference': HORLOGE.get('FT_HORLOGE_REF'),
+                'decalage_ms': int(HORLOGE['FT_HORLOGE_DECALAGE_MS']) if 'FT_HORLOGE_DECALAGE_MS' in HORLOGE else 0, 'fuseau': HORLOGE.get('TZ', 'machine'),
+                'lancement_reel_paris': paris(T0), 'fin_reelle_paris': paris(T0 + duree * 60),
+                'versions': dict(zip(('playwright', 'voie', 'navigateur', 'node', 'epingle_ci'), v.groups())) if v else None}
+    except Exception as e:
+        return {'erreur': '%s: %s' % (type(e).__name__, e)}
+
+
 def provenance(verdict):
     """La provenance de CETTE passe, écrite à côté de ses journaux (hors dépôt) : c'est ce que `temoins.py calibrer --croiser` lit comme SOURCE INDÉPENDANTE
     (commit, K, verdict de toutes les conditions sauf les identités — qu'elle n'a pas encore de manifeste pour juger —, empreinte de chaque journal)."""
     try:
-        meta = {'version': 1, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites),
+        horloge = horloge_meta()
+        meta = {'version': 1, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites), 'horloge': horloge,
                 'reprises': rejouees, 'redemarrages_constates': redem,
                 'journaux': {'p%d.log' % i: hashlib.sha256(open(journal(i), 'rb').read()).hexdigest() for i in range(K) if os.path.exists(journal(i))}}
         ecrire_json(os.path.join(J, 'PASSE.json'), meta)

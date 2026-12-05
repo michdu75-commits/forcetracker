@@ -14,6 +14,11 @@ const fs = require('fs'), path = require('path');
 const dir = process.argv[2];
 const P1 = require('../tests/parcours/nut_secu_p1.js');
 const dort = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+/* ⏱️ L'HORLOGE RÉELLE, pas le « maintenant » de la passe (D-031 sans dépendance horaire, 30/11/2026). Sous l'horloge virtuelle (tests/_horloge.js),
+   `Date.now()` est décalé ; or ce fichier COMPARE l'heure à la DATE D'UN FICHIER (le verrou orphelin ci-dessous), qui est une horloge du SYSTÈME.
+   Mesuré : avec un décalage de +0,31 h seulement, tout verrou vivant était jugé périmé puis supprimé → 3 témoins de concurrence rouges (perte de mise à jour).
+   Règle (D031S-VIII ⑦) : tout code qui compare l'heure à une horloge du système lit `__FT_HORLOGE.reel()`. Les DURÉES (`Date.now() - t0`) restent sur `Date.now()`. */
+const maintenantReel = () => (globalThis.__FT_HORLOGE && globalThis.__FT_HORLOGE.reel ? globalThis.__FT_HORLOGE.reel() : Date.now());
 const fichier = (k) => path.join(dir, 'p_' + encodeURIComponent(k));
 const sp = {
   getProperty: (k) => {
@@ -41,7 +46,7 @@ const LockService = { getScriptLock: () => {
       for (;;) {
         try { fs.mkdirSync(verrouDir); tenu = true; return true; }
         catch (e) {
-          try { if (Date.now() - fs.statSync(verrouDir).mtimeMs > 15000) fs.rmdirSync(verrouDir); } catch (x) { /* déjà libéré */ }   // verrou orphelin (processus mort) : périmé après 15 s
+          try { if (maintenantReel() - fs.statSync(verrouDir).mtimeMs > 15000) fs.rmdirSync(verrouDir); } catch (x) { /* déjà libéré */ }   // verrou orphelin (processus mort) : périmé après 15 s — horloge RÉELLE (la date du dossier l'est)
         }
         if (Date.now() - t0 >= ms) return false;
         dort(5);

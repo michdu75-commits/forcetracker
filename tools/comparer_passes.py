@@ -6,8 +6,8 @@ Une passe = un journal (.log, passe séquentielle) ou un dossier (p0.log … p<K
 
 On compare des MULTIENSEMBLES de (libellé, verdict) — un même libellé peut revenir (boucles). ⛔ AUCUNE normalisation.
 Ce que la répartition change, et SEULEMENT ça, est attendu et vérifié :
-  · les témoins de l'INFRASTRUCTURE DU GARDE (D031S-I : preuve au début ; D031S-II : vérification à la fermeture) sont
-    joués dans CHAQUE processus : chaque processus doit les porter TOUS, exactement comme la référence les porte, et la
+  · les témoins de l'INFRASTRUCTURE DU GARDE (D031S-I : preuve au début ; D031S-II : vérification à la fermeture) et ceux de
+    l'HORLOGE DE LA PASSE (D031S-VIII, D-196 → D-199) sont joués dans CHAQUE processus : chaque processus doit les porter TOUS, exactement comme la référence les porte, et la
     réunion les porte donc K fois ;
   · tout le reste doit être IDENTIQUE : même nombre, mêmes libellés, mêmes verdicts.
 Les bancs (« contrôles particuliers », lignes OK / !!) se comparent à part, banc par banc.
@@ -19,7 +19,7 @@ import collections, json, os, re, sys
 
 RE_T = re.compile(r'^\s+(✅|❌) (.*)$')
 RE_B = re.compile(r'^\s+(OK|!!)\s+(.*?)(?:\s{3}.*)?$')
-RE_INFRA = re.compile(r'^D031S-II? ')          # « D031S-I » et « D031S-II » (pas « D031S-III »)
+RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')          # « D031S-I », « D031S-II » et « D031S-VIII » (l'horloge de la passe, D-196 → D-199) : jouées dans CHAQUE processus, comptées UNE fois en référence (pas « D031S-III » à « VII »)
 
 
 REGLES = []; TOUCHES = collections.Counter()
