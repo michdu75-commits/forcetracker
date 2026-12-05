@@ -76,9 +76,12 @@ MUT_REP = [
     ('RM14', REP, "'journaux': {'p%d.log' % i: hashlib.sha256(", "'journaux': {'p%d.log' % i: hashlib.md5(", 'PASSE.json porte l\'empreinte SHA-256 de chaque journal'),
     ('RM06', REP, "if infra[0] and all(x == infra[0] for x in infra) and all(", "if infra[0] and all(", '⑦ mêmes témoins d\'infrastructure dans chaque processus'),
     ('RM07', REP, "print('\\n'.join(l.replace('⑦', '⑨') for l in lignes_id)); ok = ok and ok_id", "print('\\n'.join(l.replace('⑦', '⑨') for l in lignes_id))", '⑨ identités de la réunion (R10/R11/R16)'),
-    ('RM08', REP, "    ok = ok and ok_i\n", "    pass\n", '① ⑤ ⑥ lecture de chaque journal'),
-    ('RM09', REP, "    if c == 0: print('  ✅ ② p%d", "    if True: print('  ✅ ② p%d", '② code de sortie de chaque processus'),
-    ('RM10', REP, "if not mauvais: print('  ✅ ⑥ aucun plantage", "if True: print('  ✅ ⑥ aucun plantage", '⑥ aucun module planté'),
+    ('RM08', REP, ("    propre = code == 0 and ok_i and len(a['totaux']) == 1 and not echec_ou_suspect(texte)\n", "    ok = ok and ok_i\n"),
+                  ("    propre = code == 0 and len(a['totaux']) == 1 and not echec_ou_suspect(texte)\n", "    pass\n"), '① ⑤ ⑥ lecture de chaque journal (clore() de la tranche ET conditions finales : depuis la reprise par tranches, la même condition est appliquée aux deux endroits)'),
+    ('RM09', REP, ("    propre = code == 0 and ok_i and", "    if c == 0: print('  ✅ ② p%d"),
+                  ("    propre = ok_i and", "    if True: print('  ✅ ② p%d"), '② code de sortie de chaque tranche (clore() ET conditions finales : même raison que RM08)'),
+    ('RM10', REP, ("    propre = code == 0 and ok_i and len(a['totaux']) == 1 and not echec_ou_suspect(texte)\n", "if not mauvais: print('  ✅ ⑥ aucun plantage"),
+                  ("    propre = code == 0 and ok_i and len(a['totaux']) == 1\n", "if True: print('  ✅ ⑥ aucun plantage"), '⑥ aucun module planté (clore() de la tranche ET conditions finales)'),
     # ── 30/11/2026 (D-196 → D-199) : l'horloge de la passe, déclarée UNE fois pour les K processus, consignée, jamais à l'heure réelle EN SILENCE ──
     ('RM15', REP, "if not HORLOGE or not ('FT_HORLOGE_DECALAGE_MS' in HORLOGE or HORLOGE.get('FT_HORLOGE') == 'reel'):", "if False:", '⏱️ le lanceur REFUSE de démarrer si rien n\'est déclaré'),
     ('RM16', REP, "os.environ.update(HORLOGE)", "pass", '⏱️ l\'horloge déclarée est HÉRITÉE par les K processus'),
@@ -178,13 +181,18 @@ def main():
         if ids and ident not in ids:
             continue
         src = open(os.path.join(RACINE, fichier), encoding='utf-8').read()
-        if src.count(ancre) != 1:
-            inappliques.append((ident, 'ancre trouvée %d fois' % src.count(ancre))); print('%s ⚠️ NON APPLIQUÉ (%s)' % (ident, inappliques[-1][1])); continue
+        ancres = ancre if isinstance(ancre, tuple) else (ancre,)       # ⛔ un mutant peut porter PLUSIEURS ancres (une condition appliquée en deux endroits : la retirer d'un seul ne change rien)
+        rempls = rempl if isinstance(rempl, tuple) else (rempl,)
+        mauvaise = [a for a in ancres if src.count(a) != 1]
+        if mauvaise or len(ancres) != len(rempls):
+            inappliques.append((ident, 'ancre trouvée %d fois' % (src.count(mauvaise[0]) if mauvaise else -1))); print('%s ⚠️ NON APPLIQUÉ (%s)' % (ident, inappliques[-1][1])); continue
         racine = tempfile.mkdtemp(prefix='mutant-%s-' % ident)
         os.makedirs(racine + '/tools')
         for f in fichiers:
             shutil.copy(os.path.join(RACINE, f), racine + '/' + f)
-        open(os.path.join(racine, fichier), 'w', encoding='utf-8').write(src.replace(ancre, rempl))
+        muté = src
+        for a_, r_ in zip(ancres, rempls): muté = muté.replace(a_, r_)
+        open(os.path.join(racine, fichier), 'w', encoding='utf-8').write(muté)
         sortie = tempfile.mkdtemp(prefix='mutant-sortie-')
         env = dict(os.environ, GARDE_RACINE=racine)
         r = subprocess.run([sys.executable, os.path.join(RACINE, 'tests', 'gardes', 'arene.py'), commande, sortie, '--arret-premier-rouge'], capture_output=True, text=True, env=env)
