@@ -88,15 +88,14 @@ MUT = [
     ('M26 le PDC / lest / assistance ne se reprend plus a l\'ajout',
      # ↪️ ANCRE RE-POSÉE le 18/11/2026 : la copie vit dans `_pdcVideDe` (`..._pdcRepris(pp)`), appelée par `_serieDepuis` ; même intention.
      [(LO, "return pp?{..._pdcRepris(pp),", "return pp?{")], 'GARDE'),
-    ('M27 « Remplacer l\'exercice » reprend de nouveau la derniere fois de tous les programmes',
-     [(LO, "const pa=_reprisesPour(name,mod);", "const pa=_prevAligne(getPrev(name)||[],mod);")], 'GARDE'),
-    ('M28 le depart d\'un dropset vient de nouveau de la derniere fois de tous les programmes',
-     [(LO, "const h=(_reprise(ex)||{sets:[]}).sets[0];", "const h=getPrev(ex.name)[0];")], 'GARDE'),
+    # ⚖️ M27 · M28 · M30 RETIRÉES LE 05/12/2026 (E21 B1, D-a — GO de Michel : une séance LIBRE reprend la dernière fois de l'exercice OÙ QU'ELLE SOIT) : leur mutation (« la dernière fois de tous les programmes ») est DEVENUE le comportement voulu pour une séance libre — sur ces témoins (séance libre) elles ne peuvent plus rougir.
+    # La protection qui reste vraie — en séance de PROGRAMME, la même source que le chargement du jour, la garde lourd / léger comprise — vit dans le banc E21 (E21-C03, C04) : voir `tools/mut_seance_e21.py` M50 · M51 (M51 = l'ancienne M27, ré-ancrée sur le jour de programme). Le départ d'un dropset (M28) lit la même fonction `_reprise` (R2) : couvert par M50, pas de témoin dédié en séance de programme (écart dit). Les numéros ne sont pas réattribués.
+    ('M27b (garde, remplace M27) « Remplacer l\'exercice » reste sur la source de `_reprisesPour` : le nouvel exercice d\'une séance libre ne reprend rien de PLUS ANCIEN que la dernière fois',
+     [(LO, "const pa=_reprisesPour(name,mod);", "const pa=(()=>{ const v=_seancesExercice(name).slice(-1)[0]; return v?_prevAligne(v.sets,mod):mod.map(()=>null); })();")], 'GARDE'),
     ('M29 un depart de dropset INCONNU devient des paliers a zero',
      # ↪️ ANCRE RE-POSÉE le 18/11/2026 (lot Z a réécrit la ligne du palier de `applyDropset`) ; même intention.
      [(LO, "kg:kg===null?null:(kg||0)", "kg:kg||0")], 'GARDE'),
-    ('M30 la seance de Milo (1re porte, aucune seance en cours) reprend de nouveau la derniere fois de tous les programmes',
-     [(LO, "const _pa=_repriseMilo(e,data,'start');   // par RÔLE", "const _pa=_prevAligne(getPrev(e.name)||[], e.sets||[]);   // par RÔLE")], 'GARDE'),
+    # (M30 retirée le 05/12/2026 — voir plus haut : la séance de Milo qui DÉMARRE est une séance libre, « la dernière fois de tous les programmes » est devenu son comportement voulu ; M30b, la porte « une séance tourne déjà », garde son objet : le contexte est celui de la séance EN COURS.)
     ('M30b la seance de Milo (2e porte, une seance tourne deja) reprend de nouveau la derniere fois de tous les programmes',
      [(LO, "const _pa=_repriseMilo(e,data,mode);   // 18/11/2026 (lot S)", "const _pa=_prevAligne(getPrev(e.name)||[], e.sets||[]);   // 18/11/2026 (lot S)")], 'GARDE'),
     ('M31 une seance de PROGRAMME lit la derniere seance libre (le contexte programme n\'est plus distingue)',

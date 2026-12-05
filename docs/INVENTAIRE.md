@@ -20,7 +20,7 @@
 | Lignes de menu | 17 | 3 |
 | Fenêtres (modales) | 67 | 16 |
 | Actions du serveur | 57 | 4 |
-| Fonctions JS | 679 | — |
+| Fonctions JS | 681 | — |
 | Nouveautés annoncées | 75 | — |
 
 ## 🖥️ Écrans

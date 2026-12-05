@@ -202,6 +202,14 @@ module.exports.ecran = async function (t, b, PORT) {
     const fin = await pg.evaluate(async () => { S.wkt.exs.forEach((e) => e.sets.forEach((s) => { s.done = true; })); await finishWorkout(); await new Promise((r) => setTimeout(r, 14)); const s = S.sessions.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]; return JSON.parse(JSON.stringify({ zo: s.exs.find((e) => e.name === 'Zorglub Presse Quantique').sets.map((x) => x.kg), tr: s.exs.find((e) => e.name === 'Tractions (Pull-up)').sets.map((x) => [x.kg, x.pdc === undefined ? '' : x.pdc]) })); });
     t('SCFH-C08 ⭐⭐ (E21 B1) la séance ENREGISTRÉE garde les états tels quels : la charge reprise au chargement (63) et le zéro écrit (0) pour le Zorglub ; PDC+12 · PDC−20 (la dernière fois, à rang exact) · 0 pour les Tractions — rien n\'est ajouté ni retiré à l\'enregistrement', egal(fin.zo, [63, 0]) && egal(fin.tr, [[0, 12], [0, -20], [0, '']]), js(fin));
 
+    /* C08b — ⚖️ AJOUTÉ LE 05/12/2026 (E21 B1) : SCFH-C02 / C05 / C08 ne prouvent plus « une charge INCONNUE reste inconnue à la validation » (leurs charges vides prennent maintenant la dernière fois au chargement). Le contrôle négatif M17 (« valider une charge inconnue invente un zéro ») garde son objet sur un exercice SANS AUCUN historique :
+       la charge reste vide au chargement ; ✓ sans rien taper ne la transforme ni en zéro ni en PDC. */
+    await raz([{ id: 'p-scfh-c2', name: 'Fictif C2', days: [{ label: 'JOUR A', exs: [EXO('Exo Sans Historique Fictif', [SE(null, 10, 'N', 60), SE(null, 10, 'N', 60)])] }] }], []);
+    await charge(0, 0); await voir(0);
+    await valider(0, 0);
+    const c8b = await ligne(0, 0);
+    t('SCFH-C08b ⭐⭐⭐ (E21 B1) un exercice SANS AUCUN historique : la charge reste INCONNUE au chargement ; la valider sans rien taper la garde inconnue (`null`) — ni zéro inventé, ni PDC', c8b.kg === null && c8b.pdc === '' && c8b.done, js(c8b));
+
     // C09 — l'HISTORIQUE ADMISSIBLE (même programme, même jour, par identité) reste proposé : la série dont la charge est vide (retouche plus récente) reprend la dernière fois par ✓
     await raz([PROG()], await AILLEURS());
     await fait(0, 0, [[1, 0, 57, 10], [1, 1, 34, 10]]);

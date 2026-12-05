@@ -91,8 +91,8 @@ MUT = [
      [(LO, "      if(_b&&(_nomEstUnExerciceConnu(_b)||_nomBaseEquivalentConnu(_b)))return false;\n", "")], 'GARDE'),   # ré-ancré (nuit n°2) : la ligne gardée a gagné l'équivalence connue (M58 retire seulement celle-ci)
     ('M32 les traits d\'union typographiques (U+2010/2011/2012/2212) ne comptent plus dans « X - échauffement »',
      [(LO, "re=/\\s*[-–—‐‑‒−:|\\/]\\s*/g, seps=[];", "re=/\\s*[-–—:|\\/]\\s*/g, seps=[];")], 'GARDE'),
-    ('M33 « 2 x 30 kg » est de nouveau lu « 2 kg » (la garde d\'ambiguïté « n x m » est retirée)',
-     [(LO, "  if(/\\d\\s*[x×*]\\s*\\d/i.test(s))return {n:null,vide:false};             // « 2 x 30 kg » : deux haltères ou deux séries ? on ne devine pas (R29) — jamais « 2 kg »\n", "")], 'GARDE'),
+    # ⚖️ M33 RETIRÉE LE 05/12/2026 (E21 B3, D-d) : « 2 x 30 kg » est désormais reconnu PLUS HAUT par `_kgMention` (écriture ambiguë « deux haltères ou deux séries ? » : non lue, avec une proposition POUR CETTE LIGNE), AVANT la garde « n x m » : retirer cette garde ne change plus rien pour ce libellé (mutant ÉQUIVALENT pour « 2 x 30 kg »).
+    # La garde garde son objet pour tout ce que la mention ne reconnaît pas (« 3 x 10 kg ») : voir `tools/mut_seance_e21.py` M52 (témoin E21-H09b). Le numéro n'est pas réattribué.
     # ── A (suite) : les valeurs LUES d'une lecture incomplète restent écrites dans la note ──
     ('M35 les charges lues d\'un tableau incomplet ne sont plus gardées dans la note (elles disparaissent à « Enregistrer »)',
      [(LO, "      if(note.indexOf(lues)<0&&!/\\d+ pour \\d+ s[ée]ries?/i.test(note))ex.note=(note?note+' | ':'')+lues;", "      if(false)ex.note=(note?note+' | ':'')+lues;")], 'GARDE'),

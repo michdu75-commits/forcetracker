@@ -190,6 +190,24 @@ module.exports.ecran = async function (t, b, PORT) {
     t('E21-C02 ⛔ D4 — un exercice SANS historique : la charge reste inconnue (`null`), jamais un 0 inventé', vide.every(x => x === null), js(vide));
   });
 
+  // ═══ C'. UN EXERCICE AJOUTÉ OU REMPLACÉ DANS UN JOUR DE PROGRAMME (v3 §2.2 : étapes 1 et 2 — un exercice absent du programme figure dans ZÉRO jour : la dernière fois lui est permise ; présent dans DEUX jours (lourd / léger) : jamais) ═══
+  await section('C2', async () => {
+    const JA = { label: 'JOUR A', exs: [EXO(N_SPOTO, [SE(null, 8), SE(null, 8)])] }, JB = { label: 'JOUR B', exs: [EXO(N_CURL, [SE(null, 10), SE(null, 10)])] }, JC = { label: 'JOUR C', exs: [EXO(N_CURL, [SE(null, 10)])] };
+    await raz([PROG('@@40', [JA, JB, JC])], [ANC(5, 'Séance libre', [[N_CURL, [[30, 10], [30, 10]]], [N_FACE, [[25, 12], [25, 12]]]])]);
+    const r = await pg.evaluate(([nCurl, nFace]) => {
+      H.charge(0, 0);   // le JOUR A : ni « Curl » ni « Face Pull » n'y figurent
+      const ajoute = n => { _exPickerMode = 'workout'; addExercise(n); return JSON.parse(JSON.stringify(S.wkt.exs[S.wkt.exs.length - 1].sets.map(s => s.kg))); };
+      const remplace = n => JSON.parse(JSON.stringify(_exerciceRemplacant(n, [{ type: 'N' }, { type: 'N' }], null).sets.map(s => s.kg)));
+      const a = { ajoutFace: ajoute(nFace), ajoutCurl: ajoute(nCurl) };
+      H.charge(0, 0);   // un jour NEUF : les blocs ajoutés ci-dessus ne rendraient pas le nom ambigu (deux « Face Pull » dans la séance)
+      return Object.assign(a, { remplaceFace: remplace(nFace), remplaceCurl: remplace(nCurl) });
+    }, [N_CURL, N_FACE]);
+    t('E21-C03 ⭐⭐ exercice AJOUTÉ à la main dans un jour de programme : « Face Pull », absent du programme (ZÉRO jour), reprend la dernière fois (25) — l\'échauffement d\'en tête reste vide (aucun échauffement dans l\'historique) ; « Curl Biceps », présent dans DEUX jours du programme (B et C), ne la consulte JAMAIS (la garde lourd / léger : tout reste vide)',
+      egal(r.ajoutFace, [null, 25, 25]) && r.ajoutCurl.every(x => x === null), js({ ajoutFace: r.ajoutFace, ajoutCurl: r.ajoutCurl }));
+    t('E21-C04 ⭐⭐ « Remplacer l\'exercice » dans un jour de programme : la même source (R2) — « Face Pull » (zéro jour) reprend la dernière fois (25 · 25) ; « Curl Biceps » (deux jours) reste vide ; jamais « la dernière fois de tous les programmes » sans la garde',
+      egal(r.remplaceFace, [25, 25]) && r.remplaceCurl.every(x => x === null), js({ remplaceFace: r.remplaceFace, remplaceCurl: r.remplaceCurl }));
+  });
+
   // ═══ D. LA PROVENANCE EXACTE — en mémoire seulement (C1e · C6b · C7b · C14b · C16b) ═══
   await section('D', async () => {
     const texteProv = (ei) => pg.evaluate((ei) => { _expandedEx = ei; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + ei + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
@@ -219,6 +237,13 @@ module.exports.ecran = async function (t, b, PORT) {
     const txF = await texteProv(1), txS = await texteProv(0);
     t('E21-D04 ⭐⭐ C6b — « Face Pull » (absent de la dernière séance du jour) : « comme le ' + d10 + ' (même jour) » ; « Spoto Press » (la dernière séance du jour) : « comme le ' + d3 + ' (même jour) » — la vraie séance qui a servi, jamais une autre',
       txF === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)' && txS === 'Charges : comme le ' + d3 + ' (même jour) (séries 1-3)', js({ txF, txS }));
+    /* C6b — la provenance dit la source QUI A SERVI, jamais « Précédent » : « Face Pull » a une dernière fois PLUS RÉCENTE ailleurs (une séance libre d'il y a 1 jour, 15 kg) ; la source du chargement reste la séance plus ancienne du MÊME jour (20 kg, il y a 10 jours). */
+    const hPrec = [ANC(1, 'Séance libre', [[N_FACE, [[15, 12], [15, 12], [15, 12]]]])].concat(h6);   // la plus récente d'abord, comme `S.sessions` (l'app enregistre en tête) : « Précédent » lit la 1ʳᵉ séance où figure l'exercice
+    await raz([Object.assign(PROG('@@40', [Object.assign(JOUR_HAUT(), { id: 'j-haut' }), JOUR_BAS()]), {})], hPrec);
+    await pg.evaluate(() => { S.programmes[0].id = S.sessions.find(s => s.progId).progId; });
+    await charge(0, 0);
+    const txPrec = await texteProv(1);
+    t('E21-D04b ⭐⭐ C6b — la carte nomme la séance qui a SERVI (« comme le ' + d10 + ' (même jour) »), pas la dernière fois de « Précédent » (la séance libre d\'il y a 1 jour : 15 kg) — jamais une autre source que celle qui a servi', txPrec === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)', txPrec);
     /* C7b — séance libre : « dernière fois : 20/11 (programme « X ») », la vraie source, même si « Précédent » montre la même séance. */
     const prog = Object.assign(ANC(3, 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: 'pZ', progDayId: 'jZ' });
     await raz([Object.assign(PROG('pZ', [JOUR_HAUT()], 'Mon programme importé'), {})], [prog]);
@@ -319,6 +344,12 @@ module.exports.ecran = async function (t, b, PORT) {
     w = await charge(0, 0);
     t('E21-F07 ⭐⭐ C10 — DEUX jours « HAUT DU CORPS » (lourd et léger) : aucun jour de Y n\'hérite d\'une identité de jour ni d\'exercice de X (jamais un choix au hasard) ; le jeudi léger ne s\'ouvre PAS avec les charges du lundi lourd (Spoto Press reste vide)',
       p.days.every(d => d.id !== 'jx-lourd' && d.id !== 'jx-leger') && p.days.every(d => d.exs.every(e => !/^xSp/.test(e.exId || ''))) && kgDe(w, N_SPOTO) === ',,', js({ jours: p.days.map(d => d.id), kg: kgDe(w, N_SPOTO) }));
+    // F07b — l'unicité est AUSSI exigée chez le programme REMPLACÉ : X a deux « HAUT DU CORPS » (lourd et léger), le document n'en a qu'un
+    await raz([progX([jLourd, jLeger])], []);
+    apres = await remplacer(doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 5)] }]));
+    p = apres[0];
+    t('E21-F07b ⛔ C10 — le libellé est en double chez le programme REMPLACÉ (lourd et léger) et unique chez le document : le jour du document ne reprend l\'identité d\'AUCUN des deux (jamais un choix au hasard), ni celle de l\'exercice',
+      p.days[0].id !== 'jx-lourd' && p.days[0].id !== 'jx-leger' && !/^xSp/.test(p.days[0].exs[0].exId || ''), js({ id: p.days[0].id, ex: p.days[0].exs[0].exId }));
 
     // F08 — C10b : un document REMANIÉ (jours et exercices dans un autre ordre) garde les identités ; deux blocs de même nom se départagent par un commentaire UNIQUE, jamais par le rang
     const XB = () => ({ id: 'jx-bas', label: 'BAS DU CORPS', exs: [exX(N_SQ, 'xS1', 3, 5, 'top set'), exX(N_SQ, 'xS2', 3, 8, 'back-off'), exX(N_CURL, 'xCu', 2, 10)] });
@@ -426,6 +457,11 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => impHaltLigne(0, 0, 0, 'vide')); r = await lire(); const vide = kg(r, N2), noteVide = r.ex[0].note;
     t('E21-H09 ⭐⭐ C13c — « deux haltères de 24 » → 48 ; « 24 kg sur 2 séries » → 24 ; « laisser vide » → non renseignée ; le texte écrit reste dans la note à chaque état (« Charge écrite : … (retenu : 48 kg …) » puis « Charge non lue : 2 x 24 kg »)',
       deux === '48,48,48' && serie === '24,24,24' && vide === ',,' && /Charge écrite : 2 x 24 kg \(retenu : 48 kg au total, deux haltères\)/.test(noteDeux) && /Charge non lue : 2 x 24 kg/.test(noteVide) && !/retenu/.test(noteVide), js({ deux, serie, vide, noteDeux, noteVide }));
+
+    // H09b — la garde d'ambiguïté d'AVANT B3 reste ENTIÈRE pour tout ce que la mention ne reconnaît pas : « 3 * 10 kg » n'est ni « 3 kg » ni « 10 kg » (jamais deux haltères : aucune proposition), il reste NON LU et son texte reste en note
+    await recevoir(doc([DX(N2, ['3 * 10 kg', '3 * 10 kg'])]));   // le signe « * » : seule la garde « n × m » le tient (la lettre « x » et le signe « × » sont aussi attrapés par la garde « deux nombres séparés par un mot »)
+    r = await lire();
+    t('E21-H09b ⛔ D-166 — « 3 * 10 kg » reste NON LU (jamais « 3 kg » ni « 10 kg » d\'office), sans proposition « deux haltères » (seul « 2 × … » en est une) ; le texte écrit reste dans la note', kg(r, N2) === ',' && r.lig.length === 0 && /Charge non lue : 3 \* 10 kg/.test(r.ex[0].note), js({ kg: kg(r, N2), lig: r.lig, note: r.ex[0].note }));
 
     // H10 — le DOCUMENT SANS AUCUNE MENTION : une question pour le document, appliquée à ces seuls nombres ; sans réponse, tel qu'écrit
     await recevoir(doc([DX(N2, [24, 24, 24]), DX(NB, [100, 100]), DX(N1, [20, 20])]));
