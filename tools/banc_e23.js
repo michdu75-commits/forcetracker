@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTION (D-031-SÉCURITÉ-01 : un nouveau banc se garde lui-même)
-/* BANC — E23 (03/12/2026) : l'écran de lancement unique (lot A : A0 → A8) et le plein écran (lot B : B1 → B7, dont la ligne d'aide Android) — blocs E23-*.
+/* BANC — E23 (03/12/2026, corrigé le 04/12/2026) : l'écran de lancement unique (lot A/C : A0, A1, A5, A6, A8 + C1 → C5 : l'image PEINTE et décodée, la durée FIXE, le cache) et le plein écran (lot B : B1 → B7, dont la ligne d'aide Android) — blocs E23-*.
    Destiné à la passe complète (tests/parcours/runner.js) ET au contrôle négatif : `python3 tools/mut_e23.py`.
-   Usage : node tools/banc_e23.js [pur|ecran]   (E23_SEUL=A1,A3,… ne joue que ces scénarios ; depuis la racine du dépôt ou d'un arbre copié)
+   Usage : node tools/banc_e23.js [pur|ecran]   (E23_SEUL=A1,C2,C5,… ne joue que ces scénarios ; depuis la racine du dépôt ou d'un arbre copié)
    Lancer sous le garde réseau : tools/sous_garde.sh node tools/banc_e23.js
-   « ecran » sert l'arbre en local ; le service worker (A7) est un VRAI service worker, le réseau est coupé par le navigateur. Un navigateur à la fois. */
+   « ecran » sert l'arbre en local ; le service worker (C5) est un VRAI service worker, le réseau est coupé par le navigateur. Un navigateur à la fois. */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.dirname(__dirname);
