@@ -23,7 +23,7 @@ PRESC_IMP = "    prescritLe:Date.now(),                            // E21 B2 : l
 PRESC_SAV = "    prog.prescritLe=Date.now();"
 SIDS = "  if(!ids.some(Boolean))return _prevAligne(prev,sets);"
 KGMILO = "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));"
-MULTIMONO = "  if(jR&&!jN)return nouveau;"
+MULTIMONO = "  if(jR&&!jN&&remplace.days.length>1)return nouveau;"
 SAV_ECRIT = "    if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;"
 AVERT_IMP = "+' '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites"
 AVERT_SAV = "  const _av=_cible?_avertRemplacementJours(_cible,1,'sauvegarde'):'';"
@@ -93,7 +93,11 @@ MUT = [
     ('M28 C10 / decision du 05/12 (a) un programme a PLUSIEURS jours remplace par « Sauvegarder comme programme » (forme sans jours) lui transmet son identite (toutes les seances de tous les jours s\'y rattachent)',
      [(LO, MULTIMONO, "  if(false)return nouveau;")], 'GARDE'),
     ('M28b C10 / D-c l\'exception « identite neuve » s\'etend A TORT a un DOCUMENT d\'un seul jour (un import porte `days` : ses seances se rattachent par `progDayId`, l\'id doit rester celui de X)',
-     [(LO, MULTIMONO, "  if((jR&&!jN)||(jR&&jN&&remplace.days.length>1&&nouveau.days.length===1))return nouveau;")], 'GARDE'),
+     [(LO, MULTIMONO, "  if((jR&&!jN&&remplace.days.length>1)||(jR&&jN&&remplace.days.length>1&&nouveau.days.length===1))return nouveau;")], 'GARDE'),
+    ('M28c relecture de N°3 (D-c) l\'exception « identite neuve » s\'applique a TOUT X qui porte `days`, meme a UN seul jour (« plusieurs jours » n\'est plus exige : `>1` retire) : un X importe d\'un PDF d\'un jour perd son id EN SILENCE',
+     [(LO, MULTIMONO, "  if(jR&&!jN)return nouveau;")], 'GARDE'),
+    ('M65 relecture de N°3 (D-c) X a UN seul jour (forme `days`) → programme sans jours : ses exercices ne se retrouvent plus par leur nom exact unique (le jour n\'est plus lu comme le programme)',
+     [(LO, "  }else if(jR)exacts(nouveau.exs,remplace.days[0].exs);", "  }else if(false)exacts(nouveau.exs,remplace.days[0].exs);")], 'GARDE'),
     ('M29 C9 « Sauvegarder comme programme » sous le meme nom n\'herite plus des identites',
      [(LO, SAV_ECRIT, "    if(idx>=0){S.programmes[idx]=prog;")], 'GARDE'),
     ('M30 C9b `prescritLe` n\'est plus pose a l\'import (le document n\'est plus date)',
@@ -154,6 +158,12 @@ MUT = [
      [(LO, "else if(e.choix==='vide'||(e.choix==null&&e.init===null))seg=", "else if(e.choix==='vide')seg=")], 'GARDE'),
     ('M64 R15 (reponse a N°3) toucher a cote de la confirmation EXECUTE le remplacement au lieu de le refuser (le fond de la confirmation lance l\'action)',
      [('index.html', '<div class="overlay" id="ov-confirm" data-no-dismiss onclick="if(event.target===this)closeConfirm()">', '<div class="overlay" id="ov-confirm" data-no-dismiss onclick="if(event.target===this)confirmOk()">')], 'GARDE'),
+    ('M66 relecture de N°3 (R25) la confirmation de l\'IMPORT redit « Tes seances passees restent dans ton historique. » en plus de sa phrase existante (« Tes seances deja faites, tes records … ne changent pas. »)',
+     [(LO, "?X+', le document n\\'en a qu\\'un : le programme n\\'aura plus que ce jour. '", "?X+', le document n\\'en a qu\\'un : le programme n\\'aura plus que ce jour. Tes séances passées restent dans ton historique. '")], 'GARDE'),
+    ('M67 relecture de N°3 la proposition « Deux haltères de 24 (48 au total) » est de nouveau MISE EN AVANT (`imp-b-ok`) avant tout choix : l\'app dit ne pas deviner et son aperçu penche',
+     [(LO, "${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)')}", "${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)',true)}")], 'GARDE'),
+    ('M68 relecture de N°3 la note d\'un exercice a UN haltère redit « un seul bras » (faux pour les entrees « jambe » d\'EX_UNI : montee sur box…)',
+     [(LO, ":', le poids d\\'un haltère')+')';", ":', un seul bras')+')';")], 'GARDE'),
     # ══ Milo ══
     ('M45 C2b un zero ECRIT par Milo (nouveau format) est lu comme « rien precise » (la derniere fois le remplace)',
      [(LO, KGMILO, "const kg=(s.kg>0)?s.kg:(pp?pp.kg:null);")], 'GARDE'),

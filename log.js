@@ -8290,7 +8290,7 @@ function _kgNoteLig(ex,e){
   const esc=String(e.ecrit).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const re=new RegExp('(?: \\| )?(?:Charge non lue|Charge écrite|Charge non précisée) : '+esc+'(?: \\((?:retenu[^)]*|par haltère ou au total \\?)\\))?');
   let seg='';
-  if(e.t==='ment')seg='Charge écrite : '+e.ecrit+' (retenu : '+(+e.kg)+' kg'+(e.kg===2*e.val?' au total, deux haltères':', un seul bras')+')';
+  if(e.t==='ment')seg='Charge écrite : '+e.ecrit+' (retenu : '+(+e.kg)+' kg'+(e.kg===2*e.val?' au total, deux haltères':', le poids d\'un haltère')+')';   // ⛔ « un seul bras » était faux pour les entrées « jambe » d'`EX_UNI` (montée sur box…) : la formulation vraie dans tous les cas est « le poids d'un haltère » (relecture de N°3)
   else if(e.t==='amb')seg=e.choix==='deux'?'Charge écrite : '+e.ecrit+' (retenu : '+(2*e.val)+' kg au total, deux haltères)':(e.choix==='serie'?'Charge écrite : '+e.ecrit+' (retenu : '+e.val+' kg par série)':'Charge non lue : '+e.ecrit);
   else if(e.t==='nu'){
     if(e.choix==='haltere')seg='Charge écrite : '+e.ecrit+' (retenu : '+(2*e.v)+' kg au total, deux haltères)';
@@ -8925,7 +8925,7 @@ function _impGroupesSeries(v){
    `null` (ou absent) = le document ne l'écrit pas ; `0` n'est PAS cela — c'est l'ancienne valeur « vide » des programmes déjà enregistrés,
    qui garde son ancien comportement. */
 function _repsHtml(r){ return (r==null)?`<span class="imp-nr">${REPS_NON_RENSEIGNE}</span>`:_escNote(String(r)); }
-/* 🏋️ E21 B3 — CE QUE L'APERÇU DIT DES CHARGES « PAR HALTÈRE » (v3 §3.4). La question du DOCUMENT : seulement si le document ne porte AUCUNE mention et qu'il a des nombres seuls sur des exercices à deux haltères ; sans réponse, ils restent tels qu'écrits (aucune conversion, R24 : informer sans bloquer) ;
+/* 🏋️ E21 B3 — CE QUE L'APERÇU DIT DES CHARGES « PAR HALTÈRE » (v3 §3.4). La question du DOCUMENT : seulement si le document ne porte AUCUNE mention et qu'il a des nombres seuls sur des exercices à deux haltères ; sans réponse, ils restent NON RENSEIGNÉS et le texte écrit reste en note (aucune conversion, aucun bouton présélectionné, l'historique les remplira à la séance — décision de Michel du 05/12, relayée par N°3 ; la question informe sans bloquer, R24) ;
    un document MIXTE n'a pas de question globale. Les lignes : « 48 kg (écrit : 24 kg par haltère) » pour une mention lue ; une proposition POUR CETTE LIGNE (« 2 × 24 », ou un nombre seul d'un document mixte), sans réponse la charge reste vide et le texte reste en note. */
 function _impHaltDocHtml(d){
   if(!d||d._kgMixte)return '';
@@ -8946,7 +8946,7 @@ function _impHaltHtml(di,ei,ex,d){
     if(g.t==='amb'){
       if(c==='deux'||c==='serie')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='deux'?_escNote(String(2*g.val))+' kg au total (deux haltères)':_escNote(String(g.val))+' kg par série'}${annul}</div>`;
       else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
-      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : <b>deux haltères de ${_escNote(String(g.val))}</b> ou <b>${_escNote(String(g.val))} kg sur 2 séries</b> ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)',true)}${b('serie',_escNote(String(g.val))+' kg sur 2 séries')}${b('vide','Laisser vide')}</div></div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : <b>deux haltères de ${_escNote(String(g.val))}</b> ou <b>${_escNote(String(g.val))} kg sur 2 séries</b> ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)')}${b('serie',_escNote(String(g.val))+' kg sur 2 séries')}${b('vide','Laisser vide')}</div></div>`;
     }else if(g.t==='nu'&&d&&!d._kgMixte){
       if(d._kgHalt==='haltere')h+=`<div class="imp-info imp-halt-ment">🏋️ ${_escNote(String(2*g.v))} kg (écrit : ${_escNote(g.ecrit)})</div>`;      // la conversion se VOIT : « 48 kg (écrit : 24 kg) »
     }else if(g.t==='nu'&&d&&d._kgMixte){
@@ -9212,7 +9212,7 @@ function _debutRemplacementTxt(cible){
 function _heriterDeCible(nouveau,remplace){
   if(!nouveau||!remplace||!remplace.id)return nouveau;
   const jN=!!(nouveau.days&&nouveau.days.length), jR=!!(remplace.days&&remplace.days.length);
-  if(jR&&!jN)return nouveau;                                    // plusieurs jours → UN programme sans jours (« Sauvegarder comme programme ») : l'identité ne se transmet pas (voir plus haut) — décision de Michel du 05/12, relayée par N°3 : exception acceptée, avec avertissement, l'ancien historique conservé. ⚠️ Un DOCUMENT d'un seul jour garde la règle ordinaire (D-c) : il porte `days`, ses séances se rattachent par `progDayId`, jamais toutes au même jour
+  if(jR&&!jN&&remplace.days.length>1)return nouveau;            // PLUSIEURS jours → UN programme sans jours (« Sauvegarder comme programme ») : l'identité ne se transmet pas (voir plus haut) — décision de Michel du 05/12, relayée par N°3 : exception acceptée, avec avertissement, l'ancien historique conservé. ⚠️ Un seul jour n'est PAS « plusieurs » : un programme importé d'un PDF d'un jour porte `days` (longueur 1) et suit la règle ordinaire (D-c) — il garde son id, sans risque (toutes ses séances viennent de son unique jour). Un DOCUMENT d'un seul jour la suit aussi : il porte `days`, ses séances se rattachent par `progDayId`, jamais toutes au même jour
   nouveau.id=remplace.id;
   const note=x=>String(x&&x.note||'').trim();
   const exacts=(a,b)=>(a||[]).forEach(eN=>{
@@ -9236,7 +9236,8 @@ function _heriterDeCible(nouveau,remplace){
   }else if(jN&&!jR){                                            // un programme à UN jour remplacé par un programme à PLUSIEURS : le jour qui porte le NOM du programme reprend ses exercices
     const l=remplace.name, cN=nouveau.days.filter((d,k)=>lib(d,k)===l);
     if(cN.length===1)exacts(cN[0].exs,remplace.exs);
-  }else exacts(nouveau.exs,remplace.exs);
+  }else if(jR)exacts(nouveau.exs,remplace.days[0].exs);        // un seul jour (forme `days`) → programme sans jours : le jour EST le programme (D-c) — ses exercices se retrouvent par leur nom exact unique
+  else exacts(nouveau.exs,remplace.exs);
   return nouveau;
 }
 /* ⚠️ E21 B2 (décision de Michel du 05/12/2026, relayée par N°3 : « remplacement d'un programme de plusieurs jours par un seul : exception acceptée, AVEC AVERTISSEMENT et conservation de l'ancien historique ») — UN SEUL texte (R2), lu par la confirmation de « Remplacer » ET par celle de « Sauvegarder comme programme » sous le même nom, AVANT toute écriture.
@@ -9247,9 +9248,10 @@ function _avertRemplacementJours(remplace,nbJoursNouveau,porte){
   const n=(remplace&&remplace.days&&remplace.days.length)||0;
   if(!(n>1&&nbJoursNouveau===1))return '';
   const X='« '+(remplace.name||'ce programme')+' » a '+n+' jours';
-  return (porte==='import'
+  /* ⛔ R25 (relecture de N°3) : la confirmation de l'IMPORT dit déjà « Tes séances déjà faites, tes records et tes autres programmes ne changent pas. » juste après — la redire serait écrire deux fois la même information. Seule la porte « Sauvegarder comme programme » (qui n'a pas cette phrase) porte la sienne. */
+  return porte==='import'
     ?X+', le document n\'en a qu\'un : le programme n\'aura plus que ce jour. '
-    :X+' ; enregistré sous ce nom, le programme n\'en aura plus qu\'un. ')+'Tes séances passées restent dans ton historique. ';
+    :X+' ; enregistré sous ce nom, le programme n\'en aura plus qu\'un. Tes séances passées restent dans ton historique. ';
 }
 function finalImportProg(){
   if(!_impExtracted||!(_impExtracted.days||[]).length){toast('Aucun programme à importer','error');return;}

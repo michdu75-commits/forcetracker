@@ -387,7 +387,7 @@ module.exports.ecran = async function (t, b, PORT) {
        (a) « Sauvegarder comme programme » : identité NEUVE ; import : identité de X gardée (D-c) ; (b) la confirmation AVERTIT avant toute écriture, à l'import comme à « Sauvegarder comme programme » — chaque porte dit ce qui se PERD vraiment (R25 : « le programme n'aura plus que ce jour »,
        jamais « il ne reprendra pas leurs charges », qui est faux) ; (c) l'historique est intact — aucune séance n'est réécrite, ni rattachée au nouveau programme. */
     const AVERT_SAV = /« Mon programme fictif » a 2 jours ; enregistré sous ce nom, le programme n'en aura plus qu'un\. Tes séances passées restent dans ton historique\./;
-    const AVERT_IMP = /« Mon programme fictif » a 2 jours, le document n'en a qu'un : le programme n'aura plus que ce jour\. Tes séances passées restent dans ton historique\./;
+    const AVERT_IMP = /« Mon programme fictif » a 2 jours, le document n'en a qu'un : le programme n'aura plus que ce jour\./;   // la confirmation de l'import dit DÉJÀ « Tes séances déjà faites, tes records et tes autres programmes ne changent pas. » : la phrase n'est pas redite (R25)
     await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
     await charge(0, 0);   // charger un jour peut poser des identifiants : l'état « avant » se prend APRÈS, juste avant le geste
     const hAvant = await pg.evaluate(() => H.hist()), pAvant = await pg.evaluate(() => H.progs());
@@ -437,8 +437,10 @@ module.exports.ecran = async function (t, b, PORT) {
     const hImp = await pg.evaluate(() => H.hist()), pImp = await pg.evaluate(() => H.progs());
     const D1 = doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 8), EXI(N_FACE, 3, 12)] }]);
     const imp1 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: H.progs(), hist: H.hist() }; }, D1);
-    t('E21-F11f ⭐⭐ décision du 05/12 (b) — à l\'IMPORT : « Remplacer » un programme de 2 jours par un document d\'UN jour avertit dans la confirmation (« … a 2 jours, le document n\'en a qu\'un : le programme n\'aura plus que ce jour. Tes séances passées restent dans ton historique. ») AVANT toute écriture ; la phrase ne dit pas « charges » (fausse)',
-      imp1.ouvert && AVERT_IMP.test(imp1.msg) && !/charges/.test(imp1.msg.split('Tes séances passées')[0]) && imp1.progs === pImp && imp1.hist === hImp, js({ ouvert: imp1.ouvert, msg: imp1.msg.slice(0, 400), progsIntacts: imp1.progs === pImp }));
+    t('E21-F11f ⭐⭐ décision du 05/12 (b) — à l\'IMPORT : « Remplacer » un programme de 2 jours par un document d\'UN jour avertit dans la confirmation (« … a 2 jours, le document n\'en a qu\'un : le programme n\'aura plus que ce jour. ») AVANT toute écriture ; la phrase ne dit pas « charges » (fausse)',
+      imp1.ouvert && AVERT_IMP.test(imp1.msg) && !/ne reprendra pas leurs charges/.test(imp1.msg) && imp1.progs === pImp && imp1.hist === hImp, js({ ouvert: imp1.ouvert, msg: imp1.msg.slice(0, 400), progsIntacts: imp1.progs === pImp }));
+    t('E21-F11f2 ⛔ R25 — la confirmation de l\'import ne dit PAS DEUX FOIS que les séances d\'avant restent : « Tes séances déjà faites, tes records et tes autres programmes ne changent pas. » (phrase existante) y figure une fois, et « Tes séances passées restent dans ton historique. » (celle de « Sauvegarder comme programme ») n\'y est pas',
+      (imp1.msg.match(/Tes séances déjà faites, tes records et tes autres programmes ne changent pas\./g) || []).length === 1 && !/restent dans ton historique/.test(imp1.msg), js({ msg: imp1.msg.slice(-260) }));
     const sortiesImp = await sorties(() => { finalImportProg(); });
     t('E21-F11j ⛔ R15 — la confirmation « Remplacer » de l\'import : toucher à côté, retour, Échap et glissement n\'écrivent RIEN non plus — la confirmation était bien ouverte avant chaque geste',
       Object.values(sortiesImp).every(x => x.ouverte && !x.ecrit), js(sortiesImp));
@@ -446,6 +448,13 @@ module.exports.ecran = async function (t, b, PORT) {
     const imp1b = await pg.evaluate(n => { confirmOk(); const v = _prevSeance(n); return { progs: JSON.parse(H.progs()), hist: H.hist(), precedent: !!v && v.sess === S.sessions[0] }; }, N_SPOTO);
     t('E21-F11g ⭐⭐ décision du 05/12 (a)+(c) + D-c — l\'import confirmé : un seul programme à un jour qui GARDE l\'id de X (un document porte `days` : ses séances se rattachent par jour, jamais toutes au même) ; son jour « HAUT DU CORPS », au libellé identique et unique, hérite de l\'identité du jour haut ; ancien historique intact octet pour octet et toujours VISIBLE (« Précédent » retrouve la séance d\'avant)',
       imp1b.progs.length === 1 && imp1b.progs[0].id === 'pX-e21' && imp1b.progs[0].days.length === 1 && imp1b.progs[0].days[0].id === 'jx-haut' && imp1b.hist === hImp && imp1b.precedent === true, js({ n: imp1b.progs.length, id: imp1b.progs[0] && imp1b.progs[0].id, jours: imp1b.progs[0] && imp1b.progs[0].days && imp1b.progs[0].days.map(d => d.id), histIntact: imp1b.hist === hImp, precedent: imp1b.precedent }));
+    /* F11k — relecture de N°3 : « UN seul jour » n'est pas « plusieurs jours ». Un programme importé d'un PDF d'un seul jour porte `days` (longueur 1) ; « Sauvegarder comme programme » sous le même nom suit la règle ordinaire (D-c) : l'id de X est GARDÉ,
+       les exercices se retrouvent par leur nom exact unique (le jour EST le programme), AUCUNE question (l'avertissement exige plusieurs jours). Sans ce témoin, l'exception « identité neuve » s'appliquait EN SILENCE à tout X porteur de `days`. */
+    await raz([progX([XJ_HAUT()])], histHaut());
+    await charge(0, 0);
+    const un = await pg.evaluate(() => { document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); return { conf: document.getElementById('ov-confirm').classList.contains('open'), progs: JSON.parse(H.progs()) }; });
+    t('E21-F11k ⭐⭐ D-c — X à UN seul jour (forme `days`) remplacé par « Sauvegarder comme programme » sous le même nom : AUCUNE question ; un seul programme, qui GARDE l\'id de X (`pX-e21`) et l\'identité de ses exercices (noms exacts uniques : xSp · xFa · xTr) ; plus de `days` (le jour EST le programme)',
+      !un.conf && un.progs.length === 1 && un.progs[0].id === 'pX-e21' && !un.progs[0].days && idsEx(un.progs[0]) === 'xSp,xFa,xTr', js({ conf: un.conf, n: un.progs.length, id: un.progs[0] && un.progs[0].id, ex: un.progs[0] && idsEx(un.progs[0]), jours: !!(un.progs[0] && un.progs[0].days) }));
     const w11 = await charge(0, 0);
     t('E21-F11h ⭐ D-c — le jour du document d\'un seul jour garde le lien avec l\'ancien historique : ses charges non prescrites reprennent la séance du jour haut (Spoto Press 70 · 70 · 72,5 ; Face Pull 25 · 25 · 25) ; rien du jour bas',
       kgDe(w11, N_SPOTO) === '70,70,72.5' && kgDe(w11, N_FACE) === '25,25,25', js(LU(w11)));
@@ -476,6 +485,7 @@ module.exports.ecran = async function (t, b, PORT) {
       doc: !!document.getElementById('imp-halt-doc'),
       docTxt: (document.getElementById('imp-halt-doc') || { innerText: '' }).innerText.replace(/\s+/g, ' '),
       lig: [...document.querySelectorAll('#imp-preview .imp-halt-lig')].map(x => x.innerText.replace(/\s+/g, ' ')),
+      okLig: document.querySelectorAll('#imp-preview .imp-halt-lig .imp-b-ok').length,
       ment: [...document.querySelectorAll('#imp-preview .imp-halt-ment')].map(x => x.innerText.replace(/\s+/g, ' '))
     }));
     const kg = (r, nom) => { const e = r.ex.find(x => x.n === nom); return e ? e.kg.join(',') : '∅'; };
@@ -490,6 +500,10 @@ module.exports.ecran = async function (t, b, PORT) {
       inconnu && inconnu.kg.every(x => x === null) && /24 kg par haltère/.test(inconnu.note) && !/48/.test(JSON.stringify(inconnu.kg)), js(inconnu));
     t('E21-H03 ⭐ une mention lue laisse sa trace dans la NOTE de l\'exercice (« Charge écrite : 24 kg par haltère (retenu : 48 kg au total, deux haltères) ») — le texte du document n\'est jamais perdu',
       /Charge écrite : 24 kg par haltère \(retenu : 48 kg au total, deux haltères\)/.test(r.ex.find(x => x.n === N2).note), js(r.ex.find(x => x.n === N2)));
+
+    const noteUn = r.ex.find(x => x.n === N1).note;
+    t('E21-H03b ⭐ relecture de N°3 — la note d\'un exercice classé « un bras » dit « (retenu : 20 kg, le poids d\'un haltère) », vraie aussi pour les entrées « jambe » d\'`EX_UNI` (montée sur box…) ; jamais « un seul bras »',
+      /Charge écrite : 20 kg par haltère \(retenu : 20 kg, le poids d'un haltère\)/.test(noteUn) && !/un seul bras/.test(noteUn), js({ note: noteUn }));
 
     // H04 — C13b : un document MIXTE : A « 24 kg par haltère » → 48 ; B « 48 kg au total » → 48 ; C « 26 kg » (nombre seul) → un choix POUR CETTE LIGNE, sinon non renseignée ; une réponse globale n'écrase jamais A ni B
     await recevoir(doc([DX(N2, ['24 kg par haltère', '24 kg par haltère']), DX(N2B, ['48 kg au total', '48 kg au total']), DX(N2C, ['26 kg', '26 kg'])]));
@@ -515,7 +529,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await recevoir(doc([DX(N2, ['2 x 24 kg', '2 x 24 kg', '2 x 24 kg'])]));
     r = await lire();
     t('E21-H08 ⭐⭐ C13c — « 2 × 24 kg » reste NON LU (jamais « 2 » ni « 24 » d\'office) ; l\'aperçu propose, POUR CETTE LIGNE : « Deux haltères de 24 (48 au total) » · « 24 kg sur 2 séries » · « Laisser vide »',
-      kg(r, N2) === ',,' && r.lig.length === 1 && /Deux haltères de 24 \(48 au total\)/.test(r.lig[0]) && /24 kg sur 2 séries/.test(r.lig[0]) && /Laisser vide/.test(r.lig[0]), js({ kg: kg(r, N2), lig: r.lig }));
+      kg(r, N2) === ',,' && r.lig.length === 1 && /Deux haltères de 24 \(48 au total\)/.test(r.lig[0]) && /24 kg sur 2 séries/.test(r.lig[0]) && /Laisser vide/.test(r.lig[0]) && r.okLig === 0, js({ kg: kg(r, N2), lig: r.lig, okLig: r.okLig }));
     await pg.evaluate(() => impHaltLigne(0, 0, 0, 'deux')); r = await lire(); const deux = kg(r, N2), noteDeux = r.ex[0].note;
     await pg.evaluate(() => impHaltLigne(0, 0, 0, 'serie')); r = await lire(); const serie = kg(r, N2);
     await pg.evaluate(() => impHaltLigne(0, 0, 0, 'vide')); r = await lire(); const vide = kg(r, N2), noteVide = r.ex[0].note;
