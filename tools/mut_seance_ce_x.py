@@ -29,8 +29,9 @@ SAP_VIDE = "...(s.vide&&_pdcDe(s)===null?{vide:true}:{}),"
 SAP_NULL = "kg:(_pdcDe(s)!==null?0:(s.kg===null?null:(s.kg||0))),reps:"
 SAP_DROP = "      _recopierDropset(ex,o);                                           // LOT 6 / ML-A"
 # lot 1 × lot 2 : `_exsDeProgramme` (le SEUL copieur programme → séance)
-EX_KGREPS = "const ppKg=pp&&!(ed.kg>ts)?pp:null, ppReps=pp&&!(ed.reps>ts)?pp:null;"
-EX_REST = "const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts))?pp:null;"
+# ↪️ ANCRES RE-POSÉES le 05/12/2026 (E21 B1, table de priorité « le plus récent gagne » : `docGagne` s'ajoute, et charge / répétitions tiennent maintenant sur deux lignes) — même intention : la retouche manuelle protège le champ
+EX_KGREPS = "const ppKg=pp&&!(ed.kg>ts)&&!docGagne(ed.kg,_kgConnu(s.kg)||s.vide||_pdcDe(s)!==null)?pp:null;"
+EX_REST = "const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0))?pp:null;"
 EX_PDC = "const _pdcSerie=(ppKg&&_pdcDe(ppKg)!==null)?_pdcRepris(ppKg):((ppKg&&ppKg.kg>0)?{}:_pdcRepris(s));"
 EX_SID = "...(s.sid?{sid:s.sid}:{}),"
 EX_NOTE = "...(s.note?{note:String(s.note)}:{}),              // D-171"
@@ -82,7 +83,7 @@ MUT = [
      [(LO, SAP_DROP, "")], 'GARDE', 'ecran'),
     # ── X2 : le chargement d'un jour (lot 1) garde les états de charge (lot 2) ──
     ('M09 ⛔⛔ une retouche manuelle ne protège plus le CHARGE (l\'historique reprend la main sur le 82,5 retouché)',
-     [(LO, EX_KGREPS, "const ppKg=pp?pp:null, ppReps=pp&&!(ed.reps>ts)?pp:null;")], 'GARDE', 'ecran'),
+     [(LO, EX_KGREPS, "const ppKg=pp?pp:null;")], 'GARDE', 'ecran'),
     ('M10 ⛔⛔ une retouche manuelle ne protège plus le REPOS (`ed.rest` n\'est plus lu : le 200 s retouché redevient celui de l\'historique)',
      [(LO, EX_REST, "const ppRest=(pp&&pp.rest>0)?pp:null;")], 'GARDE', 'ecran'),
     ('M11 ⛔⛔ le repos ne vient plus de l\'historique (toujours celui du programme : le 90 s écrit sans retouche gagne sur le 150 s de la séance d\'avant)',

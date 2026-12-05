@@ -41,8 +41,9 @@ MUT = [
      [(LO, "(ppKg&&_pdcDe(ppKg)!==null)?_pdcRepris(ppKg):", "false?_pdcRepris(ppKg):")], 'GARDE'),
     ('M11 une série ajoutée (« + Série ») ne reprend pas le PDC (ré-ancrée le 17/11 après la fermeture finale : la construction d\'une série neuve vit maintenant dans `_serieDepuis`, partagée par « + Série », l\'ajout d\'exercice et « Remplacer » ; même intention ; RE-POSÉE le 18/11/2026 : la copie du PDC vit désormais dans `_pdcVideDe`, appelée par `_serieDepuis`)',
      [(LO, "return pp?{..._pdcRepris(pp),", "return pp?{")], 'GARDE'),
-    ('M12 la séance de Milo (1ʳᵉ porte) pose le PDC PAR-DESSUS les kilos que Milo a écrits',
-     [(LO, "rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : Milo a donné des kilos → eux seuls ; sinon la dernière fois, PDC compris", "rm1:0,rest:_secRepos(s.rest),..._pdcRepris(pp)};")], 'GARDE'),
+    # ↪️ M12 / M35 / M36 RE-POSÉES le 05/12/2026 (E21 : les deux portes de la séance de Milo construisent leurs séries par UNE fonction, `_serieMilo`) — M35 (la 2ᵉ porte) est fusionnée avec M12 (même ligne) ; M36 vise désormais la reprise du PDC dans cette fonction. Les numéros ne sont pas réattribués.
+    ('M12 la séance de Milo (les deux portes : `_serieMilo`) pose le PDC PAR-DESSUS les kilos que Milo a écrits',
+     [(LO, "const etat=(s.kg>0)?{}:(s.ecrit?", "const etat=(s.ecrit?")], 'GARDE'),
     # ── l'affichage ──
     ('M13 « Précédent » écrit « 8×0 » pour une série au poids du corps',
      [(LO, "${pv.reps}×${_pdcDe(pv)!==null?_pdcTxt(pv.pdc):(_kgConnu(pv.kg)?pv.kg:'?')}", "${pv.reps}×${_kgConnu(pv.kg)?pv.kg:'?'}")], 'GARDE'),
@@ -74,10 +75,8 @@ MUT = [
      [(CS, "bottom:100%;z-index:6;gap:6px;padding:6px;margin-bottom:-3px;", "top:100%;z-index:6;gap:6px;padding:6px;margin-top:-3px;")], 'GARDE'),
     ('M26 RÈGLE D\'OR n°9 : le bouton central « + » est déplacé (un style ajouté avec le pavé le touche)',
      [(CS, "#s-log [id^=\"sr-wrap-\"]{position:relative;}", "#s-log [id^=\"sr-wrap-\"]{position:relative;}\n.nav .nb-plus{transform:translateY(5px);}")], 'GARDE'),
-    ('M35 la séance de Milo (2ᵉ porte, « remplacer ») pose le PDC PAR-DESSUS les kilos que Milo a écrits',
-     [(LO, "rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : voir `_startSessionFromMilo`", "rm1:0,rest:_secRepos(s.rest),..._pdcRepris(pp)};")], 'GARDE'),
-    ('M36 la séance de Milo (2ᵉ porte, « remplacer ») ne reprend pas le PDC de la dernière fois',
-     [(LO, "rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : voir `_startSessionFromMilo`", "rm1:0,rest:_secRepos(s.rest)};")], 'GARDE'),
+    ('M36 la séance de Milo (les deux portes : `_serieMilo`) ne reprend pas le PDC de la dernière fois',
+     [(LO, ":_pdcRepris(pp));   // D-164 : Milo a donné des kilos", ":{});   // D-164 : Milo a donné des kilos")], 'GARDE'),
     # ── l'import (D-164 / D-166) ──
     ('M27 un LEST écrit dans la source (« 10 kg lest ») redevient une charge de 10 kg',
      [(LO, "  if(/(?:^|[^a-z0-9])(?:pdc|bw|bodyweight|body weight|poids (?:du )?corps|lest\\w*|assist\\w*)(?![a-z0-9])/.test(_naz(s)))return {n:null,vide:false};\n", "")], 'GARDE'),
@@ -86,7 +85,8 @@ MUT = [
     ('M29 la deuxième règle rejette AUSSI une fourchette « 60kg-65kg » (une charge qui se lisait bien ne se lit plus)',
      [(LO, "if(!_PLAGE_TXT.test(s)&&/\\d[^\\d]*[A-Za-zÀ-ÿ][^\\d]*\\d/.test(s.replace(/kg/ig,'')))", "if(!_PLAGE_TXT.test(s)&&/\\d[^\\d]*[A-Za-zÀ-ÿ][^\\d]*\\d/.test(s))")], 'GARDE'),
     ('M30 un exercice SANS charge écrite est déclaré PDC à l\'import (la devinette « tractions = PDC » côté import)',
-     [(LO, "    const K=_kgCanon(ex,n);\n    ex.kgPerSet=K.kgs;", "    const K=_kgCanon(ex,n);\n    if(/traction|pull/i.test(ex.name||'')&&!K.kgs.some(k=>k>0))ex.kgPerSet=K.kgs.map(()=>0.0001);\n    else ex.kgPerSet=K.kgs;")], 'GARDE'),
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B3 : `_kgCanon(ex,n,true)` et les propositions `lig` précèdent l'écriture) — même intention
+     [(LO, "    ex.kgPerSet=K.kgs;                                                   // la forme canonique, à la longueur des séries", "    if(/traction|pull/i.test(ex.name||'')&&!K.kgs.some(k=>k>0))ex.kgPerSet=K.kgs.map(()=>0.0001);\n    else ex.kgPerSet=K.kgs;")], 'GARDE'),
     # ── D-166 : les haltères ──
     ('M31 D-166 : la convention unilatérale dépend d\'un NOM (« unilat » dans le nom double le volume d\'un exercice perso ou fictif)',
      [(LO, "  return (sess&&sess.uniConv&&typeof estUnilateral==='function'&&estUnilateral(nom))?2:1;", "  return (sess&&sess.uniConv&&(/unilat/i.test(String(nom))||(typeof estUnilateral==='function'&&estUnilateral(nom))))?2:1;")], 'GARDE'),

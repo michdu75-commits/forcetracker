@@ -21,7 +21,9 @@ LO, SJ = 'log.js', 'setup.js'
 # Chaque mutation garde son INVARIANT d'origine, reecrit sur le nouveau code.
 FILTRE = "  return _seancesTrain().filter(s=>s&&s.progId&&s.progId===prog.id&&(!day||(s.progDayId?(!!day.id&&s.progDayId===day.id):(unique&&s.progLabel===label)))).sort(_cmpSeances);\n}"
 PREV = "    const h=_prevDuJour(jour||[],e,exs), prev=h.sets, ts=h.ts;"
-ED = "      const ppKg=pp&&!(ed.kg>ts)?pp:null, ppReps=pp&&!(ed.reps>ts)?pp:null;"
+# ↪️ ANCRES RE-POSÉES le 05/12/2026 (E21 B1, table de priorité « le plus récent gagne ») : la charge et les répétitions tiennent désormais sur DEUX lignes et portent `docGagne` ; chaque mutation fait la même chose qu'avant sur les deux (une liste de remplacements).
+ED_KG = "      const ppKg=pp&&!(ed.kg>ts)&&!docGagne(ed.kg,_kgConnu(s.kg)||s.vide||_pdcDe(s)!==null)?pp:null;"
+ED_REPS = "      const ppReps=pp&&!(ed.reps>ts)&&!docGagne(ed.reps,s.reps!==null&&s.reps!==undefined&&s.reps!=='')?pp:null;"
 
 MUT = [
     # ── « un NOM d'exercice decide » ──
@@ -36,11 +38,11 @@ MUT = [
      [(LO, "s&&s.progId&&s.progId===prog.id&&(!day||(s.progDayId?", "s&&(!day||(s.progDayId?")], 'GARDE'),
     # ── « une valeur modifiee a la main est ecrasee par l'historique » ──
     ('M05 une valeur modifiee a la main est ECRASEE par l\'historique (la retouche n\'est plus lue : la derniere seance reprend toujours la main)',
-     [(LO, ED, "      const ppKg=pp, ppReps=pp;")], 'GARDE'),
+     [(LO, ED_KG, "      const ppKg=pp;"), (LO, ED_REPS, "      const ppReps=pp;")], 'GARDE'),
     ('M06 la retouche l\'emporte sur la SERIE ENTIERE : modifier la charge d\'une serie renvoie aussi ses repetitions a la prescription (les autres champs ne gardent plus leur progression)',
-     [(LO, ED, "      const ppKg=pp&&!(ed.kg>ts||ed.reps>ts)?pp:null, ppReps=pp&&!(ed.kg>ts||ed.reps>ts)?pp:null;")], 'GARDE'),
+     [(LO, ED_KG, "      const ppKg=pp&&!(ed.kg>ts||ed.reps>ts)?pp:null;"), (LO, ED_REPS, "      const ppReps=pp&&!(ed.kg>ts||ed.reps>ts)?pp:null;")], 'GARDE'),
     ('M07 la retouche l\'emporte POUR TOUJOURS : une seance terminee APRES la retouche ne reprend plus la main',
-     [(LO, ED, "      const ppKg=pp&&!(ed.kg>0)?pp:null, ppReps=pp&&!(ed.reps>0)?pp:null;")], 'GARDE'),
+     [(LO, ED_KG, "      const ppKg=pp&&!(ed.kg>0)?pp:null;"), (LO, ED_REPS, "      const ppReps=pp&&!(ed.reps>0)?pp:null;")], 'GARDE'),
     ('M08 l\'editeur ne pose plus l\'instant d\'une retouche de CHARGE (la retouche est ecrasee, sans trace)',
      [(LO, "  if(n!==s.kg)_marquerEdition(s,'kg');                           // D-168 : la valeur CHANGE → retouche volontaire\n", "")], 'GARDE'),
     ('M09 l\'editeur ne pose plus l\'instant d\'une retouche de REPETITIONS',
@@ -59,7 +61,7 @@ MUT = [
     ('M15 le chargement ajoute `prescrit:true` aux programmes d\'AVANT (migration silencieuse du drapeau : les identites se posent, le drapeau jamais)',
      [(LO, "  if(!prog.id)prog.id=_idStable('p');", "  prog.prescrit=true; if(!prog.id)prog.id=_idStable('p');")], 'GARDE'),
     ('M16 la seance chargee ne porte plus l\'identite du jour',
-     [(LO, "progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10)", "progId:prog.id,exs:_exsDeProgramme(day.exs,_jour,10)")], 'GARDE'),
+     [(LO, "progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10,{prog,label:_lbl,day})", "progId:prog.id,exs:_exsDeProgramme(day.exs,_jour,10,{prog,label:_lbl,day})")], 'GARDE'),   # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 : le 4ᵉ argument porte le contexte du programme)
     ('M17 la seance ENREGISTREE ne porte plus l\'identite du jour (`progDayId`)',
      [(LO, ",...(S.wkt.progDayId?{progDayId:S.wkt.progDayId}:{})};   // IMPORT PDF 15/11", "};   // IMPORT PDF 15/11")], 'GARDE'),
     ('M18 le repli par libelle (seances d\'avant l\'identifiant) est retire',
@@ -74,7 +76,7 @@ MUT = [
      [(LO, PREV, "    const h={sets:[],ts:0}, prev=h.sets, ts=h.ts;")], 'GARDE'),
     # ── les programmes manuels, a un seul jour ──
     ('M23 un programme a UN SEUL jour ne suit plus la regle (il reprend l\'historique de partout)',
-     [(LO, "exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5)", "exs:_exsDeProgramme(prog.exs,null,5)")], 'GARDE'),
+     [(LO, "exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5,{prog,label:prog.name,day:null})", "exs:_exsDeProgramme(prog.exs,null,5)")], 'GARDE'),   # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 : le 4ᵉ argument porte le contexte du programme)
     ('M24 un programme a UN SEUL jour ne porte plus son `progId` : jamais « deja fait »',
      [(LO, "    progId:prog.id,\n    exs:_exsDeProgramme(prog.exs,", "    exs:_exsDeProgramme(prog.exs,")], 'GARDE'),
     ('M25 « Sauvegarder comme programme » ne pose plus `prescrit`',

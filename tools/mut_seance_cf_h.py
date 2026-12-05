@@ -19,7 +19,8 @@ POOL = "      if(freres.length===1&&pool.length===1)ex=pool[0];"
 FIN = "  return sets.length?{sets,ts:_tsSeance(s)}:{sets:[],ts:0};"
 SEUL = "  return _seancesDuJour(prog,w.progLabel,day);"
 PROGJ = "  if(c.progId)jour=_seancesDeCeJour(c);"
-LIBREJ = "  else{ const v=_seancesExercice(e.name).find(x=>x&&x.sess&&!x.sess.progId); jour=v?[v.sess]:[]; }"
+LIBREJ = "  else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }"   # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B1, D-a : une séance libre reprend la dernière fois de l'exercice OÙ QU'ELLE SOIT, la source de « Précédent ») — voir M19
+LIBREJ_ANCIEN = "  else{ const v=_seancesExercice(e.name).find(x=>x&&x.sess&&!x.sess.progId); jour=v?[v.sess]:[]; }"   # l'ancien arbitrage du 18/11 (« la dernière séance LIBRE seulement »), REMPLACÉ par D-a
 HPJ = "  const h=_prevDuJour(jour,e,lst);"
 ADD = "  else if(!ident.length&&(!e.exId||!liste.some(x=>x.exId))){"
 MILO = "  return _reprisesPour(e,e.sets||[],mode==='start'?{}:undefined,exs);"
@@ -67,8 +68,9 @@ MUT = [
     ('M18 la suggestion de la derniere fois du MEME jour n\'est plus proposee (la protection devient « jamais rien » : l\'historique admissible disparait)',
      [(LO, "const _vs=_reprise(ex), _sugDet=_vs?", "const _vs=null, _sugDet=_vs?")], 'GARDE'),
     # ── 4. lot C de la finale : la provenance des charges partout (addExercise · addSet · remplacer · dropset · Milo · séance libre) ──
-    ('M19 une seance LIBRE lit la derniere fois de TOUS les programmes (la seance de programme plus recente n\'est plus sautee : la derniere seance libre n\'est jamais atteinte)',
-     [(LO, LIBREJ, "  else{ const v=_seancesExercice(e.name)[0]; jour=v?[v.sess]:[]; }")], 'GARDE'),
+    # ⚖️ M19 RÉÉCRITE LE 05/12/2026 (E21 B1, D-a — GO de Michel) : l'ancienne mutation « une séance LIBRE lit la dernière fois de TOUS les programmes » est devenue le COMPORTEMENT VOULU (arbitrage du 18/11 REMPLACÉ) ; elle ne peut plus rougir. Son jumeau inversé la remplace : remettre « la dernière séance LIBRE seulement » doit faire rougir le banc (c'est la mutation « filtre libre seulement remis » du critère C7).
+    ('M19 (RÉÉCRITE, D-a) le filtre « séance libre seulement » REVIENT : une séance libre ne lit plus que les séances libres (l\'ancien arbitrage du 18/11, remplacé)',
+     [(LO, LIBREJ, LIBREJ_ANCIEN)], 'GARDE'),
     ('M20 deux blocs homonymes dans la derniere seance libre ne sont plus ambigus (le 1er bloc sert)',
      [(LO, "    if(memeNom.length===1&&cands.length===1)ex=cands[0];", "    if(memeNom.length===1&&cands.length>=1)ex=cands[0];")], 'GARDE'),
     ('M21 la source n\'a plus a etre admissible (l\'ajout / « + serie » reprennent la derniere fois de n\'importe quel programme, libre compris)',
@@ -124,10 +126,9 @@ MUT = [
      [(LO, PROGJ, "  if(c.progId){ const v=_prevSeance(e.name); jour=(v&&_seancesDeCeJour(c).indexOf(v.sess)>=0)?[v.sess]:[]; }")], 'GARDE'),
     ('M43 « + serie » designe le bloc par son nom seul (le 2e de deux homonymes ne retrouve plus SON historique)',
      [(LO, "const p=_reprisesPour(ex, ex.sets.concat([{type:'N'}])).pop();", "const p=_reprisesPour(ex.name, ex.sets.concat([{type:'N'}])).pop();")], 'GARDE'),
-    ('M44 Milo, sans source admissible, invente de nouveau un zero (1re porte)',
-     [(LO, "const kg=(s.kg>0)?s.kg:(pp?pp.kg:null); ", "const kg=(s.kg>0)?s.kg:(pp?pp.kg:0); ")], 'GARDE'),
-    ('M45 Milo, sans source admissible, invente de nouveau un zero (2e porte)',
-     [(LO, "return {kg:(s.kg>0)?s.kg:(pp?pp.kg:null),", "return {kg:(s.kg>0)?s.kg:(pp?pp.kg:0),")], 'GARDE'),
+    # ↪️ M44 RE-POSÉE le 05/12/2026 (E21 : les deux portes de la séance de Milo construisent leurs séries par UNE fonction, `_serieMilo`) ; M45 (la 2ᵉ porte) est RETIRÉE, fusionnée avec M44 — même fonction, même ligne. Le numéro n'est pas réattribué.
+    ('M44 Milo, sans source admissible, invente de nouveau un zero (les deux portes : `_serieMilo`)',
+     [(LO, "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));", "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:0));")], 'GARDE'),
 ]
 
 

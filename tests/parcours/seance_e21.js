@@ -119,6 +119,11 @@ module.exports.ecran = async function (t, b, PORT) {
       kgDe(w, N_SPOTO) === '100,0,0' && w.exs[0].sets[2].vide === true, js(LU(w)));
     t('E21-A10 ⛔ C2 — un PDC / lest ÉCRIT reste (la 1ʳᵉ série de Face Pull) ; et seul le CHAMP VIDE (série 2 et 3, charge non prescrite) prend l\'historique',
       w.exs[1].sets[0].pdc === 10 && String(w.exs[1].sets[1].kg) === '20' && String(w.exs[1].sets[2].kg) === '22.5', js(w.exs[1].sets));
+    /* C5 — une charge que la personne a VOLONTAIREMENT vidée dans l'éditeur (retouche manuelle `ed`, D-168) reste vide : la retouche dit « ici, rien » ; l'étape 2 ne la remplit pas (les autres séries, elles, sont remplies). */
+    const J3 = { label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [Object.assign(SE(null, 8), { ed: { kg: Date.now() - 864e5 } }), SE(null, 8), SE(null, 8)])] };
+    await raz([PROG('@@40', [J3, JOUR_BAS()])], hist);
+    const w3 = await charge(0, 0);
+    t('E21-A11 ⭐ C5 — une charge VOLONTAIREMENT vidée dans l\'éditeur (retouche `ed`) reste vide : « ici, rien » (la 1ʳᵉ série de Spoto Press) ; les deux autres, jamais retouchées, prennent l\'historique (62,5 · 62,5)', kgDe(w3, N_SPOTO) === ',62.5,62.5', js(LU(w3)));
   });
 
   // ═══ B. LES SOURCES DE L'ÉTAPE 2, LES ÉCHAUFFEMENTS ET LA CHARGE INCONNUE (C4 · C6 · C11) ═══
@@ -155,6 +160,18 @@ module.exports.ecran = async function (t, b, PORT) {
       unique(sq.sets.map(s => s.kg), [40, 60, null, 100, 100]), js(sq.sets.map(s => [s.type, s.kg])));
     t('E21-B04 ⭐⭐ C4 — l\'historique de « Curl » n\'a AUCUN échauffement : l\'échauffement du programme reste VIDE (jamais une série de travail) ; les séries de travail prennent 20',
       unique(cu.sets.map(s => s.kg), [null, 20, 20]), js(cu.sets.map(s => [s.type, s.kg])));
+  });
+
+  // ═══ B'. LA DERNIÈRE FOIS (iii) NE SERT JAMAIS À DEUX BLOCS DE MÊME NOM (« lequel est le même ? » on ne sait pas : rien — jamais par le rang) ═══
+  await section('B2', async () => {
+    const JD = { label: 'BRAS', exs: [EXO(N_CURL, [SE(null, 10), SE(null, 10)], { note: 'prise marteau' }), EXO(N_CURL, [SE(null, 12), SE(null, 12)], { note: 'prise supination' })] };
+    await raz([PROG('@@40', [JD])], [ANC(13, 'AUTRE JOUR', [[N_CURL, [[14, 10], [14, 10]]]])]);
+    const w = await charge(0, 0);
+    t('E21-B05 ⭐ C10b — DEUX blocs de même nom dans le jour (« Curl Biceps » ×2) : la dernière fois de l\'exercice ne sert ni à l\'un ni à l\'autre (on ne sait pas lequel est « le même » — jamais par le rang) : les deux restent vides',
+      w.exs.length === 2 && w.exs.every(e => e.sets.every(s => s.kg === null)), js(w.exs.map(e => e.sets.map(s => s.kg))));
+    await raz([PROG('@@40', [{ label: 'BRAS', exs: [EXO(N_CURL, [SE(null, 10), SE(null, 10)])] }])], [ANC(13, 'AUTRE JOUR', [[N_CURL, [[14, 10], [14, 10]]]])]);
+    const w1 = await charge(0, 0);
+    t('E21-B06 ⭐ C1 (iii) — le MÊME exercice, seul de son nom et présent dans UN seul jour : la dernière fois (14) le remplit — le contrôle que la garde de B05 ne bloque pas tout', kgDe(w1, N_CURL) === '14,14', js(LU(w1)));
   });
 
   // ═══ C. LA SÉANCE LIBRE, L'AJOUT D'UN EXERCICE, LA SÉANCE DE MILO (D-a · C7) ═══
@@ -318,6 +335,12 @@ module.exports.ecran = async function (t, b, PORT) {
     p = apres[0];
     t('E21-F09 ⛔ C10b — deux « Squat » SANS commentaire qui les distingue : AUCUNE identité d\'exercice n\'est héritée (jamais le rang) ; le jour, lui, au libellé unique, garde la sienne',
       p.days[0].id === 'jx-bas' && p.days[0].exs.every(e => !e.exId), js({ j: p.days[0].id, e: idsEx(p.days[0]) }));
+
+    // F09b — le libellé en double est AUSSI du côté du document remplaçant (X : un seul « HAUT DU CORPS » ; Y : deux) : aucun des deux jours de Y n'est « le même » que celui de X
+    await raz([progX([XJ_HAUT()])], []);
+    apres = await remplacer(doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 8)] }, { label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 12)] }]));
+    p = apres[0];
+    t('E21-F09b ⛔ C10 — le libellé est en double chez le document REMPLAÇANT (deux « HAUT DU CORPS ») alors qu\'il est unique chez le remplacé : AUCUN jour ne reprend l\'identité de X (jamais un choix au hasard)', p.days.every(d => d.id !== 'jx-haut'), js(p.days.map(d => d.id)));
 
     // F10 — « Sauvegarder comme programme » SOUS LE MÊME NOM = un remplacement : mêmes règles (programme à un seul jour)
     const XS = () => ({ id: 'pX-e21', name: 'Mon programme fictif', prescrit: true, exs: [exX(N_SPOTO, 'xSp', 3, 8), exX(N_FACE, 'xFa', 3, 12)] });

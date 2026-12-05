@@ -39373,6 +39373,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      la dernière fois est reprise telle quelle ; l'import ne lit plus « 10 kg lest » ni « 2 haltères de 15 » comme des kilos. D-166 (haltères) : l'existant FIGÉ — un bras = la charge de chaque haltère,
      deux bras = le total, jamais de double multiplication ni de nom. Cinq familles dont un exercice PERSONNALISÉ et un FICTIF. Banc : tools/banc_seance_pdc.js · contrôle négatif : tools/mut_seance_pdc.py. */
   await require('./seance_pdc.js').ecran(t, b, PORT);
+  /* 🔁 E21 (Claude N°2, 05/12/2026, GO de Michel · ticket SEANCE-V4-REPRISE-01, BUGS.md §149 ①) — la reprise AUTOMATIQUE des charges manquantes (B1 : étape 2 de la reprise, séance libre = dernière fois où qu'elle soit, table de priorité retouche / document / adaptation, provenance exacte en mémoire),
+     le remplacement d'un programme qui GARDE son historique (B2 : identités exactes, `prescritLe`), la charge « par haltère » à l'import (B3 : mention lue ligne par ligne, question du document, choix par ligne, D-166 maintenue) et le format des prescriptions de Milo (un zéro, une barre à vide, le poids du corps ÉCRITS ne se remplacent jamais).
+     Historique « ancien » à la forme RÉELLE de ft-v1267 (sans `progId` ni `progDayId`). Banc : tools/banc_seance_e21.js · contrôle négatif : tools/mut_seance_e21.py. */
+  await require('./seance_e21.js').ecran(t, b, PORT);
   /* 🔄 MAJV (lot E · mission « import PDF fidèle », 15/11/2026) — la version affichée est celle du code qui TOURNE (plus la clé du cache) ; une mise à jour
      en attente se VOIT (bandeau en flux, sortie « Plus tard ») sans jamais s'imposer ; jamais de séance interrompue, jamais de perte. VRAI service worker,
      publications SIMULÉES, oracle indépendant de ce que l'app affiche. Banc : tools/banc_maj_version.js · contrôle négatif : tools/mut_maj_version.py. */

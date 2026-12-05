@@ -8949,7 +8949,7 @@ function _impHaltHtml(di,ei,ex,d){
     }else if(g.t==='nu'&&d&&d._kgMixte){
       if(c==='haltere'||c==='total')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='haltere'?_escNote(String(2*g.v))+' kg au total (par haltère)':_escNote(String(g.v))+' kg au total'}${annul}</div>`;
       else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
-      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : ce document écrit ailleurs « par haltère » ou « au total » — ici, <b>rien n'est précisé</b>. <b>Par haltère</b> (${_escNote(String(2*g.v))} au total) ou <b>au total</b> (${_escNote(String(g.v))}) ? <b>À toi de dire</b> pour cette ligne. Sans réponse, la charge reste vide et le texte reste dans la note.</div><div class="imp-prop-b">${b('haltere','Par haltère ('+_escNote(String(2*g.v))+' au total)')}${b('total','Au total ('+_escNote(String(g.v))+')')}${b('vide','Laisser vide')}</div></div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : ce document précise ailleurs « par haltère » ou « au total », pas ici. <b>Par haltère</b> (${_escNote(String(2*g.v))} au total) ou <b>au total</b> (${_escNote(String(g.v))}) ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('haltere','Par haltère ('+_escNote(String(2*g.v))+' au total)')}${b('total','Au total ('+_escNote(String(g.v))+')')}${b('vide','Laisser vide')}</div></div>`;
     }
   });
   return h;

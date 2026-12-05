@@ -20,7 +20,7 @@ PREVC = "    const h=_prevDuJour(jour||[],e,exs), prev=h.sets, ts=h.ts;"
 IDENT = "  if(ident.length===1)ex=ident[0];"
 POOL = "      if(freres.length===1&&pool.length===1)ex=pool[0];"
 REST = "rest:_secRepos(ppRest?ppRest.rest:s.rest),"
-PPREST = "      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts))?pp:null;"
+PPREST = "      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0))?pp:null;"   # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B1, table de priorité : « le plus récent gagne » ajoute `docGagne`) — même intention : la retouche manuelle protège le repos
 SERIES = "  if(!(prev||[]).some(x=>x&&x.sid))return _prevAligne(prev,sets);"
 
 MUT = [
@@ -51,7 +51,8 @@ MUT = [
     ('M12 une serie dont le ROLE a change (N -> echauffement) emprunte quand meme la valeur de l\'ancien role',
      [(LO, "return (m.length===1&&ech(m[0])===ech(s))?m[0]:null;", "return (m.length===1)?m[0]:null;")], 'GARDE'),
     ('M13 une serie AJOUTEE (sans identite connue) emprunte une valeur de l\'historique (le repli par role est garde meme avec identites)',
-     [(LO, "  return (sets||[]).map(s=>_serieParIdentite(prev,s));\n}", "  return (sets||[]).map((s,i)=>_serieParIdentite(prev,s)||(_prevAligne(prev,sets)[i]||null));\n}")], 'GARDE'),
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B1) : `_seriesAvant` calcule `ids` puis retombe sur le rôle quand AUCUNE identité n'est partagée ; même intention (le repli par rôle reste gardé même avec identités partagées en partie)
+     [(LO, "  return ids;\n}", "  return (sets||[]).map((s,i)=>ids[i]||(_prevAligne(prev,sets)[i]||null));\n}")], 'GARDE'),
     ('M14 des identites de jour en double ne sont plus renouvelees (un jour copie partage l\'identite de l\'original)',
      [(LO, "if(!day.id||(prog.days||[]).some((d,i)=>i<k&&d&&d.id===day.id))day.id=_idJour();", "if(!day.id)day.id=_idJour();")], 'GARDE'),
     ('M15 des identites d\'exercice en double ne sont plus renouvelees',
@@ -73,7 +74,8 @@ MUT = [
     ('M23 les series d\'une seance non terminee comptent comme faites (`done:false` repris)',
      [(LO, "  const sets=ex?(ex.sets||[]).filter(x=>x&&x.done!==false):[];\n  return sets.length?", "  const sets=ex?(ex.sets||[]):[];\n  return sets.length?")], 'GARDE'),
     ('M24 un programme a UN SEUL jour reprend l\'historique de partout (il ne suit plus la regle)',
-     [(LO, "exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5)", "exs:_exsDeProgramme(prog.exs,null,5)")], 'GARDE'),
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B1) : l'appel porte maintenant le contexte du programme (4ᵉ argument) ; même intention
+     [(LO, "exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5,{prog,label:prog.name,day:null})", "exs:_exsDeProgramme(prog.exs,null,5)")], 'GARDE'),
     ('M44 17/11 : le RANG redevient lu pour des blocs homonymes de meme commentaire (le defaut H12 « y compris si les commentaires coincident » : le 2e bloc prend le 2e d\'avant)',
      [(LO, POOL, "      if(freres.length&&freres.length===pool.length)ex=pool[freres.indexOf(e)];")], 'GARDE'),
     # ── D-168 : le repos ──
@@ -84,11 +86,11 @@ MUT = [
     ('M27 retaper le MEME repos pose un instant de retouche',
      [(LO, "  if(v!==(ex.sets[si].rest||0))_marquerEdition(ex.sets[si],'rest');", "  _marquerEdition(ex.sets[si],'rest');")], 'GARDE'),
     ('M28 le repos retouche n\'est plus prioritaire (l\'historique l\'ecrase toujours : sonde H10)',
-     [(LO, PPREST, "      const ppRest=(pp&&pp.rest>0)?pp:null;")], 'GARDE'),
+     [(LO, PPREST, "      const ppRest=(pp&&pp.rest>0&&!docGagne(ed.rest,s.rest>0))?pp:null;")], 'GARDE'),
     ('M29 un repos INCONNU (0) dans l\'historique ecrase celui du programme (valeur inventee)',
-     [(LO, PPREST, "      const ppRest=(pp&&!(ed.rest>ts))?pp:null;")], 'GARDE'),
+     [(LO, PPREST, "      const ppRest=(pp&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0))?pp:null;")], 'GARDE'),
     ('M30 la retouche de la charge emporte AUSSI le repos de la serie (les autres champs ne gardent plus leur progression)',
-     [(LO, PPREST, "      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!(ed.kg>ts))?pp:null;")], 'GARDE'),
+     [(LO, PPREST, "      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0)&&!(ed.kg>ts))?pp:null;")], 'GARDE'),
     # ── D-171 : le commentaire par serie ──
     ('M31 le commentaire de serie n\'est plus charge dans la seance (le programme le garde, la serie ne le montre pas)',
      [(LO, "        ...(s.note?{note:String(s.note)}:{}),              // D-171", "        ...({}),              // D-171")], 'GARDE'),

@@ -22,10 +22,11 @@ MUT = [
      [(LO, "    const c=K.kgs[s];                      // nombre > 0 · 'vide' · null — JAMAIS comblé (IMPORT PDF 15/11)\n    kgs.push(c>0?c:(c==='vide'?0:null)); vides.push(c==='vide');",
            "    kgs.push((ex.kgPerSet&&ex.kgPerSet[s]!=null&&ex.kgPerSet[s]!=='vide')?ex.kgPerSet[s]:(ex.kg||0)); vides.push(false);")], 'GARDE'),
     ('M02 un tableau de la MAUVAISE longueur est de nouveau aligné par le début (les 4 charges prennent les 4 premières séries)',
-     [(LO, "    if(brut.length!==n)                                                  // ⛔ jamais aligné : on ne sait pas QUELLE série manque\n      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n)};\n",
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B3 : `_kgCanon` rend aussi `lig`, les propositions « par haltère ») — même intention
+     [(LO, "    if(brut.length!==n)                                                  // ⛔ jamais aligné : on ne sait pas QUELLE série manque\n      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n),lig:[]};\n",
            "")], 'GARDE'),
     ('M03 « à vide » n\'existe plus : la barre redevient une charge non renseignée',
-     [(LO, "return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null};", "return {kgs:lus.map(x=>x.n>0?x.n:null),partiel:null};")], 'GARDE'),
+     [(LO, "return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null,", "return {kgs:lus.map(x=>x.n>0?x.n:null),partiel:null,")], 'GARDE'),   # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B3)
     ('M04 un tableau de zéros SEULS (remplissage du modèle) devient « à vide » partout',
      [(LO, "(x.vide||(x.n===0&&positif))?'vide':null", "(x.vide||x.n===0)?'vide':null")], 'GARDE'),
     ('M05 la virgule décimale est perdue (« 137,5 » → 137)',
@@ -139,7 +140,8 @@ MUT = [
     ('M53 le texte d\'une charge écrite mais illisible (« 2 x 30 kg ») n\'est plus gardé dans la note (il disparaît en silence)',
      [(LO, "    nonLus.forEach(m=>{ const note=String(ex.note||''); if(note.indexOf(m)<0)ex.note=(note?note+' | ':'')+'Charge non lue : '+m; });\n", "")], 'GARDE'),
     ('M54 l\'aperçu ne dit plus qu\'une charge écrite n\'a pas pu être lue',
-     [(LO, "${(ex._kgNonLue&&ex._kgNonLue.length)?`<div class=\"imp-info\" style=\"color:var(--gold);\">⚠️ Charge écrite non lue", "${false?`<div class=\"imp-info\" style=\"color:var(--gold);\">⚠️ Charge écrite non lue")], 'GARDE'),
+     # ↪️ ANCRE RE-POSÉE le 05/12/2026 (E21 B3 : l'avertissement se filtre des textes déjà tranchés par la personne — `nl`) — même intention : sans lui l'aperçu ne dit plus rien
+     [(LO, "return nl.length?`<div class=\"imp-info\" style=\"color:var(--gold);\">⚠️ Charge écrite non lue", "return false?`<div class=\"imp-info\" style=\"color:var(--gold);\">⚠️ Charge écrite non lue")], 'GARDE'),
     ('M55 le texte d\'une charge illisible est écrit même quand la note le porte déjà (doublon)',
      [(LO, "if(note.indexOf(m)<0)ex.note=(note?note+' | ':'')+'Charge non lue : '+m;", "ex.note=(note?note+' | ':'')+'Charge non lue : '+m;")], 'GARDE'),
     ('M56 le regroupement échauffement + travail perd la charge illisible de la ligne d\'échauffement',
