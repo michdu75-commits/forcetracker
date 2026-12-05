@@ -25,7 +25,7 @@
    fichier, posée par le générateur) refuse de démarrer et le dit à l'écran.
    ⚠️ Les gardes `window.__FT_CLONE__` du code de l'app (cookie ft_email, identité IDB) en
    dépendent : le drapeau est posé en premier, quoi qu'il arrive.
-   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "e67c84bc", "sha": "e67c84bcf707c6b6f442200ce9c9aa4858f3ddb1", "genere_le": "2026-12-03 17:20 UTC"}` sont remplacés par le
+   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "2f2a306b", "sha": "2f2a306bbe59fa8800ad20786a58f216c4e7012d", "genere_le": "2026-12-04 22:35 UTC"}` sont remplacés par le
    générateur. Ne pas éditer clone/index.html à la main — régénérer.
    ============================================================================================ */
 (function(){
@@ -37,7 +37,7 @@
   var PROPRES = ["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"];                                // fichiers servis PAR le clone
   var echecs = [];
   function echec(r){ echecs.push(r); }
-  window.__FT_CLONE_SOURCE__ = {"ref": "e67c84bc", "sha": "e67c84bcf707c6b6f442200ce9c9aa4858f3ddb1", "genere_le": "2026-12-03 17:20 UTC"};
+  window.__FT_CLONE_SOURCE__ = {"ref": "2f2a306b", "sha": "2f2a306bbe59fa8800ad20786a58f216c4e7012d", "genere_le": "2026-12-04 22:35 UTC"};
 
   /* 1. localStorage / sessionStorage — le prototype commun aux deux. */
   try {
@@ -173,43 +173,23 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();win
 if(localStorage.getItem('ft4_ob2')==='1')document.documentElement.classList.add('ob-done');
 // Apparence : halo bleu (defaut) ou fond uni -- applique au plus tot pour eviter le flash (cle ft4_halo)
 try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classList.add('no-halo');}catch(e){}
-// ═══ ÉCRAN DE LANCEMENT (E23) — UN SEUL, pour toutes les plateformes ═══════════════════════════════════
-// Une image + un anneau d'or qui avance. Il part DÈS QUE L'ACCUEIL EST DESSINÉ : app.js appelle
-// window._ftSplashPret() juste après goScreen('home', …). AUCUNE durée minimale, jamais bloquant.
-// ⛔⛔ R30 — CE QUI VIVAIT ICI, ET POURQUOI IL EST PARTI : l'ancien écran iPhone (logo gris fixe, 1,8 s + 0,5 s,
-//    iPhone installé seulement, classe `ios-boot`) recouvrait l'app 2,3 s QUOI QU'IL ARRIVE, même quand
-//    l'Accueil était prêt depuis longtemps. Il est REMPLACÉ — pas doublé — par cet écran unique, qui part
-//    quand l'app est prête. Le petit logo gris, lui, reste ailleurs dans l'app.
-// ⚠️ SAUTÉ au redémarrage de mise à jour (retour Christophe + Michel : « on repart sur le logo
-// de départ, c'est nul ») : le rechargement auto post-MAJ rejouait tout le démarrage → double
-// logo. Le flag ft4_just_updated est posé JUSTE AVANT ce rechargement (app.js/state.js) et
-// retiré plus tard par le badge « Application mise à jour » — ici on ne fait que le LIRE.
-// L'anneau avance d'un cran par <script src> chargé (jusqu'à 85 %), puis 100 % quand l'Accueil est dessiné.
-// ⛔ L'écouteur en capture est sur `document`, PAS sur `window` : l'événement `load` d'un <script> ne remonte
-// jamais jusqu'à `window` (règle du DOM : le Document est le sommet de son chemin). Mesuré sur Chromium 158 :
-// 2 scripts chargés → window 0, document 2 (`error`, lui, arrive aux deux).
-// GARDE-FOUS — l'écran ne peut jamais rester : au `load` de la page (app.js a planté avant l'Accueil), puis 8 s au plus.
-(function(){
-  var H=document.documentElement,n=0,fini=false;
-  try{if(localStorage.getItem('ft4_just_updated')==='1')return;}catch(e){}
-  H.classList.add('ft-boot');
-  function arc(p){var a=document.getElementById('ft-arc');if(a)a.style.strokeDashoffset=String(117.81*(1-p));}   // 117,81 = 2π × 18,75 (rayon de l'anneau) ; pas de pathLength, par prudence pour Safari
-  function compte(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&t.src){n++;arc(.85*Math.min(n,12)/12);}}
-  document.addEventListener('load',compte,true);document.addEventListener('error',compte,true);
-  window._ftSplashPret=function(){
-    if(fini)return;fini=true;
-    document.removeEventListener('load',compte,true);document.removeEventListener('error',compte,true);
-    arc(1);H.classList.add('ft-pret');
-    setTimeout(function(){var s=document.getElementById('ft-splash');if(s&&s.parentNode)s.parentNode.removeChild(s);},450);
-  };
-  window.addEventListener('load',function(){window._ftSplashPret();});
-  setTimeout(function(){window._ftSplashPret();},8000);
-})();
+// ═══ ÉCRAN DE LANCEMENT (E23) + « APPLICATION INSTALLÉE ? » — une seule définition, au plus tôt ═══════════════════
+// L'écran de lancement (image + anneau d'or) est 100 % CSS (style.css, `html.ft-boot`) : la ligne `ft-boot` ci-dessous ne fait que POSER LA CLASSE, avant la 1ʳᵉ peinture,
+// et plus aucun script ne le pilote — MÊME MÉCANISME QUE L'ANCIEN ÉCRAN DE L'iPHONE (ft-v362/363), celui qui « fonctionnait immédiatement » sur l'iPhone de Michel : il
+// apparaît tout de suite, reste 1,8 s (l'anneau se remplit), s'efface en 0,5 s, quoi qu'il arrive au chargement du code, de l'image ou de l'Accueil.
+// Il ne concerne que l'application INSTALLÉE (iPhone, Android, fenêtre de bureau) : dans un onglet de navigateur il n'y a rien à masquer.
+// ⛔⛔ R30 — CE QUI A ÉTÉ ESSAYÉ PUIS RETIRÉ (04/12/2026). La 1ʳᵉ version d'E23 le faisait partir « dès que l'Accueil est dessiné » (une fonction appelée par app.js, un anneau
+//    avancé par les <script> chargés, des gardes au `load` et à 8 s). Recette iPhone de Michel : écran noir, anneau 0,13 s, AUCUNE image de Milo. MESURÉ : l'Accueil était
+//    dessiné AVANT que l'image (172 Ko, lue dans le cache du service worker puis décodée) ne soit PEINTE — un écran qui part « quand c'est prêt » n'a, sur un démarrage rapide,
+//    aucune chance de montrer son image. ⛔ Ne pas le raccourcir ni le recoupler à l'Accueil « parce que l'app est prête ». (Avant E23 : même mécanisme, avec le logo gris.)
+// ⚠️ SAUTÉ au redémarrage de mise à jour (retour Christophe + Michel : « on repart sur le logo de départ, c'est nul ») : le rechargement auto post-MAJ rejouait tout le
+// démarrage → double logo. Le flag ft4_just_updated est posé JUSTE AVANT ce rechargement (app.js/state.js) et retiré plus tard par le badge « Application mise à jour »
+// — ici on ne fait que le LIRE.
 // Détection navigateur non compatible PWA — au plus tôt
 (function(){
   var ua=navigator.userAgent;
   var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // E23 : même définition que `_isStandalone()` (app.js)
-  if(isStandalone)return;
+  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');}catch(e){}return;}
   var isIOS=/iPhone|iPad|iPod/i.test(ua)&&!window.MSStream;
   var isAndroid=/Android/i.test(ua);
   var needsOverlay=false;
@@ -235,9 +215,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<!-- Écran de lancement (E23) : une image + un anneau qui avance ; part dès que l'Accueil est dessiné (comportement : script de tête ; cadrage : style.css) -->
+<!-- Écran de lancement (E23) : image + anneau d'or, 100 % CSS (style.css : `html.ft-boot`, posé par le script de tête) — il apparaît à la première peinture et s'efface tout seul.
+     `decoding="sync"` : l'image est DÉCODÉE avant d'être affichée, dans la même image que l'anneau (jamais décodée « plus tard, en arrière-plan »). -->
 <div id="ft-splash" aria-hidden="true"><div class="fts-cadre">
-  <img src="../lancement-milo.webp" alt="" decoding="async">
+  <img src="../lancement-milo.webp" alt="" decoding="sync">
   <svg viewBox="0 0 768 1376" preserveAspectRatio="none"><defs><linearGradient id="ft-or" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#E2D3B8"/><stop offset=".35" stop-color="#BD9B71"/><stop offset=".7" stop-color="#A98258"/><stop offset="1" stop-color="#7A5A3D"/></linearGradient></defs>
     <circle class="fts-piste" cx="384" cy="1313.5" r="18.75"/>
