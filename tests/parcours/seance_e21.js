@@ -210,6 +210,29 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { S.wkt.exs[0].sets[1].kg = 99; renderExBlocks(); });
     const txApres = await pg.evaluate(() => { const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
     t('E21-D06 ⭐ une valeur que la personne a CHANGÉE n\'a plus de source : la mention de la série 2 disparaît (série 3 seule)', /\(série 3\)$/.test(txApres) && txApres.indexOf('2-3') < 0, txApres);
+    /* LA TABLE DE PRIORITÉ (v3 §2.4 · C5b · C5c) — le plus RÉCENT gagne : retouche manuelle (`ed`), prescriptions du DOCUMENT (`prescritLe`), dernière séance de ce jour (l'adaptation). */
+    const jourEd = (kg, edJours) => ({ id: 'j-haut', label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [0, 1, 2].map(() => Object.assign(SE(kg, 8), edJours ? { ed: { kg: Date.now() - edJours * 864e5 } } : {})))] });
+    const prio = async (kg, edJours, docJours, sessJours, valSession) => {
+      const p = Object.assign(PROG('p-e21', [jourEd(kg, edJours)]), docJours ? { prescritLe: Date.now() - docJours * 864e5 } : {});
+      const s = Object.assign(ANC(sessJours, 'HAUT DU CORPS', [[N_SPOTO, [[valSession, 8], [valSession, 8], [valSession, 8]]]]), { progId: 'p-e21', progDayId: 'j-haut' });
+      await raz([p], [s]);
+      const w = await charge(0, 0);
+      return { kg: kgDe(w, N_SPOTO), prov: await texteProv(0), prog: await pg.evaluate(() => JSON.stringify(S.programmes[0], (k, v) => (k === 'exId' || k === 'sid') ? undefined : v)) };
+    };
+    const j2 = await jj(2), j5 = await jj(5);
+    let pr = await prio(52, 5, 0, 10, 60);
+    t('E21-E01 ⭐⭐ C5b — une RETOUCHE manuelle (il y a 5 jours) plus récente que la dernière séance du jour (il y a 10 jours, 60 kg) : la retouche (52), « ta retouche du ' + j5 + ' »', pr.kg === '52,52,52' && pr.prov === 'Charges : ta retouche du ' + j5 + ' (séries 1-3)', js(pr));
+    pr = await prio(52, 10, 0, 5, 65);
+    t('E21-E02 ⭐⭐ C5b — une ADAPTATION (séance d\'il y a 5 jours, 65 kg) plus récente que la retouche (il y a 10 jours) : l\'adaptation (65), « comme le ' + j5 + ' (même jour) »', pr.kg === '65,65,65' && pr.prov === 'Charges : comme le ' + j5 + ' (même jour) (séries 1-3)', js(pr));
+    pr = await prio(55, 10, 2, 5, 65);
+    t('E21-E03 ⭐⭐ C5b — un DOCUMENT remplacé il y a 2 jours, plus récent que la séance (5 jours) et que la retouche (10 jours) : la prescription du document (55), « document du ' + j2 + ' »', pr.kg === '55,55,55' && pr.prov === 'Charges : document du ' + j2 + ' (séries 1-3)', js(pr));
+    pr = await prio(53, 2, 10, 5, 65);
+    t('E21-E04 ⭐⭐ C9b — une retouche faite APRÈS le remplacement (2 jours, après le document d\'il y a 10 jours) l\'emporte : 53, « ta retouche du ' + j2 + ' » — la carte distingue « document » et « retouche »', pr.kg === '53,53,53' && pr.prov === 'Charges : ta retouche du ' + j2 + ' (séries 1-3)', js(pr));
+    pr = await prio(55, 0, 10, 5, 65);
+    t('E21-E05 ⭐⭐ C9b — une adaptation faite APRÈS le remplacement (séance d\'il y a 5 jours, document d\'il y a 10 jours) l\'emporte : 65', pr.kg === '65,65,65', js(pr));
+    const apres = await prio(55, 10, 2, 5, 65);
+    const avantP = JSON.stringify(Object.assign(PROG('p-e21', [jourEd(55, 10)]), { prescritLe: 1 }), (k, v) => (k === 'exId' || k === 'sid') ? undefined : v);
+    t('E21-E06 ⛔ C5c — une valeur reprise de l\'historique n\'est JAMAIS écrite dans le programme : après le chargement, le programme enregistré est identique (aux identités près : jour, exercice, série)', apres.prog.replace(/"prescritLe":\d+/, '"prescritLe":1').replace(/"ed":\{"kg":\d+\}/g, '"ed":{}') === avantP.replace(/"ed":\{"kg":\d+\}/g, '"ed":{}'), apres.prog.slice(0, 200));
     const fab = await pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].join(','); });
     await pg.evaluate(() => { document.querySelectorAll('.ex-prov').forEach(e => e.remove()); });
     const fab2 = await pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].join(','); });

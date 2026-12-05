@@ -10983,8 +10983,13 @@ function _exsDeProgramme(exs,jour,repsDef,ctx){
     const _pa=_seriesAvant(prev, e.sets||[]);
     const obj={name:e.name,note:e.note||'',...(e.exId?{exId:e.exId}:{}),sets:(e.sets||[]).map((s,i)=>{
       const pp=_pa[i], ed=s.ed||{};
-      const ppKg=pp&&!(ed.kg>ts)?pp:null, ppReps=pp&&!(ed.reps>ts)?pp:null;   // D-168 : une édition manuelle plus récente que la séance reprend la main, champ par champ
-      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts))?pp:null;
+      /* ⭐ E21 B1 (v3 §2.4) — LA TABLE DE PRIORITÉ, champ par champ : le plus RÉCENT gagne parmi la retouche manuelle (`ed`, D-168), les prescriptions du DOCUMENT (`prog.prescritLe`, importé ou remplacé — D1, D-c) et la dernière séance de ce jour (l'adaptation réalisée, D-163 ; sa date = celle de la séance, jamais celle d'une correction
+         ultérieure de son détail). Le document ne joue que pour un champ qu'il ÉCRIT. Une valeur reprise de l'historique ne devient JAMAIS une prescription (rien n'est réécrit dans le programme) ; `ed` reste réservé aux retouches manuelles. */
+      const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0;
+      const docGagne=(edTs,ecrit)=>!!ecrit&&docTs>ts&&docTs>(edTs||0);
+      const ppKg=pp&&!(ed.kg>ts)&&!docGagne(ed.kg,_kgConnu(s.kg)||s.vide||_pdcDe(s)!==null)?pp:null;                                    // D-168 : une édition manuelle plus récente que la séance reprend la main, champ par champ
+      const ppReps=pp&&!(ed.reps>ts)&&!docGagne(ed.reps,s.reps!==null&&s.reps!==undefined&&s.reps!=='')?pp:null;
+      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0))?pp:null;
       /* ⚖️ D-164 (16/11, sondes P03 · P04) — LA CHARGE PRESCRITE SURVIT AU 1ᵉʳ CHARGEMENT, SA SÉMANTIQUE AUSSI : une charge INCONNUE (`null`) reste inconnue (avant : `s.kg||0` la rendait « zéro » ; un zéro écrit, lui, reste 0) ;
          un PDC / lest / assistance PRESCRIT (`s.pdc`, posé par la personne dans un programme) se reprend tel quel — sauf quand la dernière fois a pris une vraie charge en kilos (l'historique, plus récent, gagne : même règle que `kg`).
          ⛔ Jamais attribué d'après un nom ou un poids de corps : seul un `pdc` ÉCRIT (par la personne) passe. Et « PDC » et « à vide » ne coexistent jamais sur une série (deux choix contradictoires : le PDC, plus récent dans le geste, gagne). */
@@ -11006,9 +11011,11 @@ function _exsDeProgramme(exs,jour,repsDef,ctx){
     obj.sets.forEach((so,i)=>{
       const s0=e.sets[i]||{}, pp=_pa[i], ed=s0.ed||{};
       if(!_kgConnu(so.kg)&&_pdcDe(so)===null&&!so.vide)return;
-      if(pp&&!(ed.kg>ts))_noterProv(so,'kg','jour',(jour&&jour[0]&&jour[0].date)||'');
-      else if(ed.kg>0)_noterProv(so,'kg','retouche',ed.kg);
-      else if(ctx&&ctx.prog&&ctx.prog.prescritLe)_noterProv(so,'kg','document',ctx.prog.prescritLe);
+      const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0, ecrit=_kgConnu(s0.kg)||!!s0.vide||_pdcDe(s0)!==null;
+      const docGagne=ecrit&&docTs>ts&&docTs>(ed.kg||0);
+      if(pp&&!(ed.kg>ts)&&!docGagne)_noterProv(so,'kg','jour',(jour&&jour[0]&&jour[0].date)||'');
+      else if(ed.kg>0&&ed.kg>docTs)_noterProv(so,'kg','retouche',ed.kg);
+      else if(docTs>0&&ecrit)_noterProv(so,'kg','document',docTs);
       else _noterProv(so,'kg','prescrit','');
     });
     if(ctx)_completerVides(e,obj,_pa,jour,exs,ctx);                      // E21 B1 : l'étape 2 — l'historique ne remplit QUE ce que l'étape 1 laisse vide (sans `ctx` — un appelant qui ne connaît pas le programme —, jamais)
