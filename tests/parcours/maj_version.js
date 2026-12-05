@@ -312,7 +312,7 @@ module.exports.ecran = async function (t, b, PORT) {
           /* C · le libellé ne dit JAMAIS une version plus récente que le code qui tourne */
           T('MAJV-C1 avant toute publication : l\'étiquette (Menu et badge) dit le code qui tourne, et rien n\'annonce de mise à jour',
             !!e0 && et0.menu.length > 0 && et0.menu.every(v => v === cle(0)) && et0.apropos === cle(0) && sansMaj(et0.menuPied) && !(et0.aproposMaj || '') && e0.avis.length === 0, js({ e0: e0 && e0.avis, et0 }));
-          T('MAJV-C2 ⛔ mise à jour en attente : `.app-ver` reste le code qui TOURNE (jamais le cache), et la version qui attend se dit À PART (« mise à jour ' + cle(1) + ' prête »)',
+          T('MAJV-C2 ⛔ mise à jour en attente : `.app-ver` reste le code qui TOURNE (jamais le cache), et la version qui attend se dit À PART (« mise à jour <version qui attend> prête »)',
             et.menu.every(v => v === cle(0)) && et.apropos === cle(0) && et.menu.every(sansMaj)
             && new RegExp('mise à jour ' + cle(1) + ' prête').test(et.menuPied || '') && new RegExp('mise à jour ' + cle(1) + ' prête').test(et.aproposMaj || ''),
             'Menu ' + js(et.menu) + ' · pied « ' + et.menuPied + ' » · À propos « ' + et.apropos + ' | ' + et.aproposMaj + ' »');
@@ -346,14 +346,14 @@ module.exports.ecran = async function (t, b, PORT) {
           T('MAJV-E2 ⛔ R15 : fermé pour CETTE version, il ne revient pas à chaque changement d\'écran (Progrès, Nutrition, Coach) — le marqueur est lu par toute réévaluation',
             ferme && !voit(bn3) && !voit(bn4) && !voit(bn5), 'Progrès ' + voit(bn3) + ' · Nutrition ' + voit(bn4) + ' · Coach ' + voit(bn5));
           const et2 = await lireEtiquettes(pg);
-          T('MAJV-E3 fermer l\'avis ne cache pas l\'INFORMATION : l\'étiquette dit toujours « mise à jour ' + cle(1) + ' prête »', ferme && new RegExp('mise à jour ' + cle(1) + ' prête').test(et2.menuPied || ''), 'pied « ' + et2.menuPied + ' »');
+          T('MAJV-E3 fermer l\'avis ne cache pas l\'INFORMATION : l\'étiquette dit toujours « mise à jour <version qui attend> prête »', ferme && new RegExp('mise à jour ' + cle(1) + ' prête').test(et2.menuPied || ''), 'pied « ' + et2.menuPied + ' »');
           const d = differences(k0, k1);
           T('MAJV-E4 fermer l\'avis n\'écrit RIEN sur l\'appareil (aucune clé de stockage ajoutée ni modifiée : le marqueur vit en mémoire)', ferme && d.length === 0, 'clés touchées : ' + js(d));
           await calme(sc, 1);
           await publier(sc);
           await attendre(async () => voit(await lireBandeau(pg)), 25000, 300);
           const bn6 = await lireBandeau(pg), e6 = await lireSur(pg);
-          T('MAJV-E5 ⛔ une version PLUS RÉCENTE rouvre l\'avis, et il la nomme (' + cle(2) + ')', ferme && voit(bn6) && new RegExp(cle(2)).test(bn6.txt.txt), 'visible ' + voit(bn6) + ' · ' + js(bn6 && bn6.txt) + ' · caches ' + js(e6 && e6.ftv));
+          T('MAJV-E5 ⛔ une version PLUS RÉCENTE rouvre l\'avis, et il la nomme (la version plus récente)', ferme && voit(bn6) && new RegExp(cle(2)).test(bn6.txt.txt), 'visible ' + voit(bn6) + ' · ' + js(bn6 && bn6.txt) + ' · caches ' + js(e6 && e6.ftv));
         }
 
         /* W3 : la voie offerte à la personne (« Mettre à jour ») puis un import sur le code qui tourne */
@@ -367,7 +367,7 @@ module.exports.ecran = async function (t, b, PORT) {
           groupe(jours), 'mise à jour appliquée ? ' + applique + ' · ' + resume(jours));
         if (plus) {
           const e3 = await lireSur(pg), et3 = await lireEtiquettes(pg), vrai3 = e3 ? cle(e3.oracle) : '?';
-          T('MAJV-C3 après le redémarrage : l\'étiquette dit le code NEUF (' + vrai3 + '), et plus aucune mise à jour n\'est annoncée',
+          T('MAJV-C3 après le redémarrage : l\'étiquette dit le code NEUF (la version neuve), et plus aucune mise à jour n\'est annoncée',
             !!e3 && e3.oracle === sc.etat.i && et3.menu.every(v => v === vrai3) && et3.apropos === vrai3 && sansMaj(et3.menuPied) && !(et3.aproposMaj || '') && sansConfirmation(e3.avis).length === 0, 'oracle ' + (e3 && e3.oracle) + ' · ' + js(et3));
         }
       } finally { sansErreurJs('W-' + ecran, sc); await sc.fermer(); }
@@ -517,7 +517,7 @@ module.exports.ecran = async function (t, b, PORT) {
       T('MAJV-G1 ⛔⛔ un fichier ESSENTIEL (tracking.js) manque : la nouvelle installation est ABANDONNÉE (jamais « installed », jamais « activated »)',
         fini && e.indexOf('redundant') >= 0 && e.indexOf('installed') < 0 && e.indexOf('activated') < 0, js(e));
       const st = await pg.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return { attente: !!r.waiting, actif: r.active ? r.active.state : null, ctrl: !!navigator.serviceWorker.controller, cles: (await caches.keys()).filter(x => x.indexOf('ft-v') === 0) }; });
-      T('MAJV-G2 ⛔⛔ l\'ANCIENNE version reste active, sans version en attente, et son cache est INTACT (clé ' + cle(0) + ', code complet dedans)',
+      T('MAJV-G2 ⛔⛔ l\'ANCIENNE version reste active, sans version en attente, et son cache est INTACT (clé de la version en place, code complet dedans)',
         !st.attente && st.actif === 'activated' && st.ctrl && st.cles.indexOf(cle(0)) >= 0 && await a_(pg, cle(0), './tracking.js') && await a_(pg, cle(0), './index.html'), js(st));
       /* ⚠️ `_swReloadPending` n'est PAS le bon signal : la 1ʳᵉ installation (controllerchange de la prise de contrôle) le pose déjà, voulu — c'est `_majVersion` (la version PLUS RÉCENTE qui attend) qui dit « une mise à jour est prête » */
       const vu = await pg.evaluate(() => ({ marq: window.__marqueur, version: window._majVersion || null })), bn = await lireBandeau(pg);
@@ -542,7 +542,7 @@ module.exports.ecran = async function (t, b, PORT) {
       await publier(sc);
       const ok = await calme(sc, 1); await recue(sc); await poser(pg, 1);
       const st = await pg.evaluate(async () => ({ cles: (await caches.keys()).filter(x => x.indexOf('ft-v') === 0) })); st.oracle = await servi(pg);
-      T('MAJV-G5 ⛔ deux IMAGES manquent : la nouvelle version S\'INSTALLE et s\'ACTIVE quand même (la seule clé est ' + cle(1) + ', l\'ancienne est purgée)', ok && st.cles.length === 1 && st.cles[0] === cle(1) && st.oracle === 1, js(st));
+      T('MAJV-G5 ⛔ deux IMAGES manquent : la nouvelle version S\'INSTALLE et s\'ACTIVE quand même (la seule clé est celle de la nouvelle version, l\'ancienne est purgée)', ok && st.cles.length === 1 && st.cles[0] === cle(1) && st.oracle === 1, js(st));
       T('MAJV-G6 le témoin n\'est pas vide : l\'image est bien absente du nouveau cache pendant que le code y est', !(await a_(pg, cle(1), './logo.png')) && await a_(pg, cle(1), './tracking.js'), 'logo ' + await a_(pg, cle(1), './logo.png') + ' · tracking ' + await a_(pg, cle(1), './tracking.js'));
     } finally { sansErreurJs('G2', sc); await sc.fermer(); }
   });
