@@ -176,7 +176,40 @@ tests/parcours/repartition-3.json tests/parcours/comparaison-normalisation.json`
 - **Retour arrière rejoué à blanc** : sans les 6 fichiers, l'arbre est identique à master (`5cf5b8cb`) et
   `check_regles` est vert.
 
-## 9. ⏱️ L'horloge virtuelle des passes — « la D-031 à toute heure » (Lot 1, 30/11/2026 ; `D-196` → `D-199`)
+## 9. La reprise par tranches (QUALIF-REPRISE-01, 05/12/2026) — ✅ OUTIL INTÉGRÉ SUR MASTER (GO de Michel, 05/12) · ⚠️ la POLITIQUE du §5 est INCHANGÉE
+> **Pourquoi** : quatre redémarrages du conteneur en quatre jours ; une passe interrompue ne valait RIEN (aucune ligne de
+> total) — jusqu'à ≈ 2 h de calcul perdues. ⛔ **Ce paragraphe ne change PAS la politique du §5** tant que Michel n'a pas
+> décidé (règle d'or #15). Détail, chiffres et limites : `BUGS.md` §181.
+```bash
+python3 tools/passe_repartie.py                      # K = 3, 3 à la fois : exactement la passe des §1-§3
+python3 tools/passe_repartie.py 10 <dossier> --travailleurs 3      # 10 tranches (repartition-10.json), 3 à la fois
+# interrompue (redémarrage, arrêt) ? RELANCER LA MÊME COMMANDE : seules les tranches non scellées sont rejouées
+python3 tools/passe_repartie.py 10 <dossier> --recommencer         # repartir de zéro (l'ancien état est ARCHIVÉ, jamais effacé)
+python3 tools/banc_passe_reprenable.py               # le banc hermétique (30 témoins)
+python3 tools/mut_passe_reprenable.py                # la garde de mutations (22 : 20 qui rougissent, 2 équivalentes)
+```
+- **Ce qui est scellé** : une tranche qui finit PROPREMENT (code 0, ligne de total, garde prouvé, aucun rouge). Le sceau
+  porte l'arbre, K, l'empreinte de la répartition, **les DEUX jours (UTC et Paris)**, le distant et l'empreinte du journal.
+- ⛔ **Une reprise n'est pas une faveur** : une tranche finie en rouge ou en erreur n'est JAMAIS rejouée pour avoir du
+  vert ; une tranche interrompue dont le journal porte déjà un rouge, un plantage ou un garde non prouvé est un rouge ;
+  arbre, distant, répartition et les deux jours doivent être ceux du premier départ (sinon `--recommencer`).
+- **Verdict** : les huit conditions d'avant **plus ⑩ « sceaux cohérents »** ; il dit combien de tranches ont été
+  **rejouées** et si un **redémarrage** est constaté ; **un banc ne peut jamais produire un verdict VALIDE**
+  (`PASSE_TRANCHE_CMD` force NON VALIDE).
+- **Mesuré** (3 vraies passes + 2 classiques, même arbre, mêmes 9 924 identités) : K = 10 sans interruption **42,7 min** ;
+  K = 3 **57,3 min** ; K = 10 avec arrêt brutal à 25 min **puis reprise : 56,4 min, VALIDE, 3 tranches rejouées**.
+  **Perte maximale = la chaîne (≈ 28 min)** tant que `runner.js` n'est pas découpé.
+- **Limites dites** : un SIGKILL n'est pas un redémarrage du conteneur (la détection n'en est éprouvée que par le banc) ·
+  **rien ne se relance seul** : quelqu'un doit relancer la même commande · les identités `MAJV-*` liées au numéro de
+  version obligent à recalibrer le manifeste à chaque changement de numéro (idée à part, non construite).
+- **Décisions de Michel (05/12/2026)** : ✅ **GO du push** donné (outils + documentation, aucun fichier applicatif, aucun numéro de
+  version), avec une **exception PONCTUELLE** pour les six identités `MAJV-*` liées au numéro de version, **exclusivement pour cette
+  intégration** ; le verdict NON VALIDE de la passe sur l'arbre fusionné reste consigné ; **aucun assouplissement permanent des
+  critères D-031** (la classique reste obligatoire, R1 → R4). **Restent à prendre** : la définition d'une passe valide *par tranches*
+  (reprise comprise) comme politique officielle, et le seuil de durée d'une tranche. **À coordonner avec N°1** : supprimer
+  définitivement la dépendance des libellés `MAJV-*` au numéro de version, en mutualisant le prochain calibrage avec E9.
+
+## 10. ⏱️ L'horloge virtuelle des passes — « la D-031 à toute heure » (Lot 1, 30/11/2026 ; `D-196` → `D-199`)
 
 > ⚠️ **ÉTAT : DÉVELOPPÉ ET TESTÉ EN LOCAL SUR UNE BRANCHE INDÉPENDANTE — NON QUALIFIÉ, NON FUSIONNÉ, RIEN EN SERVICE.** La qualification complète
 > (R1, balayage horaire, calibrage des nouvelles identités) attend la publication du candidat de Claude N°2. **Tant qu'elle n'est pas faite, c'est

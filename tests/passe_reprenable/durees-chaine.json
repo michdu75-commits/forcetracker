@@ -1,0 +1,9 @@
+{
+ "chaine_s": 1756.2,
+ "mesure": "2026-12-04, repartition-3, 3 processus, copies instrumentees (tick avant chaque instruction), master b3a37635, machine 4 coeurs",
+ "processus_min": [
+  56.7,
+  37.5,
+  29.8
+ ]
+}
