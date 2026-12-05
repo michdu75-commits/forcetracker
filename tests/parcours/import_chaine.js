@@ -242,8 +242,12 @@ module.exports.ecran = async function (t, b, PORT) {
     t('ICF-B07 ⭐ le jour « couché secondaire » (70×5 ×3) s\'ouvre avec SA prescription, jamais avec le top set du développé couché lourd', w2.exs[0].sets.map(s => s.kg + 'x' + s.reps).join(',') === '70x5,70x5,70x5', w2.exs[0].sets.map(s => s.kg + 'x' + s.reps).join(','));
 
     // B3 — UNE FOIS LE JOUR 1 FAIT : ses adaptations volontaires (échauffement allégé, charge qui a bougé) se reprennent — de CE jour, pas d'un autre
+    /* ⚖️ E21 B2 (v3 §2.4, 05/12/2026) — ORACLE RÉÉCRIT, SA RAISON ÉCRITE (R30) : l'IMPORT date désormais ses prescriptions (`prescritLe`, l'instant réel de l'import) et « le plus RÉCENT gagne » entre le document et la dernière séance du jour. La séance de ce témoin portait un instant FIXE
+       (nov. 2025) : avant l'import réel du banc, donc plus ANCIENNE que le document — la table de priorité donnait alors, à juste titre, la main au document. Le scénario voulu est « importé, PUIS fait » : la séance prend l'instant d'APRÈS l'import. L'invariant protégé est inchangé :
+       une adaptation faite après les prescriptions du document se reprend (le sens inverse — le document plus récent l'emporte — est tenu par E21-E03 et E21-F05). */
     await pg.evaluate(([pid, lbl]) => {
-      S.sessions.unshift({ id: 1763300000000, ts: 1763300000000, date: '2026-11-15', progId: pid, progLabel: lbl, exs: [{ name: 'Développé Couché', sets: [
+      const apres = Date.now() + 60000;
+      S.sessions.unshift({ id: apres, ts: apres, date: '2026-11-15', progId: pid, progLabel: lbl, exs: [{ name: 'Développé Couché', sets: [
         { kg: 0, reps: 10, type: 'É', done: true, vide: true }, { kg: 30, reps: 5, type: 'É', done: true }, { kg: 50, reps: 3, type: 'É', done: true }, { kg: 70, reps: 1, type: 'É', done: true }, { kg: 80, reps: 1, type: 'É', done: true },
         { kg: 87.5, reps: 2, type: 'N', done: true }, { kg: 82.5, reps: 3, type: 'N', done: true }, { kg: 82.5, reps: 3, type: 'N', done: true }] }], volume: 1, synced: true, uniConv: 1 });
       persist();
@@ -322,8 +326,10 @@ module.exports.ecran = async function (t, b, PORT) {
     t('ICF-F03 ⭐ la confirmation NOMME la cible choisie parmi deux homonymes (n° bbb222, pas aaa111) ; rien n\'est remplacé avant le « Remplacer » final', c3.ouvert && /n°bbb222/.test(c3.msg) && !/n°aaa111/.test(c3.msg) && c3.progs === av, js({ msg: c3.msg.slice(0, 220) }));
     t('ICF-F04 ⭐ la confirmation DIT le sort du début de cycle (ici : le programme remplacé n\'en a pas)', /Sans date de début/.test(c3.msg), c3.msg.slice(-160));
     const ap3 = await pg.evaluate(() => { confirmOk(); return JSON.parse(JSON.stringify(S.programmes)); });
+    /* ⚖️ E21 B2 (v3 D-c, 05/12/2026) — ORACLE RÉÉCRIT, SA RAISON ÉCRITE (R30) : « id !== p-bbb222 » prouvait que la cible avait été remplacée par un objet NEUF (l'ancien comportement : un remplaçant sous une nouvelle identité, qui coupait l'historique du programme). Le remplaçant GARDE désormais l'identité
+       de la cible (E21-F01) — c'est précisément ce qui garde ses séances lisibles. Le remplacement se prouve autrement : le contenu a changé (un jour, prescrit, `prescritLe` posé) et ce n'est plus l'objet d'avant. L'invariant protégé est inchangé : SEUL le programme choisi change, l'autre est identique, aucun en plus. */
     t('ICF-F05 ⭐ après la confirmation : SEUL le programme choisi (l\'homonyme n°bbb222) est remplacé ; l\'autre est strictement inchangé ; aucun programme en plus',
-      ap3.length === 2 && JSON.stringify(ap3[0]) === JSON.stringify(A) && ap3[1].id !== 'p-bbb222' && ap3[1].days.length === 1 && ap3[1].prescrit === true, js({ n: ap3.length, ids: ap3.map(p => p.id) }));
+      ap3.length === 2 && JSON.stringify(ap3[0]) === JSON.stringify(A) && ap3[1].id === 'p-bbb222' && JSON.stringify(ap3[1]) !== JSON.stringify(B) && typeof ap3[1].prescritLe === 'number' && ap3[1].days.length === 1 && ap3[1].prescrit === true, js({ n: ap3.length, ids: ap3.map(p => p.id) }));
 
     // F6 — le cycle ACTIF du programme remplacé est CONSERVÉ quand le nouveau document n'écrit pas de date, et la confirmation le dit
     await ouvrirRemplacer(DOC(''), [JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(B))]);

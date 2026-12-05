@@ -9066,6 +9066,45 @@ function _debutRemplacementTxt(cible){
   if(d.src==='conserve')return 'Début du cycle conservé : '+fr(d.date)+' (celui du programme remplacé).';
   return cible&&cible.startDate?'Le début du cycle du programme remplacé ('+fr(cible.startDate)+') ne peut pas être gardé (cycle déjà terminé pour la nouvelle durée) : le nouveau programme sera sans date de début.':'Sans date de début.';
 }
+/* 🔗 E21 B2 (v3 §3 · D-c, GO de Michel du 05/12/2026) — REMPLACER UN PROGRAMME NE COUPE PAS SON HISTORIQUE. Une séance enregistrée désigne son programme (`progId`), son jour (`progDayId`) et ses exercices (`exId`) par des IDENTITÉS ; un remplacement qui fabriquait un programme neuf
+   (`'p'+Date.now()`, jours et exercices sans identité) rendait toutes les séances d'avant invisibles pour le nouveau programme : les charges « s'adaptent » ne reprenaient plus rien. UN SEUL PROPRIÉTAIRE (R2), lu par l'import « Remplacer » ET par « Sauvegarder comme programme » sous le même nom.
+   RÈGLES (exactes, sans rapprochement approché — jamais un nom voisin, un ordre, un score ; le RANG n'est JAMAIS lu) :
+   · le programme remplaçant GARDE l'`id` du remplacé — sauf quand le remplacé a PLUSIEURS jours et le remplaçant UN seul : toutes les séances de tous les jours s'y rattacheraient (le programme à un seul jour « EST le jour », `_seancesDuJour`), on ne devine pas → il garde son identité neuve ;
+   · un JOUR hérite de l'identité d'un jour du remplacé SEULEMENT si le libellé est IDENTIQUE et UNIQUE des deux côtés (deux jours « HAUT DU CORPS », lourd et léger, ne reçoivent rien) ; un remplacé à UN seul jour est lu comme un jour portant le NOM du programme (les séances d'avant se rattachent par ce libellé) ;
+   · un EXERCICE (dans un jour apparié) hérite de l'`exId` SEULEMENT si le nom exact est identique et UNIQUE des deux côtés, sinon si le COMMENTAIRE (`note`) est unique parmi les blocs de ce nom des deux côtés (le rapprochement de `_prevDuJour`) ; deux blocs que rien ne distingue n'héritent de rien ;
+   · les SÉRIES n'héritent de rien (les séries d'une séance d'avant se rapprochent par rôle, `_seriesAvant`) ;
+   · `prescritLe` (l'instant où CE document a écrit ses prescriptions) se pose à l'import et au remplacement, JAMAIS dans `ed` (réservé aux retouches manuelles) : la table de priorité de `_exsDeProgramme` compare cet instant à la dernière séance du jour et aux retouches.
+   ⛔ Lecture seule de `remplace` ; aucune séance, aucun record n'est modifié. Une valeur absente (programme remplacé sans `id` — jamais chargé —, jour sans identité) n'hérite de rien : on ne fabrique pas d'identité ici. */
+function _heriterDeCible(nouveau,remplace){
+  if(!nouveau||!remplace||!remplace.id)return nouveau;
+  const jN=!!(nouveau.days&&nouveau.days.length), jR=!!(remplace.days&&remplace.days.length);
+  if(jR&&!jN)return nouveau;                                    // plusieurs jours → un seul : l'identité ne se transmet pas (voir plus haut)
+  nouveau.id=remplace.id;
+  const note=x=>String(x&&x.note||'').trim();
+  const exacts=(a,b)=>(a||[]).forEach(eN=>{
+    if(!eN)return;
+    const sN=(a||[]).filter(x=>x&&x.name===eN.name), sR=(b||[]).filter(x=>x&&x.name===eN.name);
+    let src=null;
+    if(sN.length===1&&sR.length===1)src=sR[0];
+    else if(sR.length){ const fN=sN.filter(x=>note(x)===note(eN)), fR=sR.filter(x=>note(x)===note(eN)); if(fN.length===1&&fR.length===1)src=fR[0]; }
+    if(src&&src.exId)eN.exId=src.exId;
+  });
+  const lib=(d,i)=>(d&&d.label)||('Jour '+(i+1));
+  if(jN&&jR){
+    nouveau.days.forEach((dN,i)=>{
+      const l=lib(dN,i);
+      if(nouveau.days.filter((d,k)=>lib(d,k)===l).length!==1)return;
+      const cR=remplace.days.filter((d,k)=>lib(d,k)===l);
+      if(cR.length!==1)return;
+      if(cR[0].id)dN.id=cR[0].id;
+      exacts(dN.exs,cR[0].exs);
+    });
+  }else if(jN&&!jR){                                            // un programme à UN jour remplacé par un programme à PLUSIEURS : le jour qui porte le NOM du programme reprend ses exercices
+    const l=remplace.name, cN=nouveau.days.filter((d,k)=>lib(d,k)===l);
+    if(cN.length===1)exacts(cN[0].exs,remplace.exs);
+  }else exacts(nouveau.exs,remplace.exs);
+  return nouveau;
+}
 function finalImportProg(){
   if(!_impExtracted||!(_impExtracted.days||[]).length){toast('Aucun programme à importer','error');return;}
   if(!S.programmes)S.programmes=[];
@@ -9182,6 +9221,7 @@ function finalImportProg(){
     return _jour;
   };
   const prog={id:'p'+Date.now(),name,prescrit:true,   // IMPORT PDF 15/11 : les valeurs écrites par le document font foi au 1ᵉʳ usage (voir `_loadProgDayVraiment`)
+    prescritLe:Date.now(),                            // E21 B2 : l'instant où CE document écrit ses prescriptions (jamais dans `ed`) — la table de priorité de `_exsDeProgramme` le compare à la dernière séance du jour et aux retouches
     weeks:_impExtracted.weeks||0,
     startDate:_dateProgValide(_impExtracted.startDate,_impExtracted.weeks),
     days:_impExtracted.days.map((day,di)=>_buildProgDay(day,di))
@@ -9193,6 +9233,7 @@ function finalImportProg(){
       const oldName=S.programmes[idx].name;
       prog.name=prog.name||oldName;
       prog.startDate=_debutRemplacement(S.programmes[idx]).date;   // IMPORT PDF 15/11 : le début de cycle suit le remplacement (document > conservé > aucun) — voir `_debutRemplacement`
+      _heriterDeCible(prog,S.programmes[idx]);                     // E21 B2 : le remplaçant garde l'identité du programme, des jours et des exercices qui se retrouvent EXACTEMENT — l'historique reste lisible
       S.programmes[idx]=prog;
       persist();impRecommencer(true);closeImportProg();   // ft-v1178 : scan consommé → on le vide
       toast('"'+oldName+'" mis à jour ✅','success');
@@ -11388,6 +11429,7 @@ function saveAsProg(){
   if(!S.programmes)S.programmes=[];
   const prog={
     id:'p'+Date.now(),name,prescrit:true,   // D-163 : idem — ce que la séance a fait devient la prescription du 1ᵉʳ usage
+    prescritLe:Date.now(),                  // E21 B2 : l'instant de ces prescriptions (voir `_heriterDeCible`, `_exsDeProgramme`)
     exs:S.wkt.exs.map(ex=>{
       // note conservée : sous le MÊME nom, saveAsProg REMPLACE le programme — sans elle, la
       // consigne posée dans l'éditeur serait détruite au premier « Sauvegarder » (perte silencieuse).
@@ -11403,7 +11445,7 @@ function saveAsProg(){
     })
   };
   const idx=S.programmes.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0){S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}
+  if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}   // E21 B2 : « Sauvegarder comme programme » sous le même nom EST un remplacement — mêmes règles que l'import
   else{S.programmes.push(prog);toast('"'+name+'" sauvegardé ✅','success');}
   persist();
   renderProgModal();

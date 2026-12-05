@@ -31,7 +31,8 @@ module.exports.ecran = async function (t, b, PORT) {
   console.log('\n═══ B-E21. LA REPRISE AUTOMATIQUE DES CHARGES MANQUANTES — E21 B1 · B2 · B3 (l\'app conduite) ═══');
   const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   await cx.route(/supabase\.co|anthropic\.com/, r => r.abort());
-  await cx.route(/workers\.dev|script\.google\.com/, async r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }));
+  const POSTS = [];   // les corps envoyés au serveur (interceptés, jamais émis) — pour vérifier ce qui VOYAGE (E21-F11)
+  await cx.route(/workers\.dev|script\.google\.com/, async r => { try { const c = r.request().postData(); if (c) POSTS.push(JSON.parse(c)); } catch (e) {} await r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }); });
   const pg = await cx.newPage(); const errs = []; pg.on('pageerror', x => errs.push(x.message));
   pg.setDefaultTimeout(8000);
   await pg.addInitScript(`(()=>{try{ if(sessionStorage.getItem('_e21'))return; sessionStorage.setItem('_e21','1'); localStorage.clear();
@@ -237,5 +238,116 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { document.querySelectorAll('.ex-prov').forEach(e => e.remove()); });
     const fab2 = await pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10].join(','); });
     t('E21-D07 ⭐⭐ règle d\'or #9 — le bouton central « + » Séance NE BOUGE PAS quand la ligne de provenance est là ou non (position et taille mesurées)', fab === fab2 && fab.split(',')[2] > 40, fab + ' vs ' + fab2);
+  });
+
+  // ═══ F. B2 — LE REMPLACEMENT D'UN PROGRAMME GARDE LES LIENS AVEC L'HISTORIQUE (D-c · C9 · C9b · C10 · C10b) ═══
+  await section('F', async () => {
+    /* Le programme X (identité complète : programme `pX-e21`, jours `jx-*`, exercices `x**`, séries `x**k`) et son historique d'APRÈS le 24/11 (séances avec `progId`, `progDayId`, `exId`, `sid`). */
+    const SEX = (kg, reps, sid) => Object.assign(SE(kg, reps), { sid });
+    const exX = (nom, id, n, reps, note) => EXO(nom, Array.from({ length: n }, (_, k) => SEX(null, reps, id + k)), { exId: id, note: note || '' });
+    const XJ_HAUT = () => ({ id: 'jx-haut', label: 'HAUT DU CORPS', exs: [exX(N_SPOTO, 'xSp', 3, 8), exX(N_FACE, 'xFa', 3, 12), exX(N_TRAC, 'xTr', 2, 6)] });
+    const XJ_BAS = () => ({ id: 'jx-bas', label: 'BAS DU CORPS', exs: [exX(N_SQ, 'xSq', 3, 5), exX(N_TRAC, 'xTr2', 2, 8)] });
+    const SESSX = (jours, jid, libelle, exs) => { const s = ANC(jours, libelle, exs.map(([n, , kgs]) => [n, kgs.map(k => [k, 8])])); s.progId = 'pX-e21'; if (jid) s.progDayId = jid; s.exs.forEach((e, i) => { e.exId = exs[i][1]; e.sets.forEach((x, k) => { x.sid = exs[i][1] + k; }); }); return s; };
+    const progX = (jours, extra) => Object.assign(PROG('pX-e21', jours, 'Mon programme fictif'), extra || {});
+    /* Le document qui REMPLACE : la forme de l'aperçu d'import (`_impExtracted`) ; `kgs` = charges ÉCRITES par le document (rien = charge non prescrite). */
+    const EXI = (name, n, reps, kgs, note) => ({ name, sets: n, reps, repsPerSet: Array(n).fill(reps), specialSets: [], kg: 0, kgPerSet: kgs || [], supersetGroup: '', setType: '', note: note || '' });
+    const doc = jours => ({ name: 'Programme remplaçant fictif', weeks: 0, startDate: '', days: jours });
+    /** Le VRAI geste : « Remplacer » + la cible confirmée (`_remplaceCible`, ce que fait le bouton de confirmation) → `finalImportProg`. */
+    const remplacer = d => pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; _remplaceCible = { idx: 0, id: S.programmes[0].id }; try { finalImportProg(); } finally { _remplaceCible = null; } return JSON.parse(JSON.stringify(S.programmes)); }, d);
+    const texteProv = ei => pg.evaluate(ei => { _expandedEx = ei; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + ei + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
+    const jj = j => pg.evaluate(j => { const x = new Date(Date.now() - j * 864e5); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0'); }, j);
+    const idsEx = d => (d.exs || []).map(e => e.exId || '∅').join(',');
+    const histHaut = () => [SESSX(3, 'jx-haut', 'HAUT DU CORPS', [[N_SPOTO, 'xSp', [70, 70, 72.5]], [N_FACE, 'xFa', [25, 25, 25]], [N_TRAC, 'xTr', [0, 0]]])];
+    const Y_HB = (kgSpoto) => doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 8, kgSpoto), EXI(N_FACE, 3, 12), EXI(N_TRAC, 2, 6)] }, { label: 'BAS DU CORPS', exercises: [EXI(N_SQ, 3, 5), EXI(N_TRAC, 2, 8)] }]);
+
+    // F01-F05 — le cas courant : mêmes libellés, mêmes noms ; le document n'écrit aucune charge de Spoto Press
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    const avantH = await pg.evaluate(() => H.hist());
+    const clefsAvant = await pg.evaluate(() => Object.keys(localStorage).filter(k => /^ft4_/.test(k) && k !== 'ft4_rep_cex').sort().join(','));
+    const t0 = Date.now();
+    let apres = await remplacer(Y_HB());
+    const t1 = Date.now();
+    let p = apres[0];
+    const histApres = await pg.evaluate(() => H.hist());   // lus AVANT le chargement d'un jour (qui écrit `ft4_wkt`, la séance en cours)
+    /* ⚖️ `ft4_rep_cex` (la remontée « exercices manquants » d'un nom inconnu du catalogue, ici « Spoto Press ») est un effet de bord de l'IMPORT d'avant B2, pas de B2 : on le tolère NOMMÉMENT — toute AUTRE clé nouvelle ferait rougir le témoin. */
+    const clefsApres = await pg.evaluate(() => Object.keys(localStorage).filter(k => /^ft4_/.test(k) && k !== 'ft4_rep_cex').sort().join(','));
+    t('E21-F01 ⭐⭐ C9 — « Remplacer » X par Y : Y GARDE l\'identité de X (programme `pX-e21`), chaque jour au libellé IDENTIQUE et UNIQUE garde l\'identité du jour (haut · bas), chaque exercice au nom exact UNIQUE garde la sienne — et il n\'y a toujours qu\'UN programme',
+      apres.length === 1 && p.id === 'pX-e21' && p.days[0].id === 'jx-haut' && p.days[1].id === 'jx-bas' && idsEx(p.days[0]) === 'xSp,xFa,xTr' && idsEx(p.days[1]) === 'xSq,xTr2', js({ id: p.id, jours: p.days.map(d => d.id), h: idsEx(p.days[0]), b: idsEx(p.days[1]) }));
+    t('E21-F02 ⛔ … et les SÉRIES n\'héritent de rien (aucun `sid` de X dans Y : une série du nouveau document n\'est jamais « la même » que celle de X)',
+      p.days.every(d => d.exs.every(e => e.sets.every(s => !s.sid || !/^x/.test(s.sid)))), js(p.days[0].exs[0].sets));
+    let w = await charge(0, 0);
+    const d3 = await jj(3);
+    t('E21-F03 ⭐⭐ C9 — Y se CHARGE avec la dernière séance du jour de X (Spoto Press 70 · 70 · 72,5 ; Face Pull 25 · 25 · 25) : l\'historique n\'est pas perdu au remplacement ; la carte dit « comme le ' + d3 + ' (même jour) »',
+      kgDe(w, N_SPOTO) === '70,70,72.5' && kgDe(w, N_FACE) === '25,25,25' && (await texteProv(0)) === 'Charges : comme le ' + d3 + ' (même jour) (séries 1-3)', js(LU(w)));
+    t('E21-F04 ⛔ C9b — l\'import n\'écrit AUCUN `ed` (réservé aux retouches manuelles), date SES prescriptions par `prescritLe` au niveau du programme (à l\'instant du remplacement), ne modifie AUCUNE séance (historique identique octet pour octet) et ne crée AUCUNE clé de stockage',
+      !JSON.stringify(apres).includes('"ed"') && typeof p.prescritLe === 'number' && p.prescritLe >= t0 && p.prescritLe <= t1 && histApres === avantH && clefsApres === clefsAvant, js({ prescritLe: p.prescritLe, t0, t1, histEgal: histApres === avantH, clefs: clefsApres === clefsAvant ? 'égales' : { en_plus: clefsApres.split(',').filter(k => !clefsAvant.split(',').includes(k)), en_moins: clefsAvant.split(',').filter(k => !clefsApres.split(',').includes(k)) } }));
+
+    // F05 — un document qui ÉCRIT une charge (Spoto 75) l'emporte sur une séance plus ANCIENNE que le remplacement ; l'adaptation FAITE APRÈS l'emporte à son tour (C9b)
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    apres = await remplacer(Y_HB([75, 75, 75]));
+    w = await charge(0, 0);
+    const dm = await jj(0);
+    t('E21-F05 ⭐⭐ C9 — le document remplaçant ÉCRIT Spoto Press à 75 : il l\'emporte sur la séance d\'avant le remplacement (70) — « document du ' + dm + ' » ; Face Pull, que le document n\'écrit pas, garde sa dernière fois (25)',
+      kgDe(w, N_SPOTO) === '75,75,75' && kgDe(w, N_FACE) === '25,25,25' && (await texteProv(0)) === 'Charges : document du ' + dm + ' (séries 1-3)', js(LU(w)));
+    await pg.evaluate(() => { const s = JSON.parse(JSON.stringify(S.sessions[0])); s.ts = s.id = Date.now() + 5000; s.date = today(); s.exs[0].sets.forEach(x => { x.kg = 80; }); S.sessions.push(s); persist(); });
+    w = await charge(0, 0);
+    t('E21-F06 ⭐⭐ C9b — une séance FAITE APRÈS le remplacement (Spoto Press 80) l\'emporte sur le document (75) : l\'adaptation la plus récente gagne',
+      kgDe(w, N_SPOTO) === '80,80,80', js(LU(w)));
+
+    // F07 — C10 : deux jours de MÊME libellé (lourd / léger) : aucun rapprochement, rien n'est attribué au hasard
+    const jLourd = { id: 'jx-lourd', label: 'HAUT DU CORPS', exs: [exX(N_SPOTO, 'xSp', 3, 5)] }, jLeger = { id: 'jx-leger', label: 'HAUT DU CORPS', exs: [exX(N_SPOTO, 'xSp2', 3, 12)] };
+    await raz([progX([jLourd, jLeger])], [SESSX(3, 'jx-lourd', 'HAUT DU CORPS', [[N_SPOTO, 'xSp', [100, 100, 100]]]), SESSX(5, 'jx-leger', 'HAUT DU CORPS', [[N_SPOTO, 'xSp2', [60, 60, 60]]])]);
+    apres = await remplacer(doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 5)] }, { label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 12)] }]));
+    p = apres[0];
+    w = await charge(0, 0);
+    t('E21-F07 ⭐⭐ C10 — DEUX jours « HAUT DU CORPS » (lourd et léger) : aucun jour de Y n\'hérite d\'une identité de jour ni d\'exercice de X (jamais un choix au hasard) ; le jeudi léger ne s\'ouvre PAS avec les charges du lundi lourd (Spoto Press reste vide)',
+      p.days.every(d => d.id !== 'jx-lourd' && d.id !== 'jx-leger') && p.days.every(d => d.exs.every(e => !/^xSp/.test(e.exId || ''))) && kgDe(w, N_SPOTO) === ',,', js({ jours: p.days.map(d => d.id), kg: kgDe(w, N_SPOTO) }));
+
+    // F08 — C10b : un document REMANIÉ (jours et exercices dans un autre ordre) garde les identités ; deux blocs de même nom se départagent par un commentaire UNIQUE, jamais par le rang
+    const XB = () => ({ id: 'jx-bas', label: 'BAS DU CORPS', exs: [exX(N_SQ, 'xS1', 3, 5, 'top set'), exX(N_SQ, 'xS2', 3, 8, 'back-off'), exX(N_CURL, 'xCu', 2, 10)] });
+    await raz([progX([XJ_HAUT(), XB()])], []);
+    apres = await remplacer(doc([
+      { label: 'BAS DU CORPS', exercises: [EXI(N_CURL, 2, 10), EXI(N_SQ, 3, 8, null, 'back-off'), EXI(N_SQ, 3, 5, null, 'top set')] },
+      { label: 'HAUT DU CORPS', exercises: [EXI(N_TRAC, 2, 6), EXI(N_FACE, 3, 12), EXI(N_SPOTO, 3, 8)] }]));
+    p = apres[0];
+    t('E21-F08 ⭐⭐ C10b — jours et exercices REMANIÉS : chaque identité suit le libellé / le nom, JAMAIS le rang (bas ↔ haut inversés ; Curl · back-off · top set · Traction · Face Pull · Spoto) ; les deux « Squat » se départagent par leur commentaire unique',
+      p.days[0].id === 'jx-bas' && p.days[1].id === 'jx-haut' && idsEx(p.days[0]) === 'xCu,xS2,xS1' && idsEx(p.days[1]) === 'xTr,xFa,xSp', js({ b: idsEx(p.days[0]), h: idsEx(p.days[1]), j: p.days.map(d => d.id) }));
+    const XB2 = () => ({ id: 'jx-bas', label: 'BAS DU CORPS', exs: [exX(N_SQ, 'xA', 3, 5), exX(N_SQ, 'xB', 3, 8)] });
+    await raz([progX([XB2()])], []);
+    apres = await remplacer(doc([{ label: 'BAS DU CORPS', exercises: [EXI(N_SQ, 3, 8), EXI(N_SQ, 3, 5)] }]));
+    p = apres[0];
+    t('E21-F09 ⛔ C10b — deux « Squat » SANS commentaire qui les distingue : AUCUNE identité d\'exercice n\'est héritée (jamais le rang) ; le jour, lui, au libellé unique, garde la sienne',
+      p.days[0].id === 'jx-bas' && p.days[0].exs.every(e => !e.exId), js({ j: p.days[0].id, e: idsEx(p.days[0]) }));
+
+    // F10 — « Sauvegarder comme programme » SOUS LE MÊME NOM = un remplacement : mêmes règles (programme à un seul jour)
+    const XS = () => ({ id: 'pX-e21', name: 'Mon programme fictif', prescrit: true, exs: [exX(N_SPOTO, 'xSp', 3, 8), exX(N_FACE, 'xFa', 3, 12)] });
+    await raz([XS()], [SESSX(3, null, 'Mon programme fictif', [[N_SPOTO, 'xSp', [70, 70, 72.5]], [N_FACE, 'xFa', [25, 25, 25]]])]);
+    const sa = await pg.evaluate(() => { H.charge(0); S.wkt.exs[0].sets[0].kg = 77; document.getElementById('prog-name-inp').value = 'mon PROGRAMME fictif'; const a = Date.now(); saveAsProg(); return { progs: JSON.parse(JSON.stringify(S.programmes)), a, b: Date.now() }; });
+    const ps = sa.progs[0];
+    t('E21-F10 ⭐⭐ C9 — « Sauvegarder comme programme » sous le MÊME nom : un seul programme, qui garde l\'identité de X (`pX-e21`) et l\'identité de ses exercices (noms exacts uniques) ; `prescritLe` posé ; la 1ʳᵉ série porte la charge de la séance (77)',
+      sa.progs.length === 1 && ps.id === 'pX-e21' && idsEx(ps) === 'xSp,xFa' && ps.prescritLe >= sa.a && ps.prescritLe <= sa.b && ps.exs[0].sets[0].kg === 77, js({ id: ps.id, e: idsEx(ps), p: ps.prescritLe }));
+    // F11 — la FORME diffère : un programme à PLUSIEURS jours remplacé par un programme à UN seul jour ne lui transmet pas son identité (toutes les séances de tous ses jours s'y rattacheraient)
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    const sb = await pg.evaluate(() => { H.charge(0, 0); document.getElementById('prog-name-inp').value = 'Mon programme fictif'; saveAsProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    t('E21-F11 ⛔ C10 — un programme à PLUSIEURS jours remplacé par un programme à UN seul jour (« Sauvegarder comme programme ») ne lui transmet PAS son identité : sinon la séance du jour haut et celle du jour bas se rattacheraient toutes au même jour (jamais deviné) ; le nouveau programme reçoit la sienne',
+      sb.length === 1 && sb[0].id && sb[0].id !== 'pX-e21' && !sb[0].days, js({ id: sb[0].id, jours: !!sb[0].days }));
+
+    // F12 — `prescritLe` NE SE PERD PAS : modifier le programme à la main le garde, et il VOYAGE avec la sauvegarde cloud (R4 : un copieur qui ne le nomme pas le supprimerait)
+    await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
+    apres = await remplacer(Y_HB());
+    const pl = apres[0].prescritLe;
+    const ed = await pg.evaluate(() => { editProg(0); saveProgEdit(); return JSON.parse(JSON.stringify(S.programmes[0])); });
+    t('E21-F12 ⭐ le programme modifié à la main (ouvert puis enregistré) GARDE son identité et la date de ses prescriptions (`prescritLe`)', ed.id === 'pX-e21' && ed.prescritLe === pl, js({ id: ed.id, prescritLe: ed.prescritLe, attendu: pl }));
+    POSTS.length = 0;
+    await pg.evaluate(() => { S.email = 'e21@example.test'; S.url = DEFAULT_URL; window._demoMode = false; try { _cloudSync(); } catch (e) {} });
+    await pg.waitForTimeout(1200);
+    const corps = POSTS.slice().reverse().find(c => c && c.action === 'saveProfile');
+    t('E21-F13 ⭐ `prescritLe` VOYAGE avec la sauvegarde cloud (le serveur rend les programmes tels quels) : le corps envoyé le porte', typeof pl === 'number' && !!corps && Array.isArray(corps.programmes) && corps.programmes[0] && corps.programmes[0].prescritLe === pl, js(corps ? { n: (corps.programmes || []).length, p: corps.programmes && corps.programmes[0] && corps.programmes[0].prescritLe } : 'aucun saveProfile intercepté'));
+  });
+
+  // ═══ G. GARDE DE BANC (C15) — l'historique « ancien » est à la forme RÉELLE de ft-v1267 : jamais de `progId` (dérive de SCHIS-I09) ═══
+  await section('G', async () => {
+    const ancien = ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8]]]]);
+    t('E21-G01 ⛔ C15 — une séance « ancienne » du banc ne porte NI `progId` NI `progDayId` (sinon le banc teste un historique que ft-v1267 n\'a jamais produit et rassure à tort)', !('progId' in ancien) && !('progDayId' in ancien), js(Object.keys(ancien)));
   });
 };
