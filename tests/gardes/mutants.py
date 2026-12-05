@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True      # jamais de __pycache__ dans le dépôt
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 VAL, TEM, REP, ANN, SEL = 'tools/passe_valide.sh', 'tools/temoins.py', 'tools/passe_repartie.py', 'tools/recette_annexe.py', 'tools/recette_selecteur.py'
 DEC, VER = 'tools/decouper_passe.js', 'tools/verifier_decoupe.js'
+CMP = 'tools/comparer_passes.py'
 # (id, fichier, ancre EXACTE (présente UNE fois), remplacement, protection éteinte)
 MUT = [
     ('M01', VAL, '''if [ "$RC_ST" = "0" ] && [ -z "$ETAT0" ]; then''', 'if true; then', '⓪ arbre propre au départ'),
@@ -158,11 +159,12 @@ MUT_TEM = [
     ('CM09', TEM, "RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')", "RE_INFRA = re.compile(r'^D031S-II? ')", '⏱️ fusion_repartie : l\'horloge (D031S-VIII), jouée dans chaque processus, est comptée UNE fois'),
     ('CM10', TEM, "    return j or _jour_horloge_virtuelle() or datetime.date.today()", "    return j or datetime.date.today()", '⏱️ le JOUR de la passe suit l\'horloge virtuelle déclarée (Paris), pas le jour UTC de la machine'),
     ('CM11', TEM, "    if e.get('FT_HORLOGE') == 'reel' or not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", "    if not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", '⏱️ FT_HORLOGE=reel (le comportement d\'avant) garde le jour de la machine'),
+    ('CM12', CMP, "RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')", "RE_INFRA = re.compile(r'^D031S-II? ')", '⏱️ le comparateur classique ↔ répartie compte l\'horloge (D031S-VIII) comme l\'infrastructure du garde : UNE fois en référence, une fois par processus'),
 ]
 
 
 CIBLES = {'valide': (MUT, 'valide', (VAL, TEM)), 'repartie': (MUT_REP, 'repartie', (REP, TEM)), 'annexe': (MUT_ANN, 'annexe', (ANN, TEM)), 'selecteur': (MUT_SEL, 'selecteur', (SEL, TEM)),
-          'decoupe': (MUT_DEC, 'decoupe', (DEC, VER, TEM)), 'temoins': (MUT_TEM, 'temoins', (TEM,))}
+          'decoupe': (MUT_DEC, 'decoupe', (DEC, VER, TEM)), 'temoins': (MUT_TEM, 'temoins', (TEM, CMP))}
 
 
 def main():

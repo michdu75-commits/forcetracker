@@ -107,22 +107,31 @@ def tue(attendus, rouges):
 
 
 def verrou_dynamique():
-    """MD : la preuve de FOND. Sous un decalage POSITIF, le banc de concurrence F2 (de vrais processus, un vrai verrou) doit etre VERT avec le correctif et ROUGE sans lui."""
+    """MD : la preuve de FOND. Le banc de concurrence F2 (de vrais processus, un vrai verrou) est joue TROIS fois : a l'horloge REELLE (la reference),
+    puis sous un decalage POSITIF avec le correctif, puis sous le meme decalage SANS lui. Le controle mesure l'EFFET DU DECALAGE, pas l'absence absolue
+    de rouge : avec le correctif le decalage n'ajoute AUCUN rouge a la reference (memes rouges, memes libelles) ; sans lui il en ajoute au moins un.
+    Sur master le banc F2 autonome porte 2 rouges DEJA presents a l'horloge reelle (F2A-G00 et F2A-H00 : ancres de reconstruction du serveur « d'avant »
+    perimees) : ils sont DITS a chaque execution, jamais masques, et ne sont pas du ressort de ce controle. Sur un arbre sain (reference verte) le critere
+    est identique a l'ancien : 0 rouge avec le correctif, au moins 1 sans lui."""
     h = subprocess.run(['node', 'tests/_horloge.js', '--json', '--heure', '23:59'], cwd=SRC, capture_output=True, text=True, env=env_propre())
     e = env_propre(**json.loads(h.stdout))
-    res = {}
-    for nom, revert in (('avec le correctif', False), ('SANS le correctif (Date.now() relu)', True)):
+    REEL, AVEC, SANS = 'horloge REELLE (reference)', 'avec le correctif', 'SANS le correctif (Date.now() relu)'
+    res, rouges = {}, {}
+    for nom, revert, env in ((REEL, False, env_propre()), (AVEC, False, e), (SANS, True, e)):
         a = cloner(COPIES_F2)
         if revert:
             p = os.path.join(a, N); s = open(p, encoding='utf-8').read()
             assert s.count(VERROU) == 1; open(p, 'w', encoding='utf-8').write(s.replace(VERROU, "Date.now() - fs.statSync(verrouDir).mtimeMs"))
-        r = subprocess.run(['node', 'tools/banc_f2_seances_union.js'], cwd=a, capture_output=True, text=True, timeout=900, env=e)
+        r = subprocess.run(['node', 'tools/banc_f2_seances_union.js'], cwd=a, capture_output=True, text=True, timeout=900, env=env)
         shutil.rmtree(a, ignore_errors=True)
         out = r.stdout + r.stderr
         m = re.search(r'(\d+) OK / (\d+) rouge', out)
         res[nom] = (int(m.group(1)), int(m.group(2))) if m else None
-    ok = res['avec le correctif'] is not None and res['avec le correctif'][1] == 0 and res['SANS le correctif (Date.now() relu)'] is not None and res['SANS le correctif (Date.now() relu)'][1] >= 1
-    print('  %s MD01 verrou du faux serveur sous decalage POSITIF (+0,31 h) : %s -> %s ; %s -> %s' % ('CONFORME    ' if ok else 'NON CONFORME', 'avec le correctif', res['avec le correctif'], 'SANS le correctif', res['SANS le correctif (Date.now() relu)']))
+        rouges[nom] = {l.split(' ')[2] for l in out.split('\n') if l.startswith('❌ ROUGE ') and len(l.split(' ')) > 2}
+    ok = (all(res[k] is not None for k in (REEL, AVEC, SANS)) and res[AVEC][1] == res[REEL][1] and rouges[AVEC] == rouges[REEL] and res[SANS][1] > res[REEL][1])
+    deja = ' ; DEJA rouge(s) a l\'horloge reelle, pas du fait du verrou : ' + ', '.join(sorted(rouges[REEL])) if rouges[REEL] else ''
+    print('  %s MD01 verrou du faux serveur sous decalage POSITIF (+0,31 h) : horloge reelle -> %s ; avec le correctif -> %s ; SANS le correctif -> %s%s' % (
+        'CONFORME    ' if ok else 'NON CONFORME', res[REEL], res[AVEC], res[SANS], deja))
     return ok
 
 
