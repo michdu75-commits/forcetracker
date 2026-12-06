@@ -128,6 +128,13 @@ MUT = [
     # ↪️ M44 RE-POSÉE le 05/12/2026 (E21 : les deux portes de la séance de Milo construisent leurs séries par UNE fonction, `_serieMilo`) ; M45 (la 2ᵉ porte) est RETIRÉE, fusionnée avec M44 — même fonction, même ligne. Le numéro n'est pas réattribué.
     ('M44 Milo, sans source admissible, invente de nouveau un zero (les deux portes : `_serieMilo`)',
      [(LO, "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));", "const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:0));")], 'GARDE'),
+    # ↪️ M46 · M47 · M48 AJOUTÉES le 06/12/2026 (E21, justification individuelle des identités, R30 / R35) : `SCFH-C02` (la charge vide prend la dernière fois, la plus RÉCENTE) et `SCFH-E09` (un exercice ajouté à la main reprend la dernière fois) ne rougissaient sous AUCUNE mutation de ce script — un témoin réécrit qui ne peut pas rougir ne mesure rien.
+    ('M46 E21 le pont de l\'etape 2 est retire : aucune charge VIDE d\'un jour de programme n\'est remplie au chargement (la derniere fois n\'est plus lue)',
+     [(LO, "    if(ctx)_completerVides(e,obj,_pa,jour,exs,ctx);", "    if(false)_completerVides(e,obj,_pa,jour,exs,ctx);")], 'GARDE'),
+    ('M47 E21 un exercice AJOUTE a la main dans un jour de programme (absent de tous les jours) ne reprend plus la derniere fois (le repli de `_reprise` pour un bloc sans identite est retire)',
+     [(LO, "  if(c.progId&&!e.exId){ ", "  if(false){ ")], 'GARDE'),
+    ('M48 E21 la PLUS ANCIENNE derniere fois gagne au lieu de la plus recente (`_prevSeance`, la source de « Precedent » et de la reprise)',
+     [(LO, "function _prevSeance(name){ return _seancesExercice(name,1)[0]||null; }", "function _prevSeance(name){ const l=_seancesExercice(name); return l[l.length-1]||null; }")], 'GARDE'),
 ]
 
 
