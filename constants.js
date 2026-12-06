@@ -545,6 +545,9 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
+  /* ☁️ POINT ROUGE sur l'ACCUEIL (M-02, 06/12/2026, règle d'or #11, point 2) — l'app DIT quand la sauvegarde en ligne a échoué (avant : elle se taisait). Écran « home » et sans `spot`, comme `maj-proposee` : le message n'est pas propre à un onglet.
+     ⛔ PAS DE POP-UP (R25) : rien n'est à faire, aucun repère n'a bougé — c'est un message qui n'apparaît que si la sauvegarde échoue. L'aide « ? » de l'Accueil, l'aide détaillée et la diapo du Guide EXPLIQUENT. */
+  {id:'sauvegarde-alerte', screen:'home', desc:'Nouveau : si la <b>sauvegarde en ligne échoue</b>, l\'app te le dit — <b>au plus une fois toutes les 3 h</b>. <b>Tes données restent sur ce téléphone</b> et la sauvegarde est retentée : rien à faire.'},
   /* ⏭️ POINT ROUGE sur SÉANCE (ft-v1269, S2, arbitrage de Michel du 24/11/2026, règle d'or #11, point 2) — le passage automatique entre exercices change de MOMENT (avant le repos), s'étend aux supersets et offre « ＋ Série sur … ».
      ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⛔ PAS DE POP-UP (décision de Michel : « pas de pop-up supplémentaire ; information discrète ») : aucune entrée `WHATS_NEW`. L'aide « ? » et l'aide détaillée EXPLIQUENT (R25). */
   {id:'seance-passage-auto', screen:'log', desc:'Nouveau : quand tu valides la <b>dernière série d\'un exercice</b>, l\'écran passe au <b>mouvement suivant</b> <b>avant</b> que le repos démarre — en <b>superset</b> aussi, même avec un nombre de séries différent d\'un exercice à l\'autre. Il manque une série ? Pendant le repos, <b>＋ Série sur…</b> te ramène sur l\'exercice terminé. Quand tu rouvres l\'app, tu retrouves <b>l\'exercice où tu étais</b>.'},

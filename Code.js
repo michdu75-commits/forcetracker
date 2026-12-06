@@ -795,23 +795,17 @@ function doGet(e) {
   if (p.action === 'storeHealth') {
     if (!_checkIdeesTok_(p.token)) return json_({status:'error', error:'token'});
     var shp = PropertiesService.getScriptProperties();
-    var shKeys = shp.getKeys();
-    var shTot = 0, shItems = [];
-    for (var shI = 0; shI < shKeys.length; shI++) {
-      var shV = shp.getProperty(shKeys[shI]) || '';
-      shTot += shKeys[shI].length + shV.length;
-      shItems.push({ cle: shKeys[shI], octets: shV.length });
-    }
+    /* M-02 · S1 : la mesure vit dans `_etatReservoir_` (R2) — la carte et l'alerte de stockage lisent la MÊME. Le calcul est celui d'avant : somme de `clé.length + valeur.length`, sonde `PING_DIAG`. */
+    var shEtat = _etatReservoir_(shp.getProperties(), function () { shp.setProperty('PING_DIAG', new Date().toISOString()); });
+    var shKeys = shEtat.items, shTot = shEtat.total, shItems = shEtat.items;
     shItems.sort(function(a, b){ return b.octets - a.octets; });
-    var shWrite = 'ok';
-    try { shp.setProperty('PING_DIAG', new Date().toISOString()); }
-    catch(eW) { shWrite = 'ECHEC: ' + eW.message; }
+    var shWrite = shEtat.ecriture;
     // Refus de rétrécissement d'historique (garde-fou sessions, 02/08) : une alerte qui ne
     // remonte nulle part ne sert à personne — c'est la leçon de la panne du 29/07.
     var shShrink = [];
     try { shShrink = JSON.parse(shp.getProperty('HIST_SHRINK') || '[]'); } catch(eS) {}
     return json_({status:'ok', nbCles: shKeys.length, totalOctets: shTot,
-                  limiteOctets: 512000, pourcentPlein: Math.round(shTot / 5120),
+                  limiteOctets: STOCKAGE_CAPACITE_, pourcentPlein: shEtat.pct,
                   testEcriture: shWrite, plusGrosses: shItems.slice(0, 15),
                   histRefus: shShrink.slice(0, 10)});
   }
@@ -2268,8 +2262,20 @@ function _nutMasquesFusion_(existant, recu) {
     .slice(0, g ? NUT_MASQUES_MAX_ - 1 : NUT_MASQUES_MAX_);
   return g ? [{ k: '*', t: g }].concat(out) : out;
 }
+/* 🔔 M-02 · S2/S3 (06/12/2026) — UNE SEULE ENVELOPPE pour les réponses de `saveProfile` qui portent le `requestId` (verrou occupé, refus Nutrition, succès, erreur serveur).
+   Elle y ajoute `fusionSeances:true`, une CONSTANTE de cette version du serveur (il fusionne les séances par identifiant, F2-A′) : un serveur d'avant ne la dit jamais, et c'est ainsi
+   que l'app apprend, à chaque réponse, si elle peut envoyer les séances d'un téléphone dont l'historique local a été raccourci. */
+function _saveProfileRep_(obj, requestId) {
+  obj.requestId = requestId;
+  obj.fusionSeances = true;
+  return json_(obj);
+}
+
 function handleSaveProfile_(body) {
   var verrou = null;
+  /* ⚠️ M-02 · S2 — DÉCLARÉ AVANT LE `try`. Dedans, le `catch` ne le voyait pas : une erreur serveur répondait SANS `requestId`, donc l'app la classait « accusé absent » et se taisait — la
+     sauvegarde pouvait échouer pour tout le monde sans que personne le sache (le stockage plein du 29/07 a produit exactement ça). `_nutRequestId_` est pur : le calculer ici ne change rien d'autre. */
+  const _requestId = _nutRequestId_(body && body.requestId);
   try {
     /* ⭐⭐ S1 — L'IDENTITÉ VIENT DU JETON, PLUS DU PAYLOAD (16/09/2026).
        Avant, `email` était pris tel quel : quiconque connaissait une adresse pouvait écraser
@@ -2290,9 +2296,8 @@ function handleSaveProfile_(body) {
        (`saveUserData_` : la santé `h_…` d'abord, puis `u_…` où vit TOUT le volet Nutrition — son point de validation), puis RENDU AUSSITÔT : le miroir Sheets et l'e-mail de bienvenue (lents, sans effet sur le compte) s'exécutent HORS verrou. Le verrou est global
        au script (LockService n'en offre pas par compte) : le garder pendant ces deux écritures ferait attendre tous les autres comptes. `finally` le rend aussi si une erreur éclate avant l'écriture.
        Indisponible → réponse RÉESSAYABLE, RIEN n'est écrit (l'appareil renvoie tout à la synchronisation suivante). */
-    const _requestId = _nutRequestId_(body.requestId);
     verrou = _nutVerrouPrendre_();
-    if (!verrou) return json_({status:'error', ok:false, code:'NUT_LOCK_BUSY', message:'Serveur occupé, réessaie dans un instant.', retryable:true, requestId:_requestId});
+    if (!verrou) return _saveProfileRep_({status:'error', ok:false, code:'NUT_LOCK_BUSY', message:'Serveur occupé, réessaie dans un instant.', retryable:true}, _requestId);
     var lockMs = 0;                                       // durée de détention du verrou, mesurée (NUT-SYNC-02 phase A), rendue dans la réponse
 
     /* NUT-SYNC-02 phase A : UNE SEULE lecture du compte (avant : deux — `loadUserData_` décompresse le compte et relit `h_` à chaque appel) : une lecture de moins SOUS le verrou global. */
@@ -2495,9 +2500,15 @@ function handleSaveProfile_(body) {
         const vide    = inSess.length === 0 && exSess.length > 0;
         const retreci = exSess.length >= SEUIL_SIGNAL && inSess.length < exSess.length * PART_SIGNAL;
         if (vide || retreci) {
-          Logger.log('[FT sessions] envoi plus court que la base : ' + inSess.length + ' reçues contre ' +
-                     exSess.length + ' en base — aucune séance retirée, les neuves sont ajoutées');
-          _logHistShrink_(email, inSess.length, exSess.length);
+          if (body.histTronque === true) {
+            /* 🔔 M-02 · S3 — L'APPAREIL S'EST DÉCLARÉ TRONQUÉ (son stockage local a saturé, `S.histTronque`) : un envoi plus court que la base est ATTENDU, ce n'est pas une anomalie. Une ligne
+               de journal suffit (sans adresse) ; rien n'est écrit dans `HIST_SHRINK`, donc la carte Admin n'alerte pas pour un cas normal. Sans cette déclaration, rien ne change. */
+            Logger.log('[FT sessions] appareil à historique tronqué (déclaré) : ' + inSess.length + ' reçues contre ' + exSess.length + ' en base — fusion faite, rien de retiré');
+          } else {
+            Logger.log('[FT sessions] envoi plus court que la base : ' + inSess.length + ' reçues contre ' +
+                       exSess.length + ' en base — aucune séance retirée, les neuves sont ajoutées');
+            _logHistShrink_(email, inSess.length, exSess.length);
+          }
         }
         existing.sessions = _sessFusion_(exSess, inSess).liste;
       }
@@ -2620,19 +2631,21 @@ function handleSaveProfile_(body) {
 
     if (nutEchec) {
       /* Réessayable : NUT_INTERNE (une erreur du serveur, qui peut passer) et NUT_SUSPENDU (suspension voulue, levée par l'admin). PAS réessayable : NUT_CLIENT_INCOMPATIBLE (renvoyer la même chose ne change rien — il faut mettre l'application à jour) ; et tout code nommé non listé ici. */
-      return json_({status:'nut_refuse', ok:false, code:nutEchec.code, message:'Synchronisation Nutrition impossible.',
-                    retryable:(nutEchec.code === 'NUT_INTERNE' || nutEchec.code === 'NUT_SUSPENDU'), requestId:_requestId, profilEnregistre:true, details:nutEchec.details, lockMs:lockMs});
+      return _saveProfileRep_({status:'nut_refuse', ok:false, code:nutEchec.code, message:'Synchronisation Nutrition impossible.',
+                    retryable:(nutEchec.code === 'NUT_INTERNE' || nutEchec.code === 'NUT_SUSPENDU'), profilEnregistre:true, details:nutEchec.details, lockMs:lockMs}, _requestId);
     }
     if (nutSortie && nutSortie.refus) {
-      return json_({status:'nut_refuse', ok:false, code:'NUT_ZONE_DRIVE', message:'Synchronisation Nutrition incomplète.', retryable:true, requestId:_requestId,
-                    profilEnregistre:true, details:{liste:nutSortie.refus}, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0), lockMs:lockMs});
+      return _saveProfileRep_({status:'nut_refuse', ok:false, code:'NUT_ZONE_DRIVE', message:'Synchronisation Nutrition incomplète.', retryable:true,
+                    profilEnregistre:true, details:{liste:nutSortie.refus}, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0), lockMs:lockMs}, _requestId);
     }
-    return json_({status:'ok', ok:true, requestId:_requestId, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0),
-                  nut:(nutSortie ? nutSortie.nut : null), lockMs:lockMs});
+    return _saveProfileRep_({status:'ok', ok:true, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0),
+                  nut:(nutSortie ? nutSortie.nut : null), lockMs:lockMs}, _requestId);
   } catch(err) {
     /* NUT-SYNC-02 phase A : cette erreur était SILENCIEUSE (l'app de production, en `no-cors`, ne lit rien ; Apps Script compte l'exécution comme réussie). Une ligne de journal, sans donnée ni adresse, pour qu'elle se voie. */
     Logger.log('[FT saveProfile] ERREUR : ' + String(err && err.message || err).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160));
-    return json_({status:'error', ok:false, code:'SERVER_ERROR', retryable:true, error: err.message});
+    /* M-02 · S2 : la réponse porte maintenant le `requestId` (voir plus haut) et un message SANS adresse — la même expression que le journal juste au-dessus. */
+    return _saveProfileRep_({status:'error', ok:false, code:'SERVER_ERROR', retryable:true,
+                             error: String(err && err.message || err).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160)}, _requestId);
   } finally {
     if (verrou) _nutVerrouRendre_(verrou, 'saveProfile');
   }
@@ -2823,7 +2836,10 @@ function _nutPourChaqueCompte_(sp, fn) {
     try { data = JSON.parse(_unpackUser_(sp.getProperty(k))); } catch (e) { data = null; }
     if (!data || typeof data !== 'object') { fn(k.slice(2), null, null); continue; }
     var prof = data.profile || {};
-    fn(k.slice(2), Array.isArray(prof.foodLog) ? prof.foodLog : [], Array.isArray(prof.savedFoods) ? prof.savedFoods : []);
+    /* M-05 (06/12/2026) : un 4ᵉ argument — ce qui EXPLIQUE une ligne absente du journal actif : le registre des suppressions volontaires (`foodSupprimes`) et la zone de récupération
+       (`recupNut.foodLog`). Lecture seule, en mémoire ; les appelants qui n'ont pas besoin de ce 4ᵉ argument l'ignorent. */
+    fn(k.slice(2), Array.isArray(prof.foodLog) ? prof.foodLog : [], Array.isArray(prof.savedFoods) ? prof.savedFoods : [],
+       { supprimes: Array.isArray(prof.foodSupprimes) ? prof.foodSupprimes : [], zone: (data.recupNut && Array.isArray(data.recupNut.foodLog)) ? data.recupNut.foodLog : [] });
   }
 }
 /* Les DEUX clés d'une ligne pour comparer les sources : son id (s'il est valide) ET son empreinte
@@ -2946,11 +2962,15 @@ function handleNutBackupAudit_(body) {
     liste.sort(function(a, b) { return b.t - a.t; });            // du plus récent au plus ancien
     var lus = liste.slice(0, max);
     // État serveur actuel, par compte (EN MÉMOIRE seulement).
-    var serveur = Object.create(null);
-    _nutPourChaqueCompte_(sp, function(email, fl) {
+    var serveur = Object.create(null), suppDeclarees = 0;
+    _nutPourChaqueCompte_(sp, function(email, fl, sf, ex) {
       if (fl === null) return;
       var s = _nutEnsemble_(), cles = fl.map(_nutCles_); cles.forEach(s.ajoute);
-      serveur[String(email).toLowerCase().trim()] = { ens: s, cles: cles };
+      /* M-05 : ce qui explique une absence — les identités du registre des suppressions volontaires et les lignes gardées en zone de récupération. */
+      var supp = Object.create(null), zone = _nutEnsemble_();
+      ((ex && ex.supprimes) || []).forEach(function(e) { var i = (e && typeof e === 'object') ? e.i : e; if (typeof i === 'string' && i.length >= 8 && !supp[i]) { supp[i] = 1; suppDeclarees++; } });   // même seuil d'identité que `_nutIdLigne_`
+      ((ex && ex.zone) || []).forEach(function(r) { if (r && r.l && typeof r.l === 'object') zone.ajoute(_nutCles_(r.l)); });
+      serveur[String(email).toLowerCase().trim()] = { ens: s, cles: cles, supp: supp, zone: zone };
     });
     // Chaque sauvegarde : agrégats par fichier, union par compte, et lignes absentes du serveur
     // comptées UNE fois même si elles reviennent sous un autre id ou dans plusieurs sauvegardes (EN MÉMOIRE).
@@ -2974,8 +2994,14 @@ function handleNutBackupAudit_(body) {
             var c = _nutCles_(e);
             vu.ajoute(c);
             if (sv && sv.ens.vu(c)) return;                                   // présente au serveur (par l'id OU le contenu)
-            var a = absentes[em] || (absentes[em] = { ens: _nutEnsemble_(), n: 0 });
-            if (!a.ens.vu(c)) a.n++;                                          // une absente déjà comptée n'est pas recomptée
+            var a = absentes[em] || (absentes[em] = { ens: _nutEnsemble_(), n: 0, supp: 0, zone: 0 });
+            if (!a.ens.vu(c)) {                                               // une absente déjà comptée n'est pas recomptée
+              a.n++;
+              /* M-05 : UNE absence peut avoir une raison écrite. Dans l'ordre : ① son identité est au registre des suppressions volontaires du compte (la personne l'a supprimée) ;
+                 ② elle est gardée en zone de récupération (retirée par un ancien client, une modification, un conflit) ; ③ sinon elle reste INEXPLIQUÉE (le cas des 11 lignes NUT-D098). */
+              if (sv && c.id && sv.supp[c.id]) a.supp++;
+              else if (sv && sv.zone.vu(c)) a.zone++;
+            }
             a.ens.ajoute(c);
           });
         });
@@ -2984,10 +3010,19 @@ function handleNutBackupAudit_(body) {
     }
     var cmp = { comptesServeur: Object.keys(serveur).length, comptesDansSauvegardes: Object.keys(union).length,
                 comptesSeulementDansSauvegardes: 0, comptesAvecLignesAbsentesDuServeur: 0,
-                lignesDansSauvegardesAbsentesDuServeur: 0, lignesServeurAbsentesDesSauvegardes: 0 };
+                lignesDansSauvegardesAbsentesDuServeur: 0, lignesServeurAbsentesDesSauvegardes: 0,
+                /* M-05 : le total ci-dessus se DÉCOMPOSE en trois (supprimées volontairement + gardées en zone + inexpliquées = total). Seules les inexpliquées sont ambiguës. */
+                lignesAbsentesSupprimeesVolontairement: 0, lignesAbsentesGardeesEnZone: 0, lignesAbsentesInexpliquees: 0, comptesAvecLignesInexpliquees: 0,
+                suppressionsDeclarees: suppDeclarees };
     Object.keys(union).forEach(function(em) { if (!serveur[em]) cmp.comptesSeulementDansSauvegardes++; });
     Object.keys(absentes).forEach(function(em) {
-      if (absentes[em].n) { cmp.comptesAvecLignesAbsentesDuServeur++; cmp.lignesDansSauvegardesAbsentesDuServeur += absentes[em].n; }
+      var ab = absentes[em];
+      if (ab.n) {
+        cmp.comptesAvecLignesAbsentesDuServeur++; cmp.lignesDansSauvegardesAbsentesDuServeur += ab.n;
+        cmp.lignesAbsentesSupprimeesVolontairement += ab.supp; cmp.lignesAbsentesGardeesEnZone += ab.zone;
+        var inexp = ab.n - ab.supp - ab.zone;
+        cmp.lignesAbsentesInexpliquees += inexp; if (inexp > 0) cmp.comptesAvecLignesInexpliquees++;
+      }
     });
     Object.keys(serveur).forEach(function(em) {
       var vu = union[em];
@@ -3000,8 +3035,8 @@ function handleNutBackupAudit_(body) {
       ageJours: d0 ? Math.floor((Date.now() - d0.getTime()) / 86400000) : null,
       fichiersIllisibles: fichiers.filter(function(r) { return !r.lisible; }).length,
       fichiers:fichiers, comparaison:cmp,
-      note:'lecture seule - aucune donnee personnelle - lignesDansSauvegardesAbsentesDuServeur = AMBIGUES '
-         + '(supprimees par la personne OU perdues : aucune trace de suppression) - a revoir, jamais restaurees d office'});
+      note:'lecture seule - aucune donnee personnelle - lignesDansSauvegardesAbsentesDuServeur = supprimees volontairement (registre) + gardees en zone de recuperation '
+         + '+ INEXPLIQUEES ; seules les inexpliquees sont AMBIGUES (supprimees par une personne sur un ancien appareil OU perdues) - a revoir, jamais restaurees d office'});
   } catch (err) { return json_({status:'error', error:'nut_backup_audit'}); }
 }
 
@@ -4347,7 +4382,7 @@ function handleTesterIdea_(body) {
       // Les DEUX boîtes (31/07/2026) : Michel attendait le mail sur sa boîte perso — il ne
       // surveillera pas deux boîtes. En dur comme PREMIUM_HARDCODED_ (les Script Properties
       // libres ne persistent pas de façon fiable sur ce projet).
-      GmailApp.sendEmail('forcetracker.app@gmail.com,michdu75@gmail.com',
+      GmailApp.sendEmail(DESTINATAIRES_ADMIN_,
         '💡 Force Tracker — nouvelle idée' + (body.name ? ' de ' + body.name : ''),
         'Nouvelle idée dans la boîte à idées :\n\n'
         + 'Date : ' + (body.date || new Date().toISOString()) + '\n'
@@ -4575,11 +4610,94 @@ function _getDriveBackupFolder_() {
   return folder;
 }
 
+/* 📬 M-02 (06/12/2026) — LES DEUX BOÎTES DE L'ADMIN, EN UN SEUL ENDROIT (R2). Avant : écrites en dur dans la boîte à idées. L'alerte de stockage les lit aussi ; M-04 n'aura
+   qu'un endroit à déplacer. ⛔ Aucune adresse ne doit apparaître dans un courriel d'alerte, un journal ou une réponse : on les UTILISE, on ne les recopie pas. */
+const DESTINATAIRES_ADMIN_ = 'forcetracker.app@gmail.com,michdu75@gmail.com';
+
+/* 🔔 M-02 · S1 (06/12/2026) — LE RÉSERVOIR SE SURVEILLE ET PRÉVIENT AVANT DE LÂCHER.
+   POURQUOI. Les comptes vivent dans les Script Properties : 500 Ko PARTAGÉS par tout le monde. Plein, TOUTES les sauvegardes échouent, pour tout le monde, en silence — c'est la panne
+   du 29/07/2026 (102 %, plus aucune écriture pendant deux jours, vue par hasard). La carte « Santé du système » le montrait, mais personne ne la regarde tous les jours.
+   COMMENT. `backupAllUserData_` tourne à 2 h et 14 h : elle mesure le réservoir et écrit à l'admin quand un seuil (70, 75, 85, 90 %) est franchi. Le marqueur `ALERTE_STOCKAGE` (quelques
+   octets) garde le plus haut seuil déjà annoncé : pas de rafale, et il ne redescend que de 3 points (pas de courriel à chaque oscillation autour d'un seuil).
+   ⛔ Le courriel ne contient QUE des nombres : jamais d'adresse, jamais de nom de clé (`plusGrosses` en contient). Si la sonde d'écriture est refusée, c'est URGENT, à chaque passage. */
+const STOCKAGE_CAPACITE_ = 512000;               // hypothèse prudente (Google annonce 500 Ko) ; la mesure compte des caractères, presque des octets (les paquets sont en base64)
+const STOCKAGE_PALIERS_ = [70, 75, 85, 90];      // % de remplissage qui déclenchent un courriel
+const STOCKAGE_HYSTERESIS_ = 3;                  // points : le marqueur ne redescend qu'après une vraie baisse
+
+/* UNE seule mesure (R2), lue par la carte « Santé du système » ET par l'alerte. `toutes` = tout le réservoir ; `sonde` = (facultatif) une fonction qui TENTE une écriture. */
+function _etatReservoir_(toutes, sonde) {
+  var cles = Object.keys(toutes || {});
+  var total = 0, gros = 0, items = [];
+  for (var i = 0; i < cles.length; i++) {
+    var v = toutes[cles[i]];
+    v = (v === null || v === undefined) ? '' : String(v);
+    total += cles[i].length + v.length;
+    if (cles[i].indexOf('u_') === 0 && cles[i].length + v.length > gros) gros = cles[i].length + v.length;
+    items.push({ cle: cles[i], octets: v.length });
+  }
+  var ecriture = 'ok';
+  if (typeof sonde === 'function') {
+    try { sonde(); } catch (e) { ecriture = 'ECHEC: ' + e.message; }
+  }
+  return { total: total, pct: Math.round(total / (STOCKAGE_CAPACITE_ / 100)), nbCles: cles.length, plusGrosCompte: gros, ecriture: ecriture, items: items };
+}
+
+/* Le plus haut seuil atteint (0 sous le premier). */
+function _stockagePalier_(pct) {
+  var p = 0;
+  for (var i = 0; i < STOCKAGE_PALIERS_.length; i++) if (pct >= STOCKAGE_PALIERS_[i]) p = STOCKAGE_PALIERS_[i];
+  return p;
+}
+
+/* DÉCISION PURE (aucun service Google) : { envoyer: null | 'service' | 'seuil' | 'urgent', marqueur: nombre à écrire | null }.
+   `marqueur` = le plus haut seuil déjà annoncé (null = jamais). Sonde refusée → URGENT, marqueur intact (il ne pourrait de toute façon pas s'écrire). */
+function _stockageDecision_(pct, sondeOk, marqueur) {
+  if (!sondeOk) return { envoyer: 'urgent', marqueur: null };
+  var palier = _stockagePalier_(pct);
+  if (marqueur === null) return { envoyer: 'service', marqueur: palier };           // premier passage : courriel de mise en service
+  if (palier > marqueur) return { envoyer: 'seuil', marqueur: palier };
+  if (marqueur > 0 && palier < marqueur && pct <= marqueur - STOCKAGE_HYSTERESIS_) return { envoyer: null, marqueur: palier };   // vraie redescente
+  return { envoyer: null, marqueur: null };
+}
+
+function _stockageCourriel_(type, e) {
+  var chiffres = 'Remplissage : ' + e.pct + ' % (' + e.total + ' sur ' + STOCKAGE_CAPACITE_ + ' caractères), ' + e.nbCles + ' clés.\n'
+    + 'Plus gros compte : ' + e.plusGrosCompte + ' caractères.\n'
+    + 'Test d\'écriture : ' + (e.ecriture === 'ok' ? 'accepté' : 'REFUSÉ') + '.\n';
+  var pied = '\nSeuils d\'alerte : ' + STOCKAGE_PALIERS_.join(' %, ') + ' %. Détail : Profil → Admin → Santé du système.\n— Force Tracker (alerte stockage automatique)';
+  if (type === 'urgent') {
+    return { sujet: '🔴 URGENT Force Tracker — le stockage refuse d\'écrire (' + e.pct + ' %)',
+             corps: 'URGENT : le réservoir des comptes REFUSE les écritures. Tant que ça dure, aucune sauvegarde en ligne n\'aboutit pour personne ; les données restent sur les téléphones.\n\n' + chiffres + pied };
+  }
+  if (type === 'service') {
+    return { sujet: 'Force Tracker — alerte stockage activée : rempli à ' + e.pct + ' %',
+             corps: 'Alerte stockage activée : tu recevras un courriel quand le réservoir franchira un seuil.\n\n' + chiffres + pied };
+  }
+  return { sujet: '⚠️ Force Tracker — stockage rempli à ' + e.pct + ' %',
+           corps: 'Le réservoir des comptes vient de franchir un seuil.\n\n' + chiffres + pied };
+}
+
+function _alerteStockage_(props, toutes) {
+  var etat = _etatReservoir_(toutes, function () { props.setProperty('PING_DIAG', new Date().toISOString()); });
+  var brut = props.getProperty('ALERTE_STOCKAGE');
+  var marq = (brut === null || brut === undefined || brut === '') ? null : parseInt(brut, 10);
+  if (marq !== null && isNaN(marq)) marq = null;
+  var d = _stockageDecision_(etat.pct, etat.ecriture === 'ok', marq);
+  if (d.envoyer) {
+    var c = _stockageCourriel_(d.envoyer, etat);
+    GmailApp.sendEmail(DESTINATAIRES_ADMIN_, c.sujet, c.corps);        // ① d'abord envoyer…
+  }
+  if (d.marqueur !== null) props.setProperty('ALERTE_STOCKAGE', String(d.marqueur));   // ② …puis avancer le marqueur (si l'envoi a levé, on n'arrive pas ici : il sera retenté au passage suivant)
+}
+
 function backupAllUserData_() {
   try {
     const props = PropertiesService.getScriptProperties();
     const all = props.getProperties();
     const now = new Date();
+    /* 🔔 M-02 · S1 — L'ALERTE DE STOCKAGE, dans SON PROPRE `try/catch`, AVANT Drive : une panne de Drive n'empêche pas l'alerte, une panne de l'alerte n'empêche pas la sauvegarde. */
+    try { _alerteStockage_(props, all); }
+    catch (eAl) { Logger.log('[FT alerte stockage] ' + String((eAl && eAl.message) || eAl).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160)); }
     const folder = _getDriveBackupFolder_();
 
     const dateStr = Utilities.formatDate(now, 'Europe/Paris', 'yyyy-MM-dd');

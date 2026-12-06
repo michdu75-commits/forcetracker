@@ -10403,6 +10403,8 @@ const APP_GUIDE_SLIDES=[
      celle de la Nutrition montrerait l'ANCIEN ordre. *Une diapo qui montre un écran qui n'existe
      plus est pire qu'une diapo sans image* — on décrit, on ne ment pas.
      ⏭️ À remplacer par `guide/nutrition.jpg` quand la capture sera refaite. */
+  /* ☁️ RÈGLE D'OR #11, POINT 5 — M-02 (06/12/2026) : la sauvegarde en ligne qui échoue se dit (avant : silence). SANS IMAGE, comme ses voisines : aucune capture d'un message d'échec n'existe, et on n'en fabrique pas. */
+  {icon:'☁️', t:'Si la sauvegarde en ligne échoue', cap:'Tes séances sont d\'abord enregistrées <b>sur ton téléphone</b>, puis sauvegardées en ligne.<br><br>Si cette sauvegarde n\'aboutit pas (un souci côté serveur), l\'app te le dit — <b>au plus une fois toutes les 3 h</b> — et la <b>retente</b>.<br><br>⭐ <b>Rien n\'est perdu</b> : tes données restent sur ton téléphone.<br><br>📵 Sans réseau, aucun message : c\'est normal, ça repart au retour du réseau.'},
   /* 🥗 RÈGLE D'OR #11, POINT 5 — NUTRITION V2 (jalon 4 : D-099, D-101 ; D-103, Michel, 22/10/2026). SANS IMAGE, comme sa
      voisine : aucune capture de l'écran d'ajout V2 n'existe (elle se refera avec la capture Nutrition). Titre « Ta nutrition… » :
      le banc des aides exclut les aides Nutrition par leur titre (décision de Michel du 20/10). */
@@ -12591,10 +12593,14 @@ function _nutAuditRendu(d){
     +(d.arretParLeTemps?'<br>⏱️ <b>Arrêt après 4 min 30 : couverture PARTIELLE</b> (les plus anciennes n\'ont pas été lues).':'')
     +(+d.fichiersIllisibles>0?'<br>'+N(d.fichiersIllisibles)+' fichier(s) illisible(s).':'')
     +(d.dernierDateISO?'<br>Dernière : '+_escIdea(String(d.dernierDateISO).slice(0,10))+' (il y a '+N(d.ageJours)+' j)':''));
-  const amb=+c.lignesDansSauvegardesAbsentesDuServeur>0;
+  /* M-05 : le serveur DÉCOMPOSE désormais les lignes absentes (supprimées volontairement · gardées en zone · inexpliquées) ; seules les inexpliquées sont ambiguës.
+     Une réponse d'un serveur plus ancien (sans la décomposition) garde l'ancien texte : l'app peut être publiée avant le serveur. */
+  const dec=c.lignesAbsentesInexpliquees!==undefined;
+  const amb=dec?+c.lignesAbsentesInexpliquees>0:+c.lignesDansSauvegardesAbsentesDuServeur>0;
   h+=_healthRow('🔍','Comparaison avec le serveur',amb?'warn':'ok',
     N(c.comptesServeur)+' comptes au serveur · '+N(c.comptesDansSauvegardes)+' dans les sauvegardes · '+N(c.comptesSeulementDansSauvegardes)+' seulement dans les sauvegardes'
     +'<br><b>'+N(c.lignesDansSauvegardesAbsentesDuServeur)+' ligne(s) des sauvegardes absente(s) du serveur</b> ('+N(c.comptesAvecLignesAbsentesDuServeur)+' compte(s))'
+    +(dec?'<br>dont '+N(c.lignesAbsentesSupprimeesVolontairement)+' supprimée(s) volontairement (registre) · '+N(c.lignesAbsentesGardeesEnZone)+' gardée(s) en zone de récupération · <b>'+N(c.lignesAbsentesInexpliquees)+' inexpliquée(s)</b> ('+N(c.comptesAvecLignesInexpliquees)+' compte(s))':'')
     +(amb?' — ambiguës : supprimées par la personne OU perdues. À revoir, <b>jamais restaurées d\'office</b>.':'')
     +'<br>'+N(c.lignesServeurAbsentesDesSauvegardes)+' ligne(s) du serveur dans aucune sauvegarde (récentes, en général).');
   return h+'<div style="font-size:11px;color:var(--t3);margin-top:6px;">Lecture seule, que des nombres. Aucun fichier n\'est créé ni modifié.</div>';
@@ -12753,7 +12759,7 @@ async function loadHealthAdmin(){
       const refus=st.histRefus||[];
       h+=_healthRow('🛡️','Historiques protégés', refus.length?'warn':'ok',
         refus.length
-          ? '<b>'+refus.length+' sauvegarde(s) refusée(s)</b> parce qu\'elles auraient réduit un historique :<br>'
+          ? '<b>'+refus.length+' envoi(s) plus court(s) que la base</b> : rien n\'est refusé ni perdu depuis la fusion des séances :<br>'
             + refus.slice(0,4).map(r=>'· '+_escIdea(String(r.e||'?'))+' — '+r.recues+' séances envoyées contre <b>'+r.enBase+'</b> en base ('+String(r.d||'').slice(0,10)+')').join('<br>')
             + '<br>Rien n\'est perdu : le serveur a gardé la version complète. L\'appareil concerné doit faire « Restaurer ».'
           : 'Aucun rétrécissement d\'historique refusé — les sauvegardes de séances sont cohérentes.');
