@@ -218,7 +218,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await charge(0, 0);
     let tx = await texteProv(0);
     const d13 = await jj(13);
-    t('E21-D01 ⭐⭐ C1e — la carte dit d\'où viennent les charges : « séance du ' + d13 + ', avant la mise à jour » (la source (ii), la séance ancienne) ; jamais « dernière fois » ni « Précédent »', /Charges : séance du \d\d\/\d\d, avant la mise à jour \(séries 1-3\)/.test(tx) && tx.indexOf(d13) >= 0, tx);
+    t('E21-D01 ⭐⭐ C1e — la carte dit d\'où viennent les charges : « séance du jj/mm, avant la mise à jour » (la source (ii), la séance ancienne) ; jamais « dernière fois » ni « Précédent »', /Charges : séance du \d\d\/\d\d, avant la mise à jour \(séries 1-3\)/.test(tx) && tx.indexOf(d13) >= 0, tx);
     /* C14b — aucune trace de provenance dans l'historique, l'export, la synchronisation, le contexte de Milo ; et elle disparaît après un redémarrage de l'app. */
     const trace = await pg.evaluate(() => { const bout = JSON.stringify([S.sessions, S.programmes, S.wkt, S.prs]) + JSON.stringify(Object.keys(localStorage).map(k => localStorage.getItem(k))); return /avant la mise à jour|même jour|dernière fois :|prescrit par le programme|ex-prov|_prov/.test(bout); });
     t('E21-D02 ⛔ C14b — AUCUNE trace de la provenance dans l\'historique, le programme, la séance enregistrée ni le stockage local (en mémoire seulement)', trace === false, '');
@@ -235,7 +235,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await charge(0, 0);
     const d10 = await jj(10), d3 = await jj(3);
     const txF = await texteProv(1), txS = await texteProv(0);
-    t('E21-D04 ⭐⭐ C6b — « Face Pull » (absent de la dernière séance du jour) : « comme le ' + d10 + ' (même jour) » ; « Spoto Press » (la dernière séance du jour) : « comme le ' + d3 + ' (même jour) » — la vraie séance qui a servi, jamais une autre',
+    t('E21-D04 ⭐⭐ C6b — « Face Pull » (absent de la dernière séance du jour) : « comme le jj/mm (même jour) » ; « Spoto Press » (la dernière séance du jour) : « comme le jj/mm (même jour) » — la vraie séance qui a servi, jamais une autre',
       txF === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)' && txS === 'Charges : comme le ' + d3 + ' (même jour) (séries 1-3)', js({ txF, txS }));
     /* C6b — la provenance dit la source QUI A SERVI, jamais « Précédent » : « Face Pull » a une dernière fois PLUS RÉCENTE ailleurs (une séance libre d'il y a 1 jour, 15 kg) ; la source du chargement reste la séance plus ancienne du MÊME jour (20 kg, il y a 10 jours). */
     const hPrec = [ANC(1, 'Séance libre', [[N_FACE, [[15, 12], [15, 12], [15, 12]]]])].concat(h6);   // la plus récente d'abord, comme `S.sessions` (l'app enregistre en tête) : « Précédent » lit la 1ʳᵉ séance où figure l'exercice
@@ -243,12 +243,12 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { S.programmes[0].id = S.sessions.find(s => s.progId).progId; });
     await charge(0, 0);
     const txPrec = await texteProv(1);
-    t('E21-D04b ⭐⭐ C6b — la carte nomme la séance qui a SERVI (« comme le ' + d10 + ' (même jour) »), pas la dernière fois de « Précédent » (la séance libre d\'il y a 1 jour : 15 kg) — jamais une autre source que celle qui a servi', txPrec === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)', txPrec);
+    t('E21-D04b ⭐⭐ C6b — la carte nomme la séance qui a SERVI (« comme le jj/mm (même jour) »), pas la dernière fois de « Précédent » (la séance libre d\'il y a 1 jour : 15 kg) — jamais une autre source que celle qui a servi', txPrec === 'Charges : comme le ' + d10 + ' (même jour) (séries 1-3)', txPrec);
     /* C7b — séance libre : « dernière fois : 20/11 (programme « X ») », la vraie source, même si « Précédent » montre la même séance. */
     const prog = Object.assign(ANC(3, 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: 'pZ', progDayId: 'jZ' });
     await raz([Object.assign(PROG('pZ', [JOUR_HAUT()], 'Mon programme importé'), {})], [prog]);
     const tx7 = await pg.evaluate((name) => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, N_SPOTO);
-    t('E21-D05 ⭐⭐ C7b — séance libre : « dernière fois : ' + d3 + ' (programme « Mon programme importé ») », la vraie source (la séance du programme), pas « séance libre »', /^Charges : dernière fois : \d\d\/\d\d \(programme « Mon programme importé »\) \(séries 2-3\)$/.test(tx7) && tx7.indexOf(d3) >= 0, tx7);
+    t('E21-D05 ⭐⭐ C7b — séance libre : « dernière fois : jj/mm (programme « Mon programme importé ») », la vraie source (la séance du programme), pas « séance libre »', /^Charges : dernière fois : \d\d\/\d\d \(programme « Mon programme importé »\) \(séries 2-3\)$/.test(tx7) && tx7.indexOf(d3) >= 0, tx7);
     /* La mention disparaît quand la personne CHANGE la valeur (jamais fausse) ; et la règle d'or #9 : le bouton central « + » ne bouge pas quand la ligne apparaît. */
     await pg.evaluate(() => { S.wkt.exs[0].sets[1].kg = 99; renderExBlocks(); });
     const txApres = await pg.evaluate(() => { const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
@@ -264,13 +264,13 @@ module.exports.ecran = async function (t, b, PORT) {
     };
     const j2 = await jj(2), j5 = await jj(5);
     let pr = await prio(52, 5, 0, 10, 60);
-    t('E21-E01 ⭐⭐ C5b — une RETOUCHE manuelle (il y a 5 jours) plus récente que la dernière séance du jour (il y a 10 jours, 60 kg) : la retouche (52), « ta retouche du ' + j5 + ' »', pr.kg === '52,52,52' && pr.prov === 'Charges : ta retouche du ' + j5 + ' (séries 1-3)', js(pr));
+    t('E21-E01 ⭐⭐ C5b — une RETOUCHE manuelle (il y a 5 jours) plus récente que la dernière séance du jour (il y a 10 jours, 60 kg) : la retouche (52), « ta retouche du jj/mm »', pr.kg === '52,52,52' && pr.prov === 'Charges : ta retouche du ' + j5 + ' (séries 1-3)', js(pr));
     pr = await prio(52, 10, 0, 5, 65);
-    t('E21-E02 ⭐⭐ C5b — une ADAPTATION (séance d\'il y a 5 jours, 65 kg) plus récente que la retouche (il y a 10 jours) : l\'adaptation (65), « comme le ' + j5 + ' (même jour) »', pr.kg === '65,65,65' && pr.prov === 'Charges : comme le ' + j5 + ' (même jour) (séries 1-3)', js(pr));
+    t('E21-E02 ⭐⭐ C5b — une ADAPTATION (séance d\'il y a 5 jours, 65 kg) plus récente que la retouche (il y a 10 jours) : l\'adaptation (65), « comme le jj/mm (même jour) »', pr.kg === '65,65,65' && pr.prov === 'Charges : comme le ' + j5 + ' (même jour) (séries 1-3)', js(pr));
     pr = await prio(55, 10, 2, 5, 65);
-    t('E21-E03 ⭐⭐ C5b — un DOCUMENT remplacé il y a 2 jours, plus récent que la séance (5 jours) et que la retouche (10 jours) : la prescription du document (55), « document du ' + j2 + ' »', pr.kg === '55,55,55' && pr.prov === 'Charges : document du ' + j2 + ' (séries 1-3)', js(pr));
+    t('E21-E03 ⭐⭐ C5b — un DOCUMENT remplacé il y a 2 jours, plus récent que la séance (5 jours) et que la retouche (10 jours) : la prescription du document (55), « document du jj/mm »', pr.kg === '55,55,55' && pr.prov === 'Charges : document du ' + j2 + ' (séries 1-3)', js(pr));
     pr = await prio(53, 2, 10, 5, 65);
-    t('E21-E04 ⭐⭐ C9b — une retouche faite APRÈS le remplacement (2 jours, après le document d\'il y a 10 jours) l\'emporte : 53, « ta retouche du ' + j2 + ' » — la carte distingue « document » et « retouche »', pr.kg === '53,53,53' && pr.prov === 'Charges : ta retouche du ' + j2 + ' (séries 1-3)', js(pr));
+    t('E21-E04 ⭐⭐ C9b — une retouche faite APRÈS le remplacement (2 jours, après le document d\'il y a 10 jours) l\'emporte : 53, « ta retouche du jj/mm » — la carte distingue « document » et « retouche »', pr.kg === '53,53,53' && pr.prov === 'Charges : ta retouche du ' + j2 + ' (séries 1-3)', js(pr));
     pr = await prio(55, 0, 10, 5, 65);
     t('E21-E05 ⭐⭐ C9b — une adaptation faite APRÈS le remplacement (séance d\'il y a 5 jours, document d\'il y a 10 jours) l\'emporte : 65', pr.kg === '65,65,65', js(pr));
     const apres = await prio(55, 10, 2, 5, 65);
@@ -319,7 +319,7 @@ module.exports.ecran = async function (t, b, PORT) {
       p.days.every(d => d.exs.every(e => e.sets.every(s => !s.sid || !/^x/.test(s.sid)))), js(p.days[0].exs[0].sets));
     let w = await charge(0, 0);
     const d3 = await jj(3);
-    t('E21-F03 ⭐⭐ C9 — Y se CHARGE avec la dernière séance du jour de X (Spoto Press 70 · 70 · 72,5 ; Face Pull 25 · 25 · 25) : l\'historique n\'est pas perdu au remplacement ; la carte dit « comme le ' + d3 + ' (même jour) »',
+    t('E21-F03 ⭐⭐ C9 — Y se CHARGE avec la dernière séance du jour de X (Spoto Press 70 · 70 · 72,5 ; Face Pull 25 · 25 · 25) : l\'historique n\'est pas perdu au remplacement ; la carte dit « comme le jj/mm (même jour) »',
       kgDe(w, N_SPOTO) === '70,70,72.5' && kgDe(w, N_FACE) === '25,25,25' && (await texteProv(0)) === 'Charges : comme le ' + d3 + ' (même jour) (séries 1-3)', js(LU(w)));
     t('E21-F04 ⛔ C9b — l\'import n\'écrit AUCUN `ed` (réservé aux retouches manuelles), date SES prescriptions par `prescritLe` au niveau du programme (à l\'instant du remplacement), ne modifie AUCUNE séance (historique identique octet pour octet) et ne crée AUCUNE clé de stockage',
       !JSON.stringify(apres).includes('"ed"') && typeof p.prescritLe === 'number' && p.prescritLe >= t0 && p.prescritLe <= t1 && histApres === avantH && clefsApres === clefsAvant, js({ prescritLe: p.prescritLe, t0, t1, histEgal: histApres === avantH, clefs: clefsApres === clefsAvant ? 'égales' : { en_plus: clefsApres.split(',').filter(k => !clefsAvant.split(',').includes(k)), en_moins: clefsAvant.split(',').filter(k => !clefsApres.split(',').includes(k)) } }));
@@ -329,7 +329,7 @@ module.exports.ecran = async function (t, b, PORT) {
     apres = await remplacer(Y_HB([75, 75, 75]));
     w = await charge(0, 0);
     const dm = await jj(0);
-    t('E21-F05 ⭐⭐ C9 — le document remplaçant ÉCRIT Spoto Press à 75 : il l\'emporte sur la séance d\'avant le remplacement (70) — « document du ' + dm + ' » ; Face Pull, que le document n\'écrit pas, garde sa dernière fois (25)',
+    t('E21-F05 ⭐⭐ C9 — le document remplaçant ÉCRIT Spoto Press à 75 : il l\'emporte sur la séance d\'avant le remplacement (70) — « document du jj/mm » ; Face Pull, que le document n\'écrit pas, garde sa dernière fois (25)',
       kgDe(w, N_SPOTO) === '75,75,75' && kgDe(w, N_FACE) === '25,25,25' && (await texteProv(0)) === 'Charges : document du ' + dm + ' (séries 1-3)', js(LU(w)));
     await pg.evaluate(() => { const s = JSON.parse(JSON.stringify(S.sessions[0])); s.ts = s.id = Date.now() + 5000; s.date = today(); s.exs[0].sets.forEach(x => { x.kg = 80; }); S.sessions.push(s); persist(); });
     w = await charge(0, 0);
