@@ -866,7 +866,7 @@ function applyDropset(){
      et fabriquait un `0` quand rien n'était connu. Maintenant : la 1ʳᵉ série qui a une charge CONNUE (zéro compris) fait la base ; sinon la base reste INCONNUE (`null`) et les paliers aussi — on n'invente rien. `ancre` = la série dont la base vient : son PDC / « à vide » se recopie. */
   const kgDe=s=>(s&&_kgConnu(s.kg)&&isFinite(+s.kg))?+s.kg:null;
   let ancre,baseReps;
-  if(!derniere){                                                 // rien de fait : le départ d'avant — de la source ADMISSIBLE seulement (`_reprise`, 17/11/2026 lot C), jamais la dernière fois d'un autre programme
+  if(!derniere){                                                 // rien de fait : le départ d'avant — de la source ADMISSIBLE seulement (`_reprise`, 17/11/2026 lot C) — la suggestion grise ne vient jamais d'un autre programme ; ce sont les CHAMPS VIDES de la séance chargée que l'étape 2 (E21, `_completerVides`) remplit, ailleurs
     const h=(_reprise(ex)||{sets:[]}).sets[0];
     ancre=(kgDe(ex.sets[0])===null&&kgDe(h)!==null)?h:ex.sets[0];  // la série du jour d'abord (zéro écrit compris) ; sinon la source admissible
     baseReps=ex.sets[0]?.reps||h?.reps||8;
@@ -2224,7 +2224,7 @@ function toggleSet(ei,si){
   }
   /* ⚖️ D-164 — un montant tapé puis « Entrée » / ✓ sans quitter le champ : il est lu ICI, avec son sens (le champ d'une charge au poids du corps n'est jamais lu comme des kilos). */
   if(row&&!set.done&&(_pdcDe(set)!==null||_pdcAttendu(ei,si))){ const _ki=row.querySelectorAll('.sinp')[1]; if(_ki&&_ki.value!==_pdcChampTxt(ei,si,set))_pdcSaisie(ei,si,_ki.value); }
-  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
+  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme (E21, ft-v1273 : les champs VIDES, eux, se remplissent au chargement par `_completerVides`, avec leur provenance) : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
   if(row){const inps=row.querySelectorAll('.sinp');if(!set.reps&&inps[0])set.reps=parseInt(inps[0].value||inps[0].placeholder)||0;
     if(!set.kg&&inps[1]&&_pdcDe(set)===null){ const _pd=inps[1].value?null:_pdcLire(inps[1].placeholder);   // la suggestion grise « PDC+10 » (la dernière fois) se reprend telle quelle, jamais lue comme 10 kg
       /* ⚖️ D-164 — une charge INCONNUE (`null`) validée sans qu'on ait rien tapé ni de suggestion à reprendre RESTE inconnue : valider une série n'invente pas un zéro (un « 0 » tapé, lui, est un zéro écrit). */
@@ -10943,7 +10943,7 @@ function loadProgDay(progIdx,dayIdx){
        foi. L'historique reste VISIBLE (colonne « Précédent », feuille « 4 dernières séances ») et propose, en grisé dans le champ, une valeur pour ce que le document ne prescrit PAS
        (charge « adaptée », répétitions non écrites) — reprise seulement par l'appui sur ✓ (le mécanisme de toutes les séries) ;
      · UNE FOIS CE JOUR FAIT, la dernière séance DE CE JOUR reprend la main, comme avant (les adaptations volontaires — des échauffements allégés, une charge qui a bougé — se reprennent) :
-       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme ;
+       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme — pour ce qui est ÉCRIT (E21, ft-v1273 : seuls les champs VIDES se complètent ensuite, `_completerVides`) ;
      · (RETIRÉ le 16/11 : « un programme d'AVANT garde son comportement » — c'était exactement le défaut H02/H03 : la règle de l'identité ne doit pas dépendre d'un drapeau que seuls les programmes récents portent.)
    ⛔ Aucun historique n'est modifié : `getPrev` et `_prevAligne` sont inchangés (la colonne « Précédent » garde son rapprochement par rôle) ; le chargement lit l'historique de CE jour, rien d'autre. */
 /* ⛔ R2 (« Autre activité », `state.js::_estAutre`) : un lecteur de « séances » passe par `_seancesTrain()`, jamais par `S.sessions` brut — une marche y est une ligne comme une autre.
@@ -10980,7 +10980,7 @@ function _seancesDuJour(prog,label,day){
   return _seancesTrain().filter(s=>s&&s.progId&&s.progId===prog.id&&(!day||(s.progDayId?(!!day.id&&s.progDayId===day.id):(unique&&s.progLabel===label)))).sort(_cmpSeances);
 }
 /* ⚖️ D-164 / D-163 (arbitrage du 17/11/2026) — LES SÉANCES D'AVANT DONT UNE VALEUR PEUT ÊTRE REPRISE PAR LA SÉANCE EN COURS `w` d'un JOUR DE PROGRAMME : les séances TERMINÉES de CE jour de CE programme, la plus récente d'abord
-   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre.
+   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre (E21, ft-v1273 : c'est la liste de l'ÉTAPE 1 ; l'étape 2 `_completerVides` ne remplit que les champs restés VIDES, depuis d'autres sources).
    Un seul propriétaire (R2), lu par `_reprise` ; ne décide que de ce qui est SUGGÉRÉ ou repris : la colonne « Précédent » montre toujours la dernière fois. Rien n'est écrit. */
 function _seancesDeCeJour(w){
   const prog=(S.programmes||[]).find(p=>p&&p.id===w.progId);

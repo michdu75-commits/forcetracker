@@ -13,7 +13,7 @@ import os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANC = os.path.join('tools', 'banc_seance_e21.js')
-FICHIERS = ('constants.js', 'log.js', 'index.html', 'style.css', 'coach.js', 'app.js', 'setup.js')
+FICHIERS = ('constants.js', 'log.js', 'index.html', 'style.css', 'coach.js', 'app.js', 'setup.js', 'screens.js')
 LO = 'log.js'
 
 LIBREJ = "  else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }"
@@ -175,6 +175,25 @@ MUT = [
      [(LO, "const zeroEcrit=!!(sess&&sess.fmt===2)&&kgN===0", "const zeroEcrit=true&&kgN===0")], 'GARDE'),
     ('M49 le marqueur interne `ecrit` fuit dans la serie chargee (donc dans l\'historique)',
      [(LO, "  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...etat};", "  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),ecrit:!!s.ecrit,...etat};")], 'GARDE'),
+    # ══ ft-v1273 — LISIBILITE DE LA PROVENANCE (deux remarques de N°3) ET ANNONCES (regle d'or #11, points 2 a 5) ══
+    ('M69 J01 la ligne de provenance retrouve son ancien style (11 px, --t3, opacity .85 : ≈ 2,9:1 en sombre, ≈ 2,6:1 en clair)',
+     [('style.css', ".ex-prov{font-size:12px;line-height:1.3;color:var(--t2);margin-top:2px;font-weight:500;}", ".ex-prov{font-size:11px;line-height:1.3;color:var(--t3);margin-top:2px;font-weight:400;opacity:.85;}")], 'GARDE'),
+    ('M70 J01 SEULE l\'opacite revient (la couleur --t2 est gardee : l\'opacite seule fait-elle passer sous 4,5:1 ?)',
+     [('style.css', ".ex-prov{font-size:12px;line-height:1.3;color:var(--t2);margin-top:2px;font-weight:500;}", ".ex-prov{font-size:12px;line-height:1.3;color:var(--t2);margin-top:2px;font-weight:500;opacity:.6;}")], 'GARDE'),
+    ('M71 J02 la ligne de provenance n\'est plus dans la liste « basse vision » (elle reste a sa taille minuscule)',
+     [('style.css', "#root.a11y-lv .ex-prov             { font-size: 15px !important; }", "")], 'GARDE'),
+    ('M72 J03 le point rouge change d\'identifiant (l\'annonce de l\'ecran Seance n\'existe plus sous son nom)',
+     [('constants.js', "{id:'seance-reprise-charges', screen:'log',", "{id:'seance-reprise-charges-x', screen:'seance',")], 'GARDE'),
+    ('M73 J04 l\'aide « ? » de Seance ne dit plus « Remplacer » (la ligne « Charges : … » reste)',
+     [('screens.js', "<b>Remplacer</b> un programme garde le lien avec ton historique. À l\\'import", "<b>Un programme</b> garde ce qu\\'il a. À l\\'import")], 'GARDE'),
+    ('M74 J05 l\'aide detaillee perd le paragraphe « Ce qui reste vide se remplit »',
+     [('coach.js', "<b>Ce qui reste vide se remplit.</b>", "<b>Ce qui reste vide.</b>")], 'GARDE'),
+    ('M75 J06 la diapo du Guide perd son titre « charges » (la diapo n\'existe plus sous ce nom)',
+     [('app.js', "t:'Tes charges reviennent toutes seules'", "t:'Tes séances reviennent'")], 'GARDE'),
+    ('M76 J07 l\'aide « ? » reaffirme « rien n\'est copie d\'un autre programme » et « ne copie rien » (la phrase VRAIE avant E21, FAUSSE apres)',
+     [('screens.js', "jamais un zéro. <b>Précédent</b> montre la dernière fois pour comparer.", "jamais un zéro — rien n\\'est copié d\\'un autre programme. <b>Précédent</b> montre la dernière fois et ne copie rien.")], 'GARDE'),
+    ('M77 J07 le point rouge « seance-historique-ce » reaffirme « jamais une séance plus ancienne » (apres E21, un champ vide se complete justement avec une seance plus ancienne)',
+     [('constants.js', "<b>prescription</b> ; ce qui reste <b>vide</b> se complète ensuite avec ton historique, jamais par-dessus ce que le programme écrit.", "<b>prescription</b> (jamais une séance plus ancienne).")], 'GARDE'),
 ]
 
 

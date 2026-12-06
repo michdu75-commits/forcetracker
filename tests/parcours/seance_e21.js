@@ -618,6 +618,74 @@ module.exports.ecran = async function (t, b, PORT) {
     t('E21-I06 ⛔ le marqueur interne `ecrit` n\'arrive jamais dans la séance chargée ni, donc, dans l\'historique', trace === false, '');
   });
 
+  // ═══ J. LA LISIBILITÉ DE LA PROVENANCE ET LES ANNONCES (ft-v1273 — GO de Michel du 06/12 : « les deux corrections de lisibilité de la provenance » · règle d'or #11, points 2 à 5) ═══
+  /* Ce que ces témoins CONDUISENT : la vraie app, une séance chargée où la ligne « Charges : … » est DESSINÉE, en sombre puis en clair, puis en mode basse vision ; les vraies listes d'annonce (`NEW_FEATURES`, `_HELP_DATA`, `_DRAWER_CONTENT`, `APP_GUIDE_SLIDES`).
+     Ce qu'ils OBSERVENT : le contraste CALCULÉ (formule WCAG) du texte sur le fond réel, composé couche par couche ; la taille de police calculée ; la PRÉSENCE du message dans les quatre endroits de la règle #11 ; l'ABSENCE d'une phrase devenue fausse.
+     Ce qu'ils NE COUVRENT PAS : l'écran réel d'un iPhone (rendu, ombre, luminosité), le fond en dégradé de l'en-tête de carte en mode clair (non lu : le dégradé est une image, pas une couleur), la qualité rédactionnelle (le goût reste à Michel). */
+  await section('J', async () => {
+    const hist = [ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [62.5, 8], [62.5, 7]]], [N_FACE, [[20, 12], [20, 12], [22.5, 11]]]])];
+    await raz([PROG('@@40', [JOUR_HAUT(), JOUR_BAS()])], hist);
+    await charge(0, 0);
+    await pg.evaluate(() => { _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); });
+    /* ① — remarque 1 de N°3 : à 11 px, graisse 400, `--t3` et `opacity:.85`, la ligne n'atteignait que ≈ 2,9:1 (sombre) et ≈ 2,6:1 (clair). Le contraste se CALCULE sur le fond réel (couches composées de la racine à l'élément, opacité comprise), jamais « à l'œil ». */
+    const contraste = (clair) => pg.evaluate((clair) => {
+      const root = document.getElementById('root'); root.classList.toggle('light-mode', !!clair);
+      const el = document.querySelector('#ex-block-0 .ex-prov');
+      if (!el) { root.classList.remove('light-mode'); return { ok: false, ratio: 0, op: 0 }; }
+      const parse = c => { const m = /rgba?\(([^)]+)\)/.exec(c); const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+      const chaine = []; for (let n = el; n; n = n.parentElement) chaine.push(n);
+      let fond = { r: 255, g: 255, b: 255 }, op = 1;
+      for (const n of chaine.reverse()) { const cs = getComputedStyle(n), c = parse(cs.backgroundColor); if (c.a > 0) fond = { r: c.r * c.a + fond.r * (1 - c.a), g: c.g * c.a + fond.g * (1 - c.a), b: c.b * c.a + fond.b * (1 - c.a) }; op *= parseFloat(cs.opacity); }
+      const f = parse(getComputedStyle(el).color), a = f.a * op;
+      const texte = { r: f.r * a + fond.r * (1 - a), g: f.g * a + fond.g * (1 - a), b: f.b * a + fond.b * (1 - a) };
+      const lum = c => { const k = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * k(c.r) + 0.7152 * k(c.g) + 0.0722 * k(c.b); };
+      const l1 = lum(texte), l2 = lum(fond), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      root.classList.remove('light-mode');
+      return { ok: true, ratio: Math.round(ratio * 100) / 100, op: Math.round(op * 100) / 100 };
+    }, clair);
+    const cs = await contraste(false), cc = await contraste(true);
+    t('E21-J01 ⭐⭐ lisibilité (remarque 1 de N°3) — le texte de la ligne « Charges : … » a un contraste CALCULÉ d\'au moins 4,5:1 (norme WCAG AA du petit texte) sur le fond réel de la carte, en mode SOMBRE comme en mode CLAIR, sans aucune opacité qui l\'affaiblisse',
+      cs.ok && cc.ok && cs.ratio >= 4.5 && cc.ratio >= 4.5 && cs.op === 1 && cc.op === 1, 'sombre ' + js(cs) + ' · clair ' + js(cc));
+    /* ② — remarque 2 de N°3 : en mode basse vision `.ex-meta` passait à 15 px et `.ex-prov` restait à 11 px ; la ligne doit suivre la carte (et rester PLUS DISCRÈTE que la ligne d'exercice en mode normal). */
+    const tailles = await pg.evaluate(() => {
+      const px = s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; };
+      const root = document.getElementById('root'), norm = { prov: px('#ex-block-0 .ex-prov'), meta: px('#ex-block-0 .ex-meta') };
+      root.classList.add('a11y-lv'); const lv = { prov: px('#ex-block-0 .ex-prov'), meta: px('#ex-block-0 .ex-meta') }; root.classList.remove('a11y-lv');
+      return { norm, lv };
+    });
+    t('E21-J02 ⭐⭐ lisibilité (remarque 2 de N°3) — en mode BASSE VISION la ligne de provenance grossit avec la carte (au moins la taille de la ligne d\'exercice, 15 px) ; en mode normal elle reste lisible (≥ 12 px) et plus DISCRÈTE que cette ligne',
+      tailles.norm.prov >= 12 && tailles.norm.meta > 0 && tailles.norm.prov < tailles.norm.meta && tailles.lv.meta >= 15 && tailles.lv.prov >= tailles.lv.meta, js(tailles));
+    /* ③ — règle d'or #11, points 2 à 5 : le même message dans les QUATRE endroits (point rouge · aide « ? » · aide détaillée · diapo du Guide), et PAS de pop-up (décision argumentée dans `constants.js`). */
+    const ann = await pg.evaluate(() => {
+      const nf = (typeof NEW_FEATURES !== 'undefined' ? NEW_FEATURES : []).find(x => x.id === 'seance-reprise-charges');
+      const tips = ((typeof _HELP_DATA !== 'undefined' && _HELP_DATA.log) ? _HELP_DATA.log.tips : []).map(x => x.t);
+      const gui = (typeof APP_GUIDE_SLIDES !== 'undefined' ? APP_GUIDE_SLIDES : []).map(x => x.t + ' ' + x.cap);
+      const aide = JSON.stringify(typeof _DRAWER_CONTENT !== 'undefined' ? _DRAWER_CONTENT.help : {});
+      return { nf: nf ? { screen: nf.screen, spot: nf.spot || null, desc: nf.desc } : null, tips, gui, aide };
+    });
+    const txt = h => String(h || '').replace(/<[^>]+>/g, '');
+    t('E21-J03 ⭐ règle d\'or #11, point 2 — le point rouge « nouveauté » existe sur l\'écran Séance, SANS ancrage, et dit la reprise des charges, la ligne « Charges : … », « Remplacer » et « par haltère »',
+      !!ann.nf && ann.nf.screen === 'log' && ann.nf.spot === null && /Charges : /.test(txt(ann.nf.desc)) && /Remplacer/.test(txt(ann.nf.desc)) && /par haltère/.test(txt(ann.nf.desc)), js(ann.nf));
+    t('E21-J04 ⭐ règle d\'or #11, point 3 — l\'aide « ? » de Séance dit la reprise des charges, la ligne « Charges : … » et « Remplacer »',
+      ann.tips.some(x => /Charges : /.test(txt(x)) && /Remplacer/.test(txt(x)) && /par haltère/.test(txt(x))), js(ann.tips.map(x => txt(x).slice(0, 50))));
+    t('E21-J05 ⭐ règle d\'or #11, point 4 — l\'aide DÉTAILLÉE explique ce qui se remplit, d\'où ça vient, ce que garde « Remplacer » et l\'import « par haltère »',
+      /Ce qui reste vide se remplit/.test(ann.aide) && /garde le lien avec ton historique/.test(ann.aide) && /par haltère/.test(ann.aide) && /sans réponse/.test(ann.aide), '');
+    t('E21-J06 ⭐ règle d\'or #11, point 5 — le Guide de l\'application a SA diapo (texte seul, aucune capture : elle montrerait les charges de quelqu\'un d\'autre)',
+      ann.gui.some(x => /charges/i.test(x.slice(0, 60)) && /Charges : /.test(txt(x)) && /par haltère/.test(txt(x))), js(ann.gui.map(x => x.slice(0, 40))));
+    /* ④ — R23 : ce qui était VRAI avant E21 est FAUX après. Aucune annonce, aucune aide ni aucune diapo n'affirme plus qu'une séance ne reprend « jamais » une séance plus ancienne / d'un autre programme / libre, ni que « Précédent ne copie rien ». */
+    const fausses = await pg.evaluate(() => {
+      const FAUX = /rien n.est copi[ée] d.un autre programme|jamais (celle|une séance) d.un autre programme|jamais une séance plus ancienne|seulement ta dernière séance libre|ne prend jamais une séance libre|et ne copie rien/i;
+      const tout = [];
+      (typeof NEW_FEATURES !== 'undefined' ? NEW_FEATURES : []).forEach(x => tout.push(['point rouge ' + x.id, x.desc]));
+      if (typeof _HELP_DATA !== 'undefined') Object.keys(_HELP_DATA).forEach(k => (_HELP_DATA[k].tips || []).forEach((x, i) => tout.push(['aide ? ' + k + '#' + i, x.t])));
+      (typeof APP_GUIDE_SLIDES !== 'undefined' ? APP_GUIDE_SLIDES : []).forEach((x, i) => tout.push(['diapo #' + i, x.t + ' ' + x.cap]));
+      tout.push(['aide détaillée', JSON.stringify(typeof _DRAWER_CONTENT !== 'undefined' ? _DRAWER_CONTENT.help : {})]);
+      return tout.filter(([, h]) => FAUX.test(String(h || '').replace(/<[^>]+>/g, ''))).map(([n]) => n);
+    });
+    t('E21-J07 ⛔ R23 — aucune annonce, aucune aide « ? », aucune aide détaillée ni aucune diapo n\'affirme encore une règle que E21 REMPLACE (« jamais une séance plus ancienne », « rien n\'est copié d\'un autre programme », « seulement ta dernière séance libre »…)',
+      fausses.length === 0, js(fausses));
+  });
+
   // ═══ G. GARDE DE BANC (C15) — l'historique « ancien » est à la forme RÉELLE de ft-v1267 : jamais de `progId` (dérive de SCHIS-I09) ═══
   await section('G', async () => {
     const ancien = ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8]]]]);
