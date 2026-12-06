@@ -3983,8 +3983,8 @@ function chainInputs(ids,lastFn){
 }
 function addSet(ei){
   const ex=S.wkt.exs[ei];
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : ce jour de ce programme, ou la
-     dernière séance libre), jamais « la dernière fois du même nom, tous programmes confondus ». ⚠️ PAR RÔLE, pas par position (voir _prevAligne) : la nouvelle série est une série de TRAVAIL, elle se compare aux séries de travail d'avant. */
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : depuis E21, ft-v1273, c'est `_prevSeance` —
+     la dernière fois de l'exercice, OÙ QU'ELLE SOIT, la même que la colonne « Précédent » ; avant E21 : ce jour de ce programme, ou la dernière séance libre, jamais « la dernière fois du même nom, tous programmes confondus »). ⚠️ PAR RÔLE, pas par position (voir _prevAligne) : la nouvelle série est une série de TRAVAIL, elle se compare aux séries de travail d'avant. */
   const p=_reprisesPour(ex, ex.sets.concat([{type:'N'}])).pop();
   /* Repli : une COPIE VOLONTAIRE de la DERNIÈRE série de CET exercice dans la séance en cours (une copie de séance, pas de l'historique : elle reste) → une nouvelle série ne repart jamais « à vide ».
      Une charge inconnue (`null`) se copie inconnue : jamais transformée en zéro (D-164). */
@@ -4198,7 +4198,7 @@ function addExercise(name){
   const prev=getPrev(name);
   // Pré-remplissage PAR SÉRIE depuis la séance précédente (série i → prev[i], repli dernière série).
   const _mod=[0,1,2].map(i=>({type:i===0&&prev.length?'É':'N'}));
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : ce jour de ce programme, ou la dernière séance libre — jamais « la dernière fois du même nom,
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : depuis E21 (ft-v1273) la dernière fois de l'exercice, OÙ QU'ELLE SOIT (`_prevSeance`, la même que « Précédent ») ; avant E21 : ce jour de ce programme, ou la dernière séance libre — jamais « la dernière fois du même nom,
      tous programmes confondus ». Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
@@ -11015,7 +11015,7 @@ function _reprise(bloc,w,exs){
 }
 /* La série d'avant qui correspond à chaque série du MODÈLE (par rôle : échauffement ↔ échauffement, travail ↔ travail), ou `null` — le pré-remplissage d'un exercice ou d'une série qu'on AJOUTE (même rapprochement que « Précédent », source admissible seulement). */
 function _reprisesPour(bloc,modele,w,exs){ const v=_reprise(bloc,w,exs); return v?_prevAligne(v.sets,modele):(modele||[]).map(()=>null); }
-/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière séance libre du même exercice ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
+/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière fois du même exercice, OÙ QU'ELLE SOIT (E21, ft-v1273, D-a ; avant E21 : la dernière séance libre) ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
    respecte le CONTEXTE DE DESTINATION : le jour / le programme de la séance EN COURS (`S.wkt`), comme si l'exercice y était ajouté à la main. `e` : l'exercice de Milo (`{name, sets}`, sans identité) ; `data` : la séance de Milo ; `mode` : 'start' · 'add' · 'replace'. */
 function _repriseMilo(e,data,mode){
   const exs=(mode==='add'?S.wkt.exs:[]).concat(data.exs||[]);
@@ -11034,7 +11034,7 @@ function _serieDepuis(pp,def,type){
 function _tsSeance(s){ return +(s&&(s.ts||s.id))||Date.parse(s&&s.date)||0; }
 /* La DERNIÈRE séance TERMINÉE de ce jour, et ce qu'elle dit de CET exercice du programme (`e`, parmi les exercices `exs` du jour) : ses séries faites ET l'instant de la séance.
    D-163 — L'EXERCICE SE RECONNAÎT PAR SON IDENTITÉ (`exId`), jamais par son nom ni par sa position : deux blocs de même nom (un top set puis un back-off listés à part) ne se croisent pas, même si le programme a été réorganisé (H12).
-   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne
+   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne — pour CETTE étape ; depuis E21 (ft-v1273) l'étape 2 `_completerVides` complète ensuite les champs restés VIDES, depuis d'autres sources
       (l'ancien repli « une plus ancienne fournit la charge » est retiré : il donnait la valeur d'une séance que la personne n'avait plus refaite). Aucun retour à une recherche par nom dans tout l'historique.
    · séance ENREGISTRÉE AVEC identités (au moins un de ses exercices porte `exId`) : seul le bloc de même `exId` compte ;
    · bloc AJOUTÉ en séance (lot S, 18/11/2026 : il n'a pas d'`exId`, c'est `_reprise` qui le cherche) : le même rapprochement que ci-dessous — son nom, seulement s'il est unique des deux côtés ;

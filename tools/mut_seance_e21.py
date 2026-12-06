@@ -193,7 +193,18 @@ MUT = [
     ('M76 J07 l\'aide « ? » reaffirme « rien n\'est copie d\'un autre programme » et « ne copie rien » (la phrase VRAIE avant E21, FAUSSE apres)',
      [('screens.js', "jamais un zéro. <b>Précédent</b> montre la dernière fois pour comparer.", "jamais un zéro — rien n\\'est copié d\\'un autre programme. <b>Précédent</b> montre la dernière fois et ne copie rien.")], 'GARDE'),
     ('M77 J07 le point rouge « seance-historique-ce » reaffirme « jamais une séance plus ancienne » (apres E21, un champ vide se complete justement avec une seance plus ancienne)',
-     [('constants.js', "<b>prescription</b> ; ce qui reste <b>vide</b> se complète ensuite avec ton historique, jamais par-dessus ce que le programme écrit.", "<b>prescription</b> (jamais une séance plus ancienne).")], 'GARDE'),
+     [('constants.js', "<b>prescription</b> ; ce qui reste <b>vide</b> se complète ensuite avec ton historique, sans jamais écraser une valeur déjà là.", "<b>prescription</b> (jamais une séance plus ancienne).")], 'GARDE'),
+    # ══ relecture de N°3 (06/12) : trois phrases de la 1re redaction etaient FAUSSES ; chacune est reintroduite ici ══
+    ('M78 J07 le point rouge redit « ce que le programme ecrit passe toujours avant » (FAUX : la derniere seance du jour, plus recente, gagne — D-163, l\'adaptation 80 → 85)',
+     [('constants.js', "<b>Rien n\\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche). Une petite ligne", "Ce que le programme <b>écrit</b> et ce que tu <b>retouches</b> passent toujours avant. Une petite ligne")], 'GARDE'),
+    ('M79 J07 l\'aide detaillee redit « ce que le programme ecrit n\'est jamais remplace » (meme defaut, dans « Tes seances »)',
+     [('coach.js', "Série par série, la <b>valeur la plus récente gagne</b> :", "Ce que le programme <b>écrit</b> n\\'est jamais remplacé :")], 'GARDE'),
+    ('M80 J07 l\'aide « Programmes » redit « (jamais celles d\'un autre programme) » (la phrase retiree partout ailleurs, contredite par le remplissage)',
+     [('coach.js', "ce sont les valeurs écrites dans le programme ; ensuite", "ce sont les valeurs écrites dans le programme (jamais celles d\\'un autre programme) ; ensuite")], 'GARDE'),
+    ('M81 J08 le point rouge annonce « 24 kg par haltere » → total SANS la reserve « sur un exercice a deux halteres » (faux pour un exercice a un bras)',
+     [('constants.js', "À l\\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » s\\'affiche", "À l\\'import, « <b>24 kg par haltère</b> » s\\'affiche")], 'GARDE'),
+    ('M82 J08 la diapo du Guide annonce « 24 kg par haltere » → total SANS la reserve',
+     [('app.js', "À l\\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » devient le total (48 kg)", "À l\\'import, « <b>24 kg par haltère</b> » devient le total (48 kg)")], 'GARDE'),
 ]
 
 

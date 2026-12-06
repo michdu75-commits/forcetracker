@@ -674,7 +674,8 @@ module.exports.ecran = async function (t, b, PORT) {
       ann.gui.some(x => /charges/i.test(x.slice(0, 60)) && /Charges : /.test(txt(x)) && /par haltère/.test(txt(x))), js(ann.gui.map(x => x.slice(0, 40))));
     /* ④ — R23 : ce qui était VRAI avant E21 est FAUX après. Aucune annonce, aucune aide ni aucune diapo n'affirme plus qu'une séance ne reprend « jamais » une séance plus ancienne / d'un autre programme / libre, ni que « Précédent ne copie rien ». */
     const fausses = await pg.evaluate(() => {
-      const FAUX = /rien n.est copi[ée] d.un autre programme|jamais (celle|une séance) d.un autre programme|jamais une séance plus ancienne|seulement ta dernière séance libre|ne prend jamais une séance libre|et ne copie rien/i;
+      /* Les deux dernières formes (« passent toujours avant », « n'est jamais remplacé ») sont celles que N°3 a trouvées FAUSSES dans la 1ʳᵉ rédaction : l'étape 1 de la reprise fait gagner la dernière séance du jour sur une valeur écrite dès qu'elle est plus récente (D-163 : une adaptation se reprend). */
+      const FAUX = /rien n.est copi[ée] d.un autre programme|jamais (celles?|une séance) d.un autre programme|jamais une séance plus ancienne|seulement ta dernière séance libre|ne prend jamais une séance libre|et ne copie rien|passent toujours avant|n.est jamais remplacé/i;
       const tout = [];
       (typeof NEW_FEATURES !== 'undefined' ? NEW_FEATURES : []).forEach(x => tout.push(['point rouge ' + x.id, x.desc]));
       if (typeof _HELP_DATA !== 'undefined') Object.keys(_HELP_DATA).forEach(k => (_HELP_DATA[k].tips || []).forEach((x, i) => tout.push(['aide ? ' + k + '#' + i, x.t])));
@@ -682,8 +683,13 @@ module.exports.ecran = async function (t, b, PORT) {
       tout.push(['aide détaillée', JSON.stringify(typeof _DRAWER_CONTENT !== 'undefined' ? _DRAWER_CONTENT.help : {})]);
       return tout.filter(([, h]) => FAUX.test(String(h || '').replace(/<[^>]+>/g, ''))).map(([n]) => n);
     });
-    t('E21-J07 ⛔ R23 — aucune annonce, aucune aide « ? », aucune aide détaillée ni aucune diapo n\'affirme encore une règle que E21 REMPLACE (« jamais une séance plus ancienne », « rien n\'est copié d\'un autre programme », « seulement ta dernière séance libre »…)',
+    t('E21-J07 ⛔ R23 — aucune annonce, aucune aide « ? », aucune aide détaillée ni aucune diapo n\'affirme encore une règle que E21 REMPLACE ou qui n\'a jamais été vraie (« jamais une séance plus ancienne », « rien n\'est copié d\'un autre programme », « seulement ta dernière séance libre », « ce que le programme écrit passe toujours avant »…)',
       fausses.length === 0, js(fausses));
+    /* ⑤ — « 24 kg par haltère » devient un TOTAL seulement sur un exercice à DEUX haltères ; sur un exercice à un bras (« Curl Haltères » est classé un bras, décision 4 de Michel) « 16 kg par haltère » reste 16. Une annonce qui le dit sans cette réserve ferait signaler un faux bug (relecture de N°3). */
+    const tipCh = ann.tips.find(x => /Charges : /.test(txt(x))), guiCh = ann.gui.find(x => /charges/i.test(x.slice(0, 60)));
+    t('E21-J08 ⭐ R23 — « par haltère » n\'est annoncé comme un TOTAL que « sur un exercice à deux haltères » : le point rouge, l\'aide « ? », l\'aide détaillée et la diapo du Guide le disent tous les quatre',
+      !!ann.nf && /deux haltères/.test(txt(ann.nf.desc)) && !!tipCh && /deux haltères/.test(txt(tipCh)) && /sur un exercice à deux haltères/.test(ann.aide) && !!guiCh && /deux haltères/.test(txt(guiCh)),
+      js({ rouge: !!ann.nf && /deux haltères/.test(txt(ann.nf.desc)), aideQ: !!tipCh && /deux haltères/.test(txt(tipCh)), detaillee: /sur un exercice à deux haltères/.test(ann.aide), guide: !!guiCh && /deux haltères/.test(txt(guiCh)) }));
   });
 
   // ═══ G. GARDE DE BANC (C15) — l'historique « ancien » est à la forme RÉELLE de ft-v1267 : jamais de `progId` (dérive de SCHIS-I09) ═══
