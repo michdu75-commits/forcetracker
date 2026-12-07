@@ -760,8 +760,10 @@ t('comptes compressés : pack auto-vérifié + les 3 lecteurs décompressent + m
            c'est que la clé du compte n'est JAMAIS écrite sans passer par `_packUser_`. */
         return (()=>{ const f=s.slice(s.indexOf('function saveUserData_'));
                       const corps=f.slice(0, f.indexOf('\n}\n'));
-                      const ecrits=(corps.match(/setProperty\(userKey_\(email\)/g)||[]).length;
-                      const packes=(corps.match(/setProperty\(userKey_\(email\), _packUser_\(/g)||[]).length;
+                      /* M-19 (07/12/2026) : l'écriture de `u_` passe par l'unique porte `_m19Ecrire_(sp, userKey_(email), 'u', uid, <valeur>)` (mode 0 : un `setProperty` à l'identique ; modes 1-2 : la copie Drive + le pointeur).
+                         La GARANTIE est inchangée — la clé du compte n'est JAMAIS écrite sans `_packUser_` — seule la FORME de l'appel a changé : les deux formes sont comptées, et chacune doit porter `_packUser_(`. */
+                      const ecrits=(corps.match(/setProperty\(userKey_\(email\)|_m19Ecrire_\(sp, userKey_\(email\)/g)||[]).length;
+                      const packes=(corps.match(/setProperty\(userKey_\(email\), _packUser_\(|_m19Ecrire_\(sp, userKey_\(email\), 'u', uid, _packUser_\(/g)||[]).length;
                       return ecrits>0 && ecrits===packes; })()
             /* ⚠️ CE TÉMOIN FIGEAIT L'EXPRESSION LITTÉRALE de la lecture — il a rougi le
                01/09 quand `loadUserData_` a sorti l'accesseur dans une variable (`sp`), sur
