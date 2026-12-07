@@ -36,12 +36,14 @@ def lancer(entree, *args, outil=None):
     return p.returncode, p.stdout
 
 
-def banc(outil=None, flux=None):
-    """Retourne la liste des invariants en échec (vide = tout vert)."""
+def banc(outil=None, flux=None, tous=None):
+    """Retourne la liste des invariants en échec (vide = tout vert). `tous` (liste facultative) reçoit (nom, vrai/faux) pour CHAQUE invariant joué."""
     echecs = []
     flux_txt = open(flux or FLUX, encoding="utf-8").read()
 
     def ok(nom, cond, detail=""):
+        if tous is not None:
+            tous.append((nom, bool(cond)))
         if not cond:
             echecs.append("%s %s" % (nom, detail))
 
@@ -140,6 +142,12 @@ if __name__ == "__main__":
             print("❌", r)
         print("Contrôle négatif : %d/%d mutants détectés." % (n - len(rates), n))
         sys.exit(1 if rates else 0)
+    if "--liste" in sys.argv:   # un témoin par invariant, pour le runner (tests/parcours/stockage_s0.js) : « OK nom » / « !! nom »
+        tous = []
+        echecs = banc(tous=tous)
+        for nom, v in tous:
+            print(("OK " if v else "!! ") + nom)
+        sys.exit(1 if echecs else 0)
     echecs = banc()
     for e in echecs:
         print("❌", e)
