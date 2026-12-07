@@ -7034,3 +7034,10 @@ Tous les comptes vivent dans les « Propriétés du script » (500 Ko partagés,
 ### Suite
 
 GO **distinct** de Michel pour : pousser la branche · brancher les bancs dans le runner + D-031 complète (calibrage des identités) · intégrer · **mesurer sur un Drive réel** (2a) · déployer `Code.js` · publier. **Rien de ce qui précède n'est fait.** IDs : M-19, G-M19, E24, E1–E5, C1–C10.
+
+### §184-§185 · Qualification complète (07/12/2026, GO de Michel : « GO pour la qualification complète de M-02, M-05, M-19 étape 1 et S0a/S0b ») — EN COURS
+
+> Branche locale `claude/stockage-qualif-2026-12-07` (depuis `32f4ba1f`, puis fusion de master `7e3ed190` = clone TEST E21 seul). **NON POUSSÉE, NON INTÉGRÉE, NON DÉPLOYÉE, NON PUBLIÉE.** Aucun numéro de version.
+- **Fait (07/12)** : les bancs deviennent des modules `tests/parcours/stockage_m02.js` · `stockage_m05.js` · `stockage_m19.js` · `stockage_s0.js` (un seul propriétaire des témoins ; les lanceurs `tools/banc_m0x.js` restent le point d'entrée des contrôles négatifs) ; branchés dans `tests/parcours/runner.js` (appel à 3 arguments, seule forme que le découpeur accepte), **hors répartition → processus 0**. Identités : `B-M02 · …` (54) · `B-M05 · …` (19) · `B-M19 · …` (88) · `B-S0 · …` (26, un par invariant ; `tools/banc_versions_appsscript.py --liste`). Découpeur et contre-vérification : conformes (les 4 modules dans le processus 0 seulement).
+- **Contrôles négatifs rejoués après le déplacement (les témoins réécrits doivent rougir)** : `mut_m02` 37/37 · `mut_m05` 20/20 · `mut_m19` 30/30 · `banc_versions --mutations` 13/13. Bancs autonomes : 54 · 19 · 88 · 26 OK, 0 rouge. `check_regles` code 0.
+- **Reste** : D-031 complète (répartie, classique de calibrage croisé, classique de contrôle) et calibrage des identités. **États** : testé = ciblé oui, D-031 NON faite · validé non · déployé non · publié non · vérifié iPhone non.
