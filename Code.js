@@ -377,12 +377,200 @@ function _packUser_(json) {
 }
 function _unpackUser_(raw) {
   if (!raw) return null;
+  /* M-19 : un POINTEUR `P:{…}` (mode 2) est résolu ici — `_unpackUser_` est LE lecteur central, donc les 9 lectures de `u_…` et les 5 de `h_…` comprennent les deux formats sans être touchées. Un pointeur illisible LÈVE (jamais `null` :
+     `null` se lit « compte absent » et ferait RECRÉER le compte par-dessus). */
+  if (raw.slice(0, 2) === 'P:') raw = _m19LireCorps_(raw);
   if (raw.slice(0, 3) === 'GZ:') {
     try {
       return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(raw.slice(3)), 'application/x-gzip')).getDataAsString();
     } catch(e) { return null; }
   }
   return raw;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   🗄️ M-19 · ÉTAPE 1 (06/12/2026 — GO technique de Michel, études E24 de Claude N°3) : LES COMPTES PEUVENT VIVRE SUR DRIVE ; LE RÉSERVOIR NE GARDE QU'UN POINTEUR.
+   ⛔⛔ `STOCKAGE_MODE_ = 0` : CE BLOC NE FAIT RIEN. Le comportement est celui de @197, octet pour octet. Il ne change que par UN déploiement de cette constante, sur GO distinct de Michel (2a : 1 · 2b : 2).
+     0 = réservoir seul · 1 = OMBRE (étape 2a) : on écrit AUSSI une copie sur Drive, on ne la LIT jamais · 2 = POINTEUR (étape 2b) : `u_…` / `h_…` valent `P:{…}` (≤ 400 o) et le compte vit sur Drive.
+   • La clé ne change pas (`u_…`, `h_…`). Un pointeur porte l'`uid`, le genre, la version, l'empreinte et les identifiants de fichiers. L'adresse n'est JAMAIS dans un nom ni un en-tête de fichier (E2).
+   • TROIS fichiers par compte et par genre, en rotation : la version COURANTE est dans deux d'entre eux, le troisième est libre. On n'écrase JAMAIS que ce que le pointeur ne désigne pas, sauf un des deux courants une fois la nouvelle
+     version relue et vérifiée dans le troisième : à tout instant, la version validée est relisible. ⛔ Les fichiers ne sont jamais supprimés (consigne : aucune suppression côté Drive) — d'où la rotation, qui évite d'en créer à chaque envoi.
+   • Ordre d'écriture, sous le verrou du compte : nouvelle version → libre (relue, comparée) → un courant (relu, comparé) → UNE seule écriture du pointeur = le commit. Une panne avant le commit ne laisse que des écritures non référencées.
+   • ⛔ INVARIANT : une lecture ne rend JAMAIS en silence une version plus ancienne que la dernière écriture validée. Aucune des deux copies ne correspond au pointeur → `M19_ILLISIBLE` (réessayable), rien n'est écrit.
+   • Registre des identités supprimées (`COMPTES_SUPPRIMES`, empreintes HMAC, jamais l'adresse) : lu par l'écrivain central avant d'écrire (C10) ; fermé en cas de doute (illisible → on n'écrit pas).
+   ⚠️ LIMITE MESURÉE (tools/banc_m19.js, T-M19-8) : le Code.js de @197, repointé sur un réservoir en état 2b (pointeurs), répond `not_found` à `loadProfile` et, à `saveProfile`, REMPLACE le pointeur par un compte neuf — il ne REFUSE PAS. Le compte d'origine reste intact SUR DRIVE (rien n'est jamais supprimé). LA PARADE : revenir à `STOCKAGE_MODE_ = 0` puis `_m19Rapatrier_` compte par compte AVANT tout repointage de l'ancien code (T-M19-8f : l'ancien code relit alors le compte normalement). État 2a (ombre) : @197 lit et écrit normalement (T-M19-8b/8c). */
+var STOCKAGE_MODE_ = 0;
+var M19_POINTEUR_MAX_ = 400;                 // octets : un pointeur `P:{…}`
+var M19_VALEUR_MAX_ = 8500;                  // octets : toute valeur NOUVELLE écrite par cette couche (marge sous les 9 Ko d'une propriété)
+var M19_RACINE_ = 'ft-comptes';              // dossier Drive des comptes — ⛔ JAMAIS le dossier des sauvegardes
+var M19_REGISTRE_ = 'COMPTES_SUPPRIMES';     // propriété : { empreinteHmac: { uid, date } }
+var M19_SECRET_ = 'M19_SECRET';              // propriété : le secret des empreintes (posé avec le premier enregistrement du registre)
+var M19_STATS_ = 'M19_STATS';                // propriété : compteurs d'erreurs de l'ombre (nombres seulement)
+
+function _m19Octets_(s) { return unescape(encodeURIComponent(String(s))).length; }
+function _m19Budget_(valeur, max, quoi) {
+  if (_m19Octets_(valeur) > max) throw new Error('M19_BUDGET ' + quoi);
+  return valeur;
+}
+function _m19NouvelUid_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40); }   // 160 bits, jamais dérivé de l'adresse (E1)
+/* L'`uid` déjà attribué à ce compte, lu dans le compte STOCKÉ (jamais dans un envoi). Format contrôlé : 40 caractères hexadécimaux. `null` si le compte n'existe pas ou n'en a pas encore. */
+function _m19UidStocke_(sp, email) {
+  try { var d = JSON.parse(_unpackUser_(sp.getProperty(userKey_(email))) || 'null'); return (d && typeof d.uid === 'string' && /^[0-9a-f]{40}$/.test(d.uid)) ? d.uid : null; } catch (e) { return null; }
+}
+function _m19Pointeur_(brut) {
+  if (!brut || String(brut).slice(0, 2) !== 'P:') return null;
+  try { var p = JSON.parse(String(brut).slice(2)); return (p && p.v === 1 && Array.isArray(p.c)) ? p : null; } catch (e) { return null; }
+}
+function _m19Contenu_(uid, genre, version, corps) {
+  return JSON.stringify({ uid: uid, genre: genre, version: version, empreinte: _sha256hex_(corps), corps: corps });
+}
+function _m19Registre_(sp) {
+  var brut = sp.getProperty(M19_REGISTRE_);
+  if (!brut) return {};
+  try { var r = JSON.parse(brut); if (r && typeof r === 'object' && !Array.isArray(r)) return r; } catch (e) { /* tombe plus bas */ }
+  throw new Error('M19_REGISTRE_ILLISIBLE');
+}
+function _m19Empreinte_(sp, email) {
+  var secret = sp.getProperty(M19_SECRET_);
+  if (!secret) throw new Error('M19_REGISTRE_SANS_SECRET');
+  return Utilities.computeHmacSha256Signature(String(email || '').toLowerCase().trim(), secret).map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+/* C10 : l'écrivain central lit le registre AVANT d'écrire. Vide (tous les comptes, aujourd'hui) → aucun calcul, aucune écriture. */
+function _m19Supprime_(sp, email) {
+  var r = _m19Registre_(sp);
+  if (!Object.keys(r).length) return false;
+  return Object.prototype.hasOwnProperty.call(r, _m19Empreinte_(sp, email));
+}
+/* Inscrit une identité au registre des comptes supprimés (empreinte HMAC, jamais l'adresse). OPÉRATION D'EXPLOITATION : aucune route ne l'appelle (la suppression d'un compte n'existe pas encore comme parcours ; elle viendra avec son GO). Budget : le registre est UNE propriété (≤ 9 Ko) — au-delà de M19_VALEUR_MAX_ on REFUSE, on ne tronque jamais. */
+function _m19MarquerSupprime_(email) {
+  var sp = PropertiesService.getScriptProperties(), r = _m19Registre_(sp);
+  if (!sp.getProperty(M19_SECRET_)) sp.setProperty(M19_SECRET_, _m19NouvelUid_() + _m19NouvelUid_());
+  var p = _m19Pointeur_(sp.getProperty(userKey_(email)));
+  r[_m19Empreinte_(sp, email)] = { u: (p && p.u) || _m19UidStocke_(sp, email) || null, d: new Date().toISOString().slice(0, 10) };
+  sp.setProperty(M19_REGISTRE_, _m19Budget_(JSON.stringify(r), M19_VALEUR_MAX_, 'registre'));
+}
+function _m19Racine_() {
+  var it = DriveApp.getFoldersByName(M19_RACINE_);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(M19_RACINE_);
+}
+function _m19Dossier_(uid) {
+  var racine = _m19Racine_(), it = racine.getFoldersByName(uid);
+  return it.hasNext() ? it.next() : racine.createFolder(uid);
+}
+/* Écrit `contenu` (dans `fichier`, ou dans un fichier NEUF s'il est null), RELIT depuis Drive, COMPARE. Rend le fichier, ou lève. */
+function _m19PoserCopie_(dossier, fichier, nom, contenu) {
+  var f = fichier || dossier.createFile(nom, contenu, 'application/json');
+  if (fichier) f.setContent(contenu);
+  if (DriveApp.getFileById(f.getId()).getBlob().getDataAsString() !== contenu) throw new Error('M19_RELECTURE_DIFFERENTE');
+  return f;
+}
+/* Lecture d'UNE copie désignée par le pointeur : rend le corps SEULEMENT si le fichier porte bien cet uid, ce genre, cette version, et que le corps correspond à l'empreinte du pointeur. Sinon `null`. */
+function _m19CorpsDeCopie_(id, p) {
+  try {
+    var o = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString());
+    if (o && o.uid === p.u && o.genre === p.g && o.version === p.n && o.empreinte === p.h && typeof o.corps === 'string' && _sha256hex_(o.corps) === p.h) return o.corps;
+  } catch (e) { /* cette copie est illisible : on essaie l'autre */ }
+  return null;
+}
+function _m19LireCorps_(brut) {
+  var p = _m19Pointeur_(brut);
+  if (!p) throw new Error('M19_ILLISIBLE');
+  for (var i = 0; i < p.c.length; i++) {
+    var corps = _m19CorpsDeCopie_(p.c[i], p);
+    if (corps !== null) return corps;
+  }
+  throw new Error('M19_ILLISIBLE');
+}
+/* Lecture DEMANDÉE PAR UN APPAREIL (loadProfile, GET et POST) : un compte rangé sur le Drive dont aucune copie ne se lit répond une erreur PROPRE
+   et réessayable — jamais « compte inconnu » (l'appareil croirait le compte absent) et jamais une exception qui sort de doGet (page d'erreur HTML
+   au lieu de JSON). Toute autre erreur est relancée telle quelle : le comportement d'avant ne change pas. */
+function _m19LectureClient_(email) {
+  try { return {data: loadUserData_(email)}; }
+  catch (e) {
+    if (String(e && e.message || e).indexOf('M19_') === 0) return {refus: json_({status:'error', error:'stockage_illisible', retryable:true})};
+    throw e;
+  }
+}
+/* Mode 2 : le COMMIT (voir l'ordre d'écriture plus haut). `corps` est la valeur qui irait dans le réservoir (`GZ:…` ou JSON). */
+function _m19Commit_(sp, cle, genre, uid, corps) {
+  var avant = _m19Pointeur_(sp.getProperty(cle));
+  if (avant && avant.u !== uid) throw new Error('M19_UID_DIFFERENT');
+  var dossier = avant ? DriveApp.getFolderById(avant.d) : _m19Dossier_(uid);
+  var n1 = avant ? avant.n + 1 : 1;
+  var contenu = _m19Contenu_(uid, genre, n1, corps);
+  var nom = function () { return uid + '-' + genre + '-' + Utilities.getUuid().slice(0, 8); };
+  var libre = (avant && avant.l) ? DriveApp.getFileById(avant.l) : null;
+  var z = _m19PoserCopie_(dossier, libre, nom(), contenu);                                           // ① la nouvelle version, dans le fichier libre (ou un fichier neuf)
+  var x = _m19PoserCopie_(dossier, avant ? DriveApp.getFileById(avant.c[0]) : null, nom(), contenu); // ② …puis dans un des deux courants (ou un fichier neuf à la première écriture)
+  var p = { v: 1, u: uid, g: genre, n: n1, h: _sha256hex_(corps), c: [z.getId(), x.getId()], l: avant ? avant.c[1] : null, d: dossier.getId() };
+  sp.setProperty(cle, _m19Budget_('P:' + JSON.stringify(p), M19_POINTEUR_MAX_, 'pointeur'));          // ③ UN seul commit
+}
+/* Mode 1 : la copie d'OMBRE (A puis B, chacune relue). Jamais lue pour répondre. */
+function _m19Ombre_(genre, uid, corps) {
+  var dossier = _m19Dossier_(uid), contenu = _m19Contenu_(uid, genre, 0, corps);
+  ['A', 'B'].forEach(function (s) {
+    var nom = uid + '-' + genre + '-ombre-' + s, it = dossier.getFilesByName(nom);
+    _m19PoserCopie_(dossier, it.hasNext() ? it.next() : null, nom, contenu);
+  });
+}
+function _m19Compter_(sp, champ) {
+  try {
+    var s = {}; try { s = JSON.parse(sp.getProperty(M19_STATS_) || '{}') || {}; } catch (e) { s = {}; }
+    s[champ] = (s[champ] || 0) + 1;
+    sp.setProperty(M19_STATS_, JSON.stringify(s));
+  } catch (e) { /* un compteur ne doit JAMAIS empêcher une écriture */ }
+}
+/* L'écrivain central de la valeur d'un compte (`u_…` ou `h_…`). Mode 0 : exactement `setProperty`, comme avant. */
+function _m19Ecrire_(sp, cle, genre, uid, corps) {
+  if (STOCKAGE_MODE_ === 2) { _m19Commit_(sp, cle, genre, uid, corps); return; }
+  sp.setProperty(cle, corps);                                   // modes 0 et 1 : le réservoir reste la VÉRITÉ
+  if (STOCKAGE_MODE_ === 1) {
+    try { _m19Ombre_(genre, uid, corps); }
+    catch (e) {
+      _m19Compter_(sp, 'erreursOmbre');                         // jamais une exception : l'ombre ne doit RIEN casser — mais elle se compte (nombres, jamais de contenu)
+      try { Logger.log('[FT M19] copie d\'ombre non écrite : ' + String((e && e.message) || e).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 80)); } catch (e2) {}
+    }
+  }
+}
+/* MIGRATION INVERSE, un compte (Drive → réservoir) : la valeur `P:…` est remplacée par le compte complet (`GZ:…`), SEULEMENT après relecture vérifiée. Jamais appelée par une route : une fonction d'exploitation, répétée au banc (étape 1). Ne supprime aucun fichier Drive. */
+function _m19Rapatrier_(email) {
+  var sp = PropertiesService.getScriptProperties(), rendu = { u: false, h: false };
+  [['u', userKey_(email)], ['h', santeKey_(email)]].forEach(function (g) {
+    var brut = sp.getProperty(g[1]);
+    if (!_m19Pointeur_(brut)) return;
+    var corps = _m19LireCorps_(brut);                           // lève si illisible : on ne remplace alors RIEN
+    sp.setProperty(g[1], corps);
+    if (sp.getProperty(g[1]) !== corps) throw new Error('M19_RAPATRIEMENT_NON_RELU');
+    rendu[g[0]] = true;
+  });
+  return rendu;
+}
+/* Pendant de la sauvegarde (modes 1 et 2) : des NOMBRES seulement, jamais un contenu ni une adresse. Mode 1 : la copie d'ombre est-elle identique à `u_` ? Mode 2 : combien de copies courantes se relisent ? */
+function _m19Audit_(toutes) {
+  var r = { mode: STOCKAGE_MODE_, comptes: 0, ok: 0, ecarts: 0, absents: 0, uneCopie: 0, illisibles: 0 };
+  if (STOCKAGE_MODE_ < 1) return r;
+  Object.keys(toutes).forEach(function (k) {
+    if (k.indexOf('u_') !== 0) return;
+    r.comptes++;
+    var brut = toutes[k], p = _m19Pointeur_(brut);
+    if (p) {                                                    // mode 2 (ou compte déjà migré)
+      var bonnes = p.c.filter(function (id) { return _m19CorpsDeCopie_(id, p) !== null; }).length;
+      if (bonnes === p.c.length) r.ok++; else if (bonnes > 0) r.uneCopie++; else r.illisibles++;
+      return;
+    }
+    var uid = null;
+    try { var d = JSON.parse(_unpackUser_(brut)); uid = d && d.uid; } catch (e) { r.illisibles++; return; }
+    if (!uid) { r.absents++; return; }                          // jamais encore réécrit depuis l'ombre : pas de copie
+    try {
+      var it = _m19Racine_().getFoldersByName(uid);
+      if (!it.hasNext()) { r.absents++; return; }
+      var f = it.next().getFilesByName(uid + '-u-ombre-A');
+      if (!f.hasNext()) { r.absents++; return; }
+      var o = JSON.parse(f.next().getBlob().getDataAsString());
+      if (o.empreinte === _sha256hex_(brut) && o.corps === brut) r.ok++; else r.ecarts++;
+    } catch (e) { r.illisibles++; }
+  });
+  return r;
 }
 
 /* 🔐 LES DONNÉES DE SANTÉ VIVENT DANS LEUR PROPRE CLÉ (01/09/2026) — idée de Michel :
@@ -431,6 +619,13 @@ function loadUserData_(email) {
 function saveUserData_(email, data) {
   const sp = PropertiesService.getScriptProperties();
   const prof = (data && data.profile) || null;
+  /* M-19 (modes 1 et 2 seulement ; mode 0 : rien de tout cela) — C10 : le registre des identités supprimées est lu AVANT toute écriture ; et l'`uid` (E1) est attribué ICI, sous le verrou de l'appelant, au premier accès. Le pointeur existant fait foi. */
+  let uid = null;
+  if (STOCKAGE_MODE_ >= 1) {
+    if (_m19Supprime_(sp, email)) throw new Error('ACCOUNT_DELETED');
+    const pAvant = _m19Pointeur_(sp.getProperty(userKey_(email)));
+    uid = (pAvant && pAvant.u) || _m19UidStocke_(sp, email) || _m19NouvelUid_();   // ⛔ jamais l'`uid` d'un ENVOI : un appareil ne choisit pas dans quel dossier on écrit (T-M19-3b)
+  }
   /* ① Extraire la santé — sans toucher à l'objet de l'appelant. */
   const sante = {}; let aSante = false;
   if (prof) _CHAMPS_SANTE_.forEach(function(c){
@@ -449,9 +644,13 @@ function saveUserData_(email, data) {
     santeOk = false;
     try {
       const js = JSON.stringify(sante);
-      sp.setProperty(santeKey_(email), _packUser_(js));
+      _m19Ecrire_(sp, santeKey_(email), 'h', uid, _packUser_(js));
       santeOk = (_unpackUser_(sp.getProperty(santeKey_(email))) === js);
-    } catch(e) { santeOk = false; }
+    } catch(e) {
+      /* M-19 (mode 2) : une panne de Drive sur `h_` ne doit JAMAIS être absorbée — l'ancien `h_` resterait lisible et, la lecture préférant `h_`, MASQUERAIT la santé que `u_` vient de recevoir (santé périmée servie en silence). On annule l'enregistrement AVANT toute écriture de `u_` : l'appareil garde sa copie locale et réessaie (règle d'or n°3). Modes 0 et 1 : inchangé. */
+      if (STOCKAGE_MODE_ === 2) throw e;
+      santeOk = false;
+    }
   }
   /* ③ `u_` sans la santé — SEULEMENT si elle est confirmée ailleurs. */
   let aEcrire = data;
@@ -462,7 +661,8 @@ function saveUserData_(email, data) {
       if (_CHAMPS_SANTE_.indexOf(k) < 0) aEcrire.profile[k] = prof[k];
     });
   }
-  sp.setProperty(userKey_(email), _packUser_(JSON.stringify(aEcrire)));
+  if (uid && aEcrire.uid !== uid) { const c = {}; Object.keys(aEcrire).forEach(function(k){ c[k] = aEcrire[k]; }); c.uid = uid; aEcrire = c; }
+  _m19Ecrire_(sp, userKey_(email), 'u', uid, _packUser_(JSON.stringify(aEcrire)));
 }
 
 // ─── Mirror Sheets — best-effort, jamais bloquant ───────────
@@ -826,7 +1026,7 @@ function doGet(e) {
     csKeys.forEach(function(k){
       var raw = csp.getProperty(k) || '';
       csBefore += raw.length;
-      if (raw.slice(0, 3) === 'GZ:') { csDeja++; csAfter += raw.length; return; }
+      if (raw.slice(0, 3) === 'GZ:' || raw.slice(0, 2) === 'P:') { csDeja++; csAfter += raw.length; return; }   // M-19 : un pointeur n'est jamais recompressé
       var packed = _packUser_(raw);
       if (packed !== raw && _unpackUser_(packed) === raw) { csp.setProperty(k, packed); csDone++; csAfter += packed.length; }
       else { if (packed !== raw) csVerifKo++; csAfter += raw.length; }
@@ -1134,7 +1334,9 @@ function doGet(e) {
     const email = (p.email || '').toLowerCase().trim();
     const _a = _lectureAutorisee_(email, p.authCode);
     if (!_a.ok) return json_(_authRefus_(_a, true));
-    const data = loadUserData_(email);
+    const _l = _m19LectureClient_(email);
+    if (_l.refus) return _l.refus;
+    const data = _l.data;
     const prem = getPremiumStatus_(email);
     if (!data) return json_({status:'not_found', premium: prem.premium, premiumExpiry: prem.expiry});
     return json_({
@@ -1176,7 +1378,9 @@ function handleLoadProfilePost_(body) {
   /* F3 — une LECTURE qui présente le jeton de CE compte n'est pas verrouillée par les essais d'un tiers (le code reste exigé). */
   const _a = _lectureAutorisee_(email, body.authCode, _jetonDuCompte_(body.token, email));
   if (!_a.ok) return json_(_authRefus_(_a, true));
-  const data = loadUserData_(email);
+  const _l = _m19LectureClient_(email);
+  if (_l.refus) return _l.refus;
+  const data = _l.data;
   const prem = getPremiumStatus_(email);
   if (!data) return json_({status:'not_found', premium: prem.premium, premiumExpiry: prem.expiry});
   return json_({
@@ -2643,6 +2847,8 @@ function handleSaveProfile_(body) {
   } catch(err) {
     /* NUT-SYNC-02 phase A : cette erreur était SILENCIEUSE (l'app de production, en `no-cors`, ne lit rien ; Apps Script compte l'exécution comme réussie). Une ligne de journal, sans donnée ni adresse, pour qu'elle se voie. */
     Logger.log('[FT saveProfile] ERREUR : ' + String(err && err.message || err).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160));
+    /* M-19 (C10) : une identité SUPPRIMÉE n'est jamais recréée en silence — réponse nommée, NON réessayable, aucune écriture (levée avant toute écriture par `saveUserData_`). */
+    if (err && err.message === 'ACCOUNT_DELETED') return _saveProfileRep_({status:'error', ok:false, code:'ACCOUNT_DELETED', retryable:false, error:'ACCOUNT_DELETED'}, _requestId);
     /* M-02 · S2 : la réponse porte maintenant le `requestId` (voir plus haut) et un message SANS adresse — la même expression que le journal juste au-dessus. */
     return _saveProfileRep_({status:'error', ok:false, code:'SERVER_ERROR', retryable:true,
                              error: String(err && err.message || err).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160)}, _requestId);
@@ -4746,6 +4952,11 @@ function backupAllUserData_() {
       users: users
     }), 'application/json');
 
+    /* M-19 : en mode ombre ou pointeur, des NOMBRES sur l'accord entre Drive et le réservoir (jamais un contenu ni une adresse). Son propre `try/catch` : la sauvegarde ne dépend pas de cet audit. Mode 0 : rien. */
+    if (STOCKAGE_MODE_ >= 1) {
+      try { const a = _m19Audit_(all); Logger.log('[FT M19] mode ' + a.mode + ' · comptes ' + a.comptes + ' · ok ' + a.ok + ' · écarts ' + a.ecarts + ' · absents ' + a.absents + ' · une copie ' + a.uneCopie + ' · illisibles ' + a.illisibles); }
+      catch (eM) { Logger.log('[FT M19] audit impossible : ' + String((eM && eM.message) || eM).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 80)); }
+    }
     Logger.log('[FT backup Drive] ' + fileName + ' — ' + users.length + ' users' + (erreurs.length ? ' ⚠️ ' + erreurs.length + ' ERREUR(S) : ' + users.length + ' sauvegardés sur ' + userKeys.length + ' attendus' : ''));
 
     // Comptage des fichiers — alerte si le dossier grossit trop (jamais de suppression auto)
@@ -5312,7 +5523,7 @@ function _postRestauration_(relu, data, ecritSante, santeAvant, sansSante) {
   var manquants = [], residuels = [], R = relu || {}, rp = R.profile || {}, dp = data.profile || {};
   var egal = function(a, b) { return _sessCanon_(a, false) === _sessCanon_(b, false); };
   Object.keys(data).forEach(function(k) { if (k !== 'profile' && !egal(R[k], data[k])) manquants.push(k); });
-  Object.keys(R).forEach(function(k) { if (k !== 'profile' && data[k] === undefined) residuels.push(k); });
+  Object.keys(R).forEach(function(k) { if (k !== 'profile' && k !== 'uid' && data[k] === undefined) residuels.push(k); });   /* M-19 : `uid` est attribué par le serveur (jamais restauré) : ce n'est pas un résidu */
   var attendue = sansSante ? (santeAvant || {}) : ecritSante;
   Object.keys(dp).forEach(function(c) { if (_CHAMPS_SANTE_.indexOf(c) < 0 && !egal(rp[c], dp[c])) manquants.push('profile.' + c); });
   Object.keys(rp).forEach(function(c) { if (_CHAMPS_SANTE_.indexOf(c) < 0 && dp[c] === undefined) residuels.push('profile.' + c); });
@@ -5388,6 +5599,7 @@ function handleAdminRestore_(body) {
   if (!email) return json_({status:'error', error:'email required'});
   let data = body.data;
   if (!data || !data.profile) return json_({status:'error', error:'data.profile required'});
+  if (data && typeof data === 'object' && !Array.isArray(data) && 'uid' in data) { data = Object.assign({}, data); delete data.uid; }   /* M-19 : l'`uid` est INTERNE (jamais pris d'une sauvegarde ni d'un envoi) — `saveUserData_` rend celui du compte, et la postcondition ne compare pas un champ que le serveur attribue lui-même. */
   const _motifStruct = _structureCompte_(data, true);   // 🔒 V5-B : des données lisibles mais de structure inexploitable (profil en tableau ou en chaîne, objet vide…) ne sont JAMAIS écrites
   if (_motifStruct) return json_({status:'error', ok:false, error:'donnees_structure_inexploitable', motif:_motifStruct, detail:'les données à restaurer ne forment pas un compte exploitable — rien n\'a été écrit, rien n\'est inventé ni migré'});
   /* 🔒 P1 — DÉBUT (18/11/2026) IDENTITÉ DU COMPTE : aucune restauration INTER-COMPTES. `data.email = email` (plus bas) RÉÉCRIT l'adresse du fichier : sans ce contrôle, les données de B s'écrivaient chez A, réponse « ok ».

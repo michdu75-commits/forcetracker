@@ -6969,3 +6969,68 @@ Le dernier déploiement (04/12/2026) affiche **@197** : au plus **3** déploieme
 ### Suite
 
 GO **distinct** de Michel nécessaire pour : pousser la branche · brancher les bancs dans le runner + D-031 complète · intégrer sur master · déployer `Code.js` (Apps Script) · publier. IDs : M-02, M-05, M-19, S0a/S0b, G-M02 / b / c / d, `NUT-D098`, E24.
+
+
+## §185 — ⛔ LES COMPTES TIENNENT DANS UN RÉSERVOIR DE 500 Ko PARTAGÉ PAR TOUT LE MONDE : PRÉPARATION DU STOCKAGE DE SECOURS SUR DRIVE PRIVÉ (M-19, ÉTAPE 1 LOCALE, DONNÉES FICTIVES SEULEMENT) *(07/12/2026, GO technique de Michel du 06/12 : « M-19 : préparation du stockage de secours sur Drive privé, étape 1 locale avec données fictives uniquement » ; études E24 de Claude N°3)*
+
+> ⚠️ **Numéro provisoire.** §185 est le premier libre au moment de l'écriture (§184 = M-02 / M-05, même branche de départ) ; Claude N°2 peut en avoir pris un pour E21 : **le dernier qui publie renumérote** (protocole deux sessions). IDs de suivi : **M-19** (étape 1), **G-M19**, `STOCKAGE-COMPTES` E1–E5 / C1–C10, décision **D-203** (propositions de Claude, **non validées**).
+
+**Ce que cette section est — et ce qu'elle n'est pas.** Le registre du **premier pas, entièrement local**, du déplacement des comptes hors du réservoir : du code **inerte** (le mode livré est `0`), son banc, son contrôle négatif, ses limites mesurées. Ce n'est **pas** la bascule : aucun compte réel n'est touché, aucun Drive réel n'est écrit, rien n'est déployé. Le passage en « ombre » (étape 2a) puis en « pointeur » (étape 2b) demande **chacun un GO distinct de Michel**.
+
+### Le défaut, en clair
+
+Tous les comptes vivent dans les « Propriétés du script » (500 Ko partagés, 9 Ko par valeur). Elles ont été **pleines à 102 % le 29/07/2026 : plus aucune écriture pendant deux jours, sans alerte**. M-02 (§184) *prévient* ; M-19 prépare ce qui *supprime la cause* : **le compte vit sur le Drive privé du propriétaire, le réservoir ne garde qu'un pointeur de ≤ 400 octets**.
+
+### Ce qui est construit (local, `STOCKAGE_MODE_ = 0`)
+
+- **Trois modes, une constante.** `0` = réservoir seul (**comportement de @197 octet pour octet**) · `1` = **ombre** (2a : on écrit AUSSI une copie sur Drive, on ne la **lit jamais**) · `2` = **pointeur** (2b : `u_…` et `h_…` valent `P:{…}` et le compte vit sur Drive). Le mode ne change que par **un déploiement de cette constante, sur GO distinct**.
+- **Trois fichiers par compte et par genre, en rotation** (la version courante dans deux, le troisième libre) : à tout instant la dernière version validée est relisible ; **aucune suppression côté Drive** (consigne) — d'où la rotation, qui évite d'en créer à chaque envoi. Chaque écriture est **relue puis comparée** ; **un seul commit** (l'écriture du pointeur).
+- **`uid` à 160 bits, jamais dérivé de l'adresse** (E1), **jamais pris dans un envoi** : un appareil ne choisit pas dans quel dossier on écrit (témoins 3f/3g, mutant M01). Aucune adresse dans un nom de dossier ou de fichier (E2).
+- **Registre des comptes supprimés** (`COMPTES_SUPPRIMES`, empreintes HMAC, jamais d'adresse) : lu par l'écrivain central **avant** toute écriture, **fermé en cas de doute** (registre illisible ou secret absent → on n'écrit pas). Vide aujourd'hui → aucun calcul.
+- **Budgets** : pointeur ≤ 400 o (mesuré : 300), toute valeur nouvelle ≤ 8 500 o ; le registre tient **89 identités**, au-delà il **refuse** (jamais tronqué).
+- **Lecture** : `_unpackUser_` (le lecteur central, 14 usages inchangés) résout un pointeur ; **aucune copie lisible → erreur propre réessayable** (`stockage_illisible`), **jamais « compte absent »** (l'appareil croirait le compte inexistant et le recréerait) et jamais une exception qui sort de `doGet`.
+- **Migration inverse** `_m19Rapatrier_` (Drive → réservoir, relecture vérifiée, sans suppression) ; **sauvegarde nocturne** : le fichier contient les comptes **complets** (pas des pointeurs) et une ligne de journal `[FT M19]` (nombres seulement).
+
+### Les huit états *(consigne de Michel, 27/11/2026)*
+
+| État | M-19 étape 1 |
+|---|---|
+| **Signalé** | oui : panne du 29/07 (102 %), E24 de N°3 (§4), `STOCKAGE-COMPTES.md` E1–E5 / C1–C10, mandat de Michel du 06/12 |
+| **Reproduit** | **sans objet pour un correctif préventif** : le défaut est la panne passée ; le témoin de non-régression est « mode 0 = octet pour octet » (T-M19-0) |
+| **Diagnostiqué** | oui : les 9 lectures de `u_…` et les 5 de `h_…` passent par **le lecteur central** `_unpackUser_`, et toute écriture par **l'écrivain central** `saveUserData_` : **deux endroits à modifier, pas quatorze** (T-M19-4a/4b : un accès direct à la valeur d'un compte hors d'une fonction classée fait rougir le banc) |
+| **Correctif préparé** | oui |
+| **Correctif appliqué** | **branche locale seulement** `claude/stockage-m19-etape1-2026-12-06` (non poussée, non intégrée) |
+| **Testé** | **banc `tools/banc_m19.js` : 88 ✅ / 0 ❌** (vrai `Code.js` dans un vm, Drive et propriétés en mémoire, adresses fictives `example.test`) ; **rouge avant mesuré : sur le code d'avant (`c5e1d219`), aucune des 11 sections n'est verte** · **mutations `tools/mut_m19.py` : 30 / 30 conformes** (29 mutants tués + 1 équivalent documenté) · banc F2 (« serveur d'avant ») **222 ✅ / 0 ❌** · voisins : voir ci-dessous |
+| **Validé** | **pour le principe** (E24 : « Oui aux recommandations sur le principe », Michel 05/12 ; GO technique du 06/12 limité aux travaux **locaux**). ⛔ **Le code n'est PAS validé** ; aucune recette ; **aucune mesure sur un vrai Drive** |
+| **Déployé** | **NON** (Apps Script reste @197 ; l'application reste `ft-v1272`) |
+
+**Environnement des preuves** : conteneur Linux, Node v22 ; **un Drive FICTIF en mémoire** (pannes injectées : à chaque étape d'écriture, avant et au milieu ; copie tronquée en silence ; Drive hors service), **aucun vrai Drive, aucun vrai serveur Apps Script, aucun compte réel**.
+
+### Ce que le banc a mesuré (et qui n'était pas évident)
+
+1. **Une panne à chaque étape d'écriture ne perd rien, ne double rien et ne sert jamais une version plus ancienne** (T-M19-2b/2c/2d/2e/2g). Seul état « mixte » possible : l'ancien compte avec la santé NOUVELLE (la santé s'écrit en premier — plus récente, jamais plus ancienne).
+2. **Mode 0 : mêmes comptes lus, mêmes valeurs octet pour octet, aucune propriété créée, aucun appel à Drive** (T-M19-0d/0e/0f/0g). Le « code d'avant » se reconstruit depuis le diff réel (`tools/gen_m19_avant.py`, 12 paires vérifiées par empreinte) : le banc ne se juge pas lui-même.
+3. **Coût en mode 2 : 4 écritures Drive et 9 appels par enregistrement** (santé + compte). *La latence réelle d'un Drive n'est PAS mesurée* — c'est précisément ce que l'étape 2a (ombre) doit établir avant tout passage en 2b.
+4. **⚠️ LIMITE MESURÉE (T-M19-8) : le `Code.js` de @197, repointé sur un réservoir en état 2b, ne REFUSE pas — il lit un pointeur comme « compte absent » et, à l'enregistrement, REMPLACE le pointeur par un compte neuf.** Le compte d'origine reste intact **sur Drive** (rien n'est jamais supprimé). **La parade** : revenir à `STOCKAGE_MODE_ = 0` puis `_m19Rapatrier_` compte par compte **avant** tout repointage de l'ancien code (T-M19-8f : @197 relit alors le compte normalement). État 2a : @197 lit et écrit normalement (8b/8c).
+5. **Deux défauts trouvés PAR le banc pendant la qualification, corrigés avant la livraison** : (a) un `uid` lu dans l'envoi aurait laissé un appareil choisir son dossier — remplacé par « pointeur existant → compte stocké → nouveau » ; (b) en mode 2, une panne d'écriture de la santé absorbée laissait un ancien `h_` **masquer** la santé fraîche de `u_` — on propage désormais l'échec **avant** d'écrire `u_`. Et un troisième trouvé en écrivant le témoin 1j : `loadProfile` (GET et POST) laissait sortir `M19_ILLISIBLE` de la route — corrigé par `_m19LectureClient_`.
+6. **Limites connues, écrites** : deux pointeurs **échangés à la main** dans le réservoir ne sont pas détectés à la lecture (T-M19-3h : le pointeur porte l'`uid`, pas l'adresse ; aucune route ne peut le faire) · le garde de `compressStore` qui ne recompresse jamais un pointeur est **redondant** (mutant équivalent M30, un pointeur est plus court que son gzip) · la **suppression d'un compte** laisse ses copies Drive (aucune suppression Drive n'est permise) : **décision de Michel nécessaire** (voir réserves).
+
+### Voisins rejoués
+
+`banc_m02` 54 ✅ · `banc_m05` 19 ✅ · `banc_nut_secu_p1` 82 ✅ · `banc_nut_sync01` 49 ✅ · `banc_nut_sync_envoi` 124 ✅ · `banc_nut_d141_minimal` 120 ✅ · `banc_nut_fiabilite` 146 ✅ · `banc_nut_miroir_fnl` 14 ✅ · `banc_nut_v2_p1_croise` 16 ✅ · `banc_sec_f2f3` 85 ✅ (10 bancs voisins, **0 rouge**) · banc F2 (« serveur d'avant » reconstruit **M-19 d'abord**, puis M-02 / M-05, puis la récupération) **222 ✅**.
+
+### Règle #11 (annonce à l'utilisateur)
+
+**Aucune annonce** : le mode livré est `0`, **rien ne change pour la personne** (ni écran, ni message, ni repère). À l'étape 2b, la personne n'aura toujours rien à faire. Pas de pop-up, pas de point rouge (R25).
+
+### R17 — les quatre compteurs (code applicatif seulement)
+
+**Données persistées ajoutées : 3 propriétés** (`COMPTES_SUPPRIMES`, `M19_SECRET`, `M19_STATS`, créées **seulement** en modes 1–2 ou à la première marque d'une suppression ; **0 en mode 0**) **+ 1 champ `uid` dans le compte (modes 1–2) + des fichiers Drive** (`ft-comptes/<uid>/`, 3 par compte et par genre ; **0 en mode 0**) · **fichiers applicatifs touchés : 1** (`Code.js`) · **lignes ajoutées − retirées : +219 − 7 = +212** · **anciens chemins supprimés ou fusionnés : 0** (les lectures de `u_…` / `h_…` passaient déjà par `_unpackUser_` et l'écriture par `saveUserData_` ; M-19 y branche le Drive, il ne supprime ni ne fusionne aucun chemin). *R17 s'est déclenchée (donnée persistée, nouveau chemin d'exécution) : le bénéfice — supprimer la cause de la panne du 29/07 plutôt que la surveiller — a été pesé par Michel (E24 + GO) ; le STOP « proposer plus simple » ne s'applique pas, mais **le mode 0 inerte et la rotation sans suppression sont les deux choix qui bornent le coût**.*
+
+### Réserves
+
+① **Aucun vrai Drive** : latence, quotas Apps Script/Drive (appels par jour), droits du compte — tout est à mesurer à l'étape 2a. ② **Suppression d'un compte** : les copies Drive restent (aucune suppression Drive permise) ; le registre `COMPTES_SUPPRIMES` empêche seulement leur **réécriture** ; l'effacement réel est **une décision de Michel** (E24 §4 / C10). ③ **La parade du retour arrière est une procédure d'exploitation** (T-M19-8f), pas un automatisme. ④ **Choix de mise en œuvre de Claude, à valider** : rotation à trois fichiers · constante de mode · registre fermé en cas de doute · `uid` jamais pris d'un envoi · échec de la santé propagé en mode 2 (D-203). ⑤ **Le garde de `compressStore`** est redondant (équivalent documenté). ⑥ `docs/PROMPT-MILO-REEL.txt` est périmé (constants.js) — non bloquant, à régénérer depuis le dépôt principal. ⑦ **Routes secondaires non rejouées en mode 2** : `verifyConfirmCode` et `setAccessCode` avalent les erreurs (`catch(e2){}`), `handlePushHealth_` (×2) et `handleSummarizeCoach_` écrivent via `saveUserData_` : leur comportement quand le Drive refuse n'est qualifié qu'en mode 0 — **à qualifier avant l'étape 2b** (le banc couvre les routes `saveProfile`, `loadProfile`, `logSession`-via-profil, la restauration admin et la sauvegarde nocturne). ⑧ **Les bancs `banc_m19` / `mut_m19` ne sont pas encore branchés dans le runner D-031** : leurs identités ne sont donc pas calibrées (la calibration exige une D-031 complète + une répartie, sur GO).
+
+### Suite
+
+GO **distinct** de Michel pour : pousser la branche · brancher les bancs dans le runner + D-031 complète (calibrage des identités) · intégrer · **mesurer sur un Drive réel** (2a) · déployer `Code.js` · publier. **Rien de ce qui précède n'est fait.** IDs : M-19, G-M19, E24, E1–E5, C1–C10.
