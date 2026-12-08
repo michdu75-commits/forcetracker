@@ -594,7 +594,6 @@ html #root.on-log.seance-on:not(.on-home) .screens{margin-top:0;}   /* ⚠️ `:
    ⛔ `.help-item`, `.help-item-icon` (masqué, jamais retiré), `.help-item-text` : lus par les audits et les tests. Zone sûre : `env(safe-area-inset-bottom)` (viewport-fit=cover). */
 .aide-wrap [hidden]{display:none !important;}
 .aide-q{display:block;width:100%;min-height:44px;margin:2px 0 8px;font-size:16px;}
-.aide-q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;}
 .aide-nb{font-size:13.5px;line-height:1.5;color:var(--t2);margin:0 2px 8px;}
 .aide-it{display:block;padding:0;border-bottom:1px solid var(--sep);}
 .aide-it.help-item{display:block;padding:0;}

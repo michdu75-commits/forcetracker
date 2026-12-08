@@ -639,7 +639,7 @@ function _pleinEcranAndroid(){try{return /Android/i.test(navigator.userAgent)&&w
    Classes lues par les audits et les tests, conservées : `.help-item`, `.help-item-icon` (masqué : une icône par groupe au plus), `.help-item-text`, `#help-content`. */
 function _aideEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _aideTxt(h){try{return String(new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}}
-function _aideNorm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+function _aideNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function _aideTitre(h){
   const court=(x,n)=>x.length<=n?x:x.slice(0,n).replace(/\s+\S*$/,'')+'…';
   const m=/^\s*<b>([\s\S]*?)<\/b>/.exec(String(h||''));
