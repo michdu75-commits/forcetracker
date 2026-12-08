@@ -1,0 +1,28 @@
+name: Lecture seule des versions Apps Script (temporaire, branche jetable)
+
+# TEMPORAIRE — créé le 08/12/2026 par Claude N°1 sur une branche jetable (jamais sur master).
+# Il ne fait QU'UNE chose : compter les versions Apps Script (clasp list-versions, lecture seule)
+# avant la publication de ft-v1273. Il ne pousse rien, ne déploie rien, ne modifie rien.
+on:
+  push:
+    branches: ['claude/lecture-versions-appsscript-2026-12-08']
+
+jobs:
+  compter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer clasp
+        run: npm install -g @google/clasp@3.3.0
+      - name: Restaurer l'authentification clasp (depuis le secret)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+      - name: Compter les versions (lecture seule)
+        run: |
+          clasp list-versions --json > /tmp/versions.json 2> /tmp/versions.err || { echo "::error::clasp list-versions a échoué"; head -c 300 /tmp/versions.err | sed 's/[A-Za-z0-9_-]\{30,\}/…/g'; exit 1; }
+          python3 tools/versions_appsscript.py < /tmp/versions.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -c "import json;d=json.load(open('/tmp/versions.json'));print('NOMBRE_DE_VERSIONS=%d' % len(d));print('PLUS_RECENTE=%d' % max(v['versionNumber'] for v in d))"
