@@ -868,7 +868,7 @@ function applyDropset(){
      et fabriquait un `0` quand rien n'était connu. Maintenant : la 1ʳᵉ série qui a une charge CONNUE (zéro compris) fait la base ; sinon la base reste INCONNUE (`null`) et les paliers aussi — on n'invente rien. `ancre` = la série dont la base vient : son PDC / « à vide » se recopie. */
   const kgDe=s=>(s&&_kgConnu(s.kg)&&isFinite(+s.kg))?+s.kg:null;
   let ancre,baseReps;
-  if(!derniere){                                                 // rien de fait : le départ d'avant — de la source ADMISSIBLE seulement (`_reprise`, 17/11/2026 lot C), jamais la dernière fois d'un autre programme
+  if(!derniere){                                                 // rien de fait : le départ d'avant — de la source ADMISSIBLE seulement (`_reprise`, 17/11/2026 lot C) — la suggestion grise ne vient jamais d'un autre programme ; ce sont les CHAMPS VIDES de la séance chargée que l'étape 2 (E21, `_completerVides`) remplit, ailleurs
     const h=(_reprise(ex)||{sets:[]}).sets[0];
     ancre=(kgDe(ex.sets[0])===null&&kgDe(h)!==null)?h:ex.sets[0];  // la série du jour d'abord (zéro écrit compris) ; sinon la source admissible
     baseReps=ex.sets[0]?.reps||h?.reps||8;
@@ -1284,6 +1284,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     +`<div class="ex-name">${_escNote(ex.name)}${_uniTag} <span style="color:var(--t3);font-weight:400;font-size:13px">▾</span></div>`
     +``
     +`<div class="ex-meta">${doneSets.length}/${ex.sets.length} ${(ex.dropset&&!_dropDebut(ex))?'palier':'série'}${ex.sets.length>1?'s':''}${ex.dropset?' · '+(ex.dropset.direction==='down'?'⬇':'⬆')+ex.dropset.pct+'%':''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · 1RM ~'+fmt(maxRM)+'kg':''}${_recLest?' · lest max +'+fmt(_recLest.lest)+' kg':''}</div>`
+    +_provLigne(ex)               // 🏷️ E21 B1 : d'où viennent les charges — une ligne discrète, en mémoire seulement
     +`</div>`
     +`<div style="pointer-events:auto;flex-shrink:0;display:flex;align-items:center;gap:4px;" onclick="event.stopPropagation()">`
     +((!inGroup&&!ex.dropset&&exCount>1)?_gripHtml(ei):'')
@@ -2225,7 +2226,7 @@ function toggleSet(ei,si){
   }
   /* ⚖️ D-164 — un montant tapé puis « Entrée » / ✓ sans quitter le champ : il est lu ICI, avec son sens (le champ d'une charge au poids du corps n'est jamais lu comme des kilos). */
   if(row&&!set.done&&(_pdcDe(set)!==null||_pdcAttendu(ei,si))){ const _ki=row.querySelectorAll('.sinp')[1]; if(_ki&&_ki.value!==_pdcChampTxt(ei,si,set))_pdcSaisie(ei,si,_ki.value); }
-  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
+  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme (E21, ft-v1273 : les champs VIDES, eux, se remplissent au chargement par `_completerVides`, avec leur provenance) : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
   if(row){const inps=row.querySelectorAll('.sinp');if(!set.reps&&inps[0])set.reps=parseInt(inps[0].value||inps[0].placeholder)||0;
     if(!set.kg&&inps[1]&&_pdcDe(set)===null){ const _pd=inps[1].value?null:_pdcLire(inps[1].placeholder);   // la suggestion grise « PDC+10 » (la dernière fois) se reprend telle quelle, jamais lue comme 10 kg
       /* ⚖️ D-164 — une charge INCONNUE (`null`) validée sans qu'on ait rien tapé ni de suggestion à reprendre RESTE inconnue : valider une série n'invente pas un zéro (un « 0 » tapé, lui, est un zéro écrit). */
@@ -3984,8 +3985,8 @@ function chainInputs(ids,lastFn){
 }
 function addSet(ei){
   const ex=S.wkt.exs[ei];
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : ce jour de ce programme, ou la
-     dernière séance libre), jamais « la dernière fois du même nom, tous programmes confondus ». ⚠️ PAR RÔLE, pas par position (voir _prevAligne) : la nouvelle série est une série de TRAVAIL, elle se compare aux séries de travail d'avant. */
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1273),
+     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement)). ⚠️ PAR RÔLE, pas par position (voir _prevAligne) : la nouvelle série est une série de TRAVAIL, elle se compare aux séries de travail d'avant. */
   const p=_reprisesPour(ex, ex.sets.concat([{type:'N'}])).pop();
   /* Repli : une COPIE VOLONTAIRE de la DERNIÈRE série de CET exercice dans la séance en cours (une copie de séance, pas de l'historique : elle reste) → une nouvelle série ne repart jamais « à vide ».
      Une charge inconnue (`null`) se copie inconnue : jamais transformée en zéro (D-164). */
@@ -4199,10 +4200,11 @@ function addExercise(name){
   const prev=getPrev(name);
   // Pré-remplissage PAR SÉRIE depuis la séance précédente (série i → prev[i], repli dernière série).
   const _mod=[0,1,2].map(i=>({type:i===0&&prev.length?'É':'N'}));
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : ce jour de ce programme, ou la dernière séance libre — jamais « la dernière fois du même nom,
-     tous programmes confondus ». Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main, comme ici : le nom seul) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1273),
+     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
+  { const _rr=_reprise(name); if(_rr) sets.forEach((s,i)=>{ if(_pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',_rr.nature,_rr.sess&&_rr.sess.date,_rr.nature==='derniere'?_extraSource(_rr.sess):''); }); }   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement)
   S.wkt.exs.push({name,sets});
   _expandedEx=S.wkt.exs.length-1;
   persist();renderExBlocks();
@@ -8165,12 +8167,50 @@ function _restBrut(ex,s){
        la note (`_impLireCharges`) ; un texte sans chiffre (« charge confortable ») ne devient jamais un nombre.
    Forme canonique d'un tableau de charges : nombre > 0 · `'vide'` · `null` (non renseignée), toujours de la longueur des séries. Lecture idempotente. */
 const _KG_VIDE=/^(?:(?:la )?barre(?: (?:a vide|seule|vide))?|(?:a )?vide)$/;
-function _kgLu(v){
+/* 🏋️ E21 B3 (v3 §3.4, D-d, GO de Michel du 05/12/2026 ; D-166 MAINTENUE) — LA MENTION « PAR HALTÈRE » N'EST PLUS CONVERTIE EN SILENCE. Défaut avéré (lecture, dossier E20) : « 24 kg par haltère » valait 24 — `parseFloat` s'arrête au premier mot, la mention disparaissait sans un mot, et une
+   charge de DEUX haltères (48 au total, la convention de l'app : « le poids qui bouge ») était enregistrée à moitié. LIGNE PAR LIGNE, jamais sur la foi d'une seule ligne : une mention écrite sur une ligne ne vaut que POUR CETTE LIGNE.
+   · « par haltère » (et « /haltère », « chaque haltère », « par main », « each », « per dumbbell ») : exercice du catalogue à DEUX haltères → le TOTAL (×2) ; exercice à un bras (`estUnilateral`, D-166) → le poids écrit ; exercice INCONNU ou autre matériel → aucune conversion (charge non lue, le texte reste en note) ;
+   · « au total » / « en tout » : tel qu'écrit ; · « 2 × 24 kg », « 24 kg × 2 », « 2 haltères de 24 » : ambigu (deux haltères ? deux séries ?) → non lu, la PERSONNE tranche pour cette ligne (aperçu) ;
+   · un nombre SEUL sur un exercice à deux haltères : voir `_impLireCharges` (une question pour le document, ou un choix par ligne si le document mêle les deux écritures).
+   ⛔ Aucun nom d'exercice n'entre dans `_kgLu` : la CLASSE de l'exercice (`cls`, valeur ou fonction paresseuse) vient de `_classeHalteres`. ⛔ Aucune conversion rétroactive ni en séance : seule la lecture d'un DOCUMENT importé. */
+const _MENT_HALT=/(?:^|[^a-z])(?:par|chaque|each|per)\s*(?:haltere|halteres|main|mains|bras|dumbbell|dumbbells|db)(?![a-z])|\/\s*(?:haltere|main|db)(?![a-z])/;
+const _MENT_TOT=/(?:^|[^a-z])(?:au total|en tout|total)(?![a-z])/;
+function _kgMention(v){
+  if(typeof v!=='string')return null;
+  const s=v.trim(), z=_naz(s);
+  if(!/\d/.test(s)||_PLAGE_TXT.test(s))return null;
+  const nums=s.match(/\d+(?:[.,]\d+)?/g)||[];
+  if(nums.length===1){
+    if(_MENT_HALT.test(z))return {kind:'haltere',val:numFR(nums[0])};
+    if(_MENT_TOT.test(z))return {kind:'total',val:numFR(nums[0])};
+  }
+  const m=z.match(/^\s*2\s*(?:x|×|\*)\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*$/)||z.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*(?:x|×|\*)\s*2\s*$/)||z.match(/^\s*2\s*halteres?\s*(?:de|a)\s*(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*$/);
+  return m?{kind:'deux',val:numFR(m[1])}:null;
+}
+/* La CLASSE d'un exercice pour ces mentions : `'deux'` (exercice du catalogue à DEUX haltères, bilatéral : « Haltères » au pluriel, matériel libre, pas unilatéral) · `'un'` (exercice du catalogue qu'on refait de l'autre côté, D-166) · `null` (inconnu du catalogue, autre matériel, ou doute — jamais deviné, R29 :
+   doubler à tort une charge est une erreur qui touche la personne). Le nom est résolu COMME le regroupement de l'import (`_cleBlocImport` : rattachement `auto` seulement). */
+function _classeHalteres(name){
+  if(!name)return null;
+  let nom=String(name).trim();
+  try{ const r=(typeof _matchExercise==='function')?_matchExercise(nom):null; if(r&&r.tier==='auto'&&r.match)nom=r.match; }catch(e){}
+  let cat=null; try{ cat=exNomCatalogue(nom); }catch(e){}
+  if(!cat||!exId(cat))return null;
+  try{ if(estUnilateral(cat))return 'un'; }catch(e){}
+  try{ if(_exEquip(cat)==='libre'&&/halteres(?![a-z])/.test(_naz(cat))&&!/kettlebell|goblet|gobelet|landmine|farmer|fermier|swing/.test(_naz(cat)))return 'deux'; }catch(e){}
+  return null;
+}
+function _kgLu(v,cls){
   if(v==null||v==='')return {n:null,vide:false};
   if(typeof v==='number')return (isFinite(v)&&v>=0)?{n:v,vide:false}:{n:null,vide:false};
   const s=String(v).trim();
   if(_KG_VIDE.test(_naz(s)))return {n:0,vide:true};
   if(!/\d/.test(s))return {n:null,vide:false};
+  const mt=_kgMention(s);                                               // E21 B3 : la mention écrite sur CETTE ligne décide de CETTE ligne
+  if(mt){
+    if(mt.kind==='total')return {n:mt.val,vide:false,mention:mt};
+    if(mt.kind==='haltere'){ const c=(typeof cls==='function')?cls():cls; return (c==='deux'||c==='un')?{n:c==='deux'?2*mt.val:mt.val,vide:false,mention:mt}:{n:null,vide:false}; }
+    return {n:null,vide:false,amb:mt};                                  // « 2 × 24 » : deux haltères ou deux séries ? la PERSONNE tranche (aperçu, pour cette ligne)
+  }
   if(/\d\s*[x×*]\s*\d/i.test(s))return {n:null,vide:false};             // « 2 x 30 kg » : deux haltères ou deux séries ? on ne devine pas (R29) — jamais « 2 kg »
   /* ⚖️ D-164 / D-166 (16/11/2026) — DEUX LECTURES QUI CONVERTISSAIENT EN SILENCE, mesurées : `parseFloat` s'arrête au premier mot, donc « 10 kg lest » valait 10 kg (c'est un
      LEST, pas une charge : le poids du corps n'y est pas) et « 2 haltères de 15 » valait 2 kg (deux haltères de 15 : 15 chacun ou 30 en tout ?). Aucune des deux n'est une charge
@@ -8180,17 +8220,28 @@ function _kgLu(v){
   const x=numFR(s.replace(/kg/ig,''));                                  // « 137,5 kg » → 137.5 ; « 57-63 » → 57 (parseFloat s'arrête au tiret : la BORNE BASSE)
   return (isFinite(x)&&x>=0)?{n:x,vide:false}:{n:null,vide:false};
 }
-function _kgCanon(ex,n){
+/* `lire` (E21 B3) : vrai SEULEMENT à la réception du document (`_impLireCharges`) — alors `lig` dit, série par série, ce que la lecture a retenu d'une MENTION (`ment` : « 48 kg (écrit : 24 kg par haltère) »), d'une écriture ambiguë (`amb` : « 2 × 24 ») ou d'un NOMBRE SEUL sur un exercice à deux haltères (`nu`).
+   Partout ailleurs (`_seriesImport`, l'aperçu : des charges déjà canoniques) la classe de l'exercice n'est même pas calculée tant qu'aucune mention n'est lue (le rattachement catalogue coûte). */
+function _kgCanon(ex,n,lire){
   const brut=(ex&&Array.isArray(ex.kgPerSet))?ex.kgPerSet:[];
+  let _c; const cls=()=>(_c===undefined?(_c=_classeHalteres(ex&&ex.name)):_c);
+  const ligne=(lu,txt,i)=>{
+    if(!lire)return null;
+    const ecrit=(typeof txt==='string')?txt.trim():(txt==null?'':String(txt)+' kg');
+    if(lu.amb)return {i,t:'amb',ecrit,val:lu.amb.val,choix:null,init:null};
+    if(lu.mention&&lu.mention.kind==='haltere'&&lu.n>0)return {i,t:'ment',ecrit,val:lu.mention.val,kg:lu.n};
+    if(!lu.mention&&lu.n>0&&!lu.vide&&cls()==='deux')return {i,t:'nu',ecrit,v:lu.n,choix:null,init:lu.n};
+    return null;
+  };
   if(brut.length){
-    const lus=brut.map(_kgLu);
+    const lus=brut.map(v=>_kgLu(v,cls));
     if(brut.length!==n)                                                  // ⛔ jamais aligné : on ne sait pas QUELLE série manque
-      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n)};
+      return {kgs:Array(n).fill(null),partiel:lus.filter(x=>x.n>0||x.vide).map(x=>x.vide?'à vide':x.n),lig:[]};
     const positif=lus.some(x=>x.n>0);
-    return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null};
+    return {kgs:lus.map(x=>x.n>0?x.n:((x.vide||(x.n===0&&positif))?'vide':null)),partiel:null,lig:lus.map((x,i)=>ligne(x,brut[i],i)).filter(Boolean)};
   }
-  const u=_kgLu(ex&&ex.kg);                                              // une charge pour tout l'exercice
-  return {kgs:Array(n).fill(u.n>0?u.n:(u.vide?'vide':null)),partiel:null};
+  const u=_kgLu(ex&&ex.kg,cls);                                          // une charge pour tout l'exercice
+  return {kgs:Array(n).fill(u.n>0?u.n:(u.vide?'vide':null)),partiel:null,lig:Array.from({length:n},(_,i)=>ligne(u,ex&&ex.kg,i)).filter(Boolean)};
 }
 /* La forme CANONIQUE d'une lecture : ce que `_fusionneBlocImport` et `_impMaterialiser` réécrivent dans `kgPerSet` (le `0` et le `null` ne se confondent plus). */
 function _kgPerSetDe(x){ return x.kgs.map((k,i)=>x.vides[i]?'vide':(k>0?k:null)); }
@@ -8199,6 +8250,9 @@ function _kgPerSetDe(x){ return x.kgs.map((k,i)=>x.vides[i]?'vide':(k>0?k:null))
    par le mot. ⛔ Une seule fois (idempotent) et seulement quand le document a écrit une fourchette — jamais une phrase inventée. Le nombre, lui, est lu par `_kgLu` / `_seriesImport`. */
 const _PLAGE_TXT=/^\s*\d+(?:[.,]\d+)?\s*(?:[-–—‐‑−]|à|a)\s*\d+(?:[.,]\d+)?\s*(?:kg)?\s*$/i;
 function _impLireCharges(){
+  /* E21 B3 — UN DOCUMENT « MIXTE » (au moins une charge qui porte sa propre mention, « par haltère » ou « au total ») : aucune hypothèse globale — le document sait distinguer les deux écritures, donc un nombre SEUL est ambigu pour de bon : un choix par ligne (jamais écrasé par une réponse globale). */
+  const mixte=((_impExtracted&&_impExtracted.days)||[]).some(day=>(day.exercises||[]).some(ex=>ex&&[ex.kg].concat(Array.isArray(ex.kgPerSet)?ex.kgPerSet:[]).some(v=>{ const m=_kgMention(v); return !!m&&(m.kind==='haltere'||m.kind==='total'); })));
+  if(_impExtracted)_impExtracted._kgMixte=mixte;
   ((_impExtracted&&_impExtracted.days)||[]).forEach(day=>(day.exercises||[]).forEach(ex=>{
     if(!ex)return;
     const n=(ex.repsPerSet&&ex.repsPerSet.length)?ex.repsPerSet.length:Math.max(1,parseInt(ex.sets)||1);
@@ -8208,19 +8262,66 @@ function _impLireCharges(){
     /* ⛔ D4 (nuit du 15 au 16/11) — « PRÉSERVER L'INFORMATION SOURCE » : une charge ÉCRITE mais qu'on ne sait pas lire (« 2 x 30 kg » : deux haltères ou deux séries ? · « Charge adaptée » · « confortable »)
        restait « non renseignée » SANS QUE RIEN NE LE DISE : le texte du document disparaissait, l'aperçu ne montrait ni charge ni raison. Le texte reste maintenant à la FIN de la note (une fois, jamais en double si la note
        le porte déjà) et l'aperçu le DIT ; aucun nombre n'est deviné (R29). Les fourchettes (ci-dessus) et les tableaux incomplets (ci-dessous) avaient déjà leur trace : c'était le seul cas sans. */
-    const nonLus=[], illisible=v=>{ if(typeof v!=='string')return; const s=v.trim(); if(!s||!/[A-Za-zÀ-ÿ0-9]/.test(s)||!s.replace(/kg/ig,'').trim()||_PLAGE_TXT.test(s))return; const k=_kgLu(s); if(k.n===null&&!k.vide&&nonLus.indexOf(s)<0)nonLus.push(s); };
+    const nonLus=[], illisible=v=>{ if(typeof v!=='string')return; const s=v.trim(); if(!s||!/[A-Za-zÀ-ÿ0-9]/.test(s)||!s.replace(/kg/ig,'').trim()||_PLAGE_TXT.test(s))return; const k=_kgLu(s,()=>_classeHalteres(ex.name)); if(k.n===null&&!k.vide&&nonLus.indexOf(s)<0)nonLus.push(s); };
     illisible(ex.kg); (Array.isArray(ex.kgPerSet)?ex.kgPerSet:[]).forEach(illisible);
-    const K=_kgCanon(ex,n);
+    const K=_kgCanon(ex,n,true);
+    /* E21 B3 — un nombre SEUL d'un exercice à deux haltères : « non renseignée » jusqu'à la réponse de la personne, le texte ÉCRIT reste en note (décision de Michel du 05/12/2026, relayée par N°3 : « conserver le texte original, sans interpréter silencieusement une charge par haltère comme un total ») ; dans un document SANS mention la réponse est UNE question pour le document (`impHaltDoc`), dans un
+       document MIXTE un choix par ligne. Sans réponse, l'historique remplit la charge en séance (D-b). Ranger « 24 » dans le champ faute de réponse, c'est le ranger comme un TOTAL — le défaut d'origine. */
+    K.lig.forEach(e=>{ if(e.t==='nu'){ K.kgs[e.i]=null; e.init=null; } });
+    if(K.lig.length)ex._kgLig=K.lig; else delete ex._kgLig;              // transitoire (comme `_kgPartiel`) : l'aperçu le dit, jamais enregistré dans le programme
     ex.kgPerSet=K.kgs;                                                   // la forme canonique, à la longueur des séries
     if(K.partiel)ex._kgPartiel=[{nom:ex.name,n,valeurs:K.partiel}]; else delete ex._kgPartiel;
     if(nonLus.length)ex._kgNonLue=nonLus;                                // transitoire (comme `_kgPartiel`) : l'aperçu le dit, jamais enregistré dans le programme
     vus.forEach(x=>{ const note=String(ex.note||''); if(note.indexOf(x.m)<0)ex.note=(note?note+' | ':'')+x.lib+' : '+x.m; });
     nonLus.forEach(m=>{ const note=String(ex.note||''); if(note.indexOf(m)<0)ex.note=(note?note+' | ':'')+'Charge non lue : '+m; });
+    (ex._kgLig||[]).forEach(e=>_kgNoteLig(ex,e));                         // E21 B3 : le texte ÉCRIT d'une mention ou d'un nombre ambigu reste dans la note, avec ce qui a été retenu
     if(K.partiel&&K.partiel.length){      // les valeurs LUES d'une lecture incomplète restent écrites À LA FIN de la note, une fois : l'aperçu disparaît à « Enregistrer », la note non (R29 : on montre les éléments, la personne place)
       const note=String(ex.note||''), lues='Charges lues : '+K.partiel.join(' · ')+' ('+K.partiel.length+' pour '+n+' série'+(n>1?'s':'')+')';
       if(note.indexOf(lues)<0&&!/\d+ pour \d+ s[ée]ries?/i.test(note))ex.note=(note?note+' | ':'')+lues;   // le Worker préparé écrit déjà « (4 pour 5 séries) » : jamais deux fois
     }
   }));
+}
+/* 🏋️ E21 B3 — LES RÉPONSES DE LA PERSONNE, UN SEUL PROPRIÉTAIRE (R2). `ex._kgLig` (transitoire, jamais enregistré) : une entrée par série concernée — `ment` (lue d'une mention, rien à répondre), `amb` (« 2 × 24 » : deux haltères ou deux séries ?), `nu` (un nombre SEUL d'un exercice à deux haltères). `choix` = la réponse, `init` = la charge de réception
+   (rien, ou le nombre tel qu'écrit) : « annuler » y revient. Une réponse écrit la charge DANS `kgPerSet` et dans la note — le texte écrit n'est jamais perdu. ⛔ Aucune conversion hors de ce geste. */
+function _kgRetenu(e,choix){
+  if(e.t==='amb')return choix==='deux'?2*e.val:(choix==='serie'?e.val:null);
+  if(e.t==='nu')return choix==='haltere'?2*e.v:(choix==='total'?e.v:(choix==='vide'?null:e.init));
+  return e.kg;
+}
+function _kgNoteLig(ex,e){
+  const esc=String(e.ecrit).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp('(?: \\| )?(?:Charge non lue|Charge écrite|Charge non précisée) : '+esc+'(?: \\((?:retenu[^)]*|par haltère ou au total \\?)\\))?');
+  let seg='';
+  if(e.t==='ment')seg='Charge écrite : '+e.ecrit+' (retenu : '+(+e.kg)+' kg'+(e.kg===2*e.val?' au total, deux haltères':', le poids d\'un haltère')+')';   // ⛔ « un seul bras » était faux pour les entrées « jambe » d'`EX_UNI` (montée sur box…) : la formulation vraie dans tous les cas est « le poids d'un haltère » (relecture de N°3)
+  else if(e.t==='amb')seg=e.choix==='deux'?'Charge écrite : '+e.ecrit+' (retenu : '+(2*e.val)+' kg au total, deux haltères)':(e.choix==='serie'?'Charge écrite : '+e.ecrit+' (retenu : '+e.val+' kg par série)':'Charge non lue : '+e.ecrit);
+  else if(e.t==='nu'){
+    if(e.choix==='haltere')seg='Charge écrite : '+e.ecrit+' (retenu : '+(2*e.v)+' kg au total, deux haltères)';
+    else if(e.choix==='vide'||(e.choix==null&&e.init===null))seg='Charge non précisée : '+e.ecrit+' (par haltère ou au total ?)';
+  }
+  const note=String(ex.note||''), had=re.test(note);
+  let out=note;
+  if(had)out=note.replace(re,m=>seg?((m.indexOf(' | ')===0?' | ':'')+seg):'');
+  else if(seg)out=(note?note+' | ':'')+seg;
+  ex.note=out.replace(/^ \| /,'');
+}
+function _kgChoisir(ex,e,choix){
+  e.choix=choix||null;
+  const v=_kgRetenu(e,e.choix);
+  if(Array.isArray(ex.kgPerSet))ex.kgPerSet[e.i]=v>0?v:null;
+  _kgNoteLig(ex,e);
+}
+/* Les entrées qu'une PERSONNE peut trancher, regroupées par texte écrit (une charge d'exercice écrite une fois vaut pour toutes ses séries : une seule proposition). */
+function _kgGroupes(ex){
+  const g=[];
+  ((ex&&ex._kgLig)||[]).forEach(e=>{ if(e.t==='ment')return; const k=e.t+'|'+e.ecrit; let x=g.find(y=>y.k===k); if(!x){ x={k,t:e.t,ecrit:e.ecrit,val:e.val,v:e.v,es:[]}; g.push(x); } x.es.push(e); });
+  return g;
+}
+function impHaltLigne(di,ei,gi,choix){ const ex=_impEx(di,ei), g=ex&&_kgGroupes(ex)[gi]; if(!g)return; g.es.forEach(e=>_kgChoisir(ex,e,choix)); _renderImpConfirm(); }
+function impHaltDoc(choix){
+  const d=_impExtracted; if(!d||d._kgMixte)return;                       // un document MIXTE n'a pas de réponse globale : un choix par ligne
+  d._kgHalt=choix||null;
+  (d.days||[]).forEach(day=>(day.exercises||[]).forEach(ex=>((ex&&ex._kgLig)||[]).forEach(e=>{ if(e.t==='nu')_kgChoisir(ex,e,choix||null); })));
+  _renderImpConfirm();
 }
 // Déplie un exercice importé en séries : c'est la MÊME convention que `_buildProgDay`
 // (repsPerSet s'il existe, sinon `sets` × `reps` uniformes) — R2, une seule règle de lecture.
@@ -8318,9 +8419,10 @@ function _cleBlocImport(ex){
 }
 function _blocCompatible(ex){ return !!ex&&!ex.supersetGroup&&String(ex.setType||'').toUpperCase()!=='D'; }
 function _fusionneBlocImport(lignes){
-  const R=[],K=[],T=[],RE=[],SP=[],PK=[],NL=[];let nW=0,nLW=0;
+  const R=[],K=[],T=[],RE=[],SP=[],PK=[],NL=[],LG=[];let nW=0,nLW=0;
   lignes.forEach(l=>{
     const x=_seriesImport(l),ty=_typesLigneImport(l),off=R.length;
+    if(Array.isArray(l._kgLig))l._kgLig.forEach(e=>LG.push(Object.assign({},e,{i:e.i+off})));   // E21 B3 : une mention / une proposition d'UNE ligne suit sa série dans l'exercice regroupé (même décalage que les séries « en couleur »)
     R.push(...x.reps);K.push(..._kgPerSetDe(x));RE.push(...x.rests);   // les charges restent CANONIQUES (barre « vide » ≠ non renseignée) et alignées ligne par ligne
     if(Array.isArray(l._kgPartiel))PK.push(...l._kgPartiel);          // une lecture incomplète d'UNE ligne reste signalée sur l'exercice regroupé
     if(Array.isArray(l._kgNonLue))l._kgNonLue.forEach(m=>{ if(NL.indexOf(m)<0)NL.push(m); });   // une charge écrite non lue d'UNE ligne aussi
@@ -8336,6 +8438,7 @@ function _fusionneBlocImport(lignes){
   o.repsPerSet=R;o.kgPerSet=K;o.setTypePerSet=T;o.sets=R.length;
   if(PK.length)o._kgPartiel=PK; else delete o._kgPartiel;
   if(NL.length)o._kgNonLue=NL; else delete o._kgNonLue;
+  if(LG.length)o._kgLig=LG; else delete o._kgLig;
   /* Repos PAR SÉRIE, toujours à la longueur des séries : une ligne sans repos garde « rien » ('') — le repos du travail ne
      déborde JAMAIS sur l'échauffement. ⛔ Et `rest` (celui de l'exercice) est vidé : `_restBrut` le lirait comme repli pour
      chaque série vide, c'est-à-dire qu'il recouvrirait le repos d'échauffement par celui du travail. */
@@ -8824,6 +8927,38 @@ function _impGroupesSeries(v){
    `null` (ou absent) = le document ne l'écrit pas ; `0` n'est PAS cela — c'est l'ancienne valeur « vide » des programmes déjà enregistrés,
    qui garde son ancien comportement. */
 function _repsHtml(r){ return (r==null)?`<span class="imp-nr">${REPS_NON_RENSEIGNE}</span>`:_escNote(String(r)); }
+/* 🏋️ E21 B3 — CE QUE L'APERÇU DIT DES CHARGES « PAR HALTÈRE » (v3 §3.4). La question du DOCUMENT : seulement si le document ne porte AUCUNE mention et qu'il a des nombres seuls sur des exercices à deux haltères ; sans réponse, ils restent NON RENSEIGNÉS et le texte écrit reste en note (aucune conversion, aucun bouton présélectionné, l'historique les remplira à la séance — décision de Michel du 05/12, relayée par N°3 ; la question informe sans bloquer, R24) ;
+   un document MIXTE n'a pas de question globale. Les lignes : « 48 kg (écrit : 24 kg par haltère) » pour une mention lue ; une proposition POUR CETTE LIGNE (« 2 × 24 », ou un nombre seul d'un document mixte), sans réponse la charge reste vide et le texte reste en note. */
+function _impHaltDocHtml(d){
+  if(!d||d._kgMixte)return '';
+  const noms=[]; (d.days||[]).forEach(day=>(day.exercises||[]).forEach(ex=>{ if(((ex&&ex._kgLig)||[]).some(e=>e.t==='nu')&&noms.indexOf(ex.name)<0)noms.push(ex.name); }));
+  if(!noms.length)return '';
+  const r=d._kgHalt;
+  const rep=r==='haltere'?'<b>Réponse : par haltère</b> — ces nombres sont doublés (le total des deux haltères, comme dans l\'app).':(r==='total'?'<b>Réponse : au total</b> — ces nombres sont gardés tels qu\'écrits.':'Sans réponse, ces charges restent <b>non renseignées</b> (le texte écrit reste dans la note) : l\'historique les remplira à la séance.');
+  return `<div class="imp-prop" id="imp-halt-doc"><div>🏋️ <b>Exercices à deux haltères</b> (${noms.map(_escNote).join(', ')}) : dans ce document, les charges sont-elles écrites <b>par haltère</b> ou <b>au total</b> ? Je ne le devine pas. ${rep}</div>`
+    +`<div class="imp-prop-b"><button class="${r==='haltere'?'imp-b-ok':''}" onclick="impHaltDoc('haltere')">Par haltère (×2)</button><button class="${r==='total'?'imp-b-ok':''}" onclick="impHaltDoc('total')">Au total</button>${r?`<button onclick="impHaltDoc(null)">Annuler</button>`:''}</div></div>`;
+}
+function _impHaltHtml(di,ei,ex,d){
+  const L=(ex&&ex._kgLig)||[]; if(!L.length)return '';
+  let h='';
+  const vus=[]; L.filter(e=>e.t==='ment').forEach(e=>{ if(vus.indexOf(e.ecrit)>=0)return; vus.push(e.ecrit); h+=`<div class="imp-info imp-halt-ment">🏋️ ${_escNote(String(+e.kg))} kg (écrit : ${_escNote(e.ecrit)})</div>`; });
+  _kgGroupes(ex).forEach((g,gi)=>{
+    const c=g.es[0].choix, b=(rep,lib,ok)=>`<button${ok?' class="imp-b-ok"':''} onclick="impHaltLigne(${di},${ei},${gi},'${rep}')">${lib}</button>`;
+    const annul=` · <span onclick="impHaltLigne(${di},${ei},${gi},null)" style="color:var(--t3);cursor:pointer;text-decoration:underline;">annuler</span>`;
+    if(g.t==='amb'){
+      if(c==='deux'||c==='serie')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='deux'?_escNote(String(2*g.val))+' kg au total (deux haltères)':_escNote(String(g.val))+' kg par série'}${annul}</div>`;
+      else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : <b>deux haltères de ${_escNote(String(g.val))}</b> ou <b>${_escNote(String(g.val))} kg sur 2 séries</b> ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('deux','Deux haltères de '+_escNote(String(g.val))+' ('+_escNote(String(2*g.val))+' au total)')}${b('serie',_escNote(String(g.val))+' kg sur 2 séries')}${b('vide','Laisser vide')}</div></div>`;
+    }else if(g.t==='nu'&&d&&!d._kgMixte){
+      if(d._kgHalt==='haltere')h+=`<div class="imp-info imp-halt-ment">🏋️ ${_escNote(String(2*g.v))} kg (écrit : ${_escNote(g.ecrit)})</div>`;      // la conversion se VOIT : « 48 kg (écrit : 24 kg) »
+    }else if(g.t==='nu'&&d&&d._kgMixte){
+      if(c==='haltere'||c==='total')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → ${c==='haltere'?_escNote(String(2*g.v))+' kg au total (par haltère)':_escNote(String(g.v))+' kg au total'}${annul}</div>`;
+      else if(c==='vide')h+=`<div class="imp-info imp-halt-lig">🏋️ « ${_escNote(g.ecrit)} » → charge laissée vide${annul}</div>`;
+      else h+=`<div class="imp-prop imp-halt-lig"><div>🏋️ « ${_escNote(g.ecrit)} » : ce document précise ailleurs « par haltère » ou « au total », pas ici. <b>Par haltère</b> (${_escNote(String(2*g.v))} au total) ou <b>au total</b> (${_escNote(String(g.v))}) ? <b>À toi de dire</b> pour cette ligne.</div><div class="imp-prop-b">${b('haltere','Par haltère ('+_escNote(String(2*g.v))+' au total)')}${b('total','Au total ('+_escNote(String(g.v))+')')}${b('vide','Laisser vide')}</div></div>`;
+    }
+  });
+  return h;
+}
 function _impLigneGroupe(g,avecLib){
   const s=g.s, n=s.length;
   const memes=s.every(x=>x.kg===s[0].kg&&!!x.vide===!!s[0].vide&&String(x.reps)===String(s[0].reps));
@@ -8910,7 +9045,8 @@ function _renderImpConfirm(){
             ${ex._echFusion?`<div class="imp-info">🔥 dont ${ex._echFusion} série${ex._echFusion>1?'s':''} d'échauffement — ${ex._echLignes} ligne${ex._echLignes>1?'s':''} du document regroupée${ex._echLignes>1?'s':''} ici</div>`:''}
             ${v.some(x=>x.reps==null)?`<div class="imp-info">🔢 Répétitions non écrites dans le document : rien n'est inventé, tu les saisiras pendant la séance.</div>`:''}
             ${(ex._kgPartiel&&ex._kgPartiel.length)?`<div class="imp-info" style="color:var(--gold);">⚠️ Charges incomplètes dans la lecture du document : ${ex._kgPartiel.map(p=>_escNote(p.valeurs.length+' charge'+(p.valeurs.length>1?'s':'')+' lue'+(p.valeurs.length>1?'s':'')+' pour '+p.n+' série'+(p.n>1?'s':'')+(p.valeurs.length?' ('+p.valeurs.join(' · ')+')':''))).join(' · ')}. Rien n'est deviné ni décalé : les charges lues restent écrites dans la note de l'exercice, tu les placeras dans l'éditeur ou à la séance.</div>`:''}
-            ${(ex._kgNonLue&&ex._kgNonLue.length)?`<div class="imp-info" style="color:var(--gold);">⚠️ Charge écrite non lue dans le document : « ${ex._kgNonLue.map(_escNote).join(' », « ')} ». Rien n'est deviné : le texte reste écrit dans la note de l'exercice, tu saisiras la charge dans l'éditeur ou à la séance.</div>`:''}
+            ${(()=>{ const nl=(ex._kgNonLue||[]).filter(m=>!_kgGroupes(ex).some(g=>g.t==='amb'&&g.ecrit===m&&(g.es[0].choix==='deux'||g.es[0].choix==='serie'))); return nl.length?`<div class="imp-info" style="color:var(--gold);">⚠️ Charge écrite non lue dans le document : « ${nl.map(_escNote).join(' », « ')} ». Rien n'est deviné : le texte reste écrit dans la note de l'exercice, tu saisiras la charge dans l'éditeur ou à la séance.</div>`:''; })()}
+            ${_impHaltHtml(di,ei,ex,d)}
             ${prop?`<div class="imp-prop"><div>🔗 Les <b>${nProp} série${nProp>1?'s':''} d'échauffement</b> juste au-dessus (« ${_escNote(prop.name)} ») semblent faire partie de cet exercice. Le nom ou le matériel n'est pas identique dans le document : <b>à toi de dire</b>.</div>`
               +`<div class="imp-prop-b"><button class="imp-b-ok" onclick="impGrouperEch(${di},${ei})">Regrouper en un exercice</button><button onclick="impGarderSepares(${di},${ei})">Garder séparés</button></div></div>`:''}
             ${ex._cardioPropose?`<div class="imp-prop"><div>🏃 Cette ligne ressemble à un échauffement de <b>cardio</b> (${_escNote(String(ex._cardioPropose.duration))} min), mais son nom n'est pas un cardio connu : <b>à toi de dire</b>. Rien n'est rangé au cardio sans ton oui ; sans réponse, elle reste un exercice et ses séries sont gardées.</div>`
@@ -8925,7 +9061,7 @@ function _renderImpConfirm(){
           </div>`;
   };
   const guillemet=String.fromCharCode(34);
-  el.innerHTML=total+_vmNouveauBandeau(_nbNeuf)+(d.days||[]).map((day,di)=>`
+  el.innerHTML=total+_impHaltDocHtml(d)+_vmNouveauBandeau(_nbNeuf)+(d.days||[]).map((day,di)=>`
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;">
       <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
       <div id="imp-day-${di}">
@@ -9066,6 +9202,59 @@ function _debutRemplacementTxt(cible){
   if(d.src==='conserve')return 'Début du cycle conservé : '+fr(d.date)+' (celui du programme remplacé).';
   return cible&&cible.startDate?'Le début du cycle du programme remplacé ('+fr(cible.startDate)+') ne peut pas être gardé (cycle déjà terminé pour la nouvelle durée) : le nouveau programme sera sans date de début.':'Sans date de début.';
 }
+/* 🔗 E21 B2 (v3 §3 · D-c, GO de Michel du 05/12/2026) — REMPLACER UN PROGRAMME NE COUPE PAS SON HISTORIQUE. Une séance enregistrée désigne son programme (`progId`), son jour (`progDayId`) et ses exercices (`exId`) par des IDENTITÉS ; un remplacement qui fabriquait un programme neuf
+   (`'p'+Date.now()`, jours et exercices sans identité) rendait toutes les séances d'avant invisibles pour le nouveau programme : les charges « s'adaptent » ne reprenaient plus rien. UN SEUL PROPRIÉTAIRE (R2), lu par l'import « Remplacer » ET par « Sauvegarder comme programme » sous le même nom.
+   RÈGLES (exactes, sans rapprochement approché — jamais un nom voisin, un ordre, un score ; le RANG n'est JAMAIS lu) :
+   · le programme remplaçant GARDE l'`id` du remplacé — sauf quand le remplacé a PLUSIEURS jours et le remplaçant UN programme SANS jours (« Sauvegarder comme programme ») : toutes les séances de tous les jours s'y rattacheraient (le programme à un seul jour « EST le jour », `_seancesDuJour`), on ne devine pas → il garde son identité neuve ;
+   · un JOUR hérite de l'identité d'un jour du remplacé SEULEMENT si le libellé est IDENTIQUE et UNIQUE des deux côtés (deux jours « HAUT DU CORPS », lourd et léger, ne reçoivent rien) ; un remplacé à UN seul jour est lu comme un jour portant le NOM du programme (les séances d'avant se rattachent par ce libellé) ;
+   · un EXERCICE (dans un jour apparié) hérite de l'`exId` SEULEMENT si le nom exact est identique et UNIQUE des deux côtés, sinon si le COMMENTAIRE (`note`) est unique parmi les blocs de ce nom des deux côtés (le rapprochement de `_prevDuJour`) ; deux blocs que rien ne distingue n'héritent de rien ;
+   · les SÉRIES n'héritent de rien (les séries d'une séance d'avant se rapprochent par rôle, `_seriesAvant`) ;
+   · `prescritLe` (l'instant où CE document a écrit ses prescriptions) se pose à l'import et au remplacement, JAMAIS dans `ed` (réservé aux retouches manuelles) : la table de priorité de `_exsDeProgramme` compare cet instant à la dernière séance du jour et aux retouches.
+   ⛔ Lecture seule de `remplace` ; aucune séance, aucun record n'est modifié. Une valeur absente (programme remplacé sans `id` — jamais chargé —, jour sans identité) n'hérite de rien : on ne fabrique pas d'identité ici. */
+function _heriterDeCible(nouveau,remplace){
+  if(!nouveau||!remplace||!remplace.id)return nouveau;
+  const jN=!!(nouveau.days&&nouveau.days.length), jR=!!(remplace.days&&remplace.days.length);
+  if(jR&&!jN&&remplace.days.length>1)return nouveau;            // PLUSIEURS jours → UN programme sans jours (« Sauvegarder comme programme ») : l'identité ne se transmet pas (voir plus haut) — décision de Michel du 05/12, relayée par N°3 : exception acceptée, avec avertissement, l'ancien historique conservé. ⚠️ Un seul jour n'est PAS « plusieurs » : un programme importé d'un PDF d'un jour porte `days` (longueur 1) et suit la règle ordinaire (D-c) — il garde son id, sans risque (toutes ses séances viennent de son unique jour). Un DOCUMENT d'un seul jour la suit aussi : il porte `days`, ses séances se rattachent par `progDayId`, jamais toutes au même jour
+  nouveau.id=remplace.id;
+  const note=x=>String(x&&x.note||'').trim();
+  const exacts=(a,b)=>(a||[]).forEach(eN=>{
+    if(!eN)return;
+    const sN=(a||[]).filter(x=>x&&x.name===eN.name), sR=(b||[]).filter(x=>x&&x.name===eN.name);
+    let src=null;
+    if(sN.length===1&&sR.length===1)src=sR[0];
+    else if(sR.length){ const fN=sN.filter(x=>note(x)===note(eN)), fR=sR.filter(x=>note(x)===note(eN)); if(fN.length===1&&fR.length===1)src=fR[0]; }
+    if(src&&src.exId)eN.exId=src.exId;
+  });
+  const lib=(d,i)=>(d&&d.label)||('Jour '+(i+1));
+  if(jN&&jR){
+    nouveau.days.forEach((dN,i)=>{
+      const l=lib(dN,i);
+      if(nouveau.days.filter((d,k)=>lib(d,k)===l).length!==1)return;
+      const cR=remplace.days.filter((d,k)=>lib(d,k)===l);
+      if(cR.length!==1)return;
+      if(cR[0].id)dN.id=cR[0].id;
+      exacts(dN.exs,cR[0].exs);
+    });
+  }else if(jN&&!jR){                                            // un programme à UN jour remplacé par un programme à PLUSIEURS : le jour qui porte le NOM du programme reprend ses exercices
+    const l=remplace.name, cN=nouveau.days.filter((d,k)=>lib(d,k)===l);
+    if(cN.length===1)exacts(cN[0].exs,remplace.exs);
+  }else if(jR)exacts(nouveau.exs,remplace.days[0].exs);        // un seul jour (forme `days`) → programme sans jours : le jour EST le programme (D-c) — ses exercices se retrouvent par leur nom exact unique
+  else exacts(nouveau.exs,remplace.exs);
+  return nouveau;
+}
+/* ⚠️ E21 B2 (décision de Michel du 05/12/2026, relayée par N°3 : « remplacement d'un programme de plusieurs jours par un seul : exception acceptée, AVEC AVERTISSEMENT et conservation de l'ancien historique ») — UN SEUL texte (R2), lu par la confirmation de « Remplacer » ET par celle de « Sauvegarder comme programme » sous le même nom, AVANT toute écriture.
+   Il ne s'affiche que dans ce cas (le cas courant ne gagne aucune étape). Les séances d'avant ne sont ni modifiées ni rattachées au nouveau programme : elles restent dans l'historique, le Progrès et « Précédent ».
+   ⛔ Il dit ce qui se PERD vraiment, et seulement ça (R25, relecture de N°3) : le programme n'aura plus que ce jour. Il ne dit PAS « il ne reprendra pas leurs charges » — c'est faux : les prescriptions du nouveau programme restent (D1) et, pour les champs vides, (iii) propose la dernière fois de chaque exercice (dans un programme d'un seul jour, chaque exercice ne figure que dans un jour).
+   Deux portes, deux phrases (la même information n'a pas le même sujet : un document qu'on importe · un nom sous lequel on enregistre) — `porte` = 'import' ou 'sauvegarde'. */
+function _avertRemplacementJours(remplace,nbJoursNouveau,porte){
+  const n=(remplace&&remplace.days&&remplace.days.length)||0;
+  if(!(n>1&&nbJoursNouveau===1))return '';
+  const X='« '+(remplace.name||'ce programme')+' » a '+n+' jours';
+  /* ⛔ R25 (relecture de N°3) : la confirmation de l'IMPORT dit déjà « Tes séances déjà faites, tes records et tes autres programmes ne changent pas. » juste après — la redire serait écrire deux fois la même information. Seule la porte « Sauvegarder comme programme » (qui n'a pas cette phrase) porte la sienne. */
+  return porte==='import'
+    ?X+', le document n\'en a qu\'un : le programme n\'aura plus que ce jour. '
+    :X+' ; enregistré sous ce nom, le programme n\'en aura plus qu\'un. Tes séances passées restent dans ton historique. ';
+}
 function finalImportProg(){
   if(!_impExtracted||!(_impExtracted.days||[]).length){toast('Aucun programme à importer','error');return;}
   if(!S.programmes)S.programmes=[];
@@ -9087,7 +9276,7 @@ function finalImportProg(){
     if(!(_remplaceCible&&_remplaceCible.idx===idx&&_remplaceCible.id===cible.id)){
       const nEx=(_impExtracted.days||[]).reduce((k,dj)=>k+(dj.exercises||[]).length,0);
       showConfirm('Remplacer ce programme ?',
-        'Cible : '+_descProg(cible,idx)+'. Il sera remplacé par « '+(_impExtracted.name||'ce programme')+' » ('+(_impExtracted.days||[]).length+' séance'+((_impExtracted.days||[]).length>1?'s':'')+', '+nEx+' exercice'+(nEx>1?'s':'')+'). '+_debutRemplacementTxt(cible)+' Tes séances déjà faites, tes records et tes autres programmes ne changent pas.',
+        'Cible : '+_descProg(cible,idx)+'. Il sera remplacé par « '+(_impExtracted.name||'ce programme')+' » ('+(_impExtracted.days||[]).length+' séance'+((_impExtracted.days||[]).length>1?'s':'')+', '+nEx+' exercice'+(nEx>1?'s':'')+'). '+_debutRemplacementTxt(cible)+' '+_avertRemplacementJours(cible,(_impExtracted.days||[]).length,'import')+'Tes séances déjà faites, tes records et tes autres programmes ne changent pas.',
         ()=>{ _remplaceCible={idx,id:cible.id}; try{ finalImportProg(); } finally { _remplaceCible=null; } }, 'Remplacer');
       return;
     }
@@ -9182,6 +9371,7 @@ function finalImportProg(){
     return _jour;
   };
   const prog={id:'p'+Date.now(),name,prescrit:true,   // IMPORT PDF 15/11 : les valeurs écrites par le document font foi au 1ᵉʳ usage (voir `_loadProgDayVraiment`)
+    prescritLe:Date.now(),                            // E21 B2 : l'instant où CE document écrit ses prescriptions (jamais dans `ed`) — la table de priorité de `_exsDeProgramme` le compare à la dernière séance du jour et aux retouches
     weeks:_impExtracted.weeks||0,
     startDate:_dateProgValide(_impExtracted.startDate,_impExtracted.weeks),
     days:_impExtracted.days.map((day,di)=>_buildProgDay(day,di))
@@ -9193,6 +9383,7 @@ function finalImportProg(){
       const oldName=S.programmes[idx].name;
       prog.name=prog.name||oldName;
       prog.startDate=_debutRemplacement(S.programmes[idx]).date;   // IMPORT PDF 15/11 : le début de cycle suit le remplacement (document > conservé > aucun) — voir `_debutRemplacement`
+      _heriterDeCible(prog,S.programmes[idx]);                     // E21 B2 : le remplaçant garde l'identité du programme, des jours et des exercices qui se retrouvent EXACTEMENT — l'historique reste lisible
       S.programmes[idx]=prog;
       persist();impRecommencer(true);closeImportProg();   // ft-v1178 : scan consommé → on le vide
       toast('"'+oldName+'" mis à jour ✅','success');
@@ -10005,15 +10196,26 @@ function _normalizeMiloSession(sess){
        ⛔ On la laisse BRUTE ("A", "B") : la transformation en identifiant unique appartient à
        `_appliqueMiloSession`, qui en est le propriétaire (R2). */
     supersetGroup:ex.supersetGroup,
-    sets:(Array.isArray(ex.sets)?ex.sets:[]).map(s=>({
-      // 0 = « Milo n'a rien précisé » (le repli sur l'historique se décide dans _startSessionFromMilo).
-      // ⚠️ Ne PAS mettre 10 par défaut ici : on ne pourrait plus distinguer « Milo a dit 10 » de « Milo n'a rien dit ».
-      reps:s.maxi?0:(parseInt(s.reps)||0),
-      kg:parseFloat(s.kg)||0,
-      maxi:!!s.maxi,
-      type:(s&&T[s.type])?s.type:'N',
-      rest:_secRepos(s.rest)
-    }))
+    sets:(Array.isArray(ex.sets)?ex.sets:[]).map(s=>{
+      /* ⭐ E21 B1 (v3 §2.2, GO de Michel du 05/12/2026) — CE QUE MILO ÉCRIT VRAIMENT : « 0 » ne distinguait pas « Milo ne donne rien » de « Milo écrit un zéro, une barre à vide, le poids du corps ». Quatre états, `ecrit` dit « Milo l'a écrit, l'historique n'y touche pas » :
+         · `vide:true` (barre à vide) et `pdc` numérique (poids du corps, lest ou assistance) : deux champs que l'ancien format ne produit JAMAIS → lus partout, sans marqueur ;
+         · `kg:0` ÉCRIT et `kg:null` NON DONNÉ ne se distinguent que dans le NOUVEAU format (`sess.fmt===2`, publié avec la consigne du Worker, à part — B1-W) : sans lui, un 0 reste « Milo n'a rien précisé » (le comportement d'avant, compatible).
+         ⛔ Jamais déduit d'un nom d'exercice. Une charge > 0 est déjà gardée (D-164). */
+      const kgN=parseFloat(s.kg)||0, pdc=(typeof s.pdc==='number'&&isFinite(s.pdc))?s.pdc:null, vide=(s.vide===true&&!(kgN>0)&&pdc===null);
+      const zeroEcrit=!!(sess&&sess.fmt===2)&&kgN===0&&s.kg!==null&&s.kg!==undefined&&s.kg!==''&&+s.kg===0&&pdc===null&&!vide;
+      return {
+        // 0 = « Milo n'a rien précisé » (le repli sur l'historique se décide dans _startSessionFromMilo).
+        // ⚠️ Ne PAS mettre 10 par défaut ici : on ne pourrait plus distinguer « Milo a dit 10 » de « Milo n'a rien dit ».
+        reps:s.maxi?0:(parseInt(s.reps)||0),
+        kg:kgN,
+        maxi:!!s.maxi,
+        type:(s&&T[s.type])?s.type:'N',
+        rest:_secRepos(s.rest),
+        ...(pdc!==null&&!(kgN>0)?{pdc,ecrit:true}:{}),
+        ...(vide?{vide:true,ecrit:true}:{}),
+        ...(zeroEcrit?{ecrit:true}:{})
+      };
+    })
   });
   const out={
     label:String(sess.label||'Séance de Milo'),
@@ -10024,6 +10226,14 @@ function _normalizeMiloSession(sess){
   const _cd=_cardioDeclare(sess);
   if(_cd) out.cardio=_cd;
   return out;
+}
+/* 🤖 UNE SÉRIE DE MILO DEVIENT UNE SÉRIE DE LA SÉANCE — UN SEUL PROPRIÉTAIRE POUR LES DEUX PORTES (R2 ; elles recopiaient chacune les mêmes lignes). `s` : la série normalisée de Milo (`_normalizeMiloSession`) ; `pp` : sa série d'avant (la dernière fois, ou `null`).
+   CE QUE MILO ÉCRIT NE SE REMPLACE JAMAIS : des kilos (`kg>0`, D-164) · un zéro, une barre à vide ou le poids du corps qu'il a ÉCRITS (`ecrit`, E21 B1 v3 §2.2) ; seul ce qu'il ne dit pas se complète depuis la dernière fois — sans source admissible : charge INCONNUE (`null`), jamais un zéro inventé (D-164, 18/11/2026). */
+function _serieMilo(s,pp){
+  const kg=(s.kg>0)?s.kg:(s.ecrit?0:(pp?pp.kg:null));
+  const reps=s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10));               // série « maxi » = vide, à saisir
+  const etat=(s.kg>0)?{}:(s.ecrit?(_pdcDe(s)!==null?{pdc:s.pdc}:(s.vide?{vide:true}:{})):_pdcRepris(pp));   // D-164 : Milo a donné des kilos → eux seuls ; Milo a écrit PDC / à vide → cela ; sinon la dernière fois, PDC compris
+  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...etat};
 }
 function _startSessionFromMilo(idx,btn){
   const data=(typeof _pendingMiloSessions!=='undefined')?_pendingMiloSessions[idx]:null;
@@ -10036,18 +10246,13 @@ function _startSessionFromMilo(idx,btn){
   // Règle : si Milo a précisé une valeur → on la respecte ; sinon SEULEMENT, on reprend la dernière fois.
   // (Différent d'un PROGRAMME, qui dit « 4×8 » sans charge → là, le pré-remplissage garde tout son sens.)
   const buildEx=e=>{
-    const _pa=_repriseMilo(e,data,'start');   // par RÔLE (voir _prevAligne) — 17/11/2026 (lot C) : la séance de Milo qui DÉMARRE est une séance LIBRE : « sinon la dernière fois » = la dernière séance LIBRE du même exercice (`_reprise`), jamais celle d'un programme
+    const _pa=_repriseMilo(e,data,'start');   // par RÔLE (voir _prevAligne) — 17/11/2026 (lot C) : la séance de Milo qui DÉMARRE est une séance LIBRE : « sinon la dernière fois » = (E21, ft-v1273, D-a) la dernière fois du même exercice OÙ QU'ELLE SOIT (`_reprise` → `_prevSeance`, la source de « Précédent ») ; avant E21 : la dernière séance LIBRE seulement, jamais celle d'un programme
     /* 🏷️ ON GARDE L'AUTEUR DE LA SÉANCE (18/08/2026) — `_milo:true` dit « ces charges viennent
        d'une prescription de Milo, pas d'un choix de la personne ». Sans ce marqueur, le débrief
        lui reproche une montée en charge trop courte qu'il a lui-même écrite (arrivé le 18/08,
        après le même incident le 15/08 côté app). Il suit la séance jusque dans l'historique,
        puisque `sess.exs` est copié depuis `S.wkt.exs`. Lu par `_verdictMontee` (coach.js). */
-    const _o={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>{
-      const pp=_pa[i];
-      const kg=(s.kg>0)?s.kg:(pp?pp.kg:null);                                // Milo d'abord, sinon la dernière fois ; sans source admissible : charge INCONNUE (`null`), jamais un zéro inventé (D-164, 18/11/2026)
-      const reps=s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10));               // idem (série « maxi » = vide, à saisir)
-      return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : Milo a donné des kilos → eux seuls ; sinon la dernière fois, PDC compris
-    })};
+    const _o={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : UNE SEULE construction pour les deux portes (R2) — voir `_serieMilo`
     /* 🔗 L'étiquette de superset voyage AVEC l'exercice jusqu'au point de croisement.
        ⛔ On la transporte sur l'objet plutôt que de rezipper `data.exs` par INDICE plus bas :
        `_extraireCardioMilo` peut RETIRER des exercices de la liste, et un alignement par
@@ -10306,12 +10511,7 @@ function _applyMiloSession(mode){
        reprochait ensuite à la personne des charges qu'il avait lui-même prescrites. C'est
        très exactement l'incident du 18/08, par une porte qu'on n'avait pas regardée.
        *Le même marqueur, deux portes, une seule équipée* — R8 encore. */
-    const obj={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>{
-      const pp=_pa[i];
-      return {kg:(s.kg>0)?s.kg:(pp?pp.kg:null),   // sans source admissible : inconnue (`null`), jamais un zéro inventé (18/11/2026)
-              reps:s.maxi?0:((s.reps>0)?s.reps:(pp?pp.reps:10)),
-              maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...((s.kg>0)?{}:_pdcRepris(pp))};   // D-164 : voir `_startSessionFromMilo`
-    })};
+    const obj={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : la même construction que l'autre porte (`_serieMilo`)
     if(e.supersetGroup!=null) obj.supersetGroup=e.supersetGroup;   // l'étiquette voyage sur l'objet
     return obj;
   });
@@ -10745,7 +10945,7 @@ function loadProgDay(progIdx,dayIdx){
        foi. L'historique reste VISIBLE (colonne « Précédent », feuille « 4 dernières séances ») et propose, en grisé dans le champ, une valeur pour ce que le document ne prescrit PAS
        (charge « adaptée », répétitions non écrites) — reprise seulement par l'appui sur ✓ (le mécanisme de toutes les séries) ;
      · UNE FOIS CE JOUR FAIT, la dernière séance DE CE JOUR reprend la main, comme avant (les adaptations volontaires — des échauffements allégés, une charge qui a bougé — se reprennent) :
-       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme ;
+       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme — pour ce qui est ÉCRIT (E21, ft-v1273 : seuls les champs VIDES se complètent ensuite, `_completerVides`) ;
      · (RETIRÉ le 16/11 : « un programme d'AVANT garde son comportement » — c'était exactement le défaut H02/H03 : la règle de l'identité ne doit pas dépendre d'un drapeau que seuls les programmes récents portent.)
    ⛔ Aucun historique n'est modifié : `getPrev` et `_prevAligne` sont inchangés (la colonne « Précédent » garde son rapprochement par rôle) ; le chargement lit l'historique de CE jour, rien d'autre. */
 /* ⛔ R2 (« Autre activité », `state.js::_estAutre`) : un lecteur de « séances » passe par `_seancesTrain()`, jamais par `S.sessions` brut — une marche y est une ligne comme une autre.
@@ -10782,7 +10982,7 @@ function _seancesDuJour(prog,label,day){
   return _seancesTrain().filter(s=>s&&s.progId&&s.progId===prog.id&&(!day||(s.progDayId?(!!day.id&&s.progDayId===day.id):(unique&&s.progLabel===label)))).sort(_cmpSeances);
 }
 /* ⚖️ D-164 / D-163 (arbitrage du 17/11/2026) — LES SÉANCES D'AVANT DONT UNE VALEUR PEUT ÊTRE REPRISE PAR LA SÉANCE EN COURS `w` d'un JOUR DE PROGRAMME : les séances TERMINÉES de CE jour de CE programme, la plus récente d'abord
-   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre.
+   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre (E21, ft-v1273 : c'est la liste de l'ÉTAPE 1 ; l'étape 2 `_completerVides` ne remplit que les champs restés VIDES, depuis d'autres sources).
    Un seul propriétaire (R2), lu par `_reprise` ; ne décide que de ce qui est SUGGÉRÉ ou repris : la colonne « Précédent » montre toujours la dernière fois. Rien n'est écrit. */
 function _seancesDeCeJour(w){
   const prog=(S.programmes||[]).find(p=>p&&p.id===w.progId);
@@ -10793,12 +10993,13 @@ function _seancesDeCeJour(w){
 }
 /* ⚖️ D-164 × D-163 (lot S de la V3, 18/11/2026 — contre-sondes 1, 2, 3 de la contre-expertise) — UN SEUL SÉLECTEUR DE « D'OÙ UNE VALEUR (CHARGE ET RÉPÉTITIONS) PEUT-ELLE ÊTRE REPRISE ? » (R2) : la suggestion grise du champ de charge ET de répétitions
    (donc ce que ✓ importe), l'AJOUT d'un exercice (`addExercise`) ou d'une série (`addSet`), le remplacement d'un exercice, la base d'un dropset et la séance de Milo lisent TOUS cette fonction — et elle lit EXACTEMENT ce que lit le CHARGEMENT du jour
-   (`_prevDuJour` sur `_seancesDuJour`) : même source, même bloc, jamais « la dernière fois du même nom, tous programmes confondus ». Avant : le chargement lisait l'IDENTITÉ du bloc, cette fonction lisait le NOM → deux blocs homonymes se croisaient (17 au lieu de 63),
+   (`_prevDuJour` sur `_seancesDuJour`) : même source, même bloc, jamais « la dernière fois du même nom, tous programmes confondus » — EN SÉANCE DE PROGRAMME (E21, ft-v1273 : en séance LIBRE c'est désormais `_prevSeance`, la dernière fois où qu'elle soit ; un bloc sans identité suit en plus l'étape 2). Avant : le chargement lisait l'IDENTITÉ du bloc, cette fonction lisait le NOM → deux blocs homonymes se croisaient (17 au lieu de 63),
    un exercice absent de la dernière séance du jour reprenait une séance plus ancienne, un autre programme plus récent masquait la dernière séance de CE jour.
    `bloc` : le BLOC concerné (`{name, exId?}` — son identité `exId` quand il en a une ; une chaîne = un bloc ajouté sans identité) ; `exs` : les blocs de la séance (défaut : la séance en cours), pour savoir si le nom est ambigu ; `w` : la séance concernée
    (défaut : celle en cours ; `{}` = une séance libre à venir : le démarrage d'une séance de Milo). Rend `{sess,sets}` ou `null` : « rien d'admissible », jamais un zéro ni une valeur empruntée.
    · séance d'un JOUR DE PROGRAMME : la DERNIÈRE séance terminée de CE jour de CE programme, et seulement elle (si elle ne contient pas le bloc → rien, JAMAIS une séance plus ancienne) ; le bloc se désigne par son identité, sinon par son nom / commentaire NON ambigus, jamais par le rang ;
-   · séance LIBRE (arbitrage « séance libre ») : la dernière séance LIBRE terminée où l'exercice figure — une séance de programme plus récente est SAUTÉE, pas lue ; même rapprochement du bloc, donc : plusieurs blocs de ce nom → on ne sait pas lequel est « le même » → rien.
+   · séance LIBRE (E21, ft-v1273, D-a : l'arbitrage « séance libre » du 18/11 est REMPLACÉ) : la dernière fois de l'exercice OÙ QU'ELLE SOIT (`_prevSeance`, la source de « Précédent » : une séance de programme plus récente est LUE) ; même rapprochement du bloc, donc : plusieurs blocs de ce nom → on ne sait pas lequel est « le même » → rien.
+  · (E21) un bloc SANS identité dans une séance de PROGRAMME (exercice ajouté à la main, nom seul) suit, si ce jour ne le fournit pas, les sources de l'étape 2 (`_blocHistorique`).
    ⛔ Lecture seule : ni l'historique ni la séance ne sont modifiés. */
 function _reprise(bloc,w,exs){
   const c=(w===undefined)?S.wkt:w, e=(typeof bloc==='string')?{name:bloc}:bloc;
@@ -10806,13 +11007,18 @@ function _reprise(bloc,w,exs){
   const base=exs||((w===undefined&&S.wkt&&S.wkt.exs)||[]), lst=base.indexOf(e)>=0?base:base.concat([e]);
   let jour;
   if(c.progId)jour=_seancesDeCeJour(c);
-  else{ const v=_seancesExercice(e.name).find(x=>x&&x.sess&&!x.sess.progId); jour=v?[v.sess]:[]; }
+  else{ const v=_prevSeance(e.name); jour=v?[v.sess]:[]; }   // E21 B1 (D-a, GO de Michel 05/12) : une séance LIBRE (ajout, série, suggestion grise, ✓, séance de Milo) reprend la dernière fois de l'exercice, OÙ QU'ELLE SOIT — la source de « Précédent » (`getPrev`) ; avant : « la dernière séance LIBRE seulement » (arbitrage du 18/11, remplacé)
   const h=_prevDuJour(jour,e,lst);
-  return h.sets.length?{sess:jour[0],sets:h.sets}:null;
+  if(h.sets.length)return {sess:jour[0],sets:h.sets,nature:c.progId?'jour':'derniere'};
+  if(c.progId&&!e.exId){                                      // E21 B1 : un exercice AJOUTÉ à la main dans un jour de programme (un bloc SANS identité de programme) suit l'étape 2 (sources (i) (ii) (iii)) — un exercice absent du programme figure dans ZÉRO jour : la source « dernière fois » lui est permise. Un exercice DU programme (avec `exId`) a déjà reçu l'étape 2 au chargement : la suggestion grise, ✓ et « + série » gardent leur règle d'avant (D-164 / D-163), rien n'est suggéré en double
+    const prog=(S.programmes||[]).find(p=>p&&p.id===c.progId);
+    if(prog){ const day=c.progDayId?(prog.days||[]).find(d=>d&&d.id===c.progDayId):null; const b=_blocHistorique(e,lst,{prog,label:c.progLabel,day},jour); if(b)return {sess:b.sess,sets:b.sets,nature:b.nature}; }
+  }
+  return null;
 }
 /* La série d'avant qui correspond à chaque série du MODÈLE (par rôle : échauffement ↔ échauffement, travail ↔ travail), ou `null` — le pré-remplissage d'un exercice ou d'une série qu'on AJOUTE (même rapprochement que « Précédent », source admissible seulement). */
 function _reprisesPour(bloc,modele,w,exs){ const v=_reprise(bloc,w,exs); return v?_prevAligne(v.sets,modele):(modele||[]).map(()=>null); }
-/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière séance libre du même exercice ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
+/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière fois du même exercice, OÙ QU'ELLE SOIT (E21, ft-v1273, D-a ; avant E21 : la dernière séance libre) ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
    respecte le CONTEXTE DE DESTINATION : le jour / le programme de la séance EN COURS (`S.wkt`), comme si l'exercice y était ajouté à la main. `e` : l'exercice de Milo (`{name, sets}`, sans identité) ; `data` : la séance de Milo ; `mode` : 'start' · 'add' · 'replace'. */
 function _repriseMilo(e,data,mode){
   const exs=(mode==='add'?S.wkt.exs:[]).concat(data.exs||[]);
@@ -10831,7 +11037,7 @@ function _serieDepuis(pp,def,type){
 function _tsSeance(s){ return +(s&&(s.ts||s.id))||Date.parse(s&&s.date)||0; }
 /* La DERNIÈRE séance TERMINÉE de ce jour, et ce qu'elle dit de CET exercice du programme (`e`, parmi les exercices `exs` du jour) : ses séries faites ET l'instant de la séance.
    D-163 — L'EXERCICE SE RECONNAÎT PAR SON IDENTITÉ (`exId`), jamais par son nom ni par sa position : deux blocs de même nom (un top set puis un back-off listés à part) ne se croisent pas, même si le programme a été réorganisé (H12).
-   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne
+   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne — pour CETTE étape ; depuis E21 (ft-v1273) l'étape 2 `_completerVides` complète ensuite les champs restés VIDES, depuis d'autres sources
       (l'ancien repli « une plus ancienne fournit la charge » est retiré : il donnait la valeur d'une séance que la personne n'avait plus refaite). Aucun retour à une recherche par nom dans tout l'historique.
    · séance ENREGISTRÉE AVEC identités (au moins un de ses exercices porte `exId`) : seul le bloc de même `exId` compte ;
    · bloc AJOUTÉ en séance (lot S, 18/11/2026 : il n'a pas d'`exId`, c'est `_reprise` qui le cherche) : le même rapprochement que ci-dessous — son nom, seulement s'il est unique des deux côtés ;
@@ -10861,7 +11067,101 @@ function _prevDuJour(seances,e,exs){
    ajoutée depuis n'en a pas (sa prescription reste). Sans identités (séance d'avant) : le rapprochement par RÔLE d'avant (`_prevAligne`), inchangé. */
 function _seriesAvant(prev,sets){
   if(!(prev||[]).some(x=>x&&x.sid))return _prevAligne(prev,sets);
-  return (sets||[]).map(s=>_serieParIdentite(prev,s));
+  const ids=(sets||[]).map(s=>_serieParIdentite(prev,s));
+  if(!ids.some(Boolean))return _prevAligne(prev,sets);   // E21 B1 (R2) : la séance d'avant porte des identités de série mais AUCUNE n'est partagée avec le jour chargé (après un remplacement, une structure refaite) — le chargement retombe sur le RÔLE, exactement comme « Précédent » (`_prevAligneDetail`) ; si quelques identités seulement sont partagées, rien ne change
+  return ids;
+}
+/* 🔁 E21 · B1 — LA REPRISE AUTOMATIQUE DES CHARGES MANQUANTES (ticket SEANCE-V4-REPRISE-01, BUGS.md §149 ① ; dossiers E19 / E20 / E21 de Claude N°3, la v3 PRÉVAUT ; GO de Michel du 05/12/2026).
+   ⛔ L'historique ne remplit QUE ce que l'étape 1 laisse VIDE (D1, D-163, D-168 inchangées) : une charge ou des répétitions PRESCRITES, une retouche manuelle, un PDC / « à vide » ÉCRIT ne bougent JAMAIS, et une charge dont la dernière séance de CE jour dit « inconnue » reste inconnue (la personne l'a laissée vide : c'est l'information la plus récente, D4).
+   ⭐ L'ÉTAPE 2 cherche la première source qui contient l'exercice, dans cet ordre : (i) une séance PLUS ANCIENNE de CE jour (même identité) · (ii) une séance de ce jour D'AVANT le 24/11 (sans identifiant) SEULEMENT avec la PREUVE en quatre conditions (`_seancesAnciennesDuJour`) · (iii) la dernière fois de l'exercice
+   (la source de « Précédent »), SEULEMENT s'il ne figure que dans UN jour du programme — la garde lourd / léger : un exercice présent dans deux jours ne la consulte jamais. Aucune source → le champ reste VIDE (D4). Le RANG d'un exercice ou d'une série n'est JAMAIS lu.
+   ⛔ Lecture seule : ni l'historique ni le programme ne sont modifiés ; une valeur reprise de l'historique ne devient JAMAIS une prescription (elle ne devient une adaptation réalisée que si la séance est terminée avec elle). */
+/* 🏷️ E21 B1 — LA PROVENANCE EXACTE DES CHARGES (v3, décision 4 de Michel : « discrète, exacte, en mémoire seulement »). Notée AU MOMENT où un champ est rempli (nature de la source, sa date, son jour ou programme), PAR CHAMP, dans une mémoire de LA PAGE (`WeakMap` : ni `S`, ni l'historique, ni l'export, ni la synchronisation,
+   ni le contexte de Milo — C14b) ; elle DISPARAÎT d'elle-même quand la personne change la valeur (la valeur notée ≠ la valeur courante) et au redémarrage de l'app (les séries rechargées sont de NOUVEAUX objets) plutôt que de devenir fausse. ⛔ JAMAIS calculée depuis la colonne « Précédent », qui reste une comparaison. */
+const _provCh=new WeakMap();
+function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
+function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
+function _libProv(p){
+  switch(p.nat){
+    case 'prescrit': return 'prescrit par le programme';
+    case 'document': return 'document du '+_jjmm(p.date);
+    case 'retouche': return 'ta retouche du '+_jjmm(p.date);
+    case 'jour': return 'comme le '+_jjmm(p.date)+' (même jour)';
+    case 'ancien': return 'séance du '+_jjmm(p.date)+', avant la mise à jour';
+    case 'derniere': return 'dernière fois : '+_jjmm(p.date)+' ('+(p.extra||'séance libre')+')';
+    case 'milo': return 'prescrit par Milo';
+  }
+  return '';
+}
+/* Le texte de la source d'une séance d'historique (pour « dernière fois ») : « programme « X » » quand la séance en venait, sinon « séance libre ». */
+function _extraSource(sess){ if(!sess||(!sess.progId&&!sess.progLabel&&!sess.progDayId))return 'séance libre'; if(!sess.progId)return sess.progLabel&&sess.progLabel!=='Séance libre'?'séance « '+sess.progLabel+' »':'séance libre'; const p=(S.programmes||[]).find(q=>q&&q.id===sess.progId); return 'programme « '+((p&&p.name)||sess.progLabel||'?')+' »'; }
+/* La ligne discrète de la carte : les sources DISTINCTES des charges de l'exercice, avec les numéros de séries (« Charges : prescrites (séries 1-2) · comme le 20/11, même jour (série 3) »). Une valeur que la personne a changée n'a plus de source (la mention disparaît). */
+function _provLigne(ex){
+  const g=[];
+  ((ex&&ex.sets)||[]).forEach((s,i)=>{ const r=_provCh.get(s), p=r&&r.kg; if(!p||p.val!==s.kg)return; const lib=_libProv(p); if(!lib)return; const f=g.find(x=>x.lib===lib); if(f)f.n.push(i+1); else g.push({lib,n:[i+1]}); });
+  if(!g.length)return '';
+  const rang=n=>{ const o=[]; let a=n[0], b=n[0]; for(let k=1;k<=n.length;k++){ if(n[k]===b+1){ b=n[k]; continue; } o.push(a===b?String(a):a+'-'+b); a=n[k]; b=n[k]; } return o.join(', '); };
+  const txt=g.map(x=>(x.lib==='prescrit par le programme'?'prescrites':x.lib)+' ('+(x.n.length>1||/-|,/.test(rang(x.n))?'séries ':'série ')+rang(x.n)+')').join(' · ');
+  return '<div class="ex-prov">Charges : '+_escNote(txt)+'</div>';
+}
+function _libJour(d,i){ return (d&&d.label)||('Jour '+(i+1)); }
+/* La DATE DE CRÉATION d'un programme, quand l'identifiant la dit : `'p'+Date.now()` (import, enregistrement, création) — 12 à 14 chiffres décimaux. Un identifiant posé plus tard au premier chargement (`_idStable` : préfixe + base 36 + aléa) ne date RIEN. 0 = inconnue. */
+function _creationProg(prog){ const m=/^p(\d{12,14})$/.exec(String(prog&&prog.id||'')); const n=m?+m[1]:0; return (n>1.5e12&&n<4e12)?n:0; }
+function _autreProgrammeALibelle(prog,label){
+  return (S.programmes||[]).some(q=>q&&q!==prog&&(!prog||q.id!==prog.id)&&((q.days&&q.days.length)?q.days.some((d,i)=>_libJour(d,i)===label):q.name===label));
+}
+function _partageExercices(sess,exsJour){
+  const noms=[...new Set((exsJour||[]).filter(Boolean).map(x=>x.name))];
+  const dans=new Set(((sess&&(sess.exs||sess.exercises))||[]).filter(Boolean).map(x=>x.name));
+  const n=noms.filter(x=>dans.has(x)).length;
+  return n>0&&n>=Math.min(2,noms.length);
+}
+/* ⭐ LA PREUVE EN QUATRE CONDITIONS (v3) — une séance ANCIENNE, sans identifiant, n'est reprise comme « CE jour » que si les QUATRE sont réunies : (1) son libellé est IDENTIQUE à celui du jour et UNIQUE dans ce programme ; (2) AUCUN autre programme enregistré n'a de jour à ce libellé ;
+   (3) la DATE DE CRÉATION du programme est connue (identifiant horodaté) et la séance lui est POSTÉRIEURE ; (4) elle partage AU MOINS DEUX exercices avec ce jour, en noms exacts (tous, si le jour n'en a qu'un). Une seule condition manque → la source (ii) ne joue pas pour ce jour (l'étape (iii) reste possible, exercice par exercice, avec sa propre garde).
+   La plus récente d'abord (`_cmpSeances`). `day` : le jour (absent pour un programme à UN seul jour, dont le libellé EST le nom). */
+function _seancesAnciennesDuJour(prog,label,day,exsJour){
+  if(!prog||!label)return [];
+  const unique=(prog.days&&prog.days.length)?_joursMemeLibelle(prog,label)===1:true;                       // (1) libellé unique dans ce programme
+  if(!unique||_autreProgrammeALibelle(prog,label))return [];                                            // (2) aucun autre programme enregistré à ce libellé
+  const cree=_creationProg(prog); if(!cree)return [];                                                     // (3) la date de création est connue…
+  return _seancesTrain().filter(s=>s&&!s.progId&&!s.progDayId&&s.progLabel===label&&_tsSeance(s)>cree&&_partageExercices(s,exsJour)).sort(_cmpSeances);   // …la séance lui est postérieure ; (4) ≥ 2 exercices en commun
+}
+/* La garde « un seul jour » (lourd / léger) : l'exercice figure-t-il dans AU PLUS UN jour du programme (nom exact) ? Un exercice absent du programme (ajouté à la main) figure dans zéro jour : permis. */
+function _exerciceDansUnSeulJour(prog,e){
+  if(!prog||!e)return false;
+  if(!(prog.days&&prog.days.length))return true;
+  return prog.days.filter(d=>d&&(d.exs||[]).some(x=>x&&x.name===e.name)).length<=1;
+}
+/* Le bloc d'historique qui sert l'étape 2 pour l'exercice `e` (parmi les exercices `exs` du jour) : `{sets,sess,nature}` ou `null`. `jour` : les séances faites de CE jour (la plus récente d'abord) ; la 1ʳᵉ est celle de l'étape 1, on lit les PLUS ANCIENNES. */
+function _blocHistorique(e,exs,ctx,jour){
+  const parSeance=(liste,nature)=>{ for(const s of liste){ const h=_prevDuJour([s],e,exs); if(h.sets.length)return {sets:h.sets,sess:s,nature}; } return null; };
+  let r=parSeance((jour||[]).slice(1),'jour');                                                              // (i) une séance PLUS ANCIENNE de CE jour
+  if(r)return r;
+  r=parSeance(_seancesAnciennesDuJour(ctx.prog,ctx.label,ctx.day,exs),'ancien');                           // (ii) une séance de ce jour d'AVANT le 24/11, avec preuve
+  if(r)return r;
+  /* (iii) la dernière fois de l'exercice, s'il ne figure que dans un jour — ET si son NOM désigne UN seul bloc de la séance : deux blocs de même nom (le curl du programme et un curl ajouté), « lequel est le même ? » on ne sait pas → rien (jamais par le rang) */
+  if(_exerciceDansUnSeulJour(ctx.prog,e)&&(exs||[]).filter(x=>x&&x!==e&&x.name===e.name).length===0){ const v=_prevSeance(e.name); if(v)return {sets:v.sets,sess:v.sess,nature:'derniere'}; }
+  return null;
+}
+/* L'étape 2 sur UN exercice déjà construit (`obj`, par l'étape 1) : remplit, série par série, la charge et les répétitions encore VIDES. `pa` : les séries d'avant de l'étape 1 (`_seriesAvant`) — une série qui y avait une source (même à charge inconnue) n'est JAMAIS touchée. */
+function _completerVides(e,obj,pa,jour,exs,ctx){
+  const vide=(s0,so,i,champ)=>{
+    if(pa[i]||(s0&&s0.ed&&s0.ed[champ]>0))return false;                                                       // l'étape 1 a une source / une retouche manuelle : elle gagne
+    if(champ==='kg')return !_kgConnu(so.kg)&&!so.vide&&_pdcDe(so)===null&&so.type!=='D';                      // ni prescrite, ni « à vide », ni PDC écrit, ni palier de dropset (calculé depuis la charge de départ)
+    return so.reps===null&&!so.maxi;
+  };
+  const besoin=obj.sets.some((so,i)=>vide(e.sets[i],so,i,'kg')||vide(e.sets[i],so,i,'reps'));
+  if(!besoin)return;
+  const src=_blocHistorique(e,exs,ctx,jour);
+  if(!src)return;
+  const ech=s=>!!(s&&(s.type==='É'||s.type==='W'));
+  const al=_prevAligneDetail(src.sets,obj.sets);
+  obj.sets.forEach((so,i)=>{
+    const x=al[i]; if(!x||!x.p)return;
+    if(ech(so)&&!x.exact)return;                                                                              // un échauffement ne prend un échauffement que de rang EXACT (jamais le dernier répété, jamais une série de travail)
+    if(vide(e.sets[i],so,i,'kg')&&_kgConnu(x.p.kg)){ so.kg=x.p.kg; Object.assign(so,_pdcVideDe(x.p)); _noterProv(so,'kg',src.nature,src.sess&&src.sess.date,src.nature==='derniere'?_extraSource(src.sess):''); }   // la provenance EXACTE, notée à l'instant du remplissage (mémoire seulement)
+    if(vide(e.sets[i],so,i,'reps')&&x.p.reps!==null&&x.p.reps!==undefined&&x.p.reps!=='')so.reps=x.p.reps;
+  });
 }
 /* 🧵 UN SEUL PROPRIÉTAIRE de « quelle série d'avant est LA MIENNE ? » (R2, assemblage du 17/11/2026) : la même identité `sid`, le même rôle (échauffement / travail), et UNE seule candidate. Lue par le chargement d'un jour
    (`_seriesAvant`) ET par la colonne « Précédent » / la suggestion grise / le commentaire de la dernière fois (`_prevAligneDetail`) — la copie qui y avait été recopiée pouvait diverger de la première. */
@@ -10877,15 +11177,20 @@ function _serieParIdentite(prev,s){
    · D-168 : un champ ÉDITÉ À LA MAIN (`set.ed.kg` / `set.ed.reps` / `set.ed.rest`, l'instant de la retouche, posé par l'éditeur) PLUS RÉCENT que la séance qui le reprendrait garde la valeur du programme ; les autres séries ET les autres champs de la même
      série gardent leur progression. Le REPOS suit la même règle depuis le 16/11 (sondes H09/H10) : ce que la séance d'avant avait pour cette série, sauf retouche plus récente du repos ; un repos inconnu (0) dans l'historique laisse celui du programme.
    ⛔ Aucun nom d'exercice n'est lu pour décider (seulement pour départager, en dernier recours, des blocs d'AVANT les identités) : des séries, des types, des instants et des identifiants. */
-function _exsDeProgramme(exs,jour,repsDef){
+function _exsDeProgramme(exs,jour,repsDef,ctx){
   return (exs||[]).map(e=>{
     const h=_prevDuJour(jour||[],e,exs), prev=h.sets, ts=h.ts;
     // Pré-remplissage PAR SÉRIE depuis la séance précédente (comme la colonne « Précédent » et addSet) — série i → sa série d'avant, sinon valeur du programme.
     const _pa=_seriesAvant(prev, e.sets||[]);
     const obj={name:e.name,note:e.note||'',...(e.exId?{exId:e.exId}:{}),sets:(e.sets||[]).map((s,i)=>{
       const pp=_pa[i], ed=s.ed||{};
-      const ppKg=pp&&!(ed.kg>ts)?pp:null, ppReps=pp&&!(ed.reps>ts)?pp:null;   // D-168 : une édition manuelle plus récente que la séance reprend la main, champ par champ
-      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts))?pp:null;
+      /* ⭐ E21 B1 (v3 §2.4) — LA TABLE DE PRIORITÉ, champ par champ : le plus RÉCENT gagne parmi la retouche manuelle (`ed`, D-168), les prescriptions du DOCUMENT (`prog.prescritLe`, importé ou remplacé — D1, D-c) et la dernière séance de ce jour (l'adaptation réalisée, D-163 ; sa date = celle de la séance, jamais celle d'une correction
+         ultérieure de son détail). Le document ne joue que pour un champ qu'il ÉCRIT. Une valeur reprise de l'historique ne devient JAMAIS une prescription (rien n'est réécrit dans le programme) ; `ed` reste réservé aux retouches manuelles. */
+      const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0;
+      const docGagne=(edTs,ecrit)=>!!ecrit&&docTs>ts&&docTs>(edTs||0);
+      const ppKg=pp&&!(ed.kg>ts)&&!docGagne(ed.kg,_kgConnu(s.kg)||s.vide||_pdcDe(s)!==null)?pp:null;                                    // D-168 : une édition manuelle plus récente que la séance reprend la main, champ par champ
+      const ppReps=pp&&!(ed.reps>ts)&&!docGagne(ed.reps,s.reps!==null&&s.reps!==undefined&&s.reps!=='')?pp:null;
+      const ppRest=(pp&&pp.rest>0&&!(ed.rest>ts)&&!docGagne(ed.rest,s.rest>0))?pp:null;
       /* ⚖️ D-164 (16/11, sondes P03 · P04) — LA CHARGE PRESCRITE SURVIT AU 1ᵉʳ CHARGEMENT, SA SÉMANTIQUE AUSSI : une charge INCONNUE (`null`) reste inconnue (avant : `s.kg||0` la rendait « zéro » ; un zéro écrit, lui, reste 0) ;
          un PDC / lest / assistance PRESCRIT (`s.pdc`, posé par la personne dans un programme) se reprend tel quel — sauf quand la dernière fois a pris une vraie charge en kilos (l'historique, plus récent, gagne : même règle que `kg`).
          ⛔ Jamais attribué d'après un nom ou un poids de corps : seul un `pdc` ÉCRIT (par la personne) passe. Et « PDC » et « à vide » ne coexistent jamais sur une série (deux choix contradictoires : le PDC, plus récent dans le geste, gagne). */
@@ -10903,6 +11208,18 @@ function _exsDeProgramme(exs,jour,repsDef){
         ...(s.restTxt?{restTxt:String(s.restTxt)}:{})   // IMPORT-IA-FIDELITE-01 : la consigne de repos écrite (une plage) suit la série
       };
     })};
+    /* 🏷️ E21 B1 — la provenance de l'ÉTAPE 1, notée à l'instant du remplissage (mémoire seulement) : la dernière séance de ce jour (« comme le … (même jour) »), la retouche manuelle (« ta retouche du … »), la prescription (« prescrit par le programme » / « document du … »). Une charge inconnue n'a pas de source. */
+    obj.sets.forEach((so,i)=>{
+      const s0=e.sets[i]||{}, pp=_pa[i], ed=s0.ed||{};
+      if(!_kgConnu(so.kg)&&_pdcDe(so)===null&&!so.vide)return;
+      const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0, ecrit=_kgConnu(s0.kg)||!!s0.vide||_pdcDe(s0)!==null;
+      const docGagne=ecrit&&docTs>ts&&docTs>(ed.kg||0);
+      if(pp&&!(ed.kg>ts)&&!docGagne)_noterProv(so,'kg','jour',(jour&&jour[0]&&jour[0].date)||'');
+      else if(ed.kg>0&&ed.kg>docTs)_noterProv(so,'kg','retouche',ed.kg);
+      else if(docTs>0&&ecrit)_noterProv(so,'kg','document',docTs);
+      else _noterProv(so,'kg','prescrit','');
+    });
+    if(ctx)_completerVides(e,obj,_pa,jour,exs,ctx);                      // E21 B1 : l'étape 2 — l'historique ne remplit QUE ce que l'étape 1 laisse vide (sans `ctx` — un appelant qui ne connaît pas le programme —, jamais)
     if(e.group){obj.group=e.group;obj.groupType=e.groupType||'super';} // propage le superset
     _recopierDropset(e,obj);                                              // LOT 6 / ML-A
     return obj;
@@ -10916,7 +11233,7 @@ function _loadProgDayVraiment(progIdx,dayIdx){
   _assurerIdentites(prog,day);                                  // D-163 : les identités (programme · jour · exercices · séries) se posent ici, paresseusement (persistées par le `persist()` plus bas) — aucun autre champ n'est touché
   const _jour=_seancesDuJour(prog,_lbl,day);                    // D-163 : TOUS les programmes — les séances faites de CE jour de CE programme, la plus récente d'abord
   // D-163 : « précédent » = la dernière séance de CE JOUR du programme (par identifiant), jamais l'historique d'ailleurs (voir plus haut).
-  S.wkt={date:today(),progLabel:_lbl,progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10)};
+  S.wkt={date:today(),progLabel:_lbl,progId:prog.id,progDayId:day.id,exs:_exsDeProgramme(day.exs,_jour,10,{prog,label:_lbl,day})};
   /* 🏃 ft-v1168 — LE CARDIO PART DANS SON BLOC, Y COMPRIS POUR UN PROGRAMME IMPORTÉ AVANT.
      ⛔⛔ POSÉ ICI, AVANT les avertissements : ceux-ci lisent `S.wkt.exs` et s'ATTACHENT aux
         exercices. Extraire APRÈS laisserait la ligne de cardio recevoir des avertissements de
@@ -11286,11 +11603,22 @@ function saveAsProg(){
       return o;
     })
   };
-  const idx=S.programmes.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0){S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}
-  else{S.programmes.push(prog);toast('"'+name+'" sauvegardé ✅','success');}
-  persist();
-  renderProgModal();
+  /* E21 B2 — « Sauvegarder comme programme » sous le MÊME nom EST un remplacement : mêmes règles que l'import (`_heriterDeCible`).
+     ⚖️ Décision de Michel du 05/12/2026 (relayée par N°3) : un programme de PLUSIEURS jours remplacé par UN SEUL est une exception acceptée, AVEC avertissement et
+     conservation de l'ancien historique. L'avertissement passe AVANT toute écriture (la cible est revérifiée par son nom au moment d'agir) ; le cas courant —
+     même nombre de jours, ou nouveau programme — n'ajoute AUCUNE question. */
+  const _ecrire=()=>{
+    const idx=S.programmes.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+    prog.prescritLe=Date.now();             // E21 B2 : l'instant où ces prescriptions sont ÉCRITES (pas celui de la confirmation demandée) — voir `_heriterDeCible`, `_exsDeProgramme`
+    if(idx>=0){_heriterDeCible(prog,S.programmes[idx]);S.programmes[idx]=prog;toast('"'+name+'" mis à jour ✅','success');}
+    else{S.programmes.push(prog);toast('"'+name+'" sauvegardé ✅','success');}
+    persist();
+    renderProgModal();
+  };
+  const _cible=S.programmes.find(p=>p.name.toLowerCase()===name.toLowerCase());
+  const _av=_cible?_avertRemplacementJours(_cible,1,'sauvegarde'):'';
+  if(_av)showConfirm('Remplacer ce programme ?',_av+'Il sera remplacé par la séance en cours.',_ecrire,'Remplacer');
+  else _ecrire();
 }
 /* ⛔⛔ LA TROISIÈME PORTE — LA SEULE QUI NE DEMANDAIT RIEN (ft-v1099).
    Charger un programme fait `S.wkt = {…}` : ça REMPLACE la séance en cours, en mémoire ET sur
@@ -11347,7 +11675,7 @@ function _loadProgVraiment(idx){
     date:today(),
     progLabel:prog.name,
     progId:prog.id,
-    exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5)
+    exs:_exsDeProgramme(prog.exs,_seancesDuJour(prog,prog.name,null),5,{prog,label:prog.name,day:null})
   };
   /* 🏃 ft-v1168 — LA JUMELLE DU CARDIO AUSSI (R8). Un programme à UN SEUL jour n'a pas d'objet
      `day` : c'est le programme lui-même qui porte ses exercices. On passe donc `prog`, et le

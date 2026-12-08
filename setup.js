@@ -1105,6 +1105,12 @@ const _N_MSG_SYNC_ZONE='Synchronisation Nutrition incomplète : la sauvegarde de
 const _N_MSG_SYNC_ATTENTE='Suppression pas encore confirmée par le serveur : elle est gardée sur ce téléphone et sera renvoyée.';
 const _N_MSG_SYNC_CONFLIT='Ce repas a été modifié sur un autre appareil en même temps : les deux versions sont gardées dans ton journal. Supprime celle que tu ne veux pas.';
 const _N_MSG_SYNC_SUPPRIME_AILLEURS='Un repas que tu venais de modifier avait été supprimé sur un autre appareil : il a été retiré d\'ici.';
+/* 🔔 M-02 · S2 (06/12/2026) — LA SAUVEGARDE EN LIGNE QUI ÉCHOUE SE VOIT. Avant : une erreur du serveur (stockage plein, panne Google) n'était pas lue comme telle — elle arrivait sans `requestId`, donc classée « accusé absent » et
+   avalée en silence. Le message ne dit que ce qui est vrai : les données sont sur le téléphone, la sauvegarde sera retentée. Au plus une fois toutes les 3 h (`_nutAvertir`, en mémoire : rien de plus à stocker). */
+const _N_MSG_SAUVEGARDE_ECHEC='La sauvegarde en ligne n\'a pas abouti. Tes données restent sur ce téléphone ; elle sera retentée.';
+/* 🔔 M-02 · S3 — LE SERVEUR FUSIONNE-T-IL LES SÉANCES ? Réponse reçue À CHAQUE réponse qui porte notre `requestId` (`fusionSeances:true`), JAMAIS gardée sur le disque : un serveur revenu en arrière est détecté dès sa réponse suivante.
+   Tant qu'on ne le sait pas, un téléphone dont l'historique local a été raccourci (`S.histTronque`) n'envoie PAS ses séances — comportement sûr d'avant. */
+let _srvFusionSeances=false;
 const _nutAvertis=Object.create(null);
 /* `dureeMs` : le silence entre deux messages de la MÊME cause (10 minutes par défaut ; un état durable comme « registre plein » ne se répète pas toutes les 10 minutes). */
 function _nutAvertir(code,msg,dureeMs){
@@ -1132,8 +1138,17 @@ function _nutNonConfirme(envoi,code){
   if(_foodSupprimesEnAttente().length){ _nutAvertir('ATTENTE',_N_MSG_SYNC_ATTENTE); _nutPlanifierRelance(); }
   return 'non_confirme';
 }
+/* Réponse illisible (une page HTML quand le serveur plante avant de répondre, un portail de connexion…) : MÊME message que « erreur serveur », rien n'est confirmé, une relance est planifiée. Le réseau coupé, lui, ne passe pas par ici (il reste silencieux). */
+function _nutSauvegardeEchouee(){
+  _nutAvertir('SAUVEGARDE',_N_MSG_SAUVEGARDE_ECHEC,10800000);
+  _nutAConfirmer=true; _nutPlanifierRelance();
+}
 function _nutTraiterReponse(d,envoi){
+  if(d && typeof d==='object' && d.code==='SERVER_ERROR') _nutSauvegardeEchouee();   // M-02 S2 : AVEC ou SANS `requestId` — l'ordre de mise en ligne du client et du serveur n'a donc pas d'importance
   if(!d || typeof d!=='object' || d.requestId!==envoi.requestId) return _nutNonConfirme(envoi,'ACCUSE_ABSENT');
+  /* M-02 S3 : la capacité est relue à CHAQUE réponse qui est la nôtre. Apprise sur un envoi qui RETENAIT les séances → une synchronisation de plus est planifiée pour les envoyer. */
+  const _fusionAvant=_srvFusionSeances; _srvFusionSeances=(d.fusionSeances===true);
+  if(_srvFusionSeances && !_fusionAvant && envoi.retenues){ try{ _cloudSyncDebounced(); }catch(e){} }
   const sup=new Set(envoi.sup||[]);
   if(d.ok!==true){
     const code=String(d.code||'REFUS').replace(/[^0-9A-Za-z_]/g,'').slice(0,40)||'REFUS';
@@ -1303,7 +1318,11 @@ function _cloudSync(){
       // ⚠️ Si le stockage du téléphone a saturé, l'historique LOCAL a été ramené à 50 séances.
       // L'envoyer écraserait la sauvegarde cloud complète par la version tronquée. On omet
       // donc le champ : le serveur laisse alors les séances existantes intactes (02/08).
-      sessions:S.histTronque?undefined:(S.sessions||[]).slice(0,2000), // ~8-10 ans de séances
+      /* 🔔 M-02 · S3 — UN TÉLÉPHONE TRONQUÉ ENVOIE SES SÉANCES SI, ET SEULEMENT SI, LE SERVEUR A DIT QU'IL LES FUSIONNE (`_srvFusionSeances`, appris à la dernière réponse). Avant, ses séances neuves restaient sur le téléphone
+         tant que l'historique n'était pas restauré. Le serveur fusionne par identifiant (F2-A′) : il garde celles de la base ET ajoute les nouvelles. `histTronque:true` le dit au serveur (rien d'anormal à signaler) ET à la porte du
+         miroir, qui retire alors `sessions` : le miroir remplace un champ en entier, une liste raccourcie y effacerait des séances. */
+      sessions:(S.histTronque && !_srvFusionSeances)?undefined:(S.sessions||[]).slice(0,2000), // ~8-10 ans de séances
+      ...(S.histTronque?{histTronque:true}:{}),
       prs:S.prs||{},
       goalLog:(S.goalLog||[]).slice(-20),      // ⛔ borné à 20 (ft-v1010) — sans ça, changer de
                                                //    téléphone perdrait l'histoire de l'objectif (R4)
@@ -1384,7 +1403,7 @@ function _cloudSync(){
      ⛔ Une requête dont la réponse n'est pas lisible n'est JAMAIS une sauvegarde confirmée : elle est « non confirmée », rien n'est effacé, tout est renvoyé à la synchronisation suivante
      (le serveur est idempotent). */
   const _requestId=_nutNouvelIdOperation();
-  const _envoi={requestId:_requestId, sup:_supEnvoi.map(e=>e.i), favoris:{savedFoods:_corpsSync.savedFoods, hiddenFoods:_corpsSync.hiddenFoods}};   // `favoris` : les deux listes que CET envoi porte — le miroir ne les reçoit qu'à l'accusé (voir `_nutTraiterReponse`)
+  const _envoi={requestId:_requestId, retenues:!!(S.histTronque && !_srvFusionSeances), sup:_supEnvoi.map(e=>e.i), favoris:{savedFoods:_corpsSync.savedFoods, hiddenFoods:_corpsSync.hiddenFoods}};   // `favoris` : les deux listes que CET envoi porte — le miroir ne les reçoit qu'à l'accusé (voir `_nutTraiterReponse`)
   const _idVol=++_syncVol.id; _syncVol.actif=true; _syncVol.t0=Date.now(); _syncVol.redemande=false; _syncVol.envoi=_envoi;   // NUT-SYNC-03 : le vol commence ICI, avant le fetch
   clearTimeout(_syncVol.minuteur); _syncVol.minuteur=setTimeout(function(){ _syncVolFin(_idVol,true); },_SYNC_VOL_MAX_MS);
   let _p;
@@ -1397,7 +1416,8 @@ function _cloudSync(){
       }))
     });
   }catch(e){ _p=Promise.reject(e); }
-  Promise.resolve(_p).then(r=>r.json()).then(d=>_nutTraiterReponse(d,_envoi)).catch(()=>{ try{ _nutNonConfirme(_envoi,'RESEAU'); }catch(e){} }).then(function(){ _syncVolFin(_idVol,false); });   // NUT-SYNC-03 : accusé traité OU échec — le vol est fini, la demande gardée repart
+  /* M-02 S2 : on LIT LE TEXTE puis on l'analyse (au lieu de `r.json()`) : une réponse qui n'est pas du JSON (page d'erreur) n'est plus confondue avec un réseau coupé — elle est signalée ; le réseau coupé, lui, passe toujours par le `catch` et reste silencieux. */
+  Promise.resolve(_p).then(r=>r.text()).then(t=>{ let d=null; try{ d=JSON.parse(t); }catch(e){} if(d===null || typeof d!=='object'){ _nutSauvegardeEchouee(); return _nutNonConfirme(_envoi,'ILLISIBLE'); } return _nutTraiterReponse(d,_envoi); }).catch(()=>{ try{ _nutNonConfirme(_envoi,'RESEAU'); }catch(e){} }).then(function(){ _syncVolFin(_idVol,false); });   // NUT-SYNC-03 : accusé traité OU échec — le vol est fini, la demande gardée repart
   /* MIROIR SUPABASE — deuxième copie, en écriture seule. Apps Script reste la source de
      vérité ; ceci n'ajoute qu'un filet. Non configuré ou injoignable → il ne se passe rien,
      et surtout : ça ne retarde ni ne bloque JAMAIS la sauvegarde principale (règle d'or #3).

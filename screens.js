@@ -178,6 +178,8 @@ const _HELP_DATA={
   home:{
     title:'🏠 Accueil',
     tips:[
+      /* ☁️ M-02 (06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que le silence d'avant était un défaut, et ce que le message promet (R25 : la carte annonce, l'aide explique). Texte aligné sur `_N_MSG_SAUVEGARDE_ECHEC` (setup.js). */
+      {i:'☁️',t:'<b>Si la sauvegarde en ligne échoue, l\'app te le dit.</b> Tes séances, records et pesées sont d\'abord enregistrés <b>sur ton téléphone</b>, puis sauvegardés en ligne. Quand cette deuxième étape n\'aboutit pas (un souci côté serveur, pas un simple manque de réseau), un message apparaît — <b>au plus une fois toutes les 3 h</b> — et la sauvegarde est <b>retentée</b>. ⭐ <b>Rien n\'est perdu</b> : tes données restent sur ce téléphone. ⚠️ <b>Sans réseau, aucun message</b> : c\'est normal, ça repart quand le réseau revient.'},
       /* 🔋 ft-v1120 — CE QU'ON NE DEVINE PAS : pourquoi le score a baissé, et de combien.
          L'aide est l'endroit du POURQUOI ; la pop-up, elle, ne fait qu'annoncer (R25). */
       {i:'🔋',t:'<b>Ton cardio compte dans ta récupération</b> (depuis le 04/09/2026). Sa <b>durée</b> et son <b>intensité</b> pèsent sur le score — avant, <b>10 minutes de marche et 90 minutes de tapis intense</b> coûtaient exactement la même chose, parce que le calcul ne comptait que des <b>séries</b>. ⭐ Les ordres de grandeur : un échauffement de <b>10 min</b> pèse <b>1 point</b> · <b>20 min</b> modéré <b>5</b> · <b>45 min</b> modéré <b>10</b> · <b>90 min</b> intense <b>35</b>. Le cardio noté <b>avant</b> et <b>après</b> une séance s\'additionne à la musculation — une seule fois, jamais deux. ⚠️ <b>Ton historique de récup a bougé</b> : les jours où tu avais fait du cardio descendent un peu (au plus <b>6 points</b>). Ce n\'est pas une panne, c\'est du travail qui n\'était pas compté. 💡 Et le <b>bonus de repos</b> n\'arrive plus d\'un bloc au bout de 2 jours : il monte en pente, donc le score ne fait plus de saut.'},
@@ -447,10 +449,10 @@ const _HELP_DATA={
       /* ⏭️ S2 (ft-v1269, 24/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que le passage au mouvement suivant a lieu AVANT le repos, que les échauffements non faits ne le retardent pas,
          et comment revenir ajouter une série. */
       {i:'⏭️',t:'<b>Passage automatique</b> : quand tu valides la <b>dernière série de travail</b> d\'un exercice, l\'écran ouvre le suivant <b>avant</b> que le repos démarre ; le repos dit de quel exercice il est. Un échauffement non fait ne bloque rien. En <b>superset</b>, l\'alternance suit ce qu\'il reste à faire, puis tu sors vers le mouvement suivant. Une série en plus ? <b>＋ Série sur…</b> (pendant le repos) te ramène sur l\'exercice terminé. La séance, elle, ne se termine <b>jamais</b> toute seule.'},
-      /* 🔁 E21 (ft-v1273, 06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge que le programme n'écrit pas SE REMPLIT avec la dernière fois (et jamais par-dessus une valeur écrite ou retouchée), que la ligne « Charges : … » dit d'où elle vient,
+      /* 🔁 E21 (ft-v1274, 06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge que le programme n'écrit pas SE REMPLIT avec la dernière fois (et jamais par-dessus une valeur écrite ou retouchée), que la ligne « Charges : … » dit d'où elle vient,
          que « Remplacer » un programme garde l'historique, et ce que fait l'import d'une charge « par haltère ». L'ancienne phrase « rien n'est copié d'un autre programme » (SÉANCE V4, 22/11) est RETIRÉE : vraie avant E21, fausse après (R23). */
       {i:'🔁',t:'<b>Charges reprises</b> : une charge que ton programme n\'écrit pas se remplit avec <b>ta dernière fois</b> ; la petite ligne <b>« Charges : … »</b> sous l\'exercice dit d\'où elle vient. <b>Rien n\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche). <b>Remplacer</b> un programme garde le lien avec ton historique. À l\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » devient le total et se voit (« 48 kg (écrit : 24 kg) ») ; un nombre seul sur un tel exercice te pose la question — sans réponse, la charge reste « non renseignée ».'},
-      /* 🧮 SÉANCE V4 (22/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge laissée vide n'est PAS un zéro (E21, ft-v1273 : elle se remplit d'abord avec la dernière fois — voir l'astuce juste au-dessus),
+      /* 🧮 SÉANCE V4 (22/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge laissée vide n'est PAS un zéro (E21, ft-v1274 : elle se remplit d'abord avec la dernière fois — voir l'astuce juste au-dessus),
          que « Précédent » compare, et que « Supprimer une série… » retire exactement la ligne choisie (palier de dropset compris, sauf le dernier). */
       {i:'🧮',t:'<b>Charge vide</b> : si l\'app n\'a rien à te proposer, une charge reste « non renseignée » — jamais un zéro. <b>Précédent</b> montre la dernière fois pour comparer. <b>⋯ → Supprimer une série…</b> retire la ligne choisie, un palier de dropset compris (le dernier palier reste : <b>⚙️ Modifier paliers</b>).'},
       /* 🚶 Mission « Autre activité » (05/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que la marche n'est PAS une séance (aucune série, aucun
@@ -679,7 +681,7 @@ function _aideFiltrer(inp){
   const nb=racine.querySelector('.aide-nb');
   if(nb)nb.textContent=mots.length?(n?n+(n>1?' résultats.':' résultat.'):'Aucune rubrique ne correspond. Essaie un autre mot.'):(nb.getAttribute('data-nb0')||'');
 }
-/* 🗂️ L'AIDE DÉTAILLÉE EN GROUPES — la règle de classement des 96 cartes (par le TITRE, premier groupe qui correspond) ; une carte qui ne correspond à rien va dans « Autres » (un témoin exige qu'il soit vide aujourd'hui).
+/* 🗂️ L'AIDE DÉTAILLÉE EN GROUPES — la règle de classement des 97 cartes (96 + « Si la sauvegarde en ligne échoue », ft-v1273) (par le TITRE, premier groupe qui correspond) ; une carte qui ne correspond à rien va dans « Autres » (un témoin exige qu'il soit vide aujourd'hui).
    ⚠️ Un classement par mots-clés est un JUGEMENT : il est figé par un témoin sur les 96 cartes. Une carte ajoutée plus tard et non reconnue apparaît dans « Autres », jamais perdue. */
 const _AIDE_GROUPES=[
   {id:'seance',ic:'🏋️',t:'Séance',re:/séance|Séance|RIR|repos|échauffement|charge|^Tags de série|[Cc]ardio|^Pause|précédent|^Autre activité|un côté à la fois|passage automatique/},
@@ -688,7 +690,7 @@ const _AIDE_GROUPES=[
   {id:'progres',ic:'📈',t:'Progrès et corps',re:/^Progrès|^Historique|historique|volume|^Graphique|centim|mensurations|Calculé|masse grasse|^Poids objectif|^Bilan|^Badges|figurine|muscles affichés|histoire|Big 3|^Morpho/},
   {id:'accueil',ic:'🏠',t:'Accueil, récupération, sommeil',re:/^Ton histoire sportive|annoncée|^Le calendrier|check-in|^Sommeil|récup|menu a été rangé|Ce mois|^Deux styles/},
   {id:'milo',ic:'🧠',t:'Milo, ton coach',re:/Milo|^Coach IA|^Mémoire & historique|^Étude du corps/},
-  {id:'profil',ic:'👤',t:'Profil, compte, l\'app',re:/esprit|^Objectif|^Muscles prioritaires|objectifs|Profil|^Santé|ADN|^Nouveautés|^Synchronisation|^Astuces|^Exporter tes données|^Discipline|niveau/}
+  {id:'profil',ic:'👤',t:'Profil, compte, l\'app',re:/esprit|^Objectif|^Muscles prioritaires|objectifs|Profil|^Santé|ADN|^Nouveautés|^Synchronisation|^Si la sauvegarde en ligne|^Astuces|^Exporter tes données|^Discipline|niveau/}
 ];
 const _AIDE_AUTRES={id:'autres',ic:'📄',t:'Autres'};
 /* ⚖️ L'ORDRE DES TESTS compte (premier gagnant) et n'est PAS l'ordre d'affichage : on teste d'abord les cas précis (« Progrès… », Accueil, Nutrition, Milo, Programmes), puis les mots larges (Séance, Progrès, Profil). */

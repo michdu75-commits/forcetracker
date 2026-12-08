@@ -760,8 +760,10 @@ t('comptes compressés : pack auto-vérifié + les 3 lecteurs décompressent + m
            c'est que la clé du compte n'est JAMAIS écrite sans passer par `_packUser_`. */
         return (()=>{ const f=s.slice(s.indexOf('function saveUserData_'));
                       const corps=f.slice(0, f.indexOf('\n}\n'));
-                      const ecrits=(corps.match(/setProperty\(userKey_\(email\)/g)||[]).length;
-                      const packes=(corps.match(/setProperty\(userKey_\(email\), _packUser_\(/g)||[]).length;
+                      /* M-19 (07/12/2026) : l'écriture de `u_` passe par l'unique porte `_m19Ecrire_(sp, userKey_(email), 'u', uid, <valeur>)` (mode 0 : un `setProperty` à l'identique ; modes 1-2 : la copie Drive + le pointeur).
+                         La GARANTIE est inchangée — la clé du compte n'est JAMAIS écrite sans `_packUser_` — seule la FORME de l'appel a changé : les deux formes sont comptées, et chacune doit porter `_packUser_(`. */
+                      const ecrits=(corps.match(/setProperty\(userKey_\(email\)|_m19Ecrire_\(sp, userKey_\(email\)/g)||[]).length;
+                      const packes=(corps.match(/setProperty\(userKey_\(email\), _packUser_\(|_m19Ecrire_\(sp, userKey_\(email\), 'u', uid, _packUser_\(/g)||[]).length;
                       return ecrits>0 && ecrits===packes; })()
             /* ⚠️ CE TÉMOIN FIGEAIT L'EXPRESSION LITTÉRALE de la lecture — il a rougi le
                01/09 quand `loadUserData_` a sorti l'accesseur dans une variable (`sp`), sur
@@ -39234,6 +39236,17 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
   await require('./pdf_securite.js').tout(t, b, PORT);
   require('./sec_f2f3.js').serveurTests(t);
   await require('./sec_f2f3.js').ecran(t, b, PORT);
+  /* 🗄️ STOCKAGE DES COMPTES (Claude N°1, 07/12/2026, GO de Michel — qualification complète de M-02 · M-05 · M-19 étape 1 · S0a/S0b ; mandat E24, `BUGS.md` §184-§185) :
+     M-02 (le réservoir se surveille : alertes 70/75/85/90 %, échecs de sauvegarde visibles, séances renvoyées après un repli ; le vrai Code.js dans un vm + le vrai client dans Chromium) — 54 témoins
+     (banc : tools/banc_m02.js · contrôle négatif : tools/mut_m02.py) · M-05 (l'audit des sauvegardes connaît les suppressions volontaires) — 19 témoins (tools/banc_m05.js · tools/mut_m05.py) ·
+     M-19 étape 1 (stockage de secours sur Drive PRIVÉ, mode 0 inerte = Code.js @197 ; Drive en mémoire, panne injectée, données fictives) — 88 témoins (tools/banc_m19.js · tools/mut_m19.py) ·
+     S0a/S0b (versions Apps Script comptées en lecture seule avant de pousser) — un témoin par invariant (tools/banc_versions_appsscript.py --liste · --mutations).
+     Les témoins vivent dans tests/parcours/stockage_*.js ; les lanceurs tools/banc_*.js restent le point d'entrée des contrôles négatifs. Hors répartition (aucune entrée dans
+     repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité des témoins (posé par chaque module) : B-M02 · B-M05 · B-M19 · B-S0. */
+  await require('./stockage_m02.js').tout(t, b, PORT);
+  await require('./stockage_m05.js').tout(t, b, PORT);
+  await require('./stockage_m19.js').tout(t, b, PORT);
+  await require('./stockage_s0.js').tout(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
@@ -39378,7 +39391,7 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      le remplacement d'un programme qui GARDE son historique (B2 : identités exactes, `prescritLe`), la charge « par haltère » à l'import (B3 : mention lue ligne par ligne, question du document, choix par ligne, D-166 maintenue) et le format des prescriptions de Milo (un zéro, une barre à vide, le poids du corps ÉCRITS ne se remplacent jamais).
      Historique « ancien » à la forme RÉELLE de ft-v1267 (sans `progId` ni `progDayId`). Banc : tools/banc_seance_e21.js · contrôle négatif : tools/mut_seance_e21.py. */
   await require('./seance_e21.js').ecran(t, b, PORT);
-  /* 🧪 RECETTE IPHONE E21 · LOT 1 (Claude N°2, 08/12/2026, GO de développement local de Michel ; diagnostic : BUGS.md §184) — les charges préremplies suivent un changement de type SANS écraser une saisie ni une série faite (A) ; l'éditeur de programme garde nom, durée et date
+  /* 🧪 RECETTE IPHONE E21 · LOT 1 (Claude N°2, 08/12/2026, GO de développement local de Michel ; diagnostic : BUGS.md §186) — les charges préremplies suivent un changement de type SANS écraser une saisie ni une série faite (A) ; l'éditeur de programme garde nom, durée et date
      sur les 12 opérations qui le redessinent (B) ; la reprise rouvre le PREMIER exercice (C) ; le « + » dit « tu es déjà dans ta séance » sans bouger (E) ; clavier numérique (F) ; champs à 16 px, zoom manuel intact (G) ; calories : moteur inchangé, libellé « estimé » (D).
      Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py. */
   await require('./seance_rec.js').ecran(t, b, PORT);

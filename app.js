@@ -10317,7 +10317,7 @@ function exitDemoMode(){
 // ── GUIDE DE L'APPLICATION (diaporama, Menu → L'application) ────────
 // Guide-film : chaque slide = un vrai écran de l'app (guide/*.jpg) + un doigt animé (tap) + une phrase.
 const APP_GUIDE_SLIDES=[
-  /* 🔁 DIAPO DU GUIDE (règle d'or #11, point 5 — E21, ft-v1273, 06/12/2026), SANS IMAGE exprès : une capture montrerait les charges de quelqu'un d'autre. Elle ne répète pas le point rouge (qui ANNONCE) : elle dit OÙ regarder (la ligne « Charges : … ») et ce qui reste à ta main (R25). */
+  /* 🔁 DIAPO DU GUIDE (règle d'or #11, point 5 — E21, ft-v1274, 06/12/2026), SANS IMAGE exprès : une capture montrerait les charges de quelqu'un d'autre. Elle ne répète pas le point rouge (qui ANNONCE) : elle dit OÙ regarder (la ligne « Charges : … ») et ce qui reste à ta main (R25). */
   {icon:'🔁', t:'Tes charges reviennent toutes seules', cap:'<b>Une charge que ton programme n\'écrit pas se remplit avec ta dernière fois</b> — même sur un ancien programme. <b>Rien n\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche).<br><br>La petite ligne <b>« Charges : … »</b> sous l\'exercice dit d\'où elles viennent. <b>Remplacer</b> un programme garde le lien avec ton historique.<br><br>À l\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » devient le total (48 kg) et se voit ; un nombre seul sur un tel exercice te pose la question.'},
   /* ⏭️ DIAPO DU GUIDE (règle d'or #11, point 5 — S2, ft-v1269, 24/11/2026), SANS IMAGE exprès : une capture montrerait la séance de quelqu'un d'autre. Elle ne répète pas le point rouge (qui ANNONCE) : elle dit OÙ et ce qui reste à ta main (R25). */
   {icon:'⏭️', t:'Le mouvement suivant s\'ouvre tout seul', cap:'<b>Tu valides ta dernière série d\'un exercice : l\'écran ouvre le suivant, avant le repos.</b> En <b>superset</b> aussi — même si un exercice a plus de séries que l\'autre.<br><br>Une série en plus ? Pendant le repos, <b>＋ Série sur…</b> te ramène sur l\'exercice terminé. <b>« Terminer » reste ton geste</b> : la séance ne se termine jamais toute seule. Si tu fermes l\'app, tu retrouves <b>l\'exercice où tu étais</b>.'},
@@ -10405,6 +10405,8 @@ const APP_GUIDE_SLIDES=[
      celle de la Nutrition montrerait l'ANCIEN ordre. *Une diapo qui montre un écran qui n'existe
      plus est pire qu'une diapo sans image* — on décrit, on ne ment pas.
      ⏭️ À remplacer par `guide/nutrition.jpg` quand la capture sera refaite. */
+  /* ☁️ RÈGLE D'OR #11, POINT 5 — M-02 (06/12/2026) : la sauvegarde en ligne qui échoue se dit (avant : silence). SANS IMAGE, comme ses voisines : aucune capture d'un message d'échec n'existe, et on n'en fabrique pas. */
+  {icon:'☁️', t:'Si la sauvegarde en ligne échoue', cap:'Tes séances sont d\'abord enregistrées <b>sur ton téléphone</b>, puis sauvegardées en ligne.<br><br>Si cette sauvegarde n\'aboutit pas (un souci côté serveur), l\'app te le dit — <b>au plus une fois toutes les 3 h</b> — et la <b>retente</b>.<br><br>⭐ <b>Rien n\'est perdu</b> : tes données restent sur ton téléphone.<br><br>📵 Sans réseau, aucun message : c\'est normal, ça repart au retour du réseau.'},
   /* 🥗 RÈGLE D'OR #11, POINT 5 — NUTRITION V2 (jalon 4 : D-099, D-101 ; D-103, Michel, 22/10/2026). SANS IMAGE, comme sa
      voisine : aucune capture de l'écran d'ajout V2 n'existe (elle se refera avec la capture Nutrition). Titre « Ta nutrition… » :
      le banc des aides exclut les aides Nutrition par leur titre (décision de Michel du 20/10). */
@@ -11478,7 +11480,7 @@ function _brouillonDejaEnregistre(draft){
    Safari de ft-v144 → v153 (docs/GALERES-ET-LECONS.md).
    Ce que dit le CACHE, lui, se dit À PART : la version plus récente qu'un service worker neuf a installée (`.app-maj`, voir `_majRefresh`).
    `.app-ver` ne porte JAMAIS que le numéro du code qui tourne : l'export (`_ecrireExport`) et le banc de Milo le recopient tel quel. */
-const APP_BUILD='ft-v1272';
+const APP_BUILD='ft-v1273';
 // Remplit les libellés de version : `.app-ver` = le code qui TOURNE (APP_BUILD) ; `.app-maj` = « mise à jour ft-vNNNN prête » quand un service worker neuf l'attend (vide sinon).
 // `data-pre` : le séparateur propre à chaque endroit (le pied du Menu écrit « ft-v1266 · mise à jour ft-v1267 prête », le badge d'« À propos » l'écrit seul sur sa ligne).
 function _setAppVersionEls(){
@@ -12639,10 +12641,14 @@ function _nutAuditRendu(d){
     +(d.arretParLeTemps?'<br>⏱️ <b>Arrêt après 4 min 30 : couverture PARTIELLE</b> (les plus anciennes n\'ont pas été lues).':'')
     +(+d.fichiersIllisibles>0?'<br>'+N(d.fichiersIllisibles)+' fichier(s) illisible(s).':'')
     +(d.dernierDateISO?'<br>Dernière : '+_escIdea(String(d.dernierDateISO).slice(0,10))+' (il y a '+N(d.ageJours)+' j)':''));
-  const amb=+c.lignesDansSauvegardesAbsentesDuServeur>0;
+  /* M-05 : le serveur DÉCOMPOSE désormais les lignes absentes (supprimées volontairement · gardées en zone · inexpliquées) ; seules les inexpliquées sont ambiguës.
+     Une réponse d'un serveur plus ancien (sans la décomposition) garde l'ancien texte : l'app peut être publiée avant le serveur. */
+  const dec=c.lignesAbsentesInexpliquees!==undefined;
+  const amb=dec?+c.lignesAbsentesInexpliquees>0:+c.lignesDansSauvegardesAbsentesDuServeur>0;
   h+=_healthRow('🔍','Comparaison avec le serveur',amb?'warn':'ok',
     N(c.comptesServeur)+' comptes au serveur · '+N(c.comptesDansSauvegardes)+' dans les sauvegardes · '+N(c.comptesSeulementDansSauvegardes)+' seulement dans les sauvegardes'
     +'<br><b>'+N(c.lignesDansSauvegardesAbsentesDuServeur)+' ligne(s) des sauvegardes absente(s) du serveur</b> ('+N(c.comptesAvecLignesAbsentesDuServeur)+' compte(s))'
+    +(dec?'<br>dont '+N(c.lignesAbsentesSupprimeesVolontairement)+' supprimée(s) volontairement (registre) · '+N(c.lignesAbsentesGardeesEnZone)+' gardée(s) en zone de récupération · <b>'+N(c.lignesAbsentesInexpliquees)+' inexpliquée(s)</b> ('+N(c.comptesAvecLignesInexpliquees)+' compte(s))':'')
     +(amb?' — ambiguës : supprimées par la personne OU perdues. À revoir, <b>jamais restaurées d\'office</b>.':'')
     +'<br>'+N(c.lignesServeurAbsentesDesSauvegardes)+' ligne(s) du serveur dans aucune sauvegarde (récentes, en général).');
   return h+'<div style="font-size:11px;color:var(--t3);margin-top:6px;">Lecture seule, que des nombres. Aucun fichier n\'est créé ni modifié.</div>';
@@ -12801,7 +12807,7 @@ async function loadHealthAdmin(){
       const refus=st.histRefus||[];
       h+=_healthRow('🛡️','Historiques protégés', refus.length?'warn':'ok',
         refus.length
-          ? '<b>'+refus.length+' sauvegarde(s) refusée(s)</b> parce qu\'elles auraient réduit un historique :<br>'
+          ? '<b>'+refus.length+' envoi(s) plus court(s) que la base</b> : rien n\'est refusé ni perdu depuis la fusion des séances :<br>'
             + refus.slice(0,4).map(r=>'· '+_escIdea(String(r.e||'?'))+' — '+r.recues+' séances envoyées contre <b>'+r.enBase+'</b> en base ('+String(r.d||'').slice(0,10)+')').join('<br>')
             + '<br>Rien n\'est perdu : le serveur a gardé la version complète. L\'appareil concerné doit faire « Restaurer ».'
           : 'Aucun rétrécissement d\'historique refusé — les sauvegardes de séances sont cohérentes.');

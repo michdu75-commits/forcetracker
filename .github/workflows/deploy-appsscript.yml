@@ -12,7 +12,16 @@ on:
       # Ajouté le 04/08 après un correctif de `.claspignore` qui n'a relancé aucun
       # run — le déploiement restait donc cassé, en silence, sans que rien ne l'indique.
       - '.claspignore'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # S0b (06/12/2026) — RETOUR ARRIÈRE SANS CRÉER DE VERSION. Chaque déploiement normal
+      # consomme une des 200 versions autorisées par projet (dernier journal : @197). Revenir
+      # à une version qui EXISTE DÉJÀ ne doit pas en consommer une de plus : on repointe le
+      # déploiement avec `-V`. Vide = déploiement normal (comportement inchangé).
+      version_existante:
+        description: "Retour arrière : numéro d'une version DÉJÀ existante (ex. 196). Vide = déploiement normal."
+        required: false
+        default: ''
 
 jobs:
   deploy:
@@ -34,13 +43,42 @@ jobs:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
         run: printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
 
+      # S0a (06/12/2026) — COMPTER LES VERSIONS, EN LECTURE SEULE, avant de pousser quoi que ce
+      # soit. Un témoin, jamais une barrière : `continue-on-error` + l'outil sort toujours 0.
+      # Avertissement dès 190 versions, erreur affichée dès 198 (limite de Google : 200).
+      - name: Compter les versions Apps Script (lecture seule)
+        continue-on-error: true
+        run: |
+          clasp list-versions --json > /tmp/versions.json || echo "::warning::clasp list-versions a échoué (comptage impossible, le déploiement continue)"
+          echo "--- sortie brute de clasp (début) ---"
+          head -c 1500 /tmp/versions.json || true
+          echo
+          python3 tools/versions_appsscript.py < /tmp/versions.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Retour arrière : la version demandée doit EXISTER avant qu'on touche à quoi que ce soit.
+      - name: Vérifier que la version de retour arrière existe
+        if: ${{ inputs.version_existante != '' }}
+        env:
+          VERSION_EXISTANTE: ${{ inputs.version_existante }}
+        run: |
+          case "$VERSION_EXISTANTE" in (*[!0-9]*|'') echo "::error::numéro de version invalide"; exit 1;; esac
+          python3 tools/versions_appsscript.py --existe "$VERSION_EXISTANTE" < /tmp/versions.json
+
       - name: Pousser Code.js (respecte .claspignore = seulement Code.js + appsscript.json)
+        if: ${{ inputs.version_existante == '' }}
         run: clasp push --force
 
       - name: Redéployer la web app (déploiement existant — clasp v3 create-deployment, repli sur deploy)
+        env:
+          VERSION_EXISTANTE: ${{ inputs.version_existante }}
         run: |
           ID=AKfycbxWUsEFIlmx-Jxh9jWmEkvXl6rYXk5pR__u5i_GhnOtXua_f6W8wPNqCztZNDMD9N4qbA
-          clasp create-deployment -i "$ID" -d "Auto-deploy GitHub" || clasp deploy -i "$ID" -d "Auto-deploy GitHub"
+          if [ -n "$VERSION_EXISTANTE" ]; then
+            # S0b : repointer vers une version qui existe déjà — `-V` => AUCUNE nouvelle version.
+            clasp create-deployment -i "$ID" -V "$VERSION_EXISTANTE" -d "Repointage @$VERSION_EXISTANTE"
+          else
+            clasp create-deployment -i "$ID" -d "Auto-deploy GitHub" || clasp deploy -i "$ID" -d "Auto-deploy GitHub"
+          fi
 
       # ⚠️ CETTE ÉTAPE NE VÉRIFIAIT RIEN (constaté le 04/08/2026, run @124).
       # Deux défauts qui se cumulaient :

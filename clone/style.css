@@ -703,6 +703,9 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
 .ex-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--sep);background:rgba(255,255,255,.02);}
 .ex-name{font-family:var(--font-cond);font-size:18px;font-weight:700;color:var(--t1);letter-spacing:.3px;}
 .ex-meta{font-size:14px;color:var(--t3);margin-top:2px;font-weight:600;}
+/* E21 B1 : d'où viennent les charges — discret, jamais une action (R24). ⭐ LISIBILITÉ (ft-v1273, deux remarques de N°3, calculées par la formule WCAG) : ① couleur `--t2` et AUCUNE opacité — en `--t3` à .85 la ligne n'atteignait que ≈ 2,9:1 (sombre) et ≈ 2,6:1 (clair) à 11 px ; en `--t2` : ≈ 5,3:1 et ≈ 7,9:1 à 12 px ;
+   ② en mode basse vision elle suit `.ex-meta` (voir plus bas) au lieu de rester minuscule. */
+.ex-prov{font-size:12px;line-height:1.3;color:var(--t2);margin-top:2px;font-weight:500;}
 /* Pastille « 🔀 par bras / par jambe » — exercice unilatéral (11/08/2026).
    Discrète mais tapable : elle ouvre l'aide qui dit QUEL POIDS NOTER, la seule
    question qui se pose en salle. Elle ne pousse rien hors de l'écran (inline). */
@@ -1690,6 +1693,7 @@ html.ob-done #onboarding{display:none;}
 #root.a11y-lv textarea             { font-size: 18px !important; border-width: 2px !important; }
 #root.a11y-lv .ex-name             { font-size: 21px !important; }
 #root.a11y-lv .ex-meta             { font-size: 15px !important; }
+#root.a11y-lv .ex-prov             { font-size: 15px !important; }   /* E21 (ft-v1273) : la provenance des charges grossit avec le reste de la carte */
 #root.a11y-lv .sinp                { font-size: 19px !important; font-weight:800 !important; }
 #root.a11y-lv .snum                { font-size: 15px !important; font-weight:800 !important; }
 #root.a11y-lv .sprev               { font-size: 14px !important; }

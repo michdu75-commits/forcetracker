@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    🧪 RECETTE IPHONE E21 (07/12/2026) — LES CORRECTIFS DU LOT 1 — blocs B-N2REC-*
-   Claude N°2 (Séance), 08/12/2026 — GO de développement local de Michel (accord de principe de ChatGPT) ; diagnostic : `BUGS.md` §184 (mises à jour des 07/12 et 08/12).
+   Claude N°2 (Séance), 08/12/2026 — GO de développement local de Michel (accord de principe de ChatGPT) ; diagnostic : `BUGS.md` §186 (mises à jour des 07/12 et 08/12).
    ⛔ Un témoin protège un INVARIANT, pas une implémentation : tout se lit par ce que l'app ÉCRIT (`S.wkt`, `_editProgData`, `S.programmes`) et par ce qu'elle MONTRE (champs, toast, texte), jamais par le nom d'une fonction interne.
    ⛔ Données 100 % INVENTÉES, dates RELATIVES, 0 appel réel (Worker, Apps Script, Anthropic, Supabase interceptés).
    Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py

@@ -2,7 +2,7 @@
 require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTION (D-031-SÉCURITÉ-01 : un nouveau banc se garde lui-même)
 /* BANC — RECETTE IPHONE E21, LOT 1 : charges qui suivent un changement de type (A), éditeur de programme (B), reprise sur le 1ᵉʳ exercice (C), « + » (E), clavier numérique (F),
    champs à 16 px (G), calories : moteur inchangé et libellé « estimé » (D) — blocs B-N2REC-* (Claude N°2, 08/12/2026).
-   Diagnostic : BUGS.md §184 (mises à jour des 07/12 et 08/12). Destiné à la passe complète (tests/parcours/runner.js) ET au contrôle négatif : `python3 tools/mut_seance_rec.py`.
+   Diagnostic : BUGS.md §186 (mises à jour des 07/12 et 08/12). Destiné à la passe complète (tests/parcours/runner.js) ET au contrôle négatif : `python3 tools/mut_seance_rec.py`.
    Usage : node tools/banc_seance_rec.js            (depuis la racine du dépôt ou d'un arbre copié)
    Lancer sous le garde réseau : tools/sous_garde.sh node tools/banc_seance_rec.js */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
