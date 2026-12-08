@@ -340,8 +340,12 @@ function startWorkout(){
   const ouverte=(typeof _seanceOuverte==='function')?_seanceOuverte():!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length);
   if(!ouverte) S.wkt={date:today(),exs:[],startHour:new Date().getHours()};
   else if(!S.wkt.exs) S.wkt.exs=[];      // un brouillon cardio peut n'avoir jamais eu le tableau
+  /* 👆 REC-E (recette iPhone du 07/12/2026, anomalie E) — LE « + » DIT OÙ IL EN EST. Pendant une séance il sert de RETOUR vers la séance (D-083 points 4-5 : il n'ouvre jamais une 2ᵉ séance, « Ajouter un exercice » est ailleurs) ; déjà sur l'écran Séance, il ne faisait RIEN de visible.
+     Le geste reste le même, il ne change ni de place (règle d'or 9) ni de rôle : on DIT seulement qu'on y est déjà. */
+  const _dejaLa=ouverte&&window._curScreen==='log';
   persist(); goScreen('log',document.getElementById('nb-log'));
   _syncWakeLock();
+  if(_dejaLa)toast('Tu es déjà dans ta séance','info');
 }
 function _fmtWktDate(d){
   // UX SÉANCE (16/10) : le jour même, la puce de date dit « Aujourd'hui » (cible validée) ; sinon la date longue.
@@ -1304,7 +1308,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     +(_noteExPrev
       ?`<button class="exn-prev" id="exn-prev-${ei}" onclick="openExNotePrev(${ei})" title="Note de la dernière séance (${_dateNoteFR(_noteExPrev.date)}) — touche pour la lire" aria-label="Note de la dernière séance, du ${_dateNoteFR(_noteExPrev.date)} — touche pour la lire">💬<span class="exn-pt" aria-hidden="true"></span></button>`
       :`<span style="font-size:14px;color:var(--t3);padding-top:5px;flex-shrink:0;">💬</span>`)
-    +`<textarea id="ex-note-${ei}" rows="1" placeholder="Note perso (trop léger, fatigue, douleur…)" oninput="saveExNote(${ei},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="flex:1;resize:none;overflow:hidden;border:none;background:transparent;color:var(--t2);font-size:12px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:26px;outline:none;caret-color:var(--red);">${(ex.note||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>`
+    +`<textarea id="ex-note-${ei}" rows="1" placeholder="Note perso (trop léger, fatigue, douleur…)" oninput="saveExNote(${ei},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="flex:1;resize:none;overflow:hidden;border:none;background:transparent;color:var(--t2);font-size:16px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:26px;outline:none;caret-color:var(--red);">${(ex.note||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>`
     +_tempoChip(ex)   // 🐢 ce que l'app a COMPRIS de la consigne, à côté de la consigne elle-même
     +`</div>`
     +(!inGroup?(ex.dropset
@@ -1689,7 +1693,7 @@ function _vueLire(){
     let bi=-1, best=-1;
     exs.forEach((e,i)=>(e&&e.sets||[]).forEach(s=>{ if(s&&s.done&&typeof s.at==='number'&&s.at>=best){ best=s.at; bi=i; } }));
     if(bi<0) exs.forEach((e,i)=>{ if(e&&(e.sets||[]).some(s=>s&&s.done)) bi=i; });          // séries sans horodatage : la dernière qui en a une de faite
-    if(bi<0) return null;
+    if(bi<0) return 0;   // REC-C (recette iPhone du 07/12/2026, anomalie C) : ni vue mémorisée, ni série faite → le PREMIER exercice (ticket SEANCE-B3-NAV-SELECT-01 : « préparation → 1ᵉʳ exercice »). Avant : `null`, donc le repli ③ « le dernier exercice » — un programme chargé puis rouvert (ou rechargé par iOS) ouvrait le dernier. Rien n'est écrit (`vue` reste absente : afficher n'est pas modifier)
     if(_resteAFaireEx(exs[bi])) return bi;
     for(let k=bi+1;k<exs.length;k++) if(_resteAFaireEx(exs[k])) return k;
     return bi;
@@ -2155,6 +2159,7 @@ function _pdcSaisie(ei,si,v){
   s.kg=0; delete s.rm1; delete s.vide; persist(); _pdcMajChamp(ei,si);   // D-164 : un PDC écrit exclut « à vide » (voir `setPdcMode`)
 }
 function upSet(ei,si,f,v){
+  _aSaisi(S.wkt.exs[ei].sets[si]);                                   // REC-A : une valeur TAPÉE est celle de la personne, même si elle tombe sur le chiffre que l'app avait proposé — le réalignement (`cycleType`) n'y touche jamais
   if(f==='kg'&&(_pdcDe(S.wkt.exs[ei].sets[si])!==null||_pdcAttendu(ei,si))){ _pdcSaisie(ei,si,v); return; }   // D-164 : le montant d'une charge au poids du corps ne passe jamais pour des kilos
   const s=S.wkt.exs[ei].sets[si], n=numFR(v)||0;
   s[f]=(f==='reps'&&s.reps===null&&!(n>0))?null:n;      // « Non renseigné » le reste tant qu'aucun nombre n'est saisi (effacer un champ vide ne l'invente pas à 0)
@@ -2480,10 +2485,36 @@ function toggleSet(ei,si){
   }
   renderExBlocks();
 }
+/* 🔁 REC-A (recette iPhone du 07/12/2026, anomalie A) — CHANGER LE TYPE D'UNE SÉRIE RÉALIGNE LES CHARGES QUE L'APP AVAIT PROPOSÉES, ET RIEN D'AUTRE.
+   Constat (reproduit, identique sur master) : la colonne « Précédent » se recalcule À CHAQUE affichage, par RÔLE (échauffement ↔ échauffement, travail ↔ travail) ; les charges préremplies, elles, sont ÉCRITES UNE FOIS, à l'ajout. Passer une série d'échauffement à
+   travail décalait donc les références (80 · 85 · 90) sans toucher aux charges (80 · 80 · 85). ⛔ Le cycle de type est N → É → X → N : de É à N il faut deux appuis, et X compte déjà comme série de travail — le décalage commence au 1ᵉʳ appui.
+   ⭐ LA RÈGLE (accord de principe de ChatGPT, 08/12) : on réécrit une charge SEULEMENT quand sa provenance automatique est CERTAINE — (1) la mémoire de provenance dit qu'elle a été écrite par l'app (source « dernière fois »), (2) elle n'a pas bougé depuis (la valeur notée = la valeur
+   courante), (3) l'alignement d'AVANT le changement reproduit EXACTEMENT cette valeur, (4) la série n'est pas faite et la personne n'a jamais touché ses champs (`_saisiMain`, y compris une frappe tombée sur le même chiffre). ⛔ Une charge PRESCRITE par un programme, une retouche, une valeur reprise d'un document, un « à vide », un PDC, une série
+   faite, une saisie, une valeur dont la provenance a disparu (relance de l'app : la mémoire est vidée) ne sont JAMAIS touchées. Défaut = ne rien faire. Les répétitions suivent seulement si elles valaient encore celles de l'ancien alignement. Lecture seule de l'historique. */
+function _realignerCharges(ex,avant){
+  if(!ex||!Array.isArray(ex.sets)||!Array.isArray(avant))return;
+  let apres=null, rr=null;
+  ex.sets.forEach((s,i)=>{
+    if(!s||s.done||_saisiMain.has(s))return;
+    const p=(_provCh.get(s)||{}).kg;
+    if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;
+    const o=avant[i];
+    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;
+    if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); }
+    const n=apres[i];
+    if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;
+    const repsAuto=(o.reps===s.reps);
+    s.kg=n.kg;
+    if(repsAuto&&n.reps!==null&&n.reps!==undefined&&n.reps!=='')s.reps=n.reps;
+    _noterProv(s,'kg',rr?rr.nature:p.nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
+  });
+}
 function cycleType(ei,si){
-  const s=S.wkt.exs[ei].sets[si];
+  const ex=S.wkt.exs[ei], s=ex.sets[si];
+  const avant=_reprisesPour(ex,ex.sets);                                // REC-A : l'alignement d'AVANT le changement de type
   const cur=SET_TYPES.indexOf(s.type);
   s.type=SET_TYPES[(cur===-1?0:cur+1)%SET_TYPES.length];
+  _realignerCharges(ex,avant);
   toast(SET_TYPE_LABELS[s.type],'info');persist();renderExBlocks();
 }
 function openTypeHelp(){document.getElementById('ov-type-help').classList.add('open');}
@@ -5428,6 +5459,15 @@ function _volTravail(sess){
    modification d'une séance passée faisaient le même calcul chacune de leur côté (moteur + cardio d'avant + cardio
    d'après) : deux écritures d'une même règle finissent par diverger (R2). ⛔ Le moteur n'est pas touché : il est
    seulement APPELÉ (moteur calorique gelé, consigne de Michel). */
+/* 🔥 REC-D (recette iPhone du 07/12/2026, anomalie D — décision : MOTEUR INCHANGÉ, libellé explicatif) — LE TOTAL DE CALORIES CONTIENT UNE PART ESTIMÉE, ET ON LA DIT.
+   Mesuré : « 56 kcal » pour 3 séries et 2 minutes = environ 10 kcal pour les séries + le FORFAIT d'échauffement et de retour au calme (10 min à 3,5 MET, soit 47 kcal à 80 kg ; 5 min de moins pour chaque moment mesuré par un cardio) ; la ligne « 🔬 ~9 kcal » est un AUTRE calcul
+   (temps effectivement passé sur les séries, sans forfait). Rien n'est faux, mais le total se lisait comme une MESURE. ⛔ `calcSessionCalories` n'est ni lu autrement ni modifié (moteur gelé, BUGS §110 point 5, D-114 / D-119 / D-122) : on lit seulement `calData.warmupMin`, que le moteur RANGE DÉJÀ dans la séance enregistrée.
+   ⛔ Une séance qui ne porte pas cette durée (enregistrement ancien) ou dont le forfait vaut 0 ne reçoit AUCUNE mention : on n'invente pas un chiffre. Le montant est « environ » : il est recalculé au poids de corps COURANT (aucune donnée neuve n'est enregistrée). */
+function _forfaitCal(sess){
+  const w=sess&&sess.calData&&+sess.calData.warmupMin;
+  if(!(w>0)||!(+sess.calories>0))return null;
+  return {min:w, kcal:Math.round(3.5*(+S.bw||80)*(w/60))};
+}
 function _calDataSeance(sess){
   const calData=calcSessionCalories(sess);
   /* 🔥 Les calories RETENUES des blocs cardio (`kcalBloc`, app.js) : la valeur saisie remplace l'estimation, jamais ne s'y ajoute. Sur un bloc sans valeur
@@ -5654,7 +5694,8 @@ function _renderSeStats(sess,prCount,premieresRefs){
   tiles.push('<div class="se-stat"><div class="se-stat-v">'+_kg(_volTot)+' kg</div><div class="se-stat-l">Volume total'+(_volTot!==_volTrav?' · dont '+_kg(_volTrav)+' kg de travail':'')+'</div></div>');
   tiles.push('<div class="se-stat"><div class="se-stat-v">'+nSets+'</div><div class="se-stat-l">Séries de travail'+(nValid!==nSets?' · '+nValid+' validées':'')+'</div></div>');
   if(dur)tiles.push('<div class="se-stat"><div class="se-stat-v">'+dur+' min</div><div class="se-stat-l">'+durSub+'</div></div>');
-  if(sess.calories)tiles.push('<div class="se-stat"><div class="se-stat-v">'+sess.calories+'</div><div class="se-stat-l">kcal brûlées</div></div>');
+  if(sess.calories){ const _fc=_forfaitCal(sess);   // REC-D : une ESTIMATION se dit estimation, et sa part de forfait aussi
+    tiles.push('<div class="se-stat"><div class="se-stat-v">'+sess.calories+'</div><div class="se-stat-l">kcal estimées'+(_fc?' · dont environ '+_fc.kcal+' de forfait d\'échauffement et retour au calme':'')+'</div></div>'); }
   el.innerHTML=tiles.join('');
 }
 function _renderSeExs(sess){
@@ -6574,6 +6615,7 @@ function updateRMLive(ei,si){
   const row=document.getElementById(`sr-${ei}-${si}`);
   if(!row)return;
   const _s=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si];
+  if(_s)_aSaisi(_s);                                                  // REC-A : chaque frappe dans la charge ou les répétitions (`oninput`) est une saisie de la personne — avant même que « change » ne parte
   if(_s&&(_pdcDe(_s)!==null||_pdcAttendu(ei,si))){ const _t=document.getElementById(`trm-${ei}-${si}`); if(_t)_t.textContent=''; return; }   // D-164 : le montant d'un lest / d'une assistance n'est pas une charge en kilos : aucun 1RM
   const inps=row.querySelectorAll('.sinp');
   const reps=parseInt(inps[0]&&(inps[0].value||inps[0].placeholder))||0;
@@ -11077,6 +11119,9 @@ function _seriesAvant(prev,sets){
 /* 🏷️ E21 B1 — LA PROVENANCE EXACTE DES CHARGES (v3, décision 4 de Michel : « discrète, exacte, en mémoire seulement »). Notée AU MOMENT où un champ est rempli (nature de la source, sa date, son jour ou programme), PAR CHAMP, dans une mémoire de LA PAGE (`WeakMap` : ni `S`, ni l'historique, ni l'export, ni la synchronisation,
    ni le contexte de Milo — C14b) ; elle DISPARAÎT d'elle-même quand la personne change la valeur (la valeur notée ≠ la valeur courante) et au redémarrage de l'app (les séries rechargées sont de NOUVEAUX objets) plutôt que de devenir fausse. ⛔ JAMAIS calculée depuis la colonne « Précédent », qui reste une comparaison. */
 const _provCh=new WeakMap();
+/* 🖐️ REC-A — LES SÉRIES QUE LA MAIN DE LA PERSONNE A TOUCHÉES (mémoire de LA PAGE, comme `_provCh` : ni `S`, ni l'historique, ni l'export, ni la synchronisation). Une série y entre dès que la personne tape dans sa charge ou ses répétitions (`upSet`, `updateRMLive`) ; `_realignerCharges` n'y touche jamais. */
+const _saisiMain=new WeakSet();
+function _aSaisi(s){ if(s&&typeof s==='object')_saisiMain.add(s); }
 function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
 function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
 function _libProv(p){
@@ -12009,6 +12054,16 @@ function creerProgramme(){
   const n=document.getElementById('prog-edit-name');
   if(n&&!('ontouchstart' in window))setTimeout(()=>n.focus(),120);
 }
+/* 📝 REC-B (recette iPhone du 07/12/2026, anomalie B) — LE NOM, LA DURÉE ET LA DATE DE DÉBUT SE RECOPIENT DANS LA COPIE D'ÉDITION DÈS LA FRAPPE.
+   Constat (reproduit sur 12 opérations, identique sur master) : `_renderProgEdit` REDESSINE tout le formulaire depuis `_editProgData` ; or ces trois champs n'y étaient recopiés qu'à « Enregistrer » (`saveProgEdit`) — ajouter un exercice, une série, un superset, supprimer…
+   les VIDAIT (le nom et la date étaient « à retaper » ; rien d'enregistré n'était perdu). Les exercices, eux, ont des setters qui écrivent déjà dans la copie : c'est pourquoi leurs paramètres survivaient. ⭐ UN SEUL ÉCRIVAIN pour les trois (R2), même schéma que les setters de séries ;
+   ⛔ rien n'est ÉCRIT dans `S.programmes` avant « Enregistrer » (annuler reste propre). `saveProgEdit` ne change pas : il relit les champs, qui disent désormais la même chose que la copie. */
+function _setProgMeta(cle,val){
+  const d=_editProgData; if(!d)return;
+  if(cle==='name')d.name=String(val==null?'':val);
+  else if(cle==='weeks')d.weeks=parseInt(val)||0;
+  else if(cle==='startDate')d.startDate=String(val||'');
+}
 function _renderProgEdit(){
   const d=_editProgData;if(!d)return;
   const nameInp=document.getElementById('prog-edit-name');
@@ -12020,12 +12075,12 @@ function _renderProgEdit(){
     <div style="display:flex;gap:8px;">
       <div style="flex:1;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Durée (sem.)</div>
-        <input id="prog-edit-weeks" type="number" min="1" max="52" value="${d.weeks||''}" placeholder="ex: 7" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:15px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
+        <input id="prog-edit-weeks" type="number" inputmode="numeric" min="1" max="52" value="${d.weeks||''}" placeholder="ex: 7" oninput="_setProgMeta('weeks',this.value)" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
       </div>
       <div style="flex:2;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Date de début</div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <input id="prog-edit-start" type="date" value="${d.startDate||''}" oninput="_progStartHint()" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:14px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">
+          <input id="prog-edit-start" type="date" value="${d.startDate||''}" oninput="_setProgMeta('startDate',this.value);_progStartHint()" onchange="_setProgMeta('startDate',this.value)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:16px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">
           <button type="button" id="prog-edit-today" class="btn-xs" style="min-height:40px;padding:0 10px;white-space:nowrap;" onclick="_progStartAujourdhui()">Aujourd'hui</button>
         </div>
         <div id="prog-edit-start-hint" style="font-size:11px;color:var(--gold);margin-top:4px;line-height:1.35;">${d.startDate?'':'Sans date de début, la semaine n\'avance pas. Choisis une date, ou touche « Aujourd\'hui ».'}</div>
@@ -12083,7 +12138,7 @@ function _renderProgEdit(){
     </div>
     <div style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;padding-top:4px;border-top:1px dashed var(--sep);">
       <span style="font-size:13px;color:var(--t3);padding-top:5px;flex-shrink:0;">💬</span>
-      <textarea id="prog-note-${di}-${ei}" rows="1" placeholder="Commentaire / consigne (ex : dos calé, cran 4, prise serrée…)" oninput="_setProgExNote(${di},${ei},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="flex:1;resize:none;overflow:hidden;border:none;background:transparent;color:var(--t2);font-size:12px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:24px;outline:none;caret-color:var(--red);">${(ex.note||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+      <textarea id="prog-note-${di}-${ei}" rows="1" placeholder="Commentaire / consigne (ex : dos calé, cran 4, prise serrée…)" oninput="_setProgExNote(${di},${ei},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="flex:1;resize:none;overflow:hidden;border:none;background:transparent;color:var(--t2);font-size:16px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:24px;outline:none;caret-color:var(--red);">${(ex.note||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
     </div>
   </div>`;};
   const addBtn=(di)=>`<button onclick="_openExPickerForProg(${di})" style="width:100%;padding:10px;background:transparent;border:1px dashed var(--sep);border-radius:10px;color:var(--t2);font-size:13px;cursor:pointer;margin-top:2px;">+ Ajouter un exercice</button>`;
@@ -12091,7 +12146,7 @@ function _renderProgEdit(){
   const cleanupBtn=`<button onclick="_cleanProgEditExercises()" class="btn btn-bg2" style="width:100%;padding:10px;font-size:13px;margin-bottom:14px;">🧹 Rattacher les exercices reconnus (évite les doublons)</button>`;
   if(isMulti){
     el.innerHTML=cleanupBtn+cycleSection+d.days.map((day,di)=>`<div style="margin-bottom:16px;">
-      <input value="${_escNote(day.label||'Jour '+(di+1)).replace(/"/g,'&quot;')}" onchange="_setProgDayLabel(${di},this.value)" title="Renomme la séance" style="width:100%;font-size:11px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;background:transparent;border:none;border-bottom:1px dashed var(--sep);padding:2px 0;font-family:inherit;">
+      <input value="${_escNote(day.label||'Jour '+(di+1)).replace(/"/g,'&quot;')}" onchange="_setProgDayLabel(${di},this.value)" title="Renomme la séance" style="width:100%;font-size:16px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;background:transparent;border:none;border-bottom:1px dashed var(--sep);padding:2px 0;font-family:inherit;">
       ${(day.exs||[]).map((ex,ei)=>exCard(ex,di,ei)).join('')}
       ${addBtn(di)}
     </div>${di<d.days.length-1?'<hr style="border:none;border-top:1px solid var(--sep);margin:0 0 16px;">':''}`).join('');
@@ -12477,7 +12532,7 @@ function progPeriode(prog){
 // la date du jour dans un champ date VIDE : on le dit (le repère « sans date ») et on ne laisse pas croire qu'une date est enregistrée.
 function _progStartAujourdhui(){
   const el=document.getElementById('prog-edit-start'); if(!el)return;
-  el.value=today(); _progStartHint();
+  el.value=today(); _setProgMeta('startDate',el.value); _progStartHint();   // REC-B : poser la valeur par code ne déclenche aucun « input » — la copie d'édition est mise à jour ici
 }
 function _progStartHint(){
   const el=document.getElementById('prog-edit-start'), h=document.getElementById('prog-edit-start-hint'); if(!el||!h)return;

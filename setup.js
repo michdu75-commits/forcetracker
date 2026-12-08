@@ -1469,7 +1469,8 @@ function _dureeDouteuse(sess){
    de la durée (une charge tapée 120 revenait à 100). Le contenu de l'en-tête n'a pas changé. */
 function _sdEntete(sess){
   document.getElementById('sd-title').textContent=fmtD(sess.date);
-  const cals=sess.calories?` · 🔥 ${sess.calories} kcal`:'';
+  const _fc=(typeof _forfaitCal==='function')?_forfaitCal(sess):null;   // REC-D : le total est une ESTIMATION — on dit la part de forfait (moteur inchangé, voir `_forfaitCal`)
+  const cals=sess.calories?` · 🔥 ${sess.calories} kcal${_fc?` <i>(estimées, dont environ ${_fc.kcal} kcal pour l'échauffement et le retour au calme)</i>`:''}`:'';
   /* ⏱️ LA DURÉE RÉELLE DE LA SÉANCE — elle EXISTAIT et ne remontait jamais (13/08/2026).
      `sess.duration` est écrite à chaque fin de séance depuis toujours (chrono réel, temps
      en pause déduit). Elle ne servait QU'À l'écran de fin, qui disparaît aussitôt : elle
@@ -1524,7 +1525,7 @@ function _sdEntete(sess){
   let estim='';
   if(typeof _estimCalTempsReel==='function'){
     const e=_estimCalTempsReel(sess);
-    if(e&&sess.calories) estim=` · 🔬 ~${e.kcal} kcal en comptant le temps réel`;
+    if(e&&sess.calories) estim=` · 🔬 ~${e.kcal} kcal sur le seul temps réel des séries (sans forfait)`;
   }
   /* 🧮 D-093 (décision de Michel, 19/10/2026 — affichage seul) — « 4200 kg total » désignait le TRAVAIL : les paliers
      d'échauffement n'y étaient pas. Le total les compte maintenant, et le travail est dit à part quand il diffère.
