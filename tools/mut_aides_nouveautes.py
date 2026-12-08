@@ -26,9 +26,9 @@ MUT = [
      [(SC, """'<details class="help-item aide-it">""", """'<details open class="help-item aide-it">""")], 'GARDE'),
     ('AM04 B02 le titre n\'est plus tire du texte : c\'est le texte entier (un « titre » de plusieurs lignes)',
      [(SC, """function _aideTitre(h){
-  const court""", """function _aideTitre(h){
+  /* trop long""", """function _aideTitre(h){
   return _aideTxt(h);
-  const court""")], 'GARDE'),
+  /* trop long""")], 'GARDE'),
     ('AM05 B03 l\'icone de chaque rubrique redevient visible (une icone par rubrique, pas par groupe)',
      [(ST, ".aide-it .help-item-icon{display:none;}", ".aide-it .help-item-icon{display:inline;}")], 'GARDE'),
     ('AM06 B03 la porte vers l\'aide detaillee disparait du bas de l\'aide « ? »',

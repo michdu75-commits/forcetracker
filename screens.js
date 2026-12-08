@@ -641,13 +641,15 @@ function _aideEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/
 function _aideTxt(h){try{return String(new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}}
 function _aideNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function _aideTitre(h){
-  const court=(x,n)=>x.length<=n?x:x.slice(0,n).replace(/\s+\S*$/,'')+'…';
+  /* trop long → on coupe à la dernière coupure NATURELLE (parenthèse, virgule, tiret, deux-points) des n premiers caractères, sinon au dernier mot avec « … » (jamais deux « … » de suite) */
+  const court=(x,n)=>{x=x.replace(/…+$/,'');if(x.length<=n)return x;const c=x.slice(0,n),q=c.indexOf('? ');if(q>=15)return c.slice(0,q+1);const k=Math.max(c.lastIndexOf(' ('),c.lastIndexOf(', '),c.lastIndexOf(' — '),c.lastIndexOf(' : '));return k>=15?c.slice(0,k).trim():c.replace(/\s+\S*$/,'')+'…';};
   const m=/^\s*<b>([\s\S]*?)<\/b>/.exec(String(h||''));
   if(m){const t=_aideTxt(m[1]).replace(/[\s:.\-—–]+$/,'');if(t.length>=3)return court(t,70);}
   const p=_aideTxt(h), f=/^(.{4,70}?)(?:\s*[:.?!]|\s+—\s)/.exec(p);
   if(f)return f[1].trim();
-  const mots=p.split(' ');
-  return court(mots.slice(0,8).join(' '),70)+(mots.length>8?'…':'');
+  const mots=p.split(' '),c8=mots.slice(0,8).join(' '),k=Math.max(c8.lastIndexOf(' ('),c8.lastIndexOf(', '));
+  if(k>=15)return c8.slice(0,k).trim();
+  return court(c8,70)+(mots.length>8?'…':'');
 }
 function _aideItem(it){
   return '<details class="help-item aide-it"><summary class="aide-sum"><span class="help-item-icon" aria-hidden="true">'+(it.i||'')+'</span><span class="aide-ttl">'+_aideEsc(_aideTitre(it.t))+'</span></summary><div class="help-item-text aide-body">'+it.t+'</div></details>';
