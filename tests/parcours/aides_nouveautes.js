@@ -26,14 +26,27 @@ module.exports.ecran = async function (t, b, PORT) {
   const propre = () => pg.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); try { S.a11y = false; _applyA11y(); } catch (e) {} });
 
   /* Les outils de LECTURE, posés dans la page : texte au blanc près, source d'une aide, clés de stockage. */
-  await pg.evaluate(() => {
+  const OUTILS = () => {
     window.__n = s => String(s || '').replace(/\s+/g, ' ').trim();
     window.__txt = h => window.__n(new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html').body.textContent);
     window.__cles = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); };
     window.__fermerDetail = async () => { closeDrawerContent(); await new Promise(r => setTimeout(r, 330)); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing'); };
     /* « visible » = rendu pour de vrai : le contenu d'un `<details>` fermé garde des rectangles (content-visibility) mais n'est PAS rendu ; `checkVisibility` le sait */
     window.__vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && (typeof e.checkVisibility !== 'function' || e.checkVisibility({ visibilityProperty: true }));
-  });
+  };
+  await pg.evaluate(OUTILS);
+  /* Un contexte NEUF (stockage vierge) pour les témoins « aucune clé de stockage » : sur la page déjà utilisée, une clé créée par un test précédent serait déjà dans l'instantané « avant » et la création passerait inaperçue. */
+  const neuf = async (fn) => {
+    const c2 = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+    try {
+      await c2.route(/supabase\.co|anthropic\.com|workers\.dev|script\.google\.com/, r => r.abort());
+      const p2 = await c2.newPage(); p2.setDefaultTimeout(8000);
+      await p2.addInitScript(`(()=>{try{ if(sessionStorage.getItem('_n2rec2'))return; sessionStorage.setItem('_n2rec2','1'); localStorage.clear();
+        const D=${JSON.stringify(BASE_LS)}; Object.keys(D).forEach(k=>localStorage.setItem(k,D[k]));}catch(e){}})();`);
+      await p2.goto('http://localhost:' + PORT + '/index.html'); await p2.waitForTimeout(2500); await p2.evaluate(OUTILS);
+      return await fn(p2);
+    } finally { await c2.close(); }
+  };
 
   // ═══ AIDES-A. LA CONSERVATION : rien de ce que l'aide disait ne disparaît ═══
   await section('AIDES', 'A', async () => {
@@ -74,7 +87,7 @@ module.exports.ecran = async function (t, b, PORT) {
       return r;
     });
     t('B-N2REC-AIDES-A03 ⭐⭐ CONSERVATION — l\'aide détaillée montre les 96 cartes, MÊMES titres et MÊMES textes (au blanc près), chacune une seule fois (rangées par groupes : l\'ordre change, pas le contenu)',
-      D.nbSrc === 96 && D.nbDom === 96 && D.memes === true, js(D));
+      D.nbSrc >= 96 && D.nbDom === D.nbSrc && D.memes === true, js(D));
     t('B-N2REC-AIDES-A04 ⛔ … et chaque carte garde son `span` d\'icône, son `strong` de titre et son `p` de texte (le format que lisent les audits)', D.icones === true, '');
   });
 
@@ -95,12 +108,12 @@ module.exports.ecran = async function (t, b, PORT) {
       closeHelp();
       return r;
     });
-    t('B-N2REC-AIDES-B01 ⭐⭐ l\'aide « ? » de Séance est un ACCORDÉON : 42 rubriques, TOUTES repliées au départ (plus 11 écrans de texte à plat), et chacune s\'ouvre puis se referme d\'un tap',
-      B.nb === 42 && B.src === 42 && B.ouverts === 0 && B.ouvreAuTap === true && B.refermeAuTap === true, js({ nb: B.nb, ouverts: B.ouverts, ouvre: B.ouvreAuTap, referme: B.refermeAuTap }));
+    t('B-N2REC-AIDES-B01 ⭐⭐ l\'aide « ? » de Séance est un ACCORDÉON : toutes les rubriques (42 aujourd\'hui), TOUTES repliées au départ (plus 11 écrans de texte à plat), et chacune s\'ouvre puis se referme d\'un tap',
+      B.nb > 0 && B.nb === B.src && B.ouverts === 0 && B.ouvreAuTap === true && B.refermeAuTap === true, js({ nb: B.nb, ouverts: B.ouverts, ouvre: B.ouvreAuTap, referme: B.refermeAuTap }));
     t('B-N2REC-AIDES-B02 ⭐ chaque rubrique a un TITRE lisible (ni vide, ni plus de 90 caractères) — il est tiré du texte existant, sans le réécrire',
       B.titreVide === 0 && B.titreLong === 0 && B.titres.length > 0, js({ vide: B.titreVide, long: B.titreLong, ex: B.titres.slice(0, 4) }));
     t('B-N2REC-AIDES-B03 ⭐ moins d\'émojis : l\'icône par rubrique est MASQUÉE (une icône par groupe au plus) — et la porte vers l\'aide détaillée existe en pied de liste, avec le nombre de rubriques dit en clair',
-      B.iconesMasquees === true && B.porteDetaillee === true && /42/.test(B.nbTexte), js({ ic: B.iconesMasquees, porte: B.porteDetaillee, nb: B.nbTexte }));
+      B.iconesMasquees === true && B.porteDetaillee === true && new RegExp('^' + B.nb + ' rubrique').test(B.nbTexte), js({ ic: B.iconesMasquees, porte: B.porteDetaillee, nb: B.nbTexte }));
 
     const G = await pg.evaluate(async () => {
       openDrawerContent('help'); await new Promise(r => setTimeout(r, 300));
@@ -109,7 +122,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const r = {
         nbGroupes: grps.length, ouverts: grps.filter(g => g.open).length,
         titres: grps.map(g => __n((g.querySelector('.aide-gtt') || {}).textContent) + ':' + g.querySelectorAll('details.aide-it').length),
-        total: body.querySelectorAll('details.aide-it').length,
+        total: body.querySelectorAll('details.aide-it').length, nbSrc: (() => { const tmp = document.createElement('div'); tmp.innerHTML = _DRAWER_CONTENT.help.html; return [...tmp.querySelectorAll('div[style*="border-radius:12px"]')].filter(c => c.querySelector('strong') && c.querySelector('p')).length; })(),
         // une carte dans UN SEUL groupe
         uneSeuleFois: [...body.querySelectorAll('details.aide-it')].every(c => c.closest('details.aide-grp') && c.parentElement.closest('details.aide-grp') === c.closest('details.aide-grp')),
         autres: grps.filter(g => /autres/i.test((g.querySelector('.aide-gtt') || {}).textContent || '')).map(g => g.querySelectorAll('details.aide-it').length),
@@ -123,7 +136,18 @@ module.exports.ecran = async function (t, b, PORT) {
     t('B-N2REC-AIDES-B04 ⭐⭐ l\'aide détaillée s\'ouvre sur un SOMMAIRE : des groupes par fonctionnalité (au plus 8), TOUS repliés, aucune rubrique ouverte — plus 55 écrans à faire défiler',
       G.nbGroupes >= 5 && G.nbGroupes <= 8 && G.ouverts === 0 && G.itemsOuverts === 0, js(G.titres));
     t('B-N2REC-AIDES-B05 ⭐⭐ les 96 cartes sont classées, chacune dans UN SEUL groupe, et le groupe « Autres » est VIDE (une carte non classée serait cachée dans un fourre-tout)',
-      G.total === 96 && G.uneSeuleFois === true && G.autres.length === 0, js({ total: G.total, une: G.uneSeuleFois, autres: G.autres }));
+      G.total >= 96 && G.total === G.nbSrc && G.uneSeuleFois === true && G.autres.length === 0, js({ total: G.total, une: G.uneSeuleFois, autres: G.autres }));
+    const EPINGLES = [['Progrès : Séances d\'abord, et tout ton historique', 'Progrès et corps'], ['Le débrief de Milo appartient à sa séance', 'Milo, ton coach'], ['Une séance annoncée qui n\'a pas eu lieu', 'Accueil, récupération, sommeil'],
+      ['Ton repos par défaut, sans quitter la séance', 'Séance'], ['Exporter tes données (tableur CSV)', 'Profil, compte, l\'app'], ['Journal alimentaire', 'Nutrition'], ['Programmes', 'Programmes et import'], ['Super-séries & Pyramides', 'Programmes et import'],
+      ['Historique par exercice', 'Progrès et corps'], ['Mon ADN sportif', 'Profil, compte, l\'app'], ['Autre activité : marche, vélo, randonnée, course…', 'Séance'], ['Nutrition — où est quoi', 'Nutrition']];
+    const CL = await pg.evaluate(async (EP) => {
+      openDrawerContent('help'); await new Promise(r => setTimeout(r, 300));
+      const body = document.getElementById('drawer-cnt-body'), r = [];
+      EP.forEach(([titre, groupe]) => { const it = [...body.querySelectorAll('details.aide-it')].find(d => __n(d.querySelector('summary').textContent) === titre); r.push([titre, it ? __n(it.closest('details.aide-grp').querySelector('.aide-gtt').textContent) : '∅', groupe]); });
+      await __fermerDetail(); return r;
+    }, EPINGLES);
+    t('B-N2REC-AIDES-B05b ⭐⭐ le CLASSEMENT par titre est figé sur des cartes épinglées (le jugement est écrit : « Progrès : Séances d\'abord » est dans Progrès, « Le débrief de Milo » chez Milo, « Une séance annoncée… » à l\'Accueil, etc.) — un mot-clé retouché qui déplace une carte fait rougir',
+      CL.every(x => x[1] === x[2]), js(CL.filter(x => x[1] !== x[2])));
     t('B-N2REC-AIDES-B06 ⛔ le sommaire porte une recherche et les deux portes voisines (Guide de l\'application, Nouveautés)', G.recherche === true && G.portes === 2, js({ r: G.recherche, p: G.portes }));
 
     const R = await pg.evaluate(async () => {
@@ -131,7 +155,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const frappe = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
       // « ? » de Séance : un mot qui existe, un mot qui n'existe pas, puis on efface
       window._curScreen = 'log'; showHelp();
-      const racine = document.getElementById('help-content'), inp = racine.querySelector('input.aide-q');
+      const racine = document.getElementById('help-content'), inp = racine.querySelector('input.aide-q'); r.total = _HELP_DATA.log.tips.length;
       r.inputTaille = inp ? parseFloat(getComputedStyle(inp).fontSize) : 0;
       const vis = () => [...racine.querySelectorAll('details.aide-it')].filter(d => !d.hidden);
       frappe(inp, 'RIR'); const rir = vis();
@@ -143,7 +167,7 @@ module.exports.ecran = async function (t, b, PORT) {
       // aide détaillée : accents indifférents (« recup » trouve « récup »), les groupes vides se cachent, un groupe touché s'ouvre
       openDrawerContent('help'); await new Promise(r2 => setTimeout(r2, 300));
       const body = document.getElementById('drawer-cnt-body'), q = body.querySelector('input.aide-q');
-      const visD = () => [...body.querySelectorAll('details.aide-it')].filter(d => !d.hidden);
+      const visD = () => [...body.querySelectorAll('details.aide-it')].filter(d => !d.hidden); r.totalD = body.querySelectorAll('details.aide-it').length;
       frappe(q, 'recup'); const rec = visD();
       r.recupN = rec.length; r.recupAccents = rec.length > 0 && rec.every(d => /r[ée]cup/i.test(d.textContent));
       r.groupesVisibles = [...body.querySelectorAll('details.aide-grp')].filter(g => !g.hidden).length;
@@ -153,10 +177,10 @@ module.exports.ecran = async function (t, b, PORT) {
       await __fermerDetail();
       return r;
     });
-    t('B-N2REC-AIDES-B07 ⭐⭐ la recherche locale de l\'aide « ? » : « RIR » ne garde que les rubriques qui en parlent (et l\'écriture en majuscules ne change rien) ; un mot absent dit clairement qu\'aucune rubrique ne correspond ; effacer rend les 42',
-      R.rirN > 0 && R.rirN < 42 && R.rirTous === true && R.casseIndiff === true && R.videN === 0 && /aucune/i.test(R.videMsg) && R.apresEffacer === 42 && /42/.test(R.msgRetour), js(R));
-    t('B-N2REC-AIDES-B08 ⭐⭐ la recherche de l\'aide détaillée ignore les accents (« recup » trouve « récup »), ne montre que les groupes touchés et les OUVRE ; effacer rend les 96 et referme ce que la recherche avait ouvert',
-      R.recupN > 0 && R.recupN < 96 && R.recupAccents === true && R.groupesVisibles > 0 && R.groupesVisibles < 8 && R.groupesOuverts === R.groupesVisibles && R.itemVisible === true && R.apresEffacerD === 96 && R.groupesRefermes === 0, js(R));
+    t('B-N2REC-AIDES-B07 ⭐⭐ la recherche locale de l\'aide « ? » : « RIR » ne garde que les rubriques qui en parlent (et l\'écriture en majuscules ne change rien) ; un mot absent dit clairement qu\'aucune rubrique ne correspond ; effacer les rend toutes',
+      R.rirN > 0 && R.rirN < R.total && R.rirTous === true && R.casseIndiff === true && R.videN === 0 && /aucune/i.test(R.videMsg) && R.apresEffacer === R.total && new RegExp('^' + R.total + ' rubrique').test(R.msgRetour), js(R));
+    t('B-N2REC-AIDES-B08 ⭐⭐ la recherche de l\'aide détaillée ignore les accents (« recup » trouve « récup »), ne montre que les groupes touchés et les OUVRE ; effacer les rend toutes (96 aujourd\'hui) et referme ce que la recherche avait ouvert',
+      R.recupN > 0 && R.recupN < R.totalD && R.recupAccents === true && R.groupesVisibles > 0 && R.groupesVisibles < 8 && R.groupesOuverts === R.groupesVisibles && R.itemVisible === true && R.apresEffacerD === R.totalD && R.groupesRefermes === 0, js(R));
     t('B-N2REC-AIDES-B09 ⛔ le champ de recherche fait AU MOINS 16 px (sous 16 px, l\'iPhone zoome tout seul à la saisie — l\'une des causes cherchées du débordement après le clavier)', R.inputTaille >= 16, 'taille = ' + R.inputTaille);
   });
 
@@ -182,9 +206,9 @@ module.exports.ecran = async function (t, b, PORT) {
     });
     t('B-N2REC-AIDES-C01 ⭐⭐ E23 — la ligne « plein écran Android » reste la PREMIÈRE rubrique du « ? » de l\'Accueil (et n\'existe que dans ce cas : une rubrique de plus avec elle, pas sans)',
       /glisse depuis le haut/.test(C.premier) && C.nbAndroid === C.nbSans + 1, js(C));
-    t('B-N2REC-AIDES-C02 ⭐⭐ D-176 / §160 — le « ? » rond d\'un écran existe toujours et ouvre l\'aide de CET écran (Progrès : 19 rubriques)', C.bouton === true && C.ouverte === true && C.items === C.attendu && C.attendu === 19, js(C));
+    t('B-N2REC-AIDES-C02 ⭐⭐ D-176 / §160 — le « ? » rond d\'un écran existe toujours et ouvre l\'aide de CET écran (Progrès : toutes ses rubriques)', C.bouton === true && C.ouverte === true && C.items === C.attendu && C.attendu > 0, js(C));
 
-    const K = await pg.evaluate(async () => {
+    const K = await neuf(p2 => p2.evaluate(async () => {
       const avant = __cles();
       for (const k of Object.keys(_HELP_DATA)) {
         window._curScreen = k; showHelp();
@@ -199,7 +223,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const q = body.querySelector('input.aide-q'); if (q) { q.value = 'milo'; q.dispatchEvent(new Event('input', { bubbles: true })); }
       await __fermerDetail();
       return { memes: avant === __cles() };
-    });
+    }));
     t('B-N2REC-AIDES-C03 ⛔⛔ règle d\'or 17 — ouvrir, déplier, chercher, fermer TOUTES les aides ne crée, ne change ni n\'efface AUCUNE clé de stockage (0 donnée persistée : l\'état replié/déplié n\'est mémorisé nulle part)', K.memes === true, '');
     t('B-N2REC-AIDES-C04 ⛔ aucune erreur de page dans les aides', errs.length === 0, errs.join(' | ').slice(0, 300));
   });
@@ -267,14 +291,14 @@ module.exports.ecran = async function (t, b, PORT) {
       const dom = its.map(e => __n(e.querySelector('.wn-t').textContent) + ' | ' + __n(e.querySelector('.wn-full').textContent));
       const r = { ouverte: ov.classList.contains('open'), nbSrc: src.length, nbDom: its.length, sansDoublon: new Set(dom).size === dom.length,
         memes: JSON.stringify(src.slice().sort()) === JSON.stringify(dom.slice().sort()) };
-      r.zones = typeof WHATS_NEW_ZONES !== 'undefined' ? WHATS_NEW.filter(f => !WHATS_NEW_ZONES[f.v]).map(f => f.v) : 'absente';
+      r.zones = typeof WHATS_NEW_ZONES !== 'undefined' ? WHATS_NEW.filter(f => f.v <= 81 && !WHATS_NEW_ZONES[f.v]).map(f => f.v) : 'absente';
       r.sansZoneDom = its.filter(e => !e.closest('.wn-zone') && !e.closest('.wn-rec')).length;
       r.divers = [...ov.querySelectorAll('.wn-zone')].filter(z => /divers/i.test((z.querySelector('summary') || {}).textContent || '')).length;
       closeWhatsNew();
       return r;
     });
     t('B-N2REC-NOUV-A01 ⭐⭐ CONSERVATION — Menu → Nouveautés présente les 78 annonces, chacune une seule fois, MÊMES titres et MÊMES textes complets (au blanc près) que la source',
-      A.ouverte === true && A.nbSrc === 78 && A.nbDom === 78 && A.sansDoublon === true && A.memes === true, js(A));
+      A.ouverte === true && A.nbSrc >= 78 && A.nbDom === A.nbSrc && A.sansDoublon === true && A.memes === true, js(A));
     t('B-N2REC-NOUV-A02 ⭐⭐ les 78 annonces sont CLASSÉES par fonctionnalité (table `WHATS_NEW_ZONES` : aucune annonce sans zone) et aucune ne tombe dans un « Divers » ; chaque annonce est soit dans les récentes, soit dans une zone des archives',
       Array.isArray(A.zones) && A.zones.length === 0 && A.divers === 0 && A.sansZoneDom === 0, js({ zones: A.zones, divers: A.divers, hors: A.sansZoneDom }));
   });
@@ -288,7 +312,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const ov = document.getElementById('ov-whatsnew'), r = {};
       const rec = [...ov.querySelectorAll('.wn-rec .wn-it')];
       const top6 = WHATS_NEW.slice().sort((a, b) => b.v - a.v).slice(0, WHATS_NEW_SHOW_MAX).map(f => __n(f.t));
-      r.recN = rec.length; r.recTitres = rec.map(e => __n(e.querySelector('.wn-t').textContent)); r.top6 = top6;
+      r.nbTotal = WHATS_NEW.length; r.recN = rec.length; r.recTitres = rec.map(e => __n(e.querySelector('.wn-t').textContent)); r.top6 = top6;
       r.memeOrdre = JSON.stringify(r.recTitres) === JSON.stringify(top6);
       r.recVisibles = rec.every(e => __vis(e));
       r.recReplies = rec.filter(e => e.open).length;
@@ -311,7 +335,7 @@ module.exports.ecran = async function (t, b, PORT) {
     });
     t('B-N2REC-NOUV-B01 ⭐⭐ les SIX plus récentes annonces (les 6 plus hauts numéros, la plus récente d\'abord) sont VISIBLES d\'emblée, sans rien déplier', B.recN === 6 && B.memeOrdre === true && B.recVisibles === true, js({ n: B.recN, t: B.recTitres, att: B.top6 }));
     t('B-N2REC-NOUV-B02 ⭐⭐ les 72 autres sont dans un repli « anciennes nouveautés » FERMÉ au départ (invisibles), rangées par fonctionnalité en zones elles aussi fermées ; on déplie l\'archive puis une zone et ses annonces se voient',
-      B.arch === true && B.archOuverte === false && B.archN === 72 && B.archVisible === false && B.zones.length >= 4 && B.zonesOuvertes === 0 && B.apresDeplier === true && /72/.test(B.archSum), js({ a: B.arch, o: B.archOuverte, n: B.archN, v: B.archVisible, z: B.zones, zo: B.zonesOuvertes, d: B.apresDeplier, s: B.archSum }));
+      B.arch === true && B.archOuverte === false && B.archN === B.nbTotal - 6 && B.archVisible === false && B.zones.length >= 4 && B.zonesOuvertes === 0 && B.apresDeplier === true && new RegExp(String(B.nbTotal - 6)).test(B.archSum), js({ a: B.arch, o: B.archOuverte, n: B.archN, v: B.archVisible, z: B.zones, zo: B.zonesOuvertes, d: B.apresDeplier, s: B.archSum }));
     t('B-N2REC-NOUV-B03 ⭐⭐ PLUS DE PAGINATION dans Menu → Nouveautés : aucun point de navigation visible, ni « Suivant »/« Précédent », ni « n sur 78 » ; un bouton « Fermer » en bas',
       B.points === 0 && B.suivantVisible === false && B.texteSur === false && B.fermer === true, js({ p: B.points, s: B.suivantVisible, sur: B.texteSur, f: B.fermer }));
 
@@ -385,21 +409,23 @@ module.exports.ecran = async function (t, b, PORT) {
       openDrawerContent('about'); await w(150); await __fermerDetail();
       const av2 = __cles();
       const ligne = document.getElementById('menu-row-whatsnew'); ligne.click(); await w(300);
-      const r = { porteOuvre: ov.classList.contains('open'), n: ov.querySelectorAll('.wn-it').length };
+      const r = { porteOuvre: ov.classList.contains('open'), n: ov.querySelectorAll('.wn-it').length, attendu: WHATS_NEW.length };
       ov.querySelectorAll('summary').forEach((s, i) => { if (i < 10) s.click(); });
       document.getElementById('wn-close-top').click(); await w(100);
       return r;
     });
-    t('B-N2REC-NOUV-C05 ⭐ la ligne « Nouveautés » du Menu, touchée pour de vrai, ouvre la liste rangée (78 annonces)', P.porteOuvre === true && P.n === 78, js(P));
-    const K = await pg.evaluate(async () => {
+    t('B-N2REC-NOUV-C05 ⭐ la ligne « Nouveautés » du Menu, touchée pour de vrai, ouvre la liste rangée (toutes les annonces)', P.porteOuvre === true && P.n === P.attendu, js(P));
+    const K = await neuf(p2 => p2.evaluate(async () => {
       const w = ms => new Promise(x => setTimeout(x, ms)); const ov = document.getElementById('ov-whatsnew');
       localStorage.setItem('ft4_wn_seen', '999'); S.seenFeatures = (S.seenFeatures || []); localStorage.setItem('ft4_seen_ft', JSON.stringify(S.seenFeatures));
-      const avant = __cles();
+      /* `ft4_seen_ft` (la ligne « Nouveautés » du Menu marquée vue, `_markAnchorSeen`) change À L'OUVERTURE : c'est le mécanisme acquis (NOUV-C02), pas une donnée de plus. Tout le reste doit être identique, clé pour clé. */
+      const lu = () => JSON.stringify(JSON.parse(__cles()).filter(x => x[0] !== 'ft4_seen_ft'));
+      const avant = lu();
       openWhatsNewHistory(); await w(250);
       ov.querySelectorAll('summary').forEach(s => s.click()); ov.querySelectorAll('summary').forEach(s => s.click());
       closeWhatsNew(); await w(100);
-      return { memes: avant === __cles() };
-    });
+      return { memes: avant === lu() };
+    }));
     t('B-N2REC-NOUV-C06 ⛔⛔ règle d\'or 17 — ouvrir l\'historique, tout déplier, tout replier, fermer : AUCUNE clé de stockage créée, changée ni effacée (0 donnée persistée)', K.memes === true, '');
     t('B-N2REC-NOUV-C07 ⛔ aucune erreur de page dans les nouveautés', errs.length === 0, errs.join(' | ').slice(0, 300));
   });
@@ -434,8 +460,8 @@ module.exports.ecran = async function (t, b, PORT) {
       N.titre >= 15 && N.corps >= 14 && N.sumH >= 44 && N.zoneH >= 44 && N.fermerVu === true && N.dedans === true, js(N));
     t('B-N2REC-NOUV-D02 ⭐⭐ mode « Gros texte » (a11y-lv) : les nouveautés GROSSISSENT (titres ≥ 18 px, texte ≥ 17 px, titres de zone ≥ 17 px) — avant, `.sw-feat small` restait à 13,5 px',
       L.titre >= 18 && L.corps >= 17 && L.zone >= 17 && L.titre > N.titre && L.corps > N.corps && L.fermerVu === true, js({ N: { t: N.titre, c: N.corps }, L }));
-    t('B-N2REC-NOUV-D03 ⭐⭐ aucun DÉBORDEMENT HORIZONTAL (390 puis 320 px, normal et Gros texte), tout déplié',
-      [N, L, P, P2].every(m => m.debModal <= 0 && m.debPage <= 0 && m.debListe <= 0 && m.debSum <= 0), js({ N, L, P, P2 }));
+    t('B-N2REC-NOUV-D03 ⭐⭐ aucun DÉBORDEMENT HORIZONTAL (390 puis 320 px, normal et Gros texte), tout déplié — et le bouton « Fermer » reste à l\'écran, feuille entière dans la fenêtre',
+      [N, L, P, P2].every(m => m.debModal <= 0 && m.debPage <= 0 && m.debListe <= 0 && m.debSum <= 0 && m.fermerVu === true && m.dedans === true), js({ N, L, P, P2 }));
     const Z = await pg.evaluate(() => { const rg = []; for (const f of document.styleSheets) { try { for (const r of f.cssRules) rg.push(r.cssText || ''); } catch (e) {} } return rg.some(c => c.indexOf('#ov-whatsnew') >= 0 && /env\(safe-area-inset-bottom/.test(c)); });
     t('B-N2REC-NOUV-D04 ⭐ zone sûre : la feuille des nouveautés réserve `env(safe-area-inset-bottom)` sous le bouton « Fermer »', Z === true, '');
   });

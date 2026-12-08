@@ -18871,7 +18871,8 @@ console.log('\n-- CLXVI. « Milo a répondu à côté » (ft-v1059) --');
       const g=APP_GUIDE_SLIDES.find(x=>/répond à côté/.test(x.t||''));
       o.diapo=!!g; o.diapoSansImage=!!g && !g.img;
       openDrawerContent('help'); await d(500);
-      const txt=document.body.innerText;
+      /* E21 REC (08/12/2026) : l'aide détaillée est un ACCORDÉON — le texte d'une rubrique REPLIÉE n'est pas dans `innerText` (invisible), il est dans `textContent`. L'invariant éprouvé est « l'aide DIT ceci », pas « on le lit sans rien toucher » : on lit donc le contenu de l'aide elle-même (plus strict que `document.body`). */
+      const txt=(document.getElementById('drawer-cnt-body')||document.body).textContent;
       o.aideDetail=/Milo a répondu à côté/.test(txt);
       o.ditPourquoiPasDePouceVert=/pas de pouce vert/.test(txt);
       /* ⛔ Aucune pop-up : elle ne se mérite pas ici (rien à faire, rien de déplacé). */
@@ -24852,7 +24853,7 @@ console.log('\n-- CCXVIII. La ligne REPAS reste à l\'écran (ft-v1109) --');
       const o={};
       showHelp(); await w(350);
       const el=document.getElementById('help-content')||{};
-      const aide=el.innerText||'';
+      const aide=el.textContent||'';   // E21 REC : accordéon — le texte des rubriques repliées est dans `textContent` (voir CLXVI)
       o.aideRendue = aide.length>200;
       o.aideParleDuRepas = /reste sous tes yeux/.test(aide);
       /* ⛔⛔ LA GARANTIE, PAS L'ORTHOGRAPHE (§31), ET J'AI RATÉ DEUX FOIS DE SUITE.
@@ -24866,7 +24867,7 @@ console.log('\n-- CCXVIII. La ligne REPAS reste à l\'écran (ft-v1109) --');
       o.aideSansEchappement = !/\\U000[0-9A-F]/i.test(el.innerHTML||'');
       closeHelp(); await w(200);
       openDrawerContent('help'); await w(400);
-      const det=(document.getElementById('drawer-cnt-body')||{}).innerText||'';
+      const det=(document.getElementById('drawer-cnt-body')||{}).textContent||'';   // E21 REC : accordéon — `textContent`, pas `innerText` (voir CLXVI)
       o.detailRendu = det.length>200;
       o.detailParleDuRepas = /restent à l'écran quand tu descends/.test(det);
       closeDrawerContent();
