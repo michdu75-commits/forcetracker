@@ -589,6 +589,47 @@ html #root.on-log.seance-on:not(.on-home) .screens{margin-top:0;}   /* ⚠️ `:
 .help-item-text{font-size:14px;color:var(--t2);line-height:1.5;}
 .help-female-block{background:rgba(255,45,85,.07);border:1px solid rgba(255,45,85,.18);border-radius:12px;padding:12px 14px;margin-bottom:14px;}
 .help-female-hdr{font-size:11px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+/* ══════════ E21 REC (Claude N°2, 08/12/2026) — AIDES EN ACCORDÉON · début du bloc « aides » ══════════
+   Aide « ? » (`showHelp`, #help-content) et aide détaillée (`_aideDetaillee`, #drawer-cnt-body) : rubriques repliées `<details>`, groupes, recherche locale. Tailles en CLASSES (surchargées en Gros texte plus bas), jamais en `style=""`.
+   ⛔ `.help-item`, `.help-item-icon` (masqué, jamais retiré), `.help-item-text` : lus par les audits et les tests. Zone sûre : `env(safe-area-inset-bottom)` (viewport-fit=cover). */
+.aide-wrap [hidden]{display:none !important;}
+.aide-q{display:block;width:100%;min-height:44px;margin:2px 0 8px;font-size:16px;}
+.aide-q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;}
+.aide-nb{font-size:13.5px;line-height:1.5;color:var(--t2);margin:0 2px 8px;}
+.aide-it{display:block;padding:0;border-bottom:1px solid var(--sep);}
+.aide-it.help-item{display:block;padding:0;}
+.aide-it:last-child{border-bottom:none;}
+.aide-sum{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 2px;cursor:pointer;list-style:none;font-size:16px;font-weight:700;line-height:1.3;color:var(--t1);-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.aide-sum::-webkit-details-marker{display:none;}
+.aide-sum::after,.aide-gsum::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 0 auto;border-right:2px solid var(--t2);border-bottom:2px solid var(--t2);transform:rotate(-45deg);transition:transform .15s;}
+.aide-it[open]>.aide-sum::after,.aide-grp[open]>.aide-gsum::after{transform:rotate(45deg);}
+.aide-ttl{min-width:0;overflow-wrap:anywhere;}
+.aide-it .help-item-icon{display:none;}
+.aide-body{font-size:15px;line-height:1.6;color:var(--t2);padding:0 2px 14px;overflow-wrap:anywhere;}
+.aide-body b,.aide-body strong{color:var(--t1);}
+.aide-it>.aide-cart{background:none !important;padding:0 2px 14px !important;border-radius:0 !important;overflow-wrap:anywhere;}
+.aide-it>.aide-cart>div:first-child{display:none !important;}
+.aide-it>.aide-cart p{font-size:15px !important;line-height:1.6 !important;color:var(--t2) !important;margin:0 !important;}
+.aide-grp{display:block;border-bottom:1px solid var(--sep);}
+.aide-gsum{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 2px;cursor:pointer;list-style:none;font-size:17px;font-weight:800;color:var(--t1);-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.aide-gsum::-webkit-details-marker{display:none;}
+.aide-gsum::after{margin-left:2px;}
+.aide-gic{flex:none;font-size:20px;line-height:1;}
+.aide-gtt{flex:1;min-width:0;overflow-wrap:anywhere;}
+.aide-n{flex:none;font-size:13px;font-weight:600;color:var(--t3);}
+.aide-grp-body{margin:0 0 10px 6px;padding:0 0 4px 10px;border-left:2px solid var(--sep);}
+.aide-portes{margin-top:14px;}
+.aide-porte{display:block;width:100%;min-height:48px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--sep);border-radius:12px;background:var(--bg3);color:var(--t1);font:700 15px var(--font);text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.aide-portes .aide-porte{margin-top:8px;}
+#help-content{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px)) !important;}
+#drawer-cnt-body{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));}
+#root.a11y-lv .aide-nb{font-size:16px;}
+#root.a11y-lv .aide-sum{font-size:19px;min-height:60px;}
+#root.a11y-lv .aide-gsum{font-size:20px;min-height:64px;}
+#root.a11y-lv .aide-n{font-size:15px;}
+#root.a11y-lv .aide-it .help-item-text,#root.a11y-lv .aide-it>.aide-cart p{font-size:17px !important;line-height:1.65 !important;}
+#root.a11y-lv .aide-porte{font-size:17px;min-height:54px;}
+/* ══════════ E21 REC — fin du bloc « aides » ══════════ */
 ::-webkit-scrollbar{display:none;}
 
 /* TYPOGRAPHY */

@@ -30,6 +30,7 @@ module.exports.ecran = async function (t, b, PORT) {
     window.__n = s => String(s || '').replace(/\s+/g, ' ').trim();
     window.__txt = h => window.__n(new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html').body.textContent);
     window.__cles = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); };
+    window.__fermerDetail = async () => { closeDrawerContent(); await new Promise(r => setTimeout(r, 330)); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing'); };
     window.__vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   });
 
@@ -67,11 +68,11 @@ module.exports.ecran = async function (t, b, PORT) {
       const tmp = document.createElement('div'); tmp.innerHTML = _DRAWER_CONTENT.help.html;
       const src = [...tmp.querySelectorAll('div[style*="border-radius:12px"]')].filter(c => c.querySelector('strong') && c.querySelector('p'))
         .map(c => __n(c.querySelector('strong').textContent) + ' | ' + __n(c.querySelector('p').textContent));
-      const r = { nbSrc: src.length, nbDom: dom.length, memes: JSON.stringify(src) === JSON.stringify(dom), icones: cartes.every(c => !!c.querySelector('span')) };
-      closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      const r = { nbSrc: src.length, nbDom: dom.length, memes: JSON.stringify(src.slice().sort()) === JSON.stringify(dom.slice().sort()) && new Set(dom).size === dom.length, icones: cartes.every(c => !!c.querySelector('span')) };
+      await __fermerDetail();
       return r;
     });
-    t('B-N2REC-AIDES-A03 ⭐⭐ CONSERVATION — l\'aide détaillée montre les 96 cartes, MÊMES titres et MÊMES textes (au blanc près), même ordre que la source',
+    t('B-N2REC-AIDES-A03 ⭐⭐ CONSERVATION — l\'aide détaillée montre les 96 cartes, MÊMES titres et MÊMES textes (au blanc près), chacune une seule fois (rangées par groupes : l\'ordre change, pas le contenu)',
       D.nbSrc === 96 && D.nbDom === 96 && D.memes === true, js(D));
     t('B-N2REC-AIDES-A04 ⛔ … et chaque carte garde son `span` d\'icône, son `strong` de titre et son `p` de texte (le format que lisent les audits)', D.icones === true, '');
   });
@@ -115,7 +116,7 @@ module.exports.ecran = async function (t, b, PORT) {
         recherche: !!body.querySelector('input.aide-q'),
         portes: [...body.querySelectorAll('[onclick]')].map(e => e.getAttribute('onclick')).filter(x => /openAppGuide|openWhatsNewHistory/.test(x)).length
       };
-      closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      await __fermerDetail();
       return r;
     });
     t('B-N2REC-AIDES-B04 ⭐⭐ l\'aide détaillée s\'ouvre sur un SOMMAIRE : des groupes par fonctionnalité (au plus 8), TOUS repliés, aucune rubrique ouverte — plus 55 écrans à faire défiler',
@@ -148,7 +149,7 @@ module.exports.ecran = async function (t, b, PORT) {
       r.groupesOuverts = [...body.querySelectorAll('details.aide-grp')].filter(g => !g.hidden && g.open).length;
       r.itemVisible = rec[0] ? __vis(rec[0]) : false;
       frappe(q, ''); r.apresEffacerD = visD().length; r.groupesRefermes = [...body.querySelectorAll('details.aide-grp')].filter(g => g.open).length;
-      closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      await __fermerDetail();
       return r;
     });
     t('B-N2REC-AIDES-B07 ⭐⭐ la recherche locale de l\'aide « ? » : « RIR » ne garde que les rubriques qui en parlent (et l\'écriture en majuscules ne change rien) ; un mot absent dit clairement qu\'aucune rubrique ne correspond ; effacer rend les 42',
@@ -195,7 +196,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const body = document.getElementById('drawer-cnt-body');
       body.querySelectorAll('summary').forEach((s, i) => { if (i < 12) s.click(); });
       const q = body.querySelector('input.aide-q'); if (q) { q.value = 'milo'; q.dispatchEvent(new Event('input', { bubbles: true })); }
-      closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      await __fermerDetail();
       return { memes: avant === __cles() };
     });
     t('B-N2REC-AIDES-C03 ⛔⛔ règle d\'or 17 — ouvrir, déplier, chercher, fermer TOUTES les aides ne crée, ne change ni n\'efface AUCUNE clé de stockage (0 donnée persistée : l\'état replié/déplié n\'est mémorisé nulle part)', K.memes === true, '');
@@ -224,7 +225,7 @@ module.exports.ecran = async function (t, b, PORT) {
       r.cartep = px(body.querySelector('details.aide-it p'), 'fontSize'); r.gtt = px(body.querySelector('.aide-gtt'), 'fontSize'); r.gsumH = body.querySelector('.aide-gsum') ? body.querySelector('.aide-gsum').getBoundingClientRect().height : 0;
       r.debDetail = m.scrollWidth - m.clientWidth; r.debPageD = document.documentElement.scrollWidth - window.innerWidth;
       r.debSumD = Math.max(0, ...[...body.querySelectorAll('summary')].map(s => s.scrollWidth - s.clientWidth));
-      closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      await __fermerDetail();
       return r;
     });
     const N = await mesure();
@@ -380,7 +381,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const P = await pg.evaluate(async () => {
       const w = ms => new Promise(x => setTimeout(x, ms)); const ov = document.getElementById('ov-whatsnew');
       const avant = __cles();
-      openDrawerContent('about'); await w(150); closeDrawerContent(); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing');
+      openDrawerContent('about'); await w(150); await __fermerDetail();
       const av2 = __cles();
       const ligne = document.getElementById('menu-row-whatsnew'); ligne.click(); await w(300);
       const r = { porteOuvre: ov.classList.contains('open'), n: ov.querySelectorAll('.wn-it').length };
