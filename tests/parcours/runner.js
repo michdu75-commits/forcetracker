@@ -36891,8 +36891,8 @@ console.log('\n== BLOC CCLXXXVIII — l\'avertissement kcal/macros vient a la vu
       !/function _rirDeSet\(set\)\{[\s\S]{0,300}?'É'/.test(lg), '');
     /* ⛔ HORS PÉRIMÈTRE — on n'a pas profité du propriétaire pour refactorer les 18 autres sites. */
     t('B-CCCXI ⑰ ⛔ PÉRIMÈTRE — `cycleType` n\'efface toujours PAS le `rir` (décision, pas oubli)',
-      /function cycleType\(ei,si\)\{[\s\S]{0,260}?\n\}/.test(lg)
-      && !/function cycleType\(ei,si\)\{[\s\S]{0,260}?rir/.test(lg), '');
+      /* ✏️ recette E21 (lot 1) : la fenêtre fixe de 260 caractères était une limite d'IMPLÉMENTATION — la fonction a gagné 2 lignes (REC-A, réalignement des charges) et sa fin sortait de la fenêtre. L'invariant est « aucun `rir` DANS cycleType » : on lit donc la fonction ENTIÈRE (jusqu'à son `}` en début de ligne). */
+      (() => { const m = lg.match(/function cycleType\(ei,si\)\{[\s\S]*?\n\}/); return !!m && m[0].length > 100 && m[0].length < 1200 && !/rir/.test(m[0]); })(), '');
     t('B-CCCXI ⑰ ⛔ PÉRIMÈTRE — la migration W/E/D n\'est pas touchée',
       /else if\(s\.type==='E'\)s\.type='X';/.test(sansCom(fs.readFileSync(path.join(ROOT,'state.js'),'utf8'))), '');
     t('B-CCCXI ⑰ ⛔ PÉRIMÈTRE — `setup.js` n\'a pas été modifié pour l\'export',
