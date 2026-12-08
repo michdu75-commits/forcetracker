@@ -39377,6 +39377,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      le remplacement d'un programme qui GARDE son historique (B2 : identités exactes, `prescritLe`), la charge « par haltère » à l'import (B3 : mention lue ligne par ligne, question du document, choix par ligne, D-166 maintenue) et le format des prescriptions de Milo (un zéro, une barre à vide, le poids du corps ÉCRITS ne se remplacent jamais).
      Historique « ancien » à la forme RÉELLE de ft-v1267 (sans `progId` ni `progDayId`). Banc : tools/banc_seance_e21.js · contrôle négatif : tools/mut_seance_e21.py. */
   await require('./seance_e21.js').ecran(t, b, PORT);
+  /* 🧪 RECETTE IPHONE E21 · LOT 1 (Claude N°2, 08/12/2026, GO de développement local de Michel ; diagnostic : BUGS.md §184) — les charges préremplies suivent un changement de type SANS écraser une saisie ni une série faite (A) ; l'éditeur de programme garde nom, durée et date
+     sur les 12 opérations qui le redessinent (B) ; la reprise rouvre le PREMIER exercice (C) ; le « + » dit « tu es déjà dans ta séance » sans bouger (E) ; clavier numérique (F) ; champs à 16 px, zoom manuel intact (G) ; calories : moteur inchangé, libellé « estimé » (D).
+     Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py. */
+  await require('./seance_rec.js').ecran(t, b, PORT);
   /* 🔄 MAJV (lot E · mission « import PDF fidèle », 15/11/2026) — la version affichée est celle du code qui TOURNE (plus la clé du cache) ; une mise à jour
      en attente se VOIT (bandeau en flux, sortie « Plus tard ») sans jamais s'imposer ; jamais de séance interrompue, jamais de perte. VRAI service worker,
      publications SIMULÉES, oracle indépendant de ce que l'app affiche. Banc : tools/banc_maj_version.js · contrôle négatif : tools/mut_maj_version.py. */

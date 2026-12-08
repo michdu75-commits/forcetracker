@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""CONTROLE NEGATIF — RECETTE IPHONE E21, LOT 1 (Claude N°2, 08/12/2026 : charges qui suivent un changement de type A · editeur de programme B · reprise sur le 1er exercice C · « + » E · clavier numerique F · champs a 16 px G · calories : moteur inchange et libelle « estime » D) : les temoins B-N2REC savent-ils ROUGIR ?
+
+[!!] DANS LA COPIE MUTEE : chaque mutation est appliquee a un ARBRE COPIE, jamais au depot (BUGS.md §60).
+Chaque mutation REMET UN DEFAUT que le lot supprime (ou retire une protection qu'il ajoute) ; le banc `tools/banc_seance_rec.js` doit alors rougir AU MOINS une fois.
+Une mutation qui laisse le banc vert = un temoin qui ne protege rien (R17 / R35). Point de depart : 0 rouge sur l'arbre sain, mesure d'abord. Une ancre perimee affiche INVALIDE.
+Numerotation : M83 et suivantes (M01 a M82 appartiennent a `tools/mut_seance_e21.py`, jamais reattribuees).
+⚠️ LIMITE ECRITE : la certitude (3) de `_realignerCharges` (« l'alignement d'AVANT reproduit EXACTEMENT la valeur ») et la porte de NATURE de la provenance (« derniere fois » / « jour » seulement) sont des ceintures en plus des bretelles (provenance + valeur intacte + saisie + serie non faite) : aucune mutation ne les teste seules, aucun scenario construit de l'application n'y arrive aujourd'hui (mesure : une charge RETOUCHEE d'un programme, `A09`, reste immobile parce que l'alignement apres changement de type ne la deplace pas). M87, qui les retirait ensemble, est restee verte et a ete RETIREE du controle plutot que declaree conforme ; son numero n'est pas reattribue.
+Usage : python3 tools/mut_seance_rec.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=M83 : une mutation · MUT_SANS_BASE=1 : l'arbre sain est deja mesure)
+A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_seance_rec.py
+"""
+import os, re, shutil, subprocess, sys, tempfile
+
+SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BANC = os.path.join('tools', 'banc_seance_rec.js')
+FICHIERS = ('constants.js', 'log.js', 'index.html', 'style.css', 'coach.js', 'app.js', 'setup.js', 'screens.js')
+LO = 'log.js'
+
+MUT = [
+    # ══ A — les charges suivent un changement de type, jamais une saisie ══
+    ('M83 A le realignement n\'est plus APPELE par le changement de type (les charges restent decalees : 80 · 80 · 85)',
+     [(LO, "  _realignerCharges(ex,avant);\n  toast(", "  toast(")], 'GARDE'),
+    ('M84 A une charge TAPEE qui tombe sur la meme valeur que l\'automatique n\'est plus protegee (la main de la personne n\'est plus lue)',
+     [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||s.done)return;")], 'GARDE'),
+    ('M85 A une serie deja FAITE est reecrite par le realignement',
+     [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||_saisiMain.has(s))return;")], 'GARDE'),
+    ('M86 A la provenance n\'est plus exigee : apres une relance, ou pour une valeur dont on ne sait plus d\'ou elle vient, le realignement reecrit',
+     [(LO, "    const p=(_provCh.get(s)||{}).kg;\n    if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;", "    const p=(_provCh.get(s)||{}).kg||{nat:'derniere',val:s.kg};")], 'GARDE'),
+    ('M88 A la saisie dans le champ de charge (`oninput`) ne marque plus la serie comme touchee par la main',
+     [(LO, "  if(_s)_aSaisi(_s);                                                  // REC-A", "  if(false)_aSaisi(_s);                                                  // REC-A")], 'GARDE'),
+    # ══ B — l'editeur de programme garde nom, duree et date ══
+    ('M89 B le setter du nom, de la duree et de la date n\'ecrit plus rien dans la copie d\'edition (les trois champs se vident a chaque re-dessin, comme avant)',
+     [(LO, "  const d=_editProgData; if(!d)return;\n  if(cle==='name')", "  const d=_editProgData; if(!d||true)return;\n  if(cle==='name')")], 'GARDE'),
+    ('M90 B le bouton « Aujourd\'hui » (valeur posee par code, sans evenement « input ») ne recopie plus la date dans la copie d\'edition',
+     [(LO, "el.value=today(); _setProgMeta('startDate',el.value); _progStartHint();", "el.value=today(); _progStartHint();")], 'GARDE'),
+    ('M91 B le champ de duree n\'ecoute plus sa frappe',
+     [(LO, " oninput=\"_setProgMeta('weeks',this.value)\" style=\"width:100%;", " style=\"width:100%;")], 'GARDE'),
+    ('M92 B le champ de nom n\'ecoute plus sa frappe (index.html)',
+     [('index.html', " oninput=\"_setProgMeta('name',this.value)\" style=", " style=")], 'GARDE'),
+    ('M93 B le setter ECRIT dans la liste des programmes avant « Enregistrer » (annuler laisse un programme fantome)',
+     [(LO, "  else if(cle==='startDate')d.startDate=String(val||'');\n}", "  else if(cle==='startDate')d.startDate=String(val||'');\n  if(_editProgIdx>=0)S.programmes[_editProgIdx]=d;\n}")], 'GARDE'),
+    ('M94 B la date de debut n\'ecoute plus ni « input » ni « change » (seul l\'ancien rappel de l\'indice reste)',
+     [(LO, "oninput=\"_setProgMeta('startDate',this.value);_progStartHint()\" onchange=\"_setProgMeta('startDate',this.value)\"", "oninput=\"_progStartHint()\"")], 'GARDE'),
+    # ══ C — la reprise rouvre le premier exercice ══
+    ('M95 C sans vue ni serie faite, la reprise ouvre de nouveau le DERNIER exercice',
+     [(LO, "    if(bi<0) return 0;", "    if(bi<0) return null;")], 'GARDE'),
+    # ══ E — le « + » dit ou il en est ══
+    ('M96 E le « + » ne dit plus rien quand on est deja dans la seance',
+     [(LO, "  if(_dejaLa)toast('Tu es déjà dans ta séance','info');", "")], 'GARDE'),
+    ('M97 E le message « tu es deja dans ta seance » s\'affiche aussi depuis un AUTRE ecran',
+     [(LO, "  const _dejaLa=ouverte&&window._curScreen==='log';", "  const _dejaLa=ouverte;")], 'GARDE'),
+    # ══ F / G — clavier numerique, champs a 16 px, zoom manuel ══
+    ('M98 F le champ « Duree (sem.) » perd son `inputmode="numeric"`',
+     [(LO, "type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"52\"", "type=\"number\" min=\"1\" max=\"52\"")], 'GARDE'),
+    ('M99 G le champ de duree repasse a 15 px (le zoom automatique d\'iOS revient a la mise au point)',
+     [(LO, "padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;", "padding:9px 6px;color:var(--t1);font-size:15px;font-weight:700;")], 'GARDE'),
+    ('M100 G la note perso de l\'exercice de la seance repasse a 12 px',
+     [(LO, "color:var(--t2);font-size:16px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:26px;", "color:var(--t2);font-size:12px;font-family:inherit;padding:4px 2px;line-height:1.4;min-height:26px;")], 'GARDE'),
+    ('M101 G le zoom MANUEL est interdit (maximum-scale=1.0, user-scalable=no) — le piege a ne jamais poser',
+     [('index.html', "maximum-scale=5.0, user-scalable=yes", "maximum-scale=1.0, user-scalable=no")], 'GARDE'),
+    ('M102 G les noms de jour d\'un programme a plusieurs jours repassent a 11 px',
+     [(LO, "title=\"Renomme la séance\" style=\"width:100%;font-size:16px;font-weight:800;", "title=\"Renomme la séance\" style=\"width:100%;font-size:11px;font-weight:800;")], 'GARDE'),
+    # ══ D — calories : le moteur ne change pas, le libelle dit « estime » ══
+    ('M103 D le detail d\'une seance ne dit plus que le total contient une part estimee',
+     [('setup.js', "${_fc?` <i>(estimées, dont environ ${_fc.kcal} kcal pour l'échauffement et le retour au calme)</i>`:''}", "")], 'GARDE'),
+    ('M104 D le MOTEUR change : le forfait d\'echauffement passe de 3,5 a 3,0 MET',
+     [('app.js', "const warmupCals = 3.5 * bw * (warmupMin/60);", "const warmupCals = 3.0 * bw * (warmupMin/60);")], 'GARDE'),
+    ('M105 D une seance ancienne sans duree de forfait recoit un forfait INVENTE (10 minutes)',
+     [(LO, "  if(!(w>0)||!(+sess.calories>0))return null;", "  if(!(+sess.calories>0))return null; if(!(w>0))return {min:10,kcal:Math.round(3.5*(+S.bw||80)*(10/60))};")], 'GARDE'),
+    ('M106 D la tuile de l\'ecran de fin redit « kcal brulees » (une mesure exacte)',
+     [(LO, "kcal estimées'+(_fc", "kcal brûlées'+(_fc")], 'GARDE'),
+]
+
+
+def banc(arbre):
+    r = subprocess.run(['node', BANC], cwd=arbre, capture_output=True, text=True, timeout=1800,
+                       env=dict(os.environ, TZ='Europe/Paris'))
+    out = r.stdout + r.stderr
+    rouges = [l.strip()[:150] for l in out.split('\n') if 'ROUGE' in l or 'PLANTAGE' in l]
+    if r.returncode not in (0, 1) and not rouges:
+        rouges = ['PLANTAGE (code %d)' % r.returncode]
+    ok = re.search(r'(\d+) OK / (\d+) rouge', out)
+    return rouges, (ok.group(0) if ok else '?')
+
+
+def cloner():
+    tmp = tempfile.mkdtemp(prefix='mut_serec_')
+    a = os.path.join(tmp, 'a')
+    shutil.copytree(SRC, a, ignore=shutil.ignore_patterns('.git', 'node_modules', '*.pdf', '__pycache__', 'clone', 'exercises', 'anatomy', 'muscles'))
+    # le banc lit les images du catalogue : on les lie (lecture seule) plutot que de les copier
+    for d in ('exercises', 'anatomy', 'muscles'):
+        if os.path.isdir(os.path.join(SRC, d)) and not os.path.exists(os.path.join(a, d)):
+            os.symlink(os.path.join(SRC, d), os.path.join(a, d))
+    return tmp, a
+
+
+def main():
+    filtres = [f for f in (sys.argv[1] if len(sys.argv) > 1 else '').split(',') if f]
+    seul = os.environ.get('MUT_SEUL')
+    if not os.environ.get('MUT_SANS_BASE'):
+        tmp0, a0 = cloner()
+        rouges, bilan = banc(a0)
+        shutil.rmtree(tmp0, ignore_errors=True)
+        if rouges:
+            print('  !! ARBRE SAIN DEJA ROUGE — controle refuse :', rouges[:3]); return 1
+        print('  arbre sain : 0 rouge (%s) — point de depart valide\n' % bilan)
+    conformes = total = 0
+    for nom, remplacements, attendu in MUT:
+        if filtres and not any(nom.startswith(f) for f in filtres):
+            continue
+        if seul and not nom.startswith(seul):
+            continue
+        total += 1
+        tmp, arbre = cloner()
+        srcs = {f: open(os.path.join(arbre, f), encoding='utf-8').read() for f in FICHIERS if os.path.exists(os.path.join(arbre, f))}
+        invalide = []
+        for f, av, ap in remplacements:
+            if srcs[f].count(av) != 1:
+                invalide.append('%s:%s (x%d)' % (f, av[:60], srcs[f].count(av)))
+            else:
+                srcs[f] = srcs[f].replace(av, ap, 1)
+        if invalide:
+            print('  INVALIDE  %s (ancre absente ou multiple : %s)' % (nom, invalide)); shutil.rmtree(tmp, ignore_errors=True); continue
+        for f in srcs:
+            open(os.path.join(arbre, f), 'w', encoding='utf-8').write(srcs[f])
+        rouges, bilan = banc(arbre)
+        obtenu = 'GARDE' if rouges else 'OK'
+        ok = obtenu == attendu; conformes += ok
+        print('  %s  %-110s %-6s %2d rouge(s)  %s' % ('OK ' if ok else '!! ', nom, obtenu, len(rouges), rouges[0][:90] if rouges else ''))
+        if os.environ.get('MUT_DETAIL'):
+            for r in rouges:
+                print('        ' + r)
+        shutil.rmtree(tmp, ignore_errors=True)
+    print('\n%d/%d conformes' % (conformes, total))
+    return 0 if conformes == total else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
