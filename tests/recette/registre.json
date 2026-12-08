@@ -117,6 +117,7 @@
     "banc:seance_ce_m": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_ce_m.js", "controle_negatif": "python3 tools/mut_seance_ce_m.py"},
     "banc:seance_pdc": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_pdc.js", "controle_negatif": "python3 tools/mut_seance_pdc.py"},
     "banc:seance_e21": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_e21.js", "controle_negatif": "python3 tools/mut_seance_e21.py"},
+    "banc:aides_nouveautes": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_aides_nouveautes.js", "controle_negatif": "python3 tools/mut_aides_nouveautes.py"},
     "banc:seance_ui": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_ui.js", "controle_negatif": "python3 tools/mut_seance_ui.py"},
     "banc:seance_historique": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_historique.js", "controle_negatif": "python3 tools/mut_seance_historique.py"},
     "banc:seance_maj": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_maj.js", "controle_negatif": "python3 tools/mut_seance_maj.py"},

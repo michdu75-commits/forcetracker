@@ -92,6 +92,7 @@
  "./seance_maj.js": 8,
  "./seance_pdc.js": 7,
  "./seance_e21.js": 1,
+ "./aides_nouveautes.js": 1,
  "./seance_recette.js": 8,
  "./seance_repos.js": 2,
  "./seance_ui.js": 5,

@@ -39377,6 +39377,9 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      le remplacement d'un programme qui GARDE son historique (B2 : identités exactes, `prescritLe`), la charge « par haltère » à l'import (B3 : mention lue ligne par ligne, question du document, choix par ligne, D-166 maintenue) et le format des prescriptions de Milo (un zéro, une barre à vide, le poids du corps ÉCRITS ne se remplacent jamais).
      Historique « ancien » à la forme RÉELLE de ft-v1267 (sans `progId` ni `progDayId`). Banc : tools/banc_seance_e21.js · contrôle négatif : tools/mut_seance_e21.py. */
   await require('./seance_e21.js').ecran(t, b, PORT);
+  /* 📚 E21 REC (Claude N°2, 08/12/2026) — retour de la recette iPhone du 07/12 : les aides en accordéon (aide « ? » + aide détaillée, recherche locale, Gros texte) et les nouveautés rangées (Menu → Nouveautés : les 6 dernières visibles, archives repliées par fonctionnalité, plus de pagination ; le démarrage ne change pas).
+     Banc : tools/banc_aides_nouveautes.js · contrôle négatif : tools/mut_aides_nouveautes.py. */
+  await require('./aides_nouveautes.js').ecran(t, b, PORT);
   /* 🔄 MAJV (lot E · mission « import PDF fidèle », 15/11/2026) — la version affichée est celle du code qui TOURNE (plus la clé du cache) ; une mise à jour
      en attente se VOIT (bandeau en flux, sortie « Plus tard ») sans jamais s'imposer ; jamais de séance interrompue, jamais de perte. VRAI service worker,
      publications SIMULÉES, oracle indépendant de ce que l'app affiche. Banc : tools/banc_maj_version.js · contrôle négatif : tools/mut_maj_version.py. */
