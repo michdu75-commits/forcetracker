@@ -31,7 +31,8 @@ module.exports.ecran = async function (t, b, PORT) {
     window.__txt = h => window.__n(new DOMParser().parseFromString('<body>' + String(h || '') + '</body>', 'text/html').body.textContent);
     window.__cles = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); };
     window.__fermerDetail = async () => { closeDrawerContent(); await new Promise(r => setTimeout(r, 330)); document.getElementById('ov-drawer-cnt').classList.remove('open', 'dc-closing'); };
-    window.__vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    /* « visible » = rendu pour de vrai : le contenu d'un `<details>` fermé garde des rectangles (content-visibility) mais n'est PAS rendu ; `checkVisibility` le sait */
+    window.__vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && (typeof e.checkVisibility !== 'function' || e.checkVisibility({ visibilityProperty: true }));
   });
 
   // ═══ AIDES-A. LA CONSERVATION : rien de ce que l'aide disait ne disparaît ═══

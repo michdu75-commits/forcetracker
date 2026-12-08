@@ -1194,6 +1194,20 @@ const WHATS_NEW=[
 //    la liste (« puis incrémente WHATS_NEW_MAX ») n'a plus lieu d'être.
 const WHATS_NEW_MAX = WHATS_NEW.reduce((m,f)=>Math.max(m, (f&&f.v)||0), 0);
 const WHATS_NEW_SHOW_MAX=6; // n'affiche jamais plus de N nouveautés d'un coup (évite une pop-up à rallonge)
+/* 🗂️ E21 REC (Claude N°2, 08/12/2026) — Menu → Nouveautés : les annonces ANCIENNES se rangent par FONCTIONNALITÉ (le numéro `v` n'est pas une version de l'app : aucune version n'est reconstruite).
+   POURQUOI UNE TABLE ICI ET PAS UN CHAMP SUR CHAQUE ENTRÉE : les entrées de `WHATS_NEW` ne sont pas retouchées (elles se complètent en tête de liste) ; une annonce NOUVELLE sans zone ici est rangée dans « Divers » — jamais perdue — jusqu'à ce qu'on la classe (un témoin exige que les 78 d'aujourd'hui le soient).
+   ⚠️ Le classement est un JUGEMENT de rangement (v6 = réglage de Profil qui change la Nutrition → nutrition ; v59 = la discipline donne un cadre à Milo → milo). Aucune donnée persistée. */
+const WHATS_NEW_ZONES={
+  1:'nutrition',2:'nutrition',3:'nutrition',4:'nutrition',5:'milo',6:'nutrition',7:'seance',8:'app',9:'app',10:'recup',
+  11:'nutrition',12:'nutrition',13:'seance',14:'milo',15:'app',16:'recup',17:'milo',18:'milo',19:'milo',20:'recup',
+  24:'milo',25:'recup',26:'seance',27:'milo',28:'recup',29:'progres',30:'recup',31:'progres',32:'progres',33:'recup',
+  34:'recup',35:'app',36:'milo',37:'milo',38:'milo',39:'milo',40:'milo',41:'milo',42:'milo',43:'milo',
+  44:'milo',45:'milo',46:'seance',47:'nutrition',48:'app',49:'app',50:'recup',51:'recup',52:'recup',53:'progres',
+  54:'seance',55:'app',56:'seance',57:'seance',58:'seance',59:'milo',60:'nutrition',61:'seance',62:'seance',63:'milo',
+  64:'recup',65:'recup',66:'seance',67:'nutrition',68:'nutrition',69:'seance',70:'recup',71:'recup',72:'progres',73:'app',
+  74:'recup',75:'app',76:'milo',77:'progres',78:'seance',79:'seance',80:'nutrition',81:'app'
+};
+const WHATS_NEW_ZONES_LIBELLES=[['seance','Séance et programmes'],['nutrition','Nutrition'],['recup','Accueil, récupération, santé'],['milo','Milo'],['progres','Progrès et corps'],['app','Profil, compte, application']];
 
 // ─── ACCÈS ADMIN ─────────────────────────────────────────────
 // Le panneau admin (5 taps sur le logo) ne s'ouvre QUE si :
