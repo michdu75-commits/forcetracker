@@ -8758,6 +8758,8 @@ function openDrawerContent(key){
   const body=document.getElementById('drawer-cnt-body');
   const htmlContent=typeof cnt.html==='function'?cnt.html():cnt.html;
   if(body)body.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--sep);"><span style="font-weight:800;font-size:17px;">${cnt.title}</span><button onclick="closeDrawerContent()" style="width:32px;height:32px;border-radius:50%;background:var(--bg3);border:1px solid var(--sep);color:var(--t2);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button></div>${htmlContent}`;
+  /* 📚 E21 REC : l'aide détaillée s'ouvre en SOMMAIRE (groupes repliés, rubriques repliées, recherche locale) — `_aideDetaillee`, screens.js. Le contenu des 96 cartes est celui de `_DRAWER_CONTENT.help` : intact. */
+  if(key==='help'&&body&&typeof _aideDetaillee==='function')_aideDetaillee(body);
   const ov=document.getElementById('ov-drawer-cnt');
   ov.classList.add('open');
   const modal=ov.querySelector('.modal');

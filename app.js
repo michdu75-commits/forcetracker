@@ -12065,8 +12065,53 @@ function openWhatsNewHistory(){
   try{if(typeof _markAnchorSeen==='function')_markAnchorSeen('menu-row-whatsnew');}catch(e){}
   _wnHistory=true;
   _wnItems=WHATS_NEW.slice().sort(function(a,b){return b.v-a.v;});   // la plus récente d'abord
-  _wnIdx=0;_renderWhatsNew();
+  _wnIdx=0;_renderWhatsNewListe();
   _wnOpen();
+}
+/* 🗂️ E21 REC (Claude N°2, 08/12/2026) — Menu → Nouveautés n'est PLUS un carrousel de 78 cartes (78 points de navigation) : les 6 plus récentes se voient d'emblée (une ligne chacune, « Lire la suite » déplie le texte COMPLET), les autres sont dans un repli
+   « Voir les anciennes nouveautés » rangé par FONCTIONNALITÉ (`WHATS_NEW_ZONES`, constants.js). Aucune annonce n'est réécrite ni retirée, aucune clé de stockage n'est créée, et consulter ne pose AUCUN marqueur « vu » (`_wnHistory`, ft-v633).
+   ⛔ La pop-up de DÉMARRAGE (`showWhatsNew` → `_renderWhatsNew`) ne change pas : au plus 6 cartes non vues, une par écran, « Passer ». « Récentes » = les `WHATS_NEW_SHOW_MAX` plus hauts numéros (le numéro `v` n'est pas une version de l'app : aucune version n'est reconstruite). */
+function _wnResume(d){
+  var s=(typeof _aideTxt==='function')?_aideTxt(d):String(d||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  var m=/^(.{20,}?[.!?…])(\s|$)/.exec(s), r=m?m[1]:s;
+  if(r.length>120) r=r.slice(0,120).replace(/\s+\S*$/,'')+'…';
+  return r;
+}
+function _wnNonVue(f){
+  try{
+    if(typeof _featSi==='function'&&!_featSi(f)) return false;
+    if(f.si) return _wnCondVues().indexOf(f.v)<0;
+    return f.v>_whatsNewSeen();
+  }catch(e){ return false; }
+}
+function _renderWhatsNewListe(){
+  var ov=document.getElementById('ov-whatsnew'),box=document.getElementById('wn-liste');
+  if(!ov||!box) return;
+  ov.classList.add('wn-hist');
+  var ttl=document.getElementById('whatsnew-title'); if(ttl) ttl.textContent='Nouveautés';
+  var n=Math.min(typeof WHATS_NEW_SHOW_MAX==='number'?WHATS_NEW_SHOW_MAX:6,_wnItems.length);
+  var sub=document.getElementById('whatsnew-sub'); if(sub) sub.textContent='Les '+n+' dernières annonces, puis les anciennes rangées par fonctionnalité.';
+  var rec=_wnItems.slice(0,n), anc=_wnItems.slice(n);
+  var zones=(typeof WHATS_NEW_ZONES!=='undefined'&&WHATS_NEW_ZONES)||{};
+  var libs=((typeof WHATS_NEW_ZONES_LIBELLES!=='undefined'&&WHATS_NEW_ZONES_LIBELLES)||[]).concat([['divers','Divers']]);
+  var carte=function(f){
+    return '<details class="wn-it wn-card"><summary class="wn-srow"><span class="wn-ic" aria-hidden="true">'+(f.ic||'')+'</span><span class="wn-main"><span class="wn-t"><b>'+f.t+'</b>'+(_wnNonVue(f)?'<span class="wn-new">NOUVEAU</span>':'')+'</span><span class="wn-sum">'+_wnResume(f.d)+'</span></span></summary><div class="wn-full">'+f.d+'</div></details>';
+  };
+  var ligne=function(f){
+    return '<details class="wn-it wn-row"><summary class="wn-srow"><span class="wn-main"><span class="wn-t"><b>'+f.t+'</b></span></span></summary><div class="wn-full">'+f.d+'</div></details>';
+  };
+  var h='<div class="wn-rec"><div class="wn-h">Les plus récentes</div>'+rec.map(carte).join('')+'</div>';
+  if(anc.length){
+    h+='<details class="wn-arch"><summary class="wn-asum"><span class="wn-att">Voir les anciennes nouveautés</span><span class="wn-n">'+anc.length+'</span></summary><div class="wn-arch-body">';
+    libs.forEach(function(L){
+      var l=anc.filter(function(f){return (zones[f.v]||'divers')===L[0];});
+      if(!l.length) return;
+      h+='<details class="wn-zone"><summary class="wn-zsum"><span class="wn-ztt">'+L[1]+'</span><span class="wn-n">'+l.length+'</span></summary><div class="wn-zone-body">'+l.map(ligne).join('')+'</div></details>';
+    });
+    h+='</div></details>';
+  }
+  box.innerHTML=h;
+  box.scrollTop=0;
 }
 function _wnGo(d){
   var n=_wnIdx+d;
@@ -12076,6 +12121,7 @@ function _wnGo(d){
 }
 function _renderWhatsNew(){
   var f=_wnItems[_wnIdx];if(!f)return;
+  var ov0=document.getElementById('ov-whatsnew'); if(ov0) ov0.classList.remove('wn-hist');   // E21 REC : le carrousel du démarrage ne garde jamais la mise en page de la liste
   var multi=_wnItems.length>1;
   var box=document.getElementById('whatsnew-list');
   // .sw-solo : la carte est seule à l'écran → elle a la place d'expliquer (ft-v631)

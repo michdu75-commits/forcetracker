@@ -18871,7 +18871,8 @@ console.log('\n-- CLXVI. « Milo a répondu à côté » (ft-v1059) --');
       const g=APP_GUIDE_SLIDES.find(x=>/répond à côté/.test(x.t||''));
       o.diapo=!!g; o.diapoSansImage=!!g && !g.img;
       openDrawerContent('help'); await d(500);
-      const txt=document.body.innerText;
+      /* E21 REC (08/12/2026) : l'aide détaillée est un ACCORDÉON — le texte d'une rubrique REPLIÉE n'est pas dans `innerText` (invisible), il est dans `textContent`. L'invariant éprouvé est « l'aide DIT ceci », pas « on le lit sans rien toucher » : on lit donc le contenu de l'aide elle-même (plus strict que `document.body`). */
+      const txt=(document.getElementById('drawer-cnt-body')||document.body).textContent;
       o.aideDetail=/Milo a répondu à côté/.test(txt);
       o.ditPourquoiPasDePouceVert=/pas de pouce vert/.test(txt);
       /* ⛔ Aucune pop-up : elle ne se mérite pas ici (rien à faire, rien de déplacé). */
@@ -24852,7 +24853,7 @@ console.log('\n-- CCXVIII. La ligne REPAS reste à l\'écran (ft-v1109) --');
       const o={};
       showHelp(); await w(350);
       const el=document.getElementById('help-content')||{};
-      const aide=el.innerText||'';
+      const aide=el.textContent||'';   // E21 REC : accordéon — le texte des rubriques repliées est dans `textContent` (voir CLXVI)
       o.aideRendue = aide.length>200;
       o.aideParleDuRepas = /reste sous tes yeux/.test(aide);
       /* ⛔⛔ LA GARANTIE, PAS L'ORTHOGRAPHE (§31), ET J'AI RATÉ DEUX FOIS DE SUITE.
@@ -24866,7 +24867,7 @@ console.log('\n-- CCXVIII. La ligne REPAS reste à l\'écran (ft-v1109) --');
       o.aideSansEchappement = !/\\U000[0-9A-F]/i.test(el.innerHTML||'');
       closeHelp(); await w(200);
       openDrawerContent('help'); await w(400);
-      const det=(document.getElementById('drawer-cnt-body')||{}).innerText||'';
+      const det=(document.getElementById('drawer-cnt-body')||{}).textContent||'';   // E21 REC : accordéon — `textContent`, pas `innerText` (voir CLXVI)
       o.detailRendu = det.length>200;
       o.detailParleDuRepas = /restent à l'écran quand tu descends/.test(det);
       closeDrawerContent();
@@ -39381,6 +39382,9 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      sur les 12 opérations qui le redessinent (B) ; la reprise rouvre le PREMIER exercice (C) ; le « + » dit « tu es déjà dans ta séance » sans bouger (E) ; clavier numérique (F) ; champs à 16 px, zoom manuel intact (G) ; calories : moteur inchangé, libellé « estimé » (D).
      Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py. */
   await require('./seance_rec.js').ecran(t, b, PORT);
+  /* 📚 E21 REC (Claude N°2, 08/12/2026) — retour de la recette iPhone du 07/12 : les aides en accordéon (aide « ? » + aide détaillée, recherche locale, Gros texte) et les nouveautés rangées (Menu → Nouveautés : les 6 dernières visibles, archives repliées par fonctionnalité, plus de pagination ; le démarrage ne change pas).
+     Banc : tools/banc_aides_nouveautes.js · contrôle négatif : tools/mut_aides_nouveautes.py. */
+  await require('./aides_nouveautes.js').ecran(t, b, PORT);
   /* 🔄 MAJV (lot E · mission « import PDF fidèle », 15/11/2026) — la version affichée est celle du code qui TOURNE (plus la clé du cache) ; une mise à jour
      en attente se VOIT (bandeau en flux, sortie « Plus tard ») sans jamais s'imposer ; jamais de séance interrompue, jamais de perte. VRAI service worker,
      publications SIMULÉES, oracle indépendant de ce que l'app affiche. Banc : tools/banc_maj_version.js · contrôle négatif : tools/mut_maj_version.py. */
