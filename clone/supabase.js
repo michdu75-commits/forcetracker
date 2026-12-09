@@ -99,6 +99,14 @@ function _sbSansSnapshotNutrition(payload, autorise){
   for(const k in payload){ if(_SB_SNAPSHOT_NUTRITION.indexOf(k)===-1) propre[k]=payload[k]; }
   return propre;
 }
+/* 🔔 M-02 · S3 (06/12/2026) — UN TÉLÉPHONE DONT L'HISTORIQUE LOCAL A ÉTÉ RACCOURCI (`histTronque:true`) ENVOIE SES SÉANCES À APPS SCRIPT (qui les FUSIONNE par identifiant) — mais jamais au miroir : celui-ci remplace
+   un champ présent EN ENTIER, une liste raccourcie y effacerait des séances. La règle vit dans la PORTE, comme les autres filtres (R2). Le drapeau n'a de sens que pour Apps Script : il est retiré aussi. */
+function _sbSansSeancesTronquees(payload){
+  if(!payload || typeof payload!=='object' || payload.histTronque!==true) return payload;
+  const propre={};
+  for(const k in payload){ if(k!=='sessions' && k!=='histTronque') propre[k]=payload[k]; }
+  return propre;
+}
 function _sbSansJustificatifs(payload){
   if(!payload || typeof payload!=='object') return payload;
   const propre={};
@@ -198,6 +206,7 @@ function sbEnvoyer(payload, journalAutorise){
      qu'après un accusé valide du serveur principal qui dit que l'envoi couvrait tout le journal du compte.
      FINALISATION NUTRITION (03/11/2026) — LES FAVORIS ET LES MASQUAGES SUIVENT LA MÊME PORTE : Apps Script les refuse ou les suspend avec le journal, le miroir ne doit donc pas les accepter avant lui. Seul `sbEnvoyerFavoris` les autorise. */
   payload=_sbSansSnapshotNutrition(payload, journalAutorise===true);
+  payload=_sbSansSeancesTronquees(payload);
   if(SB_VOIE !== 'worker') return sbMirror(payload);
   try{
     if(typeof window!=='undefined' && window._demoMode)return;   // mode démo : aucune écriture

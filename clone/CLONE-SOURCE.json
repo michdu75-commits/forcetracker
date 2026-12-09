@@ -1,7 +1,7 @@
 {
-  "ref": "df559687",
-  "sha": "df5596874454f2da756d938126e788ddaaeb62c9",
-  "genere_le": "2026-12-07 10:43 UTC",
+  "ref": "8dd1c957",
+  "sha": "8dd1c9573d05acdc8e517936ca33ca912161034c",
+  "genere_le": "2026-12-09 06:00 UTC",
   "fichiers": [
     "index.html",
     "style.css",
@@ -21,5 +21,5 @@
     "app.js"
   ],
   "banc_isolation": "22 OK / 0 rouge",
-  "empreinte": "f96ed0d9124e973b2ed2f866fa0648a3a3e5da8a7f86b01786df2dc7e6fa5cf2"
+  "empreinte": "7c2b5d32276304f3c36442fe840325260371719beee15bfd82716d251485b6c5"
 }

@@ -25,7 +25,7 @@
    fichier, posée par le générateur) refuse de démarrer et le dit à l'écran.
    ⚠️ Les gardes `window.__FT_CLONE__` du code de l'app (cookie ft_email, identité IDB) en
    dépendent : le drapeau est posé en premier, quoi qu'il arrive.
-   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "df559687", "sha": "df5596874454f2da756d938126e788ddaaeb62c9", "genere_le": "2026-12-07 10:43 UTC"}` sont remplacés par le
+   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "8dd1c957", "sha": "8dd1c9573d05acdc8e517936ca33ca912161034c", "genere_le": "2026-12-09 06:00 UTC"}` sont remplacés par le
    générateur. Ne pas éditer clone/index.html à la main — régénérer.
    ============================================================================================ */
 (function(){
@@ -37,7 +37,7 @@
   var PROPRES = ["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"];                                // fichiers servis PAR le clone
   var echecs = [];
   function echec(r){ echecs.push(r); }
-  window.__FT_CLONE_SOURCE__ = {"ref": "df559687", "sha": "df5596874454f2da756d938126e788ddaaeb62c9", "genere_le": "2026-12-07 10:43 UTC"};
+  window.__FT_CLONE_SOURCE__ = {"ref": "8dd1c957", "sha": "8dd1c9573d05acdc8e517936ca33ca912161034c", "genere_le": "2026-12-09 06:00 UTC"};
 
   /* 1. localStorage / sessionStorage — le prototype commun aux deux. */
   try {
@@ -2260,6 +2260,9 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button id="wn-next" class="btn btn-red" onclick="_wnGo(1)" style="flex:2;">Suivant →</button>
     </div>
     <div id="wn-skip" style="margin-top:12px;"><span onclick="closeWhatsNew()" style="font-size:12.5px;color:var(--t3);text-decoration:underline;cursor:pointer;padding:6px;">Passer — je les lirai dans Menu → Nouveautés</span></div>
+    <!-- 🗂️ E21 REC (08/12/2026) : Menu → Nouveautés en LISTE (rendu par `_renderWhatsNewListe`, app.js) ; le carrousel ci-dessus ne sert plus qu'à la pop-up de démarrage -->
+    <div id="wn-liste" class="wn-liste"></div>
+    <button type="button" class="btn btn-red wn-fermer" onclick="closeWhatsNew()">Fermer</button>
   </div>
 </div>
 
@@ -3786,7 +3789,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 <div class="overlay" id="ov-prog-edit" onclick="if(event.target===this)closeProgEdit()">
   <div class="modal" style="max-width:420px;max-height:90dvh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
     <div style="position:sticky;top:0;z-index:5;background:var(--bg2);border-radius:16px 16px 0 0;padding:14px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--sep);flex-shrink:0;">
-      <input id="prog-edit-name" placeholder="Nom du programme" style="flex:1;font-weight:800;font-size:16px;background:none;border:none;color:var(--t1);outline:none;min-width:0;">
+      <input id="prog-edit-name" placeholder="Nom du programme" oninput="_setProgMeta('name',this.value)" style="flex:1;font-weight:800;font-size:16px;background:none;border:none;color:var(--t1);outline:none;min-width:0;">
       <button onclick="closeProgEdit()" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--bg3);color:var(--t2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button>
     </div>
     <div style="overflow-y:auto;flex:1;padding:14px 16px;" id="prog-edit-content"></div>
