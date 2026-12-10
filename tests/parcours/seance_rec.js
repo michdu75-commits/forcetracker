@@ -380,6 +380,15 @@ module.exports.ecran = async function (t, b, PORT) {
     t('N2REC-H09 ⭐⭐ ⛔ changer le type d\'une série d\'un exercice PRESCRIT (40 · 40 · 40, malgré une dernière fois à 60) ne réécrit jamais la prescription ; l\'exercice remplacé suit (14 · 14 · 18)',
       (await ex(0)).kg === '40,40,40' && (await ex(1)).kg === '14,14,18', js({ prescrit: await ex(0), remplace: await ex(1) }));
 
+    // — une prescription du DOCUMENT, plus récente que la dernière séance du jour (qui, elle, avait fait 60) : le recalage ne la touche jamais (c'est le scénario où l'historique PROPOSERAIT une autre valeur : sans les deux ceintures de `_realignerCharges`, elle serait réécrite) —
+    const SEANCE_JOUR = () => Object.assign(ANC(3, [[N_DC, [[60, 8], [60, 8], [60, 8]]]]), { progId: 'p-n2rec-h', progLabel: 'Test remplacement' });
+    await raz([Object.assign(PROG(40, 25), { prescritLe: Date.now() })], [SEANCE_JOUR()]); await charger();
+    const doc0 = await ex(0), refsDoc = await refsDe(0);
+    await cycle(0, 0);
+    const doc1 = await ex(0);
+    t('N2REC-H11 ⭐⭐ ⛔ une charge PRESCRITE par le document (40), plus récente que la dernière séance du jour (60), n\'est JAMAIS réécrite par un changement de type, alors même que « Précédent » propose 60 · 60 (les références existent : le recalage pourrait, et ne doit pas)',
+      doc0.kg === '40,40,40' && refsDoc === '60,60,60' && doc1.types === 'É,N,N' && doc1.kg === '40,40,40', js({ doc0, refsDoc, doc1 }));
+
     // — sans historique : rien n'est inventé —
     await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_NEUF);
     e = await ex(1); m = await mention(1);

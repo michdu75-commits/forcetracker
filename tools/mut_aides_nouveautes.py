@@ -122,6 +122,11 @@ MUT = [
      [(IX, 'onclick="closeMenuDrawer();openWhatsNewHistory()"', 'onclick="closeMenuDrawer();showWhatsNew()"')], 'GARDE'),
     ('AM51 C03 la pop-up de demarrage n\'affiche plus que la derniere nouveaute',
      [(AP, "var items=_whatsNewUnseen();\n  if(!items.length){_whatsNewMarkSeen();return;}", "var items=_whatsNewUnseen().slice(0,1);\n  if(!items.length){_whatsNewMarkSeen();return;}")], 'GARDE'),
+    # ══ AIDES-E (10/12/2026) — les compteurs des themes suivent la recherche ══
+    ('AM52 E02 le compteur d\'un theme ne suit plus la recherche (il reste le TOTAL pendant le filtre, comme avant la correction)',
+     [(SC, "    if(cpt){const tot=g.querySelectorAll('.aide-it').length;cpt.textContent=mots.length?(vus+' / '+tot):String(tot);}", "")], 'GARDE'),
+    ('AM53 E04 effacer la recherche ne rend plus le TOTAL seul (le compteur garde « n / total » apres avoir efface)',
+     [(SC, "cpt.textContent=mots.length?(vus+' / '+tot):String(tot);", "cpt.textContent=vus+' / '+tot;")], 'GARDE'),
 ]
 
 

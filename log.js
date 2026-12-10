@@ -4233,7 +4233,7 @@ function addExercise(name){
      `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
-  { const _rr=_reprise(name); if(_rr) sets.forEach((s,i)=>{ if(_pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',_rr.nature,_rr.sess&&_rr.sess.date,_rr.nature==='derniere'?_extraSource(_rr.sess):''); }); }   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement)
+  _noterProvAjout(name,sets,_pa);   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement) — le MÊME geste que le remplacement (R2)
   S.wkt.exs.push({name,sets});
   _expandedEx=S.wkt.exs.length-1;
   persist();renderExBlocks();
@@ -4295,11 +4295,19 @@ function openExPickerForReplace(ei){
    l'appartenance à un groupe (superset / circuit), et la STRUCTURE des séries — leur nombre et le
    rôle échauffement / travail. */
 function _typeStructure(t){ return (t==='É'||t==='W')?t:'N'; }   // rôle seulement : une méthode (D, X…) appartient à l'ancien
+/* 🏷️ LA PROVENANCE DES CHARGES D'UN EXERCICE QU'ON AJOUTE OU QU'ON REMPLACE — UN SEUL GESTE (R2 ; recette iPhone du 10/12/2026, écart n°8).
+   `addExercise` la notait ; « Remplacer l'exercice » construisait les mêmes charges depuis la même source SANS la noter : le recalage au changement de type (`_realignerCharges`, qui n'écrit que sur une provenance CERTAINE) ne faisait donc rien sur un exercice remplacé, et la mention « Charges : dernière fois… » n'y apparaissait jamais.
+   Notée à l'instant du remplissage, par série qui a reçu une valeur de l'historique (`pa[i]`) ; mémoire de la page seulement (comme `_provCh`) : aucune donnée persistée. ⛔ Elle ne dit rien d'une charge inconnue, et ne touche à AUCUNE valeur. */
+function _noterProvAjout(name,sets,pa){
+  const rr=_reprise(name); if(!rr) return;
+  sets.forEach((s,i)=>{ if(pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,rr.sess&&rr.sess.date,rr.nature==='derniere'?_extraSource(rr.sess):''); });
+}
 function _exerciceRemplacant(name, modeleSets, ancien){
   const mod=((modeleSets&&modeleSets.length)?modeleSets:[{type:'N'},{type:'N'},{type:'N'}])
     .map(s=>({type:_typeStructure(s&&s.type)}));
   const pa=_reprisesPour(name,mod);   // par RÔLE, exactement comme `addExercise` (R13) — et la même source admissible (17/11/2026, lot C : `_reprise`), jamais la dernière fois de tous les programmes
   const sets=mod.map((m,i)=>_serieDepuis(pa[i],{kg:0,reps:5},m.type));
+  _noterProvAjout(name,sets,pa);      // 10/12/2026 : la provenance, comme à l'ajout — le changement de type réaligne alors ces charges, et la carte dit d'où elles viennent
   const o={name,sets};
   if(ancien&&ancien.group){o.group=ancien.group;o.groupType=ancien.groupType||'super';}
   return o;

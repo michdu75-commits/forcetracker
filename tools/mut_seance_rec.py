@@ -7,6 +7,7 @@ Chaque mutation REMET UN DEFAUT que le lot supprime (ou retire une protection qu
 Une mutation qui laisse le banc vert = un temoin qui ne protege rien (R17 / R35). Point de depart : 0 rouge sur l'arbre sain, mesure d'abord. Une ancre perimee affiche INVALIDE.
 Numerotation : M83 et suivantes (M01 a M82 appartiennent a `tools/mut_seance_e21.py`, jamais reattribuees).
 ⚠️ LIMITE ECRITE : la certitude (3) de `_realignerCharges` (« l'alignement d'AVANT reproduit EXACTEMENT la valeur ») et la porte de NATURE de la provenance (« derniere fois » / « jour » seulement) sont des ceintures en plus des bretelles (provenance + valeur intacte + saisie + serie non faite) : aucune mutation ne les teste seules, aucun scenario construit de l'application n'y arrive aujourd'hui (mesure : une charge RETOUCHEE d'un programme, `A09`, reste immobile parce que l'alignement apres changement de type ne la deplace pas). M87, qui les retirait ensemble, est restee verte et a ete RETIREE du controle plutot que declaree conforme ; son numero n'est pas reattribue.
+↪️ 10/12/2026 (ajout seulement) : M107 a M111 : l'exercice REMPLACE (option A de Michel), tous dans le bloc N2REC-H. M110 reprend l'idee de M87 sous un NOUVEAU numero. ⚠️ Une premiere ecriture de M110 est restee VERTE (le temoin H09 d'alors ne donnait pas de reference a un exercice du programme : `_reprise` rendait null, donc `avant[i]` null) — la limite ci-dessus tenait donc ENCORE ; le temoin H11 (prescription du DOCUMENT plus recente que la derniere seance du jour : la reference existe, 60, et la charge prescrite est 40) est le scenario qui manquait.
 Usage : python3 tools/mut_seance_rec.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=M83 : une mutation · MUT_SANS_BASE=1 : l'arbre sain est deja mesure)
 A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_seance_rec.py
 """
@@ -70,6 +71,18 @@ MUT = [
      [(LO, "  if(!(w>0)||!(+sess.calories>0))return null;", "  if(!(+sess.calories>0))return null; if(!(w>0))return {min:10,kcal:Math.round(3.5*(+S.bw||80)*(10/60))};")], 'GARDE'),
     ('M106 D la tuile de l\'ecran de fin redit « kcal brulees » (une mesure exacte)',
      [(LO, "kcal estimées'+(_fc", "kcal brûlées'+(_fc")], 'GARDE'),
+    # ══ H (10/12/2026) — un exercice REMPLACE note la provenance de ses charges, comme un exercice AJOUTE (option A de Michel) ══
+    ('M107 H « Remplacer l\'exercice » ne note plus la provenance des charges (le recalage ne fait rien, la mention disparait : l\'ecart n°8 de la recette du 10/12)',
+     [(LO, "  _noterProvAjout(name,sets,pa);      // 10/12/2026 : la provenance, comme à l'ajout — le changement de type réaligne alors ces charges, et la carte dit d'où elles viennent\n", "")], 'GARDE'),
+    ('M108 H le geste commun de provenance n\'ecrit plus rien (ni a l\'ajout, ni au remplacement)',
+     [(LO, "  sets.forEach((s,i)=>{ if(pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,", "  sets.forEach((s,i)=>{ if(false&&pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,")], 'GARDE'),
+    ('M109 H option B : une charge sans reference pour son nouveau role est EFFACEE par le recalage (la serie devenue echauffement perd son 14)',
+     [(LO, "    if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;", "    if(!n||!_kgConnu(n.kg)){ s.kg=null; return; } if(n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;")], 'GARDE'),
+    ('M110 H la prescription du programme (40) peut etre reecrite par le recalage : la porte de nature ET la certitude de l\'alignement sont retirees ensemble (ex-M87, restee verte faute de scenario : H11 en est un)',
+     [(LO, "    if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;", "    if(!p||p.val!==s.kg)return;"),
+      (LO, "    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;", "    if(!o||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;")], 'GARDE'),
+    ('M111 H une charge TAPEE sur un exercice REMPLACE est reecrite (la main n\'est plus lue) — meme garde que M84, verifiee sur le chemin du remplacement',
+     [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||s.done)return;")], 'GARDE'),
 ]
 
 
