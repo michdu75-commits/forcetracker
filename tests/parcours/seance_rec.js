@@ -6,7 +6,8 @@
    Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py
    Préfixes : N2REC-A (charges qui suivent un changement échauffement / normale, SANS écraser une saisie) · N2REC-B (l'éditeur de programme garde nom, durée et date) ·
               N2REC-C (la reprise rouvre le PREMIER exercice) · N2REC-D (calories : moteur inchangé, libellé dynamique « estimé ») · N2REC-E (le « + » dit où il en est) ·
-              N2REC-F (clavier numérique) · N2REC-G (champs à 16 px, zoom manuel préservé)
+              N2REC-F (clavier numérique) · N2REC-G (champs à 16 px, zoom manuel préservé) ·
+              N2REC-H (10/12 : un exercice REMPLACÉ note la provenance de ses charges — le recalage au changement de type et la mention « Charges : dernière fois » — option A de Michel)
    ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -317,6 +318,75 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { closeSessDetail && closeSessDetail(); });
     const tuile = await pg.evaluate(f => { S.bw = 80; const s = JSON.parse(f); _renderSeStats(s, 0, []); return document.getElementById('se-stats').textContent; }, JSON.stringify(fix()));
     t('N2REC-D05 ⭐ la tuile de l\'écran de fin parle de calories ESTIMÉES (jamais « brûlées » comme une mesure exacte) et dit la part de forfait (≈ 47)', /estim/i.test(tuile) && !/brûlées/.test(tuile) && /47/.test(tuile), js(tuile));
+  });
+
+  // ═══ H. UN EXERCICE REMPLACÉ NOTE LA PROVENANCE DE SES CHARGES, COMME UN EXERCICE AJOUTÉ (retour de recette iPhone du 10/12/2026, écart n°8 — GO de Michel : option A, « conserver la charge quand le nouveau type n'a aucune référence ») ═══
+  /* Le cas de Michel, à l'identique : une séance de PROGRAMME dont aucun jour ne contient l'exercice cible, un historique LIBRE (14 · 18 · 24), « Remplacer l'exercice », puis le type de la 1ʳᵉ série change (N → É) SANS aucune saisie.
+     Attendu (règle de la recette du 07/12, A) : les charges que l'app avait elle-même proposées suivent les références ; une charge tapée, une prescription du programme et une série faite ne bougent JAMAIS ; sans référence pour le nouveau rôle, la charge est CONSERVÉE (option A). */
+  await section('H', async () => {
+    const N_INC = 'Développé Incliné Haltères', N_FP = 'Face Pull', N_NEUF = 'Zorglub Presse Quantique';
+    const PROG = (kgDC, kgFP) => ({ id: 'p-n2rec-h', name: 'Test remplacement', prescrit: true, weeks: 0, startDate: '', exs: [EXO(N_DC, [SE(kgDC, 8), SE(kgDC, 8), SE(kgDC, 8)]), EXO(N_FP, [SE(kgFP, 12), SE(kgFP, 12), SE(kgFP, 12)])] });
+    const HIST = () => [ANC(3, [[N_INC, [[14, 5], [18, 5], [24, 5]]], [N_DC, [[60, 8], [60, 8], [60, 8]]]])];
+    const charger = () => pg.evaluate(() => { S.wkt = null; _loadProgVraiment(0); });
+    const remplacer = (ei, nom) => pg.evaluate(([i, n]) => { openExPickerForReplace(i); addExercise(n); }, [ei, nom]);
+    const mention = ei => pg.evaluate(i => { _expandedEx = i; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + i + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
+    const refsDe = i => pg.evaluate(i => { const e = S.wkt.exs[i]; return _reprisesPour(e, e.sets).map(x => x ? x.kg : null).join(','); }, i);
+    const demarrer = () => pg.evaluate(() => { S.wkt.startTs = Date.now(); const s = S.wkt.exs[0].sets[0]; s.kg = 60; s.done = true; });
+
+    // — le point de départ : les charges, ET la mention de leur source (absente jusqu'ici sur un exercice remplacé) —
+    await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_INC);
+    let e = await ex(1), m = await mention(1);
+    t('N2REC-H01 le point de départ de la recette : « Remplacer l\'exercice » reprend la dernière fois PAR RÔLE (types N N N, charges 14 · 18 · 24)', e.types === 'N,N,N' && e.kg === '14,18,24', js(e));
+    t('N2REC-H02 ⭐⭐ un exercice REMPLACÉ dit d\'où viennent ses charges, comme un exercice ajouté : « Charges : dernière fois : jj/mm (séance libre) (séries 1-3) »',
+      /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-3\)$/.test(m), js(m));
+
+    // — l'écart n°8 : le type change, aucune saisie, les charges suivent —
+    await cycle(1, 0);
+    e = await ex(1);
+    let r = await refsDe(1);
+    t('N2REC-H03 ⭐⭐ après « Remplacer », la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), et la série devenue échauffement CONSERVE sa charge (option A : aucune référence d\'échauffement, aucune charge effacée) → 14 · 14 · 18',
+      e.types === 'É,N,N' && e.kg === '14,14,18', js({ e, r }));
+    t('N2REC-H04 ⭐ … et les charges des séries de TRAVAIL sont EXACTEMENT les références affichées (« Précédent »)', r === ',14,18' && e.kg.split(',').slice(1).join(',') === r.split(',').slice(1).join(','), js({ e, r }));
+
+    // — jamais une saisie —
+    await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_INC);
+    await pg.evaluate(() => { upSet(1, 1, 'kg', '15'); });
+    await cycle(1, 0);
+    e = await ex(1);
+    t('N2REC-H05 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur l\'exercice remplacé (15) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (14 · 15 · 18)', e.kg === '14,15,18', js(e));
+
+    // — jamais une série faite —
+    await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_INC);
+    await pg.evaluate(() => { S.wkt.exs[1].sets[2].done = true; });
+    await cycle(1, 0);
+    e = await ex(1);
+    t('N2REC-H06 ⭐ ⛔ une série déjà FAITE sur l\'exercice remplacé (24) ne bouge jamais ; la série 2 suit la référence (14 · 14 · 24)', e.kg === '14,14,24' && e.done === 'false,false,true', js(e));
+
+    // — l'état de la séance ne change rien : séance DÉMARRÉE (chrono lancé, une série faite ailleurs) —
+    await raz([PROG(null, null)], HIST()); await charger(); await demarrer(); await remplacer(1, N_INC);
+    m = await mention(1); await cycle(1, 0);
+    e = await ex(1);
+    t('N2REC-H07 ⭐ séance DÉMARRÉE (chrono lancé, une série faite sur un autre exercice) : la mention est là et les charges suivent comme en séance prête (14 · 14 · 18)',
+      /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-3\)$/.test(m) && e.kg === '14,14,18', js({ m, e }));
+
+    // — les prescriptions du programme ne bougent jamais, ni l'exercice voisin, ni la valeur de l'ancien exercice n'est héritée —
+    await raz([PROG(40, 25)], HIST()); await charger();
+    const avant = await ex(0);
+    await remplacer(1, N_INC);
+    e = await ex(1);
+    t('N2REC-H08 ⭐⭐ ⛔ une charge PRESCRITE par le programme (40) n\'est ni touchée par le remplacement d\'un exercice voisin, et le nouvel exercice n\'hérite RIEN de l\'ancien (le 25 prescrit au Face Pull ne passe pas) : 14 · 18 · 24',
+      avant.kg === '40,40,40' && (await ex(0)).kg === '40,40,40' && e.kg === '14,18,24', js({ avant, apres: await ex(0), e }));
+    await cycle(1, 0); await cycle(0, 0);
+    t('N2REC-H09 ⭐⭐ ⛔ changer le type d\'une série d\'un exercice PRESCRIT (40 · 40 · 40, malgré une dernière fois à 60) ne réécrit jamais la prescription ; l\'exercice remplacé suit (14 · 14 · 18)',
+      (await ex(0)).kg === '40,40,40' && (await ex(1)).kg === '14,14,18', js({ prescrit: await ex(0), remplace: await ex(1) }));
+
+    // — sans historique : rien n'est inventé —
+    await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_NEUF);
+    e = await ex(1); m = await mention(1);
+    await cycle(1, 0);
+    const e2 = await ex(1);
+    t('N2REC-H10 ⛔ un exercice SANS aucun historique, ajouté par « Remplacer » : charges INCONNUES (jamais un 0 ni une valeur empruntée), aucune mention, et changer le type n\'invente rien',
+      e.kg === ',,' && m === '' && e2.kg === ',,', js({ e, m, e2 }));
   });
 
   t('N2REC-Z aucune erreur de page pendant tout le banc', errs.length === 0, js(errs));

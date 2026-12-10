@@ -6,7 +6,7 @@
    ⛔ AUCUNE information utile perdue : la conservation se compte (nombre d'éléments) ET se lit (mêmes textes, au blanc près), écran par écran, pour les 96 cartes de l'aide détaillée et les 78 nouveautés.
    ⛔ Données 100 % INVENTÉES, 0 appel réseau réel (Worker, Apps Script, Anthropic, Supabase interceptés). Aucune clé `ft4_*` créée par la consultation (règle d'or 17 : 0 donnée persistée).
    Banc : tools/banc_aides_nouveautes.js · contrôle négatif : tools/mut_aides_nouveautes.py
-   Préfixes : B-N2REC-AIDES (AIDES-A conservation · AIDES-B repli et recherche · AIDES-C clés et réseau · AIDES-D Gros texte, débordement, zone sûre) · B-N2REC-NOUV (NOUV-A les 78 · NOUV-B repli · NOUV-C marqueurs R15 · NOUV-D Gros texte)
+   Préfixes : B-N2REC-AIDES (AIDES-A conservation · AIDES-B repli et recherche · AIDES-C clés et réseau · AIDES-D Gros texte, débordement, zone sûre · AIDES-E les compteurs des thèmes suivent la recherche, 10/12) · B-N2REC-NOUV (NOUV-A les 78 · NOUV-B repli · NOUV-C marqueurs R15 · NOUV-D Gros texte)
    ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 
@@ -277,6 +277,36 @@ module.exports.ecran = async function (t, b, PORT) {
       return { aide: avec('#help-content'), detail: avec('#drawer-cnt-body') || avec('#ov-drawer-cnt'), nouv: avec('#ov-whatsnew') };
     });
     t('B-N2REC-AIDES-D05 ⭐ zone sûre : le bas de l\'aide « ? » ET de l\'aide détaillée réserve `env(safe-area-inset-bottom)` (viewport-fit=cover : sans elle, la dernière ligne passe sous le geste d\'accueil)', Z.aide === true && Z.detail === true, js(Z));
+  });
+
+  // ═══ AIDES-E. LES COMPTEURS DES THÈMES SUIVENT LA RECHERCHE (retour de recette iPhone du 10/12/2026 : « les compteurs de catégories restent totaux — Séance 17, Programmes 8 — même quand la recherche n'affiche que quelques entrées ») ═══
+  /* Règle (GO de Michel du 10/12) : pendant une recherche, le compteur d'un thème dit « ce qui reste / le total » (ex. « 3 / 17 ») ; effacer la recherche rend le TOTAL seul, comme au départ. ⛔ Les titres, les textes et le classement des 96 cartes ne bougent pas. */
+  await section('AIDES', 'E', async () => {
+    await propre();
+    const E = await pg.evaluate(async () => {
+      const r = {};
+      const frappe = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
+      openDrawerContent('help'); await new Promise(r2 => setTimeout(r2, 300));
+      const body = document.getElementById('drawer-cnt-body'), q = body.querySelector('input.aide-q');
+      const lire = () => [...body.querySelectorAll('details.aide-grp')].map(g => ({ titre: __n((g.querySelector('.aide-gtt') || {}).textContent), cpt: __n((g.querySelector('.aide-n') || {}).textContent), cache: g.hidden, vus: g.querySelectorAll('details.aide-it:not([hidden])').length, total: g.querySelectorAll('details.aide-it').length }));
+      r.depart = lire();
+      frappe(q, 'recup'); r.recup = lire();
+      frappe(q, 'zzqxj'); r.vide = lire();
+      frappe(q, ''); r.apres = lire();
+      frappe(q, 'RIR'); r.rir = lire();
+      frappe(q, 'rir'); r.rirMin = lire();
+      frappe(q, '');
+      await __fermerDetail();
+      return r;
+    });
+    const total = g => String(g.total);
+    t('B-N2REC-AIDES-E01 ⭐ au départ (aucune recherche), chaque thème affiche son TOTAL seul (« 17 », jamais « 17 / 17 »), égal au nombre de ses rubriques', E.depart.length >= 5 && E.depart.every(g => g.cpt === total(g)), js(E.depart.map(g => [g.titre, g.cpt, g.total])));
+    const touches = E.recup.filter(g => !g.cache);
+    t('B-N2REC-AIDES-E02 ⭐⭐ pendant une recherche (« recup »), chaque thème visible dit ce qui reste SUR le total (« 2 / 6 ») — le compteur ne reste plus égal au total quand le filtre en cache — et le nombre dit est celui des rubriques réellement affichées',
+      touches.length > 0 && touches.every(g => g.cpt === g.vus + ' / ' + g.total) && touches.some(g => g.vus < g.total), js(E.recup.map(g => [g.titre, g.cpt, g.vus, g.total, g.cache])));
+    t('B-N2REC-AIDES-E03 ⛔ une recherche sans résultat cache tous les thèmes ; aucun compteur n\'annonce un résultat qui n\'existe pas', E.vide.every(g => g.cache === true && g.vus === 0), js(E.vide.map(g => [g.titre, g.cpt, g.cache])));
+    t('B-N2REC-AIDES-E04 ⭐⭐ effacer la recherche REND le total seul à chaque thème (« 17 », comme au départ), et la casse ne change pas les compteurs (« RIR » = « rir »)',
+      E.apres.every(g => g.cpt === total(g)) && JSON.stringify(E.rir.map(g => g.cpt)) === JSON.stringify(E.rirMin.map(g => g.cpt)) && E.rir.some(g => !g.cache), js({ apres: E.apres.map(g => g.cpt), rir: E.rir.map(g => g.cpt), rirMin: E.rirMin.map(g => g.cpt) }));
   });
 
   // ═══ NOUV-A. LES 78 NOUVEAUTÉS : TOUTES PRÉSENTES, TOUTES CLASSÉES, TEXTES CONSERVÉS ═══
