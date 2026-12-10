@@ -180,6 +180,8 @@ const _HELP_DATA={
   home:{
     title:'🏠 Accueil',
     tips:[
+      /* ☁️ M-02 (06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que le silence d'avant était un défaut, et ce que le message promet (R25 : la carte annonce, l'aide explique). Texte aligné sur `_N_MSG_SAUVEGARDE_ECHEC` (setup.js). */
+      {i:'☁️',t:'<b>Si la sauvegarde en ligne échoue, l\'app te le dit.</b> Tes séances, records et pesées sont d\'abord enregistrés <b>sur ton téléphone</b>, puis sauvegardés en ligne. Quand cette deuxième étape n\'aboutit pas (un souci côté serveur, pas un simple manque de réseau), un message apparaît — <b>au plus une fois toutes les 3 h</b> — et la sauvegarde est <b>retentée</b>. ⭐ <b>Rien n\'est perdu</b> : tes données restent sur ce téléphone. ⚠️ <b>Sans réseau, aucun message</b> : c\'est normal, ça repart quand le réseau revient.'},
       /* 🔋 ft-v1120 — CE QU'ON NE DEVINE PAS : pourquoi le score a baissé, et de combien.
          L'aide est l'endroit du POURQUOI ; la pop-up, elle, ne fait qu'annoncer (R25). */
       {i:'🔋',t:'<b>Ton cardio compte dans ta récupération</b> (depuis le 04/09/2026). Sa <b>durée</b> et son <b>intensité</b> pèsent sur le score — avant, <b>10 minutes de marche et 90 minutes de tapis intense</b> coûtaient exactement la même chose, parce que le calcul ne comptait que des <b>séries</b>. ⭐ Les ordres de grandeur : un échauffement de <b>10 min</b> pèse <b>1 point</b> · <b>20 min</b> modéré <b>5</b> · <b>45 min</b> modéré <b>10</b> · <b>90 min</b> intense <b>35</b>. Le cardio noté <b>avant</b> et <b>après</b> une séance s\'additionne à la musculation — une seule fois, jamais deux. ⚠️ <b>Ton historique de récup a bougé</b> : les jours où tu avais fait du cardio descendent un peu (au plus <b>6 points</b>). Ce n\'est pas une panne, c\'est du travail qui n\'était pas compté. 💡 Et le <b>bonus de repos</b> n\'arrive plus d\'un bloc au bout de 2 jours : il monte en pente, donc le score ne fait plus de saut.'},
@@ -449,10 +451,10 @@ const _HELP_DATA={
       /* ⏭️ S2 (ft-v1269, 24/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que le passage au mouvement suivant a lieu AVANT le repos, que les échauffements non faits ne le retardent pas,
          et comment revenir ajouter une série. */
       {i:'⏭️',t:'<b>Passage automatique</b> : quand tu valides la <b>dernière série de travail</b> d\'un exercice, l\'écran ouvre le suivant <b>avant</b> que le repos démarre ; le repos dit de quel exercice il est. Un échauffement non fait ne bloque rien. En <b>superset</b>, l\'alternance suit ce qu\'il reste à faire, puis tu sors vers le mouvement suivant. Une série en plus ? <b>＋ Série sur…</b> (pendant le repos) te ramène sur l\'exercice terminé. La séance, elle, ne se termine <b>jamais</b> toute seule.'},
-      /* 🔁 E21 (ft-v1273, 06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge que le programme n'écrit pas SE REMPLIT avec la dernière fois (et jamais par-dessus une valeur écrite ou retouchée), que la ligne « Charges : … » dit d'où elle vient,
+      /* 🔁 E21 (ft-v1274, 06/12/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge que le programme n'écrit pas SE REMPLIT avec la dernière fois (et jamais par-dessus une valeur écrite ou retouchée), que la ligne « Charges : … » dit d'où elle vient,
          que « Remplacer » un programme garde l'historique, et ce que fait l'import d'une charge « par haltère ». L'ancienne phrase « rien n'est copié d'un autre programme » (SÉANCE V4, 22/11) est RETIRÉE : vraie avant E21, fausse après (R23). */
       {i:'🔁',t:'<b>Charges reprises</b> : une charge que ton programme n\'écrit pas se remplit avec <b>ta dernière fois</b> ; la petite ligne <b>« Charges : … »</b> sous l\'exercice dit d\'où elle vient. <b>Rien n\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche). <b>Remplacer</b> un programme garde le lien avec ton historique. À l\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » devient le total et se voit (« 48 kg (écrit : 24 kg) ») ; un nombre seul sur un tel exercice te pose la question — sans réponse, la charge reste « non renseignée ».'},
-      /* 🧮 SÉANCE V4 (22/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge laissée vide n'est PAS un zéro (E21, ft-v1273 : elle se remplit d'abord avec la dernière fois — voir l'astuce juste au-dessus),
+      /* 🧮 SÉANCE V4 (22/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une charge laissée vide n'est PAS un zéro (E21, ft-v1274 : elle se remplit d'abord avec la dernière fois — voir l'astuce juste au-dessus),
          que « Précédent » compare, et que « Supprimer une série… » retire exactement la ligne choisie (palier de dropset compris, sauf le dernier). */
       {i:'🧮',t:'<b>Charge vide</b> : si l\'app n\'a rien à te proposer, une charge reste « non renseignée » — jamais un zéro. <b>Précédent</b> montre la dernière fois pour comparer. <b>⋯ → Supprimer une série…</b> retire la ligne choisie, un palier de dropset compris (le dernier palier reste : <b>⚙️ Modifier paliers</b>).'},
       /* 🚶 Mission « Autre activité » (05/11/2026) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est que la marche n'est PAS une séance (aucune série, aucun
@@ -635,21 +637,115 @@ function _syncAideEcran(id){
 /* 🕐 E23 (arbitrage du coordinateur, 03/12/2026 — règle d'or #11) : en PLEIN ÉCRAN sur ANDROID (le manifeste le demande), la barre d'état est cachée — UNE ligne dit comment voir l'heure, dans l'aide « ? » de l'Accueil, EN PREMIER.
    ⛔ Ni iPhone (barre d'état translucide : l'heure reste affichée), ni navigateur, ni ordinateur : un plein écran F11 répond aussi « fullscreen », d'où la seconde condition (User-Agent Android). Aucune donnée, aucune clé : de l'affichage. */
 function _pleinEcranAndroid(){try{return /Android/i.test(navigator.userAgent)&&window.matchMedia('(display-mode: fullscreen)').matches;}catch(e){return false;}}
+/* 📚 E21 REC (Claude N°2, 08/12/2026) — LES AIDES EN ACCORDÉON. Retour de la recette iPhone du 07/12 : « aides beaucoup trop lourdes » — l'aide « ? » de Séance faisait 11 écrans de défilement, l'aide détaillée 55.
+   QUOI : le MÊME contenu, mis en rubriques repliées (`<details>`, sans état à mémoriser) avec un TITRE par rubrique et une recherche locale. ⛔ AUCUNE donnée d'aide n'est réécrite ni déplacée (`_HELP_DATA`, `_DRAWER_CONTENT.help` : intacts) ; ⛔ aucune clé de stockage (règle d'or 17) ; l'état replié / déplié ne se mémorise nulle part.
+   TITRE (règle, pas de réécriture) : le gras qui OUVRE le texte s'il y en a un ; sinon le début jusqu'à la première ponctuation ; sinon les 8 premiers mots. Le texte d'origine reste entier sous le titre.
+   Classes lues par les audits et les tests, conservées : `.help-item`, `.help-item-icon` (masqué : une icône par groupe au plus), `.help-item-text`, `#help-content`. */
+function _aideEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _aideTxt(h){try{return String(new DOMParser().parseFromString('<body>'+String(h||'')+'</body>','text/html').body.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}}
+function _aideNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function _aideTitre(h){
+  /* trop long → on coupe à la dernière coupure NATURELLE (parenthèse, virgule, tiret, deux-points) des n premiers caractères, sinon au dernier mot avec « … » (jamais deux « … » de suite) */
+  const court=(x,n)=>{x=x.replace(/…+$/,'');if(x.length<=n)return x;const c=x.slice(0,n),q=c.indexOf('? ');if(q>=15)return c.slice(0,q+1);const k=Math.max(c.lastIndexOf(' ('),c.lastIndexOf(', '),c.lastIndexOf(' — '),c.lastIndexOf(' : '));return k>=15?c.slice(0,k).trim():c.replace(/\s+\S*$/,'')+'…';};
+  const m=/^\s*<b>([\s\S]*?)<\/b>/.exec(String(h||''));
+  if(m){const t=_aideTxt(m[1]).replace(/[\s:.\-—–]+$/,'');if(t.length>=3)return court(t,70);}
+  const p=_aideTxt(h), f=/^(.{4,70}?)(?:\s*[:.?!]|\s+—\s)/.exec(p);
+  if(f)return f[1].trim();
+  const mots=p.split(' '),c8=mots.slice(0,8).join(' '),k=Math.max(c8.lastIndexOf(' ('),c8.lastIndexOf(', '));
+  if(k>=15)return c8.slice(0,k).trim();
+  return court(c8,70)+(mots.length>8?'…':'');
+}
+function _aideItem(it){
+  return '<details class="help-item aide-it"><summary class="aide-sum"><span class="help-item-icon" aria-hidden="true">'+(it.i||'')+'</span><span class="aide-ttl">'+_aideEsc(_aideTitre(it.t))+'</span></summary><div class="help-item-text aide-body">'+it.t+'</div></details>';
+}
+function _aideRecherche(invite,nbTxt){
+  return '<input class="aide-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+_aideEsc(invite)+'" aria-label="'+_aideEsc(invite)+'" oninput="_aideFiltrer(this)">'
+    +'<div class="aide-nb" aria-live="polite" data-nb0="'+_aideEsc(nbTxt)+'">'+_aideEsc(nbTxt)+'</div>';
+}
+/* 🔎 La recherche est LOCALE : tous les mots tapés doivent se trouver (accents et majuscules indifférents) dans le titre ou le texte de la rubrique. Les groupes sans résultat se cachent, ceux qui en ont s'OUVRENT ; effacer remet tout comme au départ. Aucune donnée n'est stockée. */
+function _aideFiltrer(inp){
+  const racine=inp&&inp.closest?inp.closest('.aide-wrap'):null;if(!racine)return;
+  const mots=_aideNorm(inp.value).split(/\s+/).filter(Boolean);
+  let n=0;
+  racine.querySelectorAll('.aide-it').forEach(el=>{
+    if(el._aq===undefined)el._aq=_aideNorm(el.textContent);
+    const ok=!mots.length||mots.every(m=>el._aq.indexOf(m)>=0);
+    el.hidden=!ok;if(ok)n++;
+  });
+  racine.querySelectorAll('.aide-grp,.help-female-block').forEach(g=>{
+    const vus=g.querySelectorAll('.aide-it:not([hidden])').length;
+    g.hidden=!!mots.length&&!vus;
+    if(g.classList.contains('aide-grp')){
+      if(mots.length&&vus){if(!g.open){g.open=true;g._parRecherche=true;}}
+      else if(!mots.length&&g._parRecherche){g.open=false;g._parRecherche=false;}
+    }
+  });
+  const nb=racine.querySelector('.aide-nb');
+  if(nb)nb.textContent=mots.length?(n?n+(n>1?' résultats.':' résultat.'):'Aucune rubrique ne correspond. Essaie un autre mot.'):(nb.getAttribute('data-nb0')||'');
+}
+/* 🗂️ L'AIDE DÉTAILLÉE EN GROUPES — la règle de classement des 97 cartes (96 + « Si la sauvegarde en ligne échoue », ft-v1273) (par le TITRE, premier groupe qui correspond) ; une carte qui ne correspond à rien va dans « Autres » (un témoin exige qu'il soit vide aujourd'hui).
+   ⚠️ Un classement par mots-clés est un JUGEMENT : il est figé par un témoin sur les 96 cartes. Une carte ajoutée plus tard et non reconnue apparaît dans « Autres », jamais perdue. */
+const _AIDE_GROUPES=[
+  {id:'seance',ic:'🏋️',t:'Séance',re:/séance|Séance|RIR|repos|échauffement|charge|^Tags de série|[Cc]ardio|^Pause|précédent|^Autre activité|un côté à la fois|passage automatique/},
+  {id:'prog',ic:'📋',t:'Programmes et import',re:/^Programmes|^Super-séries|Remplacer la séance|cycle de force|^Parcours débutant|^Import de programme|^Photo sur tes|^Modifier un exercice/},
+  {id:'nutrition',ic:'🍽️',t:'Nutrition',re:/^Nutrition|alimentaire|^Code-barres|^Score santé|métabolisme/},
+  {id:'progres',ic:'📈',t:'Progrès et corps',re:/^Progrès|^Historique|historique|volume|^Graphique|centim|mensurations|Calculé|masse grasse|^Poids objectif|^Bilan|^Badges|figurine|muscles affichés|histoire|Big 3|^Morpho/},
+  {id:'accueil',ic:'🏠',t:'Accueil, récupération, sommeil',re:/^Ton histoire sportive|annoncée|^Le calendrier|check-in|^Sommeil|récup|menu a été rangé|Ce mois|^Deux styles/},
+  {id:'milo',ic:'🧠',t:'Milo, ton coach',re:/Milo|^Coach IA|^Mémoire & historique|^Étude du corps/},
+  {id:'profil',ic:'👤',t:'Profil, compte, l\'app',re:/esprit|^Objectif|^Muscles prioritaires|objectifs|Profil|^Santé|ADN|^Nouveautés|^Synchronisation|^Si la sauvegarde en ligne|^Astuces|^Exporter tes données|^Discipline|niveau/}
+];
+const _AIDE_AUTRES={id:'autres',ic:'📄',t:'Autres'};
+/* ⚖️ L'ORDRE DES TESTS compte (premier gagnant) et n'est PAS l'ordre d'affichage : on teste d'abord les cas précis (« Progrès… », Accueil, Nutrition, Milo, Programmes), puis les mots larges (Séance, Progrès, Profil). */
+function _aideGroupe(titre){
+  const T=String(titre||'');
+  const par=id=>_AIDE_GROUPES.find(g=>g.id===id);
+  if(/^Progrès/.test(T))return par('progres');
+  for(const id of ['accueil','nutrition','milo','prog','seance','progres','profil']){const g=par(id);if(g&&g.re.test(T))return g;}
+  return _AIDE_AUTRES;
+}
+function _aideDetaillee(body){
+  try{
+    const cont=body&&body.children[1];if(!cont)return;
+    const cartes=[].slice.call(cont.children).filter(c=>c.querySelector&&c.querySelector('strong')&&c.querySelector('p'));
+    if(!cartes.length||cartes.length!==cont.children.length)return;   // forme inattendue : l'aide reste telle qu'elle était, rien n'est caché
+    const par={};
+    cartes.forEach(c=>{const ti=c.querySelector('strong').textContent.trim(),g=_aideGroupe(ti);(par[g.id]=par[g.id]||{g,l:[]}).l.push({c,ti});});
+    const ordre=_AIDE_GROUPES.concat([_AIDE_AUTRES]).filter(g=>par[g.id]);
+    const wrap=document.createElement('div');wrap.className='aide-wrap';
+    wrap.innerHTML=_aideRecherche('Chercher dans toute l’aide',cartes.length+' rubriques en '+ordre.length+' thèmes. Touche un thème pour l’ouvrir.');
+    ordre.forEach(g=>{
+      const d=document.createElement('details');d.className='aide-grp';
+      d.innerHTML='<summary class="aide-gsum"><span class="aide-gic" aria-hidden="true">'+g.ic+'</span><span class="aide-gtt">'+_aideEsc(g.t)+'</span><span class="aide-n">'+par[g.id].l.length+'</span></summary><div class="aide-grp-body"></div>';
+      const dest=d.querySelector('.aide-grp-body');
+      par[g.id].l.forEach(x=>{
+        const it=document.createElement('details');it.className='aide-it';
+        const sm=document.createElement('summary');sm.className='aide-sum';
+        const tt=document.createElement('span');tt.className='aide-ttl';tt.textContent=x.ti;sm.appendChild(tt);
+        it.appendChild(sm);x.c.classList.add('aide-cart');it.appendChild(x.c);dest.appendChild(it);
+      });
+      wrap.appendChild(d);
+    });
+    const portes=document.createElement('div');portes.className='aide-portes';
+    portes.innerHTML='<button type="button" class="aide-porte" onclick="closeDrawerContent();openAppGuide()">Guide de l’application</button><button type="button" class="aide-porte" onclick="closeDrawerContent();openWhatsNewHistory()">Nouveautés</button>';
+    wrap.appendChild(portes);
+    body.replaceChild(wrap,cont);
+  }catch(e){}
+}
 function showHelp(){
   const screen=_aideClef(window._curScreen);
   const data=_HELP_DATA[screen];
   if(!data)return;
   const isFemale=S&&S.gender==='F';
   const tips=(screen==='home'&&_pleinEcranAndroid())?[{i:'🕐',t:'En plein écran, glisse depuis le haut pour voir l\'heure.'}].concat(data.tips):data.tips;
+  const fem=(isFemale&&data.female&&data.female.length)?data.female:[];
+  const nb=fem.length+tips.length;
   document.getElementById('help-title').textContent=data.title;
-  let html='';
-  if(isFemale&&data.female&&data.female.length){
-    html+=`<div class="help-female-block">
-      <div class="help-female-hdr">♀ Spécial femmes</div>
-      ${data.female.map(t=>`<div class="help-item"><span class="help-item-icon">${t.i}</span><span class="help-item-text">${t.t}</span></div>`).join('')}
-    </div>`;
+  let html='<div class="aide-wrap">'+_aideRecherche('Chercher dans l’aide de cet écran',nb+(nb>1?' rubriques':' rubrique')+'. Touche un titre pour l’ouvrir.');
+  if(fem.length){
+    html+='<div class="help-female-block"><div class="help-female-hdr">♀ Spécial femmes</div>'+fem.map(_aideItem).join('')+'</div>';
   }
-  html+=`<div>${tips.map(t=>`<div class="help-item"><span class="help-item-icon">${t.i}</span><span class="help-item-text">${t.t}</span></div>`).join('')}</div>`;
+  html+='<div class="aide-liste">'+tips.map(_aideItem).join('')+'</div>';
+  html+='<button type="button" class="aide-porte" onclick="closeHelp();openDrawerContent(\'help\')">Aide détaillée : toutes les rubriques →</button></div>';
   document.getElementById('help-content').innerHTML=html;
   document.getElementById('ov-help').classList.add('open');
 }

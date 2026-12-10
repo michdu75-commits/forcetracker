@@ -547,10 +547,13 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
-  /* 🔁 POINT ROUGE sur SÉANCE (ft-v1273, E21 `SEANCE-V4-REPRISE-01`, GO de Michel du 06/12/2026, règle d'or #11, point 2) — les charges non prescrites se remplissent avec la dernière fois (B1), « Remplacer » un programme garde l'historique (B2), « 24 kg par haltère » ne se lit plus en silence comme un total (B3).
+  /* 🔁 POINT ROUGE sur SÉANCE (ft-v1274, E21 `SEANCE-V4-REPRISE-01`, GO de Michel du 06/12/2026, règle d'or #11, point 2) — les charges non prescrites se remplissent avec la dernière fois (B1), « Remplacer » un programme garde l'historique (B2), « 24 kg par haltère » ne se lit plus en silence comme un total (B3).
      ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⛔ PAS DE POP-UP (R25), et c'est argumenté : rien n'est à faire, aucun repère n'a bougé (même écran, mêmes boutons) ; la seule nouveauté VISIBLE est une ligne discrète sous l'exercice. La pop-up ANNONCE, l'aide EXPLIQUE.
      ⚠️ CE QUI N'EST PAS ANNONCÉ, EXPRÈS : le format des séances de Milo (`fmt:2`) — le Worker qui l'écrit n'est pas publié (publication séparée) ; annoncer une chose qui n'arrive pas est le défaut que cette règle empêche. */
   {id:'seance-reprise-charges', screen:'log', desc:'Nouveau : une charge que ton programme <b>n\'écrit pas</b> n\'est plus laissée vide — la séance la <b>remplit avec ta dernière fois</b>, même sur un ancien programme. <b>Rien n\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche). Une petite ligne <b>« Charges : … »</b> sous l\'exercice dit d\'où elles viennent. <b>Remplacer</b> un programme garde le lien avec ton <b>historique</b>. À l\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » s\'affiche en <b>total</b> (« 48 kg (écrit : 24 kg) ») ; un nombre seul sur un tel exercice te pose la question.'},
+  /* ☁️ POINT ROUGE sur l'ACCUEIL (M-02, 06/12/2026, règle d'or #11, point 2) — l'app DIT quand la sauvegarde en ligne a échoué (avant : elle se taisait). Écran « home » et sans `spot`, comme `maj-proposee` : le message n'est pas propre à un onglet.
+     ⛔ PAS DE POP-UP (R25) : rien n'est à faire, aucun repère n'a bougé — c'est un message qui n'apparaît que si la sauvegarde échoue. L'aide « ? » de l'Accueil, l'aide détaillée et la diapo du Guide EXPLIQUENT. */
+  {id:'sauvegarde-alerte', screen:'home', desc:'Nouveau : si la <b>sauvegarde en ligne échoue</b>, l\'app te le dit — <b>au plus une fois toutes les 3 h</b>. <b>Tes données restent sur ce téléphone</b> et la sauvegarde est retentée : rien à faire.'},
   /* ⏭️ POINT ROUGE sur SÉANCE (ft-v1269, S2, arbitrage de Michel du 24/11/2026, règle d'or #11, point 2) — le passage automatique entre exercices change de MOMENT (avant le repos), s'étend aux supersets et offre « ＋ Série sur … ».
      ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⛔ PAS DE POP-UP (décision de Michel : « pas de pop-up supplémentaire ; information discrète ») : aucune entrée `WHATS_NEW`. L'aide « ? » et l'aide détaillée EXPLIQUENT (R25). */
   {id:'seance-passage-auto', screen:'log', desc:'Nouveau : quand tu valides la <b>dernière série d\'un exercice</b>, l\'écran passe au <b>mouvement suivant</b> <b>avant</b> que le repos démarre — en <b>superset</b> aussi, même avec un nombre de séries différent d\'un exercice à l\'autre. Il manque une série ? Pendant le repos, <b>＋ Série sur…</b> te ramène sur l\'exercice terminé. Quand tu rouvres l\'app, tu retrouves <b>l\'exercice où tu étais</b>.'},
@@ -1196,6 +1199,20 @@ const WHATS_NEW=[
 //    la liste (« puis incrémente WHATS_NEW_MAX ») n'a plus lieu d'être.
 const WHATS_NEW_MAX = WHATS_NEW.reduce((m,f)=>Math.max(m, (f&&f.v)||0), 0);
 const WHATS_NEW_SHOW_MAX=6; // n'affiche jamais plus de N nouveautés d'un coup (évite une pop-up à rallonge)
+/* 🗂️ E21 REC (Claude N°2, 08/12/2026) — Menu → Nouveautés : les annonces ANCIENNES se rangent par FONCTIONNALITÉ (le numéro `v` n'est pas une version de l'app : aucune version n'est reconstruite).
+   POURQUOI UNE TABLE ICI ET PAS UN CHAMP SUR CHAQUE ENTRÉE : les entrées de `WHATS_NEW` ne sont pas retouchées (elles se complètent en tête de liste) ; une annonce NOUVELLE sans zone ici est rangée dans « Divers » — jamais perdue — jusqu'à ce qu'on la classe (un témoin exige que les 78 d'aujourd'hui le soient).
+   ⚠️ Le classement est un JUGEMENT de rangement (v6 = réglage de Profil qui change la Nutrition → nutrition ; v59 = la discipline donne un cadre à Milo → milo). Aucune donnée persistée. */
+const WHATS_NEW_ZONES={
+  1:'nutrition',2:'nutrition',3:'nutrition',4:'nutrition',5:'milo',6:'nutrition',7:'seance',8:'app',9:'app',10:'recup',
+  11:'nutrition',12:'nutrition',13:'seance',14:'milo',15:'app',16:'recup',17:'milo',18:'milo',19:'milo',20:'recup',
+  24:'milo',25:'recup',26:'seance',27:'milo',28:'recup',29:'progres',30:'recup',31:'progres',32:'progres',33:'recup',
+  34:'recup',35:'app',36:'milo',37:'milo',38:'milo',39:'milo',40:'milo',41:'milo',42:'milo',43:'milo',
+  44:'milo',45:'milo',46:'seance',47:'nutrition',48:'app',49:'app',50:'recup',51:'recup',52:'recup',53:'progres',
+  54:'seance',55:'app',56:'seance',57:'seance',58:'seance',59:'milo',60:'nutrition',61:'seance',62:'seance',63:'milo',
+  64:'recup',65:'recup',66:'seance',67:'nutrition',68:'nutrition',69:'seance',70:'recup',71:'recup',72:'progres',73:'app',
+  74:'recup',75:'app',76:'milo',77:'progres',78:'seance',79:'seance',80:'nutrition',81:'app'
+};
+const WHATS_NEW_ZONES_LIBELLES=[['seance','Séance et programmes'],['nutrition','Nutrition'],['recup','Accueil, récupération, santé'],['milo','Milo'],['progres','Progrès et corps'],['app','Profil, compte, application']];
 
 // ─── ACCÈS ADMIN ─────────────────────────────────────────────
 // Le panneau admin (5 taps sur le logo) ne s'ouvre QUE si :
