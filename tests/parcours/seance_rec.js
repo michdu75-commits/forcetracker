@@ -7,7 +7,8 @@
    Préfixes : N2REC-A (charges qui suivent un changement échauffement / normale, SANS écraser une saisie) · N2REC-B (l'éditeur de programme garde nom, durée et date) ·
               N2REC-C (la reprise rouvre le PREMIER exercice) · N2REC-D (calories : moteur inchangé, libellé dynamique « estimé ») · N2REC-E (le « + » dit où il en est) ·
               N2REC-F (clavier numérique) · N2REC-G (champs à 16 px, zoom manuel préservé) ·
-              N2REC-H (10/12 : un exercice REMPLACÉ note la provenance de ses charges — le recalage au changement de type et la mention « Charges : dernière fois » — option A de Michel)
+              N2REC-H (10/12 : un exercice REMPLACÉ note la provenance de ses charges — le recalage au changement de type et la mention « Charges : dernière fois » — option A de Michel) ·
+              N2REC-I (11/12 : « + série » note, elle aussi, la provenance de sa charge) · N2REC-J (11/12 : une séance de MILO — démarrer, ajouter, remplacer — note la provenance des charges que l'HISTORIQUE lui fournit, jamais de celles que Milo a écrites ni de ses répétitions)
    ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -396,6 +397,125 @@ module.exports.ecran = async function (t, b, PORT) {
     const e2 = await ex(1);
     t('N2REC-H10 ⛔ un exercice SANS aucun historique, ajouté par « Remplacer » : charges INCONNUES (jamais un 0 ni une valeur empruntée), aucune mention, et changer le type n\'invente rien',
       e.kg === ',,' && m === '' && e2.kg === ',,', js({ e, m, e2 }));
+  });
+
+  // ═══ I. « + SÉRIE » NOTE LA PROVENANCE DE SA CHARGE, COMME UN AJOUT ET UN REMPLACEMENT (GO de Michel du 11/12/2026 — même règle, option A, mêmes protections) ═══
+  /* Le défaut (reproduit avant correction) : une série AJOUTÉE reçoit sa charge de l'historique (la 3ᵉ référence de travail, 24) SANS que l'app note d'où elle vient. Au changement de type d'une AUTRE série, les charges voisines suivent les références (18 · 24) mais la série ajoutée reste à 24 alors que sa référence est devenue 28 : une charge incohérente avec ses voisines, et absente de la mention « Charges : dernière fois… ».
+     Attendu : exactement les règles de l'ajout et du remplacement — l'app ne réécrit que ce qu'elle a elle-même proposé ; une charge tapée, une série faite, une prescription du programme ne bougent JAMAIS ; sans référence, la charge est CONSERVÉE (option A). */
+  await section('I', async () => {
+    const N_INC = 'Développé Incliné Haltères', N_NEUF = 'Zorglub Presse Quantique';
+    const HIST4 = () => [ANC(3, [[N_INC, [[14, 5], [18, 5], [24, 5], [28, 5]]]])];
+    const mention = ei => pg.evaluate(i => { _expandedEx = i; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + i + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
+    const refsDe = i => pg.evaluate(i => { const e = S.wkt.exs[i]; return _reprisesPour(e, e.sets).map(x => x ? x.kg : null).join(','); }, i);
+    const plus = ei => pg.evaluate(i => { addSet(i); }, ei);
+    const preparer = async () => { await raz([], HIST4()); await ajout(N_INC); await plus(0); };
+
+    await preparer();
+    let e = await ex(0), m = await mention(0);
+    t('N2REC-I01 le point de départ : l\'exercice ajouté (échauffement + 2 séries de travail) reçoit, par « + série », une 4ᵉ série de travail qui reprend la 3ᵉ référence de travail (types É N N N, charges · 14 · 18 · 24)', e.types === 'É,N,N,N' && e.kg === ',14,18,24', js(e));
+    t('N2REC-I02 ⭐⭐ la série AJOUTÉE dit d\'où vient sa charge, comme les autres : « Charges : dernière fois : jj/mm (séance libre) (séries 2-4) »', /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 2-4\)$/.test(m), js(m));
+    await cycle(0, 0);
+    e = await ex(0); const r = await refsDe(0);
+    t('N2REC-I03 ⭐⭐ au changement de type de la 1ʳᵉ série (aucune saisie), les charges AUTOMATIQUES suivent les références — la série ajoutée comprise (18 · 24 · 28), et la série restée vide reste vide (rien d\'inventé)', e.kg === ',18,24,28' && r === '14,18,24,28', js({ e, r }));
+
+    await preparer(); await pg.evaluate(() => { upSet(0, 3, 'kg', '20'); }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-I04 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur la série ajoutée (20) n\'est JAMAIS réécrite ; les charges automatiques voisines suivent (18 · 24)', e.kg === ',18,24,20', js(e));
+
+    await preparer(); await pg.evaluate(() => { S.wkt.exs[0].sets[3].done = true; }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-I05 ⭐ ⛔ une série ajoutée DÉJÀ FAITE (24) ne bouge jamais ; les autres suivent (18 · 24)', e.kg === ',18,24,24' && e.done === 'false,false,false,true', js(e));
+
+    // — option A : sans aucune référence pour la nouvelle série, la charge est la COPIE de la série d'avant, jamais inventée, jamais réécrite —
+    await raz([], []); await ajout(N_NEUF);
+    await pg.evaluate(() => { [20, 21, 22].forEach((k, i) => upSet(0, i, 'kg', String(k))); });
+    await plus(0); m = await mention(0); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-I06 ⛔ option A : un exercice SANS historique — « + série » COPIE la dernière série (22), aucune mention de source, et changer un type ne réécrit rien (20 · 21 · 22 · 22)', e.kg === '20,21,22,22' && m === '', js({ e, m }));
+
+    // — une séance de PROGRAMME : les prescriptions ne bougent jamais ; la série ajoutée dit sa source —
+    const PROG = Object.assign({ id: 'p-n2rec-i', name: 'Test ajout de série', prescrit: true, weeks: 0, startDate: '', exs: [EXO(N_DC, [SE(40, 8), SE(40, 8), SE(40, 8)])] }, { prescritLe: Date.now() });
+    const SEANCE_JOUR = Object.assign(ANC(3, [[N_DC, [[60, 8], [60, 8], [60, 8]]]]), { progId: 'p-n2rec-i', progLabel: 'Test ajout de série' });
+    await raz([PROG], [SEANCE_JOUR]); await pg.evaluate(() => { S.wkt = null; _loadProgVraiment(0); }); await plus(0);
+    e = await ex(0); m = await mention(0);
+    const avantType = e.kg; await cycle(0, 0);
+    const apresType = await ex(0);
+    t('N2REC-I07 ⭐⭐ ⛔ séance de PROGRAMME : « + série » ne touche pas les 3 charges prescrites (40 · 40 · 40) ni avant ni après un changement de type, et la série ajoutée dit d\'où vient sa charge (« comme le jj/mm (même jour) (série 4) »)',
+      avantType.split(',').slice(0, 3).join(',') === '40,40,40' && apresType.kg.split(',').slice(0, 3).join(',') === '40,40,40' && /comme le \d\d\/\d\d \(même jour\) \(série 4\)/.test(m), js({ avantType, apresType, m }));
+  });
+
+  // ═══ J. UNE SÉANCE DE MILO NOTE LA PROVENANCE DES CHARGES QUE L'HISTORIQUE LUI FOURNIT — jamais celles que Milo a écrites (GO de Michel du 11/12/2026) ═══
+  /* Le défaut (reproduit avant correction) : quand Milo ne précise pas une charge (0), l'app la reprend de l'historique (14 · 18 · 24) — mais sans en noter l'origine : aucune mention « Charges : dernière fois… », et au changement de type d'une série les charges ne suivent plus les références (14 · 18 · 24 restent, alors que « Précédent » propose ∅ · 14 · 18).
+     Attendu : seules les charges REPRISES de l'historique sont notées et recalées ; ce que Milo a écrit (des kilos, un « à vide », le poids du corps, ses répétitions) ne bouge jamais ; une charge tapée, une série faite non plus. */
+  await section('J', async () => {
+    const N_INC = 'Développé Incliné Haltères', N_NEUF = 'Zorglub Presse Quantique';
+    const MS = (kg, reps, extra) => Object.assign({ kg, reps, type: 'N', rest: 60, maxi: false }, extra || {});
+    const HIST = () => [ANC(3, [[N_INC, [[14, 5], [18, 5], [24, 5]]]])];
+    const HIST_R = () => [ANC(3, [[N_INC, [[14, 5], [18, 5], [24, 3]]]])];
+    const mention = ei => pg.evaluate(i => { _expandedEx = i; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + i + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
+    /* ⚠️ « démarrer » se joue AUCUNE SÉANCE EN COURS : `S.wkt` vaut `null` (un compte qui n'a jamais ouvert l'écran Séance, ou qui vient de la terminer) — pas le squelette `{exs:[]}` que l'ouverture de l'écran fabrique. Sans cela, un contexte de lecture oublié « marche » quand même : la séance en cours, vide, se lit comme une séance libre (mesuré : M118 / M119 restaient vertes). */
+    const milo = (mode, nom, sets) => pg.evaluate(([m, n, ss]) => { _pendingMiloSessions = [{ label: 'Séance fictive', exs: [{ name: n, sets: ss }] }]; _miloPendingIdx = 0; _miloPendingBtn = null; if (m === 'start') { S.wkt = null; _startSessionFromMilo(0, null); } else _applyMiloSession(m); }, [mode, nom, sets]);
+    const LIBRE = /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-3\)$/;
+
+    // — Milo ne précise aucune charge : l'historique les fournit, l'app le DIT et les recale —
+    await raz([], HIST()); await milo('start', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    let e = await ex(0), m = await mention(0);
+    t('N2REC-J01 le point de départ : Milo ne précise aucune charge, l\'historique les fournit (14 · 18 · 24) et les répétitions de Milo (8) sont gardées', e.kg === '14,18,24' && e.reps === '8,8,8', js(e));
+    t('N2REC-J02 ⭐⭐ la séance de Milo dit d\'où viennent ces charges : « Charges : dernière fois : jj/mm (séance libre) (séries 1-3) »', LIBRE.test(m), js(m));
+    await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-J03 ⭐⭐ la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), la série devenue échauffement CONSERVE sa charge (option A), les répétitions de Milo ne bougent pas → 14 · 14 · 18, 8 · 8 · 8',
+      e.types === 'É,N,N' && e.kg === '14,14,18' && e.reps === '8,8,8', js(e));
+
+    // — ce que Milo ÉCRIT ne se réécrit jamais —
+    await raz([], HIST()); await milo('start', N_INC, [MS(50, 5), MS(52, 5), MS(0, 5)]);
+    e = await ex(0); m = await mention(0);
+    t('N2REC-J04 ⭐⭐ ⛔ Milo prescrit 50 et 52 : ces deux charges sont à lui (14 · 18 jamais empruntées), seule la 3ᵉ vient de l\'historique (24) et la mention ne parle que d\'elle (« série 3 »)',
+      e.kg === '50,52,24' && /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(série 3\)$/.test(m), js({ e, m }));
+    await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-J05 ⭐⭐ ⛔ après un changement de type, les prescriptions de Milo (50 · 52) ne sont JAMAIS touchées ; seule la charge reprise de l\'historique suit sa référence (18)', e.kg === '50,52,18', js(e));
+
+    // — les répétitions que Milo a prescrites ne sont pas réécrites non plus, même quand elles COÏNCIDENT avec celles de l'historique —
+    await raz([], HIST_R()); await milo('start', N_INC, [MS(0, 5), MS(0, 5), MS(0, 3)]);
+    await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-J06 ⭐⭐ ⛔ Milo prescrit 5 · 5 · 3 répétitions, l\'historique en avait 5 · 5 · 3 : au changement de type, la charge de la 3ᵉ série suit sa référence (18) mais SES RÉPÉTITIONS RESTENT celles de Milo (3, pas les 5 de la référence)', e.kg === '14,14,18' && e.reps === '5,5,3', js(e));
+
+    // — jamais une saisie, jamais une série faite —
+    await raz([], HIST()); await milo('start', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    await pg.evaluate(() => { upSet(0, 1, 'kg', '16'); }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-J07 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur une série de Milo (16) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (14 · 16 · 18)', e.kg === '14,16,18', js(e));
+    await raz([], HIST()); await milo('start', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    await pg.evaluate(() => { S.wkt.exs[0].sets[2].done = true; }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-J08 ⭐ ⛔ une série de Milo déjà FAITE (24) ne bouge jamais ; la série 2 suit la référence (14 · 14 · 24)', e.kg === '14,14,24' && e.done === 'false,false,true', js(e));
+
+    // — « à vide » écrit par Milo : jamais remplacé, jamais noté comme venant de l'historique —
+    await raz([], HIST()); await milo('start', N_INC, [MS(0, 8, { vide: true, ecrit: true }), MS(0, 8), MS(0, 8)]);
+    e = await ex(0); m = await mention(0);
+    const vide0 = await pg.evaluate(() => { const s = S.wkt.exs[0].sets[0]; return { kg: s.kg, vide: !!s.vide }; });
+    await cycle(0, 0);
+    const vide1 = await pg.evaluate(() => { const s = S.wkt.exs[0].sets[0]; return { kg: s.kg, vide: !!s.vide }; }), e1 = await ex(0);
+    t('N2REC-J09 ⭐⭐ ⛔ une série « à vide » ÉCRITE par Milo reste « à vide » (jamais une charge d\'historique, jamais réécrite), la mention ne cite que les séries 2-3, et les charges de l\'historique suivent (14 · 18)',
+      vide0.kg === 0 && vide0.vide && vide1.kg === 0 && vide1.vide && /\(séries 2-3\)$/.test(m) && e1.kg.split(',').slice(1).join(',') === '14,18', js({ vide0, vide1, m, e1 }));
+
+    // — sans historique : rien n'est inventé —
+    await raz([], []); await milo('start', N_NEUF, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    e = await ex(0); m = await mention(0); await cycle(0, 0);
+    const e2 = await ex(0);
+    t('N2REC-J10 ⛔ un exercice de Milo SANS aucun historique : charges INCONNUES (jamais un 0 ni une valeur empruntée), aucune mention, et changer le type n\'invente rien', e.kg === ',,' && m === '' && e2.kg === ',,', js({ e, m, e2 }));
+
+    // — les deux autres portes : Milo AJOUTE à une séance en cours, Milo REMPLACE les exercices —
+    await raz([], HIST()); await ajout(N_DC); await milo('add', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    e = await ex(1); m = await mention(1); await cycle(1, 0);
+    const ea = await ex(1);
+    t('N2REC-J11 ⭐⭐ Milo qui AJOUTE à une séance en cours (porte « ajouter ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis 14 · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && ea.kg === '14,14,18', js({ e, m, ea }));
+    await raz([], HIST()); await ajout(N_DC); await milo('replace', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
+    e = await ex(0); m = await mention(0); await cycle(0, 0);
+    const er = await ex(0);
+    t('N2REC-J12 ⭐⭐ Milo qui REMPLACE les exercices (porte « remplacer ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis 14 · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && er.kg === '14,14,18', js({ e, m, er }));
   });
 
   t('N2REC-Z aucune erreur de page pendant tout le banc', errs.length === 0, js(errs));

@@ -8,6 +8,7 @@ Une mutation qui laisse le banc vert = un temoin qui ne protege rien (R17 / R35)
 Numerotation : M83 et suivantes (M01 a M82 appartiennent a `tools/mut_seance_e21.py`, jamais reattribuees).
 ⚠️ LIMITE ECRITE : la certitude (3) de `_realignerCharges` (« l'alignement d'AVANT reproduit EXACTEMENT la valeur ») et la porte de NATURE de la provenance (« derniere fois » / « jour » seulement) sont des ceintures en plus des bretelles (provenance + valeur intacte + saisie + serie non faite) : aucune mutation ne les teste seules, aucun scenario construit de l'application n'y arrive aujourd'hui (mesure : une charge RETOUCHEE d'un programme, `A09`, reste immobile parce que l'alignement apres changement de type ne la deplace pas). M87, qui les retirait ensemble, est restee verte et a ete RETIREE du controle plutot que declaree conforme ; son numero n'est pas reattribue.
 ↪️ 10/12/2026 (ajout seulement) : M107 a M111 : l'exercice REMPLACE (option A de Michel), tous dans le bloc N2REC-H. M110 reprend l'idee de M87 sous un NOUVEAU numero. ⚠️ Une premiere ecriture de M110 est restee VERTE (le temoin H09 d'alors ne donnait pas de reference a un exercice du programme : `_reprise` rendait null, donc `avant[i]` null) — la limite ci-dessus tenait donc ENCORE ; le temoin H11 (prescription du DOCUMENT plus recente que la derniere seance du jour : la reference existe, 60, et la charge prescrite est 40) est le scenario qui manquait.
+↪️ 11/12/2026 (ajout seulement) : M112 a M119 : « + serie » (blocs N2REC-I) et les seances de Milo, trois portes (blocs N2REC-J) — GO de Michel du 11/12. ⚠️ M118 et M119 (le CONTEXTE de lecture) sont restees VERTES a la premiere ecriture : le banc demarrait Milo avec `S.wkt` = le squelette `{exs:[]}` que fabrique l'ouverture de l'ecran Seance, qui se lit comme une seance libre ; en vrai, « demarrer » se joue avec `S.wkt === null`. Le temoin pose desormais `S.wkt = null` avant de demarrer : les deux rougissent.
 Usage : python3 tools/mut_seance_rec.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=M83 : une mutation · MUT_SANS_BASE=1 : l'arbre sain est deja mesure)
 A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_seance_rec.py
 """
@@ -83,6 +84,23 @@ MUT = [
       (LO, "    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;", "    if(!o||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;")], 'GARDE'),
     ('M111 H une charge TAPEE sur un exercice REMPLACE est reecrite (la main n\'est plus lue) — meme garde que M84, verifiee sur le chemin du remplacement',
      [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||s.done)return;")], 'GARDE'),
+    # ══ I / J (11/12/2026) — « + serie » et les seances de Milo notent la provenance des charges que l'HISTORIQUE fournit (jamais celles de Milo) ══
+    ('M112 I « + serie » ne note plus la provenance de sa charge (la serie ajoutee reste a 24 quand ses voisines suivent : 18 · 24 · 24)',
+     [(LO, "  if(p)_noterProvAjout(ex,[n],[p]);", "  if(false&&p)_noterProvAjout(ex,[n],[p]);")], 'GARDE'),
+    ('M113 J la porte « demarrer » d\'une seance de Milo ne note plus la provenance (ni mention, ni recalage : l\'ecart constate le 10/12)',
+     [(LO, "    _noterProvMilo(e,_o.sets,data,'start',_pa);", "    ;")], 'GARDE'),
+    ('M114 J les portes « ajouter » et « remplacer » d\'une seance de Milo ne notent plus la provenance',
+     [(LO, "    _noterProvMilo(e,obj.sets,data,mode,_pa);", "    ;")], 'GARDE'),
+    ('M115 J une charge ECRITE par Milo (50, 52, un « a vide ») est notee comme reprise de l\'historique (la mention la revendique)',
+     [(LO, "return (s&&(s.kg>0||s.ecrit))?null:p;", "return p;")], 'GARDE'),
+    ('M116 J les repetitions prescrites par Milo ne sont plus marquees',
+     [(LO, "if(m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo');", "if(false&&m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo');")], 'GARDE'),
+    ('M117 J le recalage ignore le marqueur : des repetitions de Milo qui COINCIDENT avec celles de l\'ancien alignement sont reecrites (3 → 5)',
+     [(LO, "&&!(pr&&pr.nat==='milo'&&pr.val===s.reps);", ";")], 'GARDE'),
+    ('M118 J la provenance d\'une seance de Milo se lit dans un AUTRE contexte que la reprise (la seance en cours au lieu de la seance libre a venir : rien n\'est trouve au demarrage)',
+     [(LO, "}),c.w,c.exs);", "}),undefined,undefined);")], 'GARDE'),
+    ('M119 J le geste commun de provenance ignore le contexte qu\'on lui passe (retour a l\'ancienne signature)',
+     [(LO, "const rr=_reprise(name,w,exs); if(!rr) return;", "const rr=_reprise(name); if(!rr) return;")], 'GARDE'),
 ]
 
 
