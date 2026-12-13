@@ -2504,7 +2504,7 @@ function _realignerCharges(ex,avant){
     const n=apres[i];
     if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;
     const pr=(_provCh.get(s)||{}).reps;
-    const repsAuto=(o.reps===s.reps)&&!(pr&&pr.nat==='milo'&&pr.val===s.reps);   // 11/12/2026 : des répétitions PRESCRITES par Milo ne suivent jamais, même si elles coïncident avec celles de l'ancien alignement
+    const repsAuto=(o.reps===s.reps)&&!(pr&&(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps);   // 11/12/2026 : des répétitions PRESCRITES par Milo — et, depuis le 13/12, par un PROGRAMME — ne suivent jamais, même si elles coïncident avec celles de l'ancien alignement
     s.kg=n.kg;
     if(repsAuto&&n.reps!==null&&n.reps!==undefined&&n.reps!=='')s.reps=n.reps;
     _noterProv(s,'kg',rr?rr.nature:p.nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
@@ -11275,6 +11275,7 @@ function _exsDeProgramme(exs,jour,repsDef,ctx){
     /* 🏷️ E21 B1 — la provenance de l'ÉTAPE 1, notée à l'instant du remplissage (mémoire seulement) : la dernière séance de ce jour (« comme le … (même jour) »), la retouche manuelle (« ta retouche du … »), la prescription (« prescrit par le programme » / « document du … »). Une charge inconnue n'a pas de source. */
     obj.sets.forEach((so,i)=>{
       const s0=e.sets[i]||{}, pp=_pa[i], ed=s0.ed||{};
+      if(!s0.maxi&&s0.reps>0&&so.reps===s0.reps)_noterProv(so,'reps','prescrit');   // 13/12/2026 : des répétitions ÉCRITES par le programme (la valeur affichée = la sienne, même quand la dernière séance en avait autant) ne suivent jamais le recalage au changement de type
       if(!_kgConnu(so.kg)&&_pdcDe(so)===null&&!so.vide)return;
       const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0, ecrit=_kgConnu(s0.kg)||!!s0.vide||_pdcDe(s0)!==null;
       const docGagne=ecrit&&docTs>ts&&docTs>(ed.kg||0);

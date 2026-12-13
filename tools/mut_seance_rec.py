@@ -9,6 +9,7 @@ Numerotation : M83 et suivantes (M01 a M82 appartiennent a `tools/mut_seance_e21
 ⚠️ LIMITE ECRITE : la certitude (3) de `_realignerCharges` (« l'alignement d'AVANT reproduit EXACTEMENT la valeur ») et la porte de NATURE de la provenance (« derniere fois » / « jour » seulement) sont des ceintures en plus des bretelles (provenance + valeur intacte + saisie + serie non faite) : aucune mutation ne les teste seules, aucun scenario construit de l'application n'y arrive aujourd'hui (mesure : une charge RETOUCHEE d'un programme, `A09`, reste immobile parce que l'alignement apres changement de type ne la deplace pas). M87, qui les retirait ensemble, est restee verte et a ete RETIREE du controle plutot que declaree conforme ; son numero n'est pas reattribue.
 ↪️ 10/12/2026 (ajout seulement) : M107 a M111 : l'exercice REMPLACE (option A de Michel), tous dans le bloc N2REC-H. M110 reprend l'idee de M87 sous un NOUVEAU numero. ⚠️ Une premiere ecriture de M110 est restee VERTE (le temoin H09 d'alors ne donnait pas de reference a un exercice du programme : `_reprise` rendait null, donc `avant[i]` null) — la limite ci-dessus tenait donc ENCORE ; le temoin H11 (prescription du DOCUMENT plus recente que la derniere seance du jour : la reference existe, 60, et la charge prescrite est 40) est le scenario qui manquait.
 ↪️ 11/12/2026 (ajout seulement) : M112 a M119 : « + serie » (blocs N2REC-I) et les seances de Milo, trois portes (blocs N2REC-J) — GO de Michel du 11/12. ⚠️ M118 et M119 (le CONTEXTE de lecture) sont restees VERTES a la premiere ecriture : le banc demarrait Milo avec `S.wkt` = le squelette `{exs:[]}` que fabrique l'ouverture de l'ecran Seance, qui se lit comme une seance libre ; en vrai, « demarrer » se joue avec `S.wkt === null`. Le temoin pose desormais `S.wkt = null` avant de demarrer : les deux rougissent.
+↪️ 13/12/2026 (ajout seulement) : M120 a M122 : des repetitions PRESCRITES PAR UN PROGRAMME ne sont jamais ecrasees par le recalage (bloc N2REC-K) — GO de Michel du 13/12. M117 est ADAPTEE (l'ancre suit le nouveau texte ; elle ne retire toujours que la protection de Milo) ; M121 retire celle du programme ; M122 verifie qu'on ne sur-protege pas (des repetitions reprises de l'historique suivent toujours la charge).
 Usage : python3 tools/mut_seance_rec.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=M83 : une mutation · MUT_SANS_BASE=1 : l'arbre sain est deja mesure)
 A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_seance_rec.py
 """
@@ -96,11 +97,18 @@ MUT = [
     ('M116 J les repetitions prescrites par Milo ne sont plus marquees',
      [(LO, "if(m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo');", "if(false&&m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo');")], 'GARDE'),
     ('M117 J le recalage ignore le marqueur : des repetitions de Milo qui COINCIDENT avec celles de l\'ancien alignement sont reecrites (3 → 5)',
-     [(LO, "&&!(pr&&pr.nat==='milo'&&pr.val===s.reps);", ";")], 'GARDE'),
+     [(LO, "(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps", "(pr.nat==='prescrit')&&pr.val===s.reps")], 'GARDE'),   # 13/12 : l'ancre suit le texte, la mutation reste celle de Milo seul (le 'prescrit' d'un programme est l'objet de M121)
     ('M118 J la provenance d\'une seance de Milo se lit dans un AUTRE contexte que la reprise (la seance en cours au lieu de la seance libre a venir : rien n\'est trouve au demarrage)',
      [(LO, "}),c.w,c.exs);", "}),undefined,undefined);")], 'GARDE'),
     ('M119 J le geste commun de provenance ignore le contexte qu\'on lui passe (retour a l\'ancienne signature)',
      [(LO, "const rr=_reprise(name,w,exs); if(!rr) return;", "const rr=_reprise(name); if(!rr) return;")], 'GARDE'),
+    # ══ K — des repetitions prescrites par un PROGRAMME ne sont jamais ecrasees par le recalage (GO de Michel du 13/12/2026) ══
+    ('M120 K les repetitions ecrites par le programme ne sont plus marquees (la 2e serie passe de 5 a 3 repetitions)',
+     [(LO, "if(!s0.maxi&&s0.reps>0&&so.reps===s0.reps)_noterProv(so,'reps','prescrit');", "if(false&&!s0.maxi&&s0.reps>0&&so.reps===s0.reps)_noterProv(so,'reps','prescrit');")], 'GARDE'),
+    ('M121 K le recalage ne lit plus le marqueur « prescrit » d\'un programme (seul celui de Milo reste protege)',
+     [(LO, "(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps", "(pr.nat==='milo')&&pr.val===s.reps")], 'GARDE'),
+    ('M122 K le marqueur couvre AUSSI les repetitions reprises de l\'historique (3 · 5 · 6 pour une prescription de 8) : sur-protection, elles ne suivent plus la charge',
+     [(LO, "if(!s0.maxi&&s0.reps>0&&so.reps===s0.reps)_noterProv(so,'reps','prescrit');", "if(!s0.maxi&&s0.reps>0)_noterProv(so,'reps','prescrit');")], 'GARDE'),
 ]
 
 

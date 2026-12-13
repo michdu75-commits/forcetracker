@@ -518,5 +518,61 @@ module.exports.ecran = async function (t, b, PORT) {
     t('N2REC-J12 ⭐⭐ Milo qui REMPLACE les exercices (porte « remplacer ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis 14 · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && er.kg === '14,14,18', js({ e, m, er }));
   });
 
+  // ═══ K. DES RÉPÉTITIONS PRESCRITES PAR UN PROGRAMME NE SONT JAMAIS ÉCRASÉES PAR LE RECALAGE HISTORIQUE (GO de Michel du 13/12/2026) ═══
+  /* Le défaut (reproduit avant correction, sonde du 11/12) : programme 3 × 5 sans charge ; la dernière séance de ce jour a fait 60 × 3 · 65 × 5 · 70 × 5. Au chargement, les charges viennent de l'historique (60 · 65 · 70) ; les répétitions des séries 2 et 3 valent 5 — la PRESCRIPTION, qui coïncide avec la dernière fois. Quand la personne passe la 1ʳᵉ série en échauffement, le recalage réécrit les charges (60 · 60 · 65) ET, parce que « 5 » coïncide avec celles de l'ancien alignement, la
+     série 2 passe de 5 à 3 répétitions : une prescription du programme écrasée sur une coïncidence. Attendu : une valeur ÉCRITE par le programme ne bouge jamais (défaut = ne rien faire) ; les répétitions que la dernière séance a CHANGÉES (≠ prescription) restent des reprises de l'historique et suivent la charge, comme avant. */
+  await section('K', async () => {
+    const PID = 'p-n2rec-k', DID = 'd-n2rec-k';
+    const PROG = (repsPresc, kgPresc, extra) => Object.assign({ id: PID, name: 'Test répétitions prescrites', prescrit: true, weeks: 0, startDate: '', exs: [EXO(N_DC, [SE(kgPresc, repsPresc), SE(kgPresc, repsPresc), SE(kgPresc, repsPresc)])] }, extra || {});
+    const PROGJ = repsPresc => ({ id: PID, name: 'Test répétitions prescrites', prescrit: true, weeks: 0, startDate: '', days: [{ id: DID, label: 'Jour A', exs: [EXO(N_DC, [SE(null, repsPresc), SE(null, repsPresc), SE(null, repsPresc)])] }] });
+    const SEANCE = (sets, jour) => Object.assign(ANC(3, [[N_DC, sets]]), jour ? { progId: PID, progDayId: DID, progLabel: 'Jour A' } : { progId: PID, progLabel: 'Test répétitions prescrites' });
+    const charger = () => pg.evaluate(() => { S.wkt = null; _loadProgVraiment(0); });
+    const chargerJour = () => pg.evaluate(() => { S.wkt = null; _loadProgDayVraiment(0, 0); });
+    const DERNIERE = [[60, 3], [65, 5], [70, 5]];
+
+    // — le point de départ : les charges viennent de l'historique ; les répétitions des séries 2 et 3 valent la PRESCRIPTION (5), la série 1 la dernière fois (3) —
+    await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger();
+    let e = await ex(0);
+    t('N2REC-K01 le point de départ de la sonde : programme 3 × 5 sans charge, dernière séance du jour 60 × 3 · 65 × 5 · 70 × 5 → au chargement 60 · 65 · 70 kg et 3 · 5 · 5 répétitions', e.types === 'N,N,N' && e.kg === '60,65,70' && e.reps === '3,5,5', js(e));
+
+    // — le défaut : un changement de type ne réécrit pas une répétition PRESCRITE, même quand elle coïncide avec celle de l'historique —
+    await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-K02 ⭐⭐ ⛔ passer la 1ʳᵉ série en échauffement recale les CHARGES (60 · 60 · 65) mais JAMAIS les répétitions prescrites par le programme (3 · 5 · 5) — la série 2 garde ses 5 répétitions prescrites, même si l\'ancien alignement en avait 5', e.types === 'É,N,N' && e.kg === '60,60,65' && e.reps === '3,5,5', js(e));
+
+    // — pas de sur-protection : des répétitions que la dernière séance a CHANGÉES (≠ prescription) restent des reprises de l'historique et suivent la charge —
+    await raz([PROG(8, null)], [SEANCE([[60, 3], [65, 5], [70, 6]])]); await charger();
+    e = await ex(0); await cycle(0, 0);
+    const e3 = await ex(0);
+    t('N2REC-K03 ⭐ des répétitions REPRISES de l\'historique (3 · 5 · 6, la prescription était 8) suivent encore la charge au changement de type : 60 · 60 · 65 kg avec 3 · 3 · 5 répétitions — la protection ne couvre que ce que le programme a ÉCRIT', e.reps === '3,5,6' && e3.kg === '60,60,65' && e3.reps === '3,3,5', js({ e, e3 }));
+
+    // — jamais une saisie, jamais une série faite —
+    await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger();
+    await pg.evaluate(() => { upSet(0, 1, 'reps', '7'); }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-K04 ⭐ ⛔ une répétition TAPÉE À LA MAIN (7) n\'est jamais réécrite ; la charge et les répétitions de la série 3 suivent leur règle (60 · 65 · 65 kg, 3 · 7 · 5 répétitions)', e.reps === '3,7,5' && e.kg.split(',')[1] === '65', js(e));
+    await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger();
+    await pg.evaluate(() => { S.wkt.exs[0].sets[1].done = true; }); await cycle(0, 0);
+    e = await ex(0);
+    t('N2REC-K05 ⭐ ⛔ une série FAITE (65 × 5) ne bouge jamais ; la série 3 suit la charge et garde sa prescription (60 · 65 · 65 kg, 3 · 5 · 5 répétitions)', e.kg === '60,65,65' && e.reps === '3,5,5' && e.done === 'false,true,false', js(e));
+
+    // — la prescription du DOCUMENT (charge ET répétitions, plus récents que la dernière séance) reste intacte —
+    await raz([PROG(5, 40, { prescritLe: Date.now() })], [SEANCE(DERNIERE)]); await charger();
+    const d0 = await ex(0); await cycle(0, 0);
+    const d1 = await ex(0);
+    t('N2REC-K06 ⭐⭐ ⛔ une prescription du DOCUMENT (40 kg × 5, plus récente que la dernière séance) n\'est ni réécrite au chargement ni par un changement de type (40 · 40 · 40 et 5 · 5 · 5)', d0.kg === '40,40,40' && d0.reps === '5,5,5' && d1.kg === '40,40,40' && d1.reps === '5,5,5', js({ d0, d1 }));
+
+    // — la même règle pour un programme à PLUSIEURS JOURS (l'autre porte de chargement) —
+    await raz([PROGJ(5)], [SEANCE(DERNIERE, true)]); await chargerJour();
+    const j0 = await ex(0); await cycle(0, 0);
+    const j1 = await ex(0);
+    t('N2REC-K07 ⭐⭐ ⛔ un jour de programme à plusieurs jours : mêmes règles — charges recalées (60 · 60 · 65), répétitions prescrites intactes (3 · 5 · 5)', j0.kg === '60,65,70' && j0.reps === '3,5,5' && j1.kg === '60,60,65' && j1.reps === '3,5,5', js({ j0, j1 }));
+
+    // — l'option A est intacte : sans référence pour le nouveau rôle, la charge n'est jamais effacée —
+    await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger(); await cycle(0, 2);
+    e = await ex(0);
+    t('N2REC-K08 ⛔ option A : la DERNIÈRE série passée à « échauffement » (aucune référence d\'échauffement) garde sa charge (70) et ses répétitions (5) — rien n\'est effacé ni inventé ; les deux séries de travail restent sur leurs références (60 · 65)', e.types === 'N,N,É' && e.kg === '60,65,70' && e.reps === '3,5,5', js(e));
+  });
+
   t('N2REC-Z aucune erreur de page pendant tout le banc', errs.length === 0, js(errs));
 };
