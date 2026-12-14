@@ -482,7 +482,7 @@ module.exports.creation = async function (t, b, PORT) {
     // « Superset avec l'exercice du dessus » sous le groupe existant ssG → il le rejoint (tri-set)
     const X2 = await ouvrir({ ft4_wkt: { date: '2026-09-29', exs: [WKT().exs[1], WKT().exs[2], WKT().exs[3]] } });
     await allerSeance(X2);
-    /* ft-v1274 (lot 1, correction F, E21) — une séance rouverte s'ouvre sur le PREMIER exercice, plus sur le dernier : le « ⋯ » de l'exercice 3 n'est
+    /* ft-v1275 (lot 1, correction F, E21) — une séance rouverte s'ouvre sur le PREMIER exercice, plus sur le dernier : le « ⋯ » de l'exercice 3 n'est
        sur l'écran que carte ouverte. Comme la personne, on ouvre d'abord la carte (même geste que `superSur`) ; ce que le test mesure ne change pas. */
     if (!(await X2.pg.evaluate(() => [...document.querySelectorAll('button[onclick^="openExMenu(2,"]')].some(e => e.offsetParent !== null)))) await clic(X2.pg, '#ex-block-2 .ex-hdr');
     const m = await clic(X2.pg, 'button[onclick^="openExMenu(2,"]');

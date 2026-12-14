@@ -175,7 +175,7 @@ MUT = [
      [(LO, "const zeroEcrit=!!(sess&&sess.fmt===2)&&kgN===0", "const zeroEcrit=true&&kgN===0")], 'GARDE'),
     ('M49 le marqueur interne `ecrit` fuit dans la serie chargee (donc dans l\'historique)',
      [(LO, "  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),...etat};", "  return {kg,reps,maxi:!!s.maxi,type:s.type||'N',done:false,rm1:0,rest:_secRepos(s.rest),ecrit:!!s.ecrit,...etat};")], 'GARDE'),
-    # ══ ft-v1274 — LISIBILITE DE LA PROVENANCE (deux remarques de N°3) ET ANNONCES (regle d'or #11, points 2 a 5) ══
+    # ══ ft-v1275 — LISIBILITE DE LA PROVENANCE (deux remarques de N°3) ET ANNONCES (regle d'or #11, points 2 a 5) ══
     ('M69 J01 la ligne de provenance retrouve son ancien style (11 px, --t3, opacity .85 : ≈ 2,9:1 en sombre, ≈ 2,6:1 en clair)',
      [('style.css', ".ex-prov{font-size:12px;line-height:1.3;color:var(--t2);margin-top:2px;font-weight:500;}", ".ex-prov{font-size:11px;line-height:1.3;color:var(--t3);margin-top:2px;font-weight:400;opacity:.85;}")], 'GARDE'),
     ('M70 J01 SEULE l\'opacite revient (la couleur --t2 est gardee : l\'opacite seule fait-elle passer sous 4,5:1 ?)',

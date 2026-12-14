@@ -2229,7 +2229,7 @@ function toggleSet(ei,si){
   }
   /* ⚖️ D-164 — un montant tapé puis « Entrée » / ✓ sans quitter le champ : il est lu ICI, avec son sens (le champ d'une charge au poids du corps n'est jamais lu comme des kilos). */
   if(row&&!set.done&&(_pdcDe(set)!==null||_pdcAttendu(ei,si))){ const _ki=row.querySelectorAll('.sinp')[1]; if(_ki&&_ki.value!==_pdcChampTxt(ei,si,set))_pdcSaisie(ei,si,_ki.value); }
-  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme (E21, ft-v1274 : les champs VIDES, eux, se remplissent au chargement par `_completerVides`, avec leur provenance) : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
+  /* ⚖️ 17/11/2026 — la suggestion grise de CHARGE lue ci-dessous n'est JAMAIS celle d'un autre programme (E21, ft-v1275 : les champs VIDES, eux, se remplissent au chargement par `_completerVides`, avec leur provenance) : le champ n'affiche que la dernière fois d'une source admissible (`_reprise`, dessiné par `_renderExHtml`) ; sinon il est vide et ✓ n'importe rien. */
   if(row){const inps=row.querySelectorAll('.sinp');if(!set.reps&&inps[0])set.reps=parseInt(inps[0].value||inps[0].placeholder)||0;
     if(!set.kg&&inps[1]&&_pdcDe(set)===null){ const _pd=inps[1].value?null:_pdcLire(inps[1].placeholder);   // la suggestion grise « PDC+10 » (la dernière fois) se reprend telle quelle, jamais lue comme 10 kg
       /* ⚖️ D-164 — une charge INCONNUE (`null`) validée sans qu'on ait rien tapé ni de suggestion à reprendre RESTE inconnue : valider une série n'invente pas un zéro (un « 0 » tapé, lui, est un zéro écrit). */
@@ -4015,7 +4015,7 @@ function chainInputs(ids,lastFn){
 }
 function addSet(ei){
   const ex=S.wkt.exs[ei];
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1274),
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LA SÉRIE AJOUTÉE SUIT LES RÈGLES DE LA VALIDATION D'UNE SÉRIE : elle ne reprend la dernière fois que d'une source ADMISSIBLE (`_reprise` : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1275),
      `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement)). ⚠️ PAR RÔLE, pas par position (voir _prevAligne) : la nouvelle série est une série de TRAVAIL, elle se compare aux séries de travail d'avant. */
   const p=_reprisesPour(ex, ex.sets.concat([{type:'N'}])).pop();
   /* Repli : une COPIE VOLONTAIRE de la DERNIÈRE série de CET exercice dans la séance en cours (une copie de séance, pas de l'historique : elle reste) → une nouvelle série ne repart jamais « à vide ».
@@ -4231,7 +4231,7 @@ function addExercise(name){
   const prev=getPrev(name);
   // Pré-remplissage PAR SÉRIE depuis la séance précédente (série i → prev[i], repli dernière série).
   const _mod=[0,1,2].map(i=>({type:i===0&&prev.length?'É':'N'}));
-  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main, comme ici : le nom seul) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1274),
+  /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main, comme ici : le nom seul) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1275),
      `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
@@ -10296,7 +10296,7 @@ function _startSessionFromMilo(idx,btn){
   // Règle : si Milo a précisé une valeur → on la respecte ; sinon SEULEMENT, on reprend la dernière fois.
   // (Différent d'un PROGRAMME, qui dit « 4×8 » sans charge → là, le pré-remplissage garde tout son sens.)
   const buildEx=e=>{
-    const _pa=_repriseMilo(e,data,'start');   // par RÔLE (voir _prevAligne) — 17/11/2026 (lot C) : la séance de Milo qui DÉMARRE est une séance LIBRE : « sinon la dernière fois » = (E21, ft-v1274, D-a) la dernière fois du même exercice OÙ QU'ELLE SOIT (`_reprise` → `_prevSeance`, la source de « Précédent ») ; avant E21 : la dernière séance LIBRE seulement, jamais celle d'un programme
+    const _pa=_repriseMilo(e,data,'start');   // par RÔLE (voir _prevAligne) — 17/11/2026 (lot C) : la séance de Milo qui DÉMARRE est une séance LIBRE : « sinon la dernière fois » = (E21, ft-v1275, D-a) la dernière fois du même exercice OÙ QU'ELLE SOIT (`_reprise` → `_prevSeance`, la source de « Précédent ») ; avant E21 : la dernière séance LIBRE seulement, jamais celle d'un programme
     /* 🏷️ ON GARDE L'AUTEUR DE LA SÉANCE (18/08/2026) — `_milo:true` dit « ces charges viennent
        d'une prescription de Milo, pas d'un choix de la personne ». Sans ce marqueur, le débrief
        lui reproche une montée en charge trop courte qu'il a lui-même écrite (arrivé le 18/08,
@@ -10997,7 +10997,7 @@ function loadProgDay(progIdx,dayIdx){
        foi. L'historique reste VISIBLE (colonne « Précédent », feuille « 4 dernières séances ») et propose, en grisé dans le champ, une valeur pour ce que le document ne prescrit PAS
        (charge « adaptée », répétitions non écrites) — reprise seulement par l'appui sur ✓ (le mécanisme de toutes les séries) ;
      · UNE FOIS CE JOUR FAIT, la dernière séance DE CE JOUR reprend la main, comme avant (les adaptations volontaires — des échauffements allégés, une charge qui a bougé — se reprennent) :
-       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme — pour ce qui est ÉCRIT (E21, ft-v1274 : seuls les champs VIDES se complètent ensuite, `_completerVides`) ;
+       jamais celle d'un AUTRE jour du programme (le développé couché lourd du jour 1 n'est pas le développé couché secondaire du jour 3) ni d'un autre programme — pour ce qui est ÉCRIT (E21, ft-v1275 : seuls les champs VIDES se complètent ensuite, `_completerVides`) ;
      · (RETIRÉ le 16/11 : « un programme d'AVANT garde son comportement » — c'était exactement le défaut H02/H03 : la règle de l'identité ne doit pas dépendre d'un drapeau que seuls les programmes récents portent.)
    ⛔ Aucun historique n'est modifié : `getPrev` et `_prevAligne` sont inchangés (la colonne « Précédent » garde son rapprochement par rôle) ; le chargement lit l'historique de CE jour, rien d'autre. */
 /* ⛔ R2 (« Autre activité », `state.js::_estAutre`) : un lecteur de « séances » passe par `_seancesTrain()`, jamais par `S.sessions` brut — une marche y est une ligne comme une autre.
@@ -11034,7 +11034,7 @@ function _seancesDuJour(prog,label,day){
   return _seancesTrain().filter(s=>s&&s.progId&&s.progId===prog.id&&(!day||(s.progDayId?(!!day.id&&s.progDayId===day.id):(unique&&s.progLabel===label)))).sort(_cmpSeances);
 }
 /* ⚖️ D-164 / D-163 (arbitrage du 17/11/2026) — LES SÉANCES D'AVANT DONT UNE VALEUR PEUT ÊTRE REPRISE PAR LA SÉANCE EN COURS `w` d'un JOUR DE PROGRAMME : les séances TERMINÉES de CE jour de CE programme, la plus récente d'abord
-   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre (E21, ft-v1274 : c'est la liste de l'ÉTAPE 1 ; l'étape 2 `_completerVides` ne remplit que les champs restés VIDES, depuis d'autres sources).
+   (la même liste que le chargement du jour : `_seancesDuJour`, par identité). Un programme supprimé / un jour qu'on ne retrouve pas → AUCUNE (incertitude = rien). Jamais une séance d'un autre programme, d'un autre jour ou d'une séance libre (E21, ft-v1275 : c'est la liste de l'ÉTAPE 1 ; l'étape 2 `_completerVides` ne remplit que les champs restés VIDES, depuis d'autres sources).
    Un seul propriétaire (R2), lu par `_reprise` ; ne décide que de ce qui est SUGGÉRÉ ou repris : la colonne « Précédent » montre toujours la dernière fois. Rien n'est écrit. */
 function _seancesDeCeJour(w){
   const prog=(S.programmes||[]).find(p=>p&&p.id===w.progId);
@@ -11045,12 +11045,12 @@ function _seancesDeCeJour(w){
 }
 /* ⚖️ D-164 × D-163 (lot S de la V3, 18/11/2026 — contre-sondes 1, 2, 3 de la contre-expertise) — UN SEUL SÉLECTEUR DE « D'OÙ UNE VALEUR (CHARGE ET RÉPÉTITIONS) PEUT-ELLE ÊTRE REPRISE ? » (R2) : la suggestion grise du champ de charge ET de répétitions
    (donc ce que ✓ importe), l'AJOUT d'un exercice (`addExercise`) ou d'une série (`addSet`), le remplacement d'un exercice, la base d'un dropset et la séance de Milo lisent TOUS cette fonction — et elle lit EXACTEMENT ce que lit le CHARGEMENT du jour
-   (`_prevDuJour` sur `_seancesDuJour`) : même source, même bloc, jamais « la dernière fois du même nom, tous programmes confondus » — EN SÉANCE DE PROGRAMME (E21, ft-v1274 : en séance LIBRE c'est désormais `_prevSeance`, la dernière fois où qu'elle soit ; un bloc sans identité suit en plus l'étape 2). Avant : le chargement lisait l'IDENTITÉ du bloc, cette fonction lisait le NOM → deux blocs homonymes se croisaient (17 au lieu de 63),
+   (`_prevDuJour` sur `_seancesDuJour`) : même source, même bloc, jamais « la dernière fois du même nom, tous programmes confondus » — EN SÉANCE DE PROGRAMME (E21, ft-v1275 : en séance LIBRE c'est désormais `_prevSeance`, la dernière fois où qu'elle soit ; un bloc sans identité suit en plus l'étape 2). Avant : le chargement lisait l'IDENTITÉ du bloc, cette fonction lisait le NOM → deux blocs homonymes se croisaient (17 au lieu de 63),
    un exercice absent de la dernière séance du jour reprenait une séance plus ancienne, un autre programme plus récent masquait la dernière séance de CE jour.
    `bloc` : le BLOC concerné (`{name, exId?}` — son identité `exId` quand il en a une ; une chaîne = un bloc ajouté sans identité) ; `exs` : les blocs de la séance (défaut : la séance en cours), pour savoir si le nom est ambigu ; `w` : la séance concernée
    (défaut : celle en cours ; `{}` = une séance libre à venir : le démarrage d'une séance de Milo). Rend `{sess,sets}` ou `null` : « rien d'admissible », jamais un zéro ni une valeur empruntée.
    · séance d'un JOUR DE PROGRAMME : la DERNIÈRE séance terminée de CE jour de CE programme, et seulement elle (si elle ne contient pas le bloc → rien, JAMAIS une séance plus ancienne) ; le bloc se désigne par son identité, sinon par son nom / commentaire NON ambigus, jamais par le rang ;
-   · séance LIBRE (E21, ft-v1274, D-a : l'arbitrage « séance libre » du 18/11 est REMPLACÉ) : la dernière fois de l'exercice OÙ QU'ELLE SOIT (`_prevSeance`, la source de « Précédent » : une séance de programme plus récente est LUE) ; même rapprochement du bloc, donc : plusieurs blocs de ce nom → on ne sait pas lequel est « le même » → rien.
+   · séance LIBRE (E21, ft-v1275, D-a : l'arbitrage « séance libre » du 18/11 est REMPLACÉ) : la dernière fois de l'exercice OÙ QU'ELLE SOIT (`_prevSeance`, la source de « Précédent » : une séance de programme plus récente est LUE) ; même rapprochement du bloc, donc : plusieurs blocs de ce nom → on ne sait pas lequel est « le même » → rien.
   · (E21) un bloc SANS identité dans une séance de PROGRAMME (exercice ajouté à la main, nom seul) suit, si ce jour ne le fournit pas, les sources de l'étape 2 (`_blocHistorique`).
    ⛔ Lecture seule : ni l'historique ni la séance ne sont modifiés. */
 function _reprise(bloc,w,exs){
@@ -11070,7 +11070,7 @@ function _reprise(bloc,w,exs){
 }
 /* La série d'avant qui correspond à chaque série du MODÈLE (par rôle : échauffement ↔ échauffement, travail ↔ travail), ou `null` — le pré-remplissage d'un exercice ou d'une série qu'on AJOUTE (même rapprochement que « Précédent », source admissible seulement). */
 function _reprisesPour(bloc,modele,w,exs){ const v=_reprise(bloc,w,exs); return v?_prevAligne(v.sets,modele):(modele||[]).map(()=>null); }
-/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière fois du même exercice, OÙ QU'ELLE SOIT (E21, ft-v1274, D-a ; avant E21 : la dernière séance libre) ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
+/* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière fois du même exercice, OÙ QU'ELLE SOIT (E21, ft-v1275, D-a ; avant E21 : la dernière séance libre) ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
    respecte le CONTEXTE DE DESTINATION : le jour / le programme de la séance EN COURS (`S.wkt`), comme si l'exercice y était ajouté à la main. `e` : l'exercice de Milo (`{name, sets}`, sans identité) ; `data` : la séance de Milo ; `mode` : 'start' · 'add' · 'replace'. */
 function _ctxMilo(data,mode){ return {w:mode==='start'?{}:undefined, exs:(mode==='add'?S.wkt.exs:[]).concat(data.exs||[])}; }   // le contexte de lecture d'une séance de Milo — un seul propriétaire (R2) : lu par `_repriseMilo` et par `_noterProvMilo`
 function _repriseMilo(e,data,mode){
@@ -11098,7 +11098,7 @@ function _serieDepuis(pp,def,type){
 function _tsSeance(s){ return +(s&&(s.ts||s.id))||Date.parse(s&&s.date)||0; }
 /* La DERNIÈRE séance TERMINÉE de ce jour, et ce qu'elle dit de CET exercice du programme (`e`, parmi les exercices `exs` du jour) : ses séries faites ET l'instant de la séance.
    D-163 — L'EXERCICE SE RECONNAÎT PAR SON IDENTITÉ (`exId`), jamais par son nom ni par sa position : deux blocs de même nom (un top set puis un back-off listés à part) ne se croisent pas, même si le programme a été réorganisé (H12).
-   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne — pour CETTE étape ; depuis E21 (ft-v1274) l'étape 2 `_completerVides` complète ensuite les champs restés VIDES, depuis d'autres sources
+   ⛔⛔ UNE SEULE SÉANCE EST LUE (arbitrage de Michel, 17/11/2026 — H07) : la dernière. Si elle ne contient pas l'exercice, on rend « rien » et le chargement reprend la PRESCRIPTION, jamais une séance plus ancienne — pour CETTE étape ; depuis E21 (ft-v1275) l'étape 2 `_completerVides` complète ensuite les champs restés VIDES, depuis d'autres sources
       (l'ancien repli « une plus ancienne fournit la charge » est retiré : il donnait la valeur d'une séance que la personne n'avait plus refaite). Aucun retour à une recherche par nom dans tout l'historique.
    · séance ENREGISTRÉE AVEC identités (au moins un de ses exercices porte `exId`) : seul le bloc de même `exId` compte ;
    · bloc AJOUTÉ en séance (lot S, 18/11/2026 : il n'a pas d'`exId`, c'est `_reprise` qui le cherche) : le même rapprochement que ci-dessous — son nom, seulement s'il est unique des deux côtés ;
