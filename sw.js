@@ -148,6 +148,7 @@ const PRECACHE = [
   // Polices (hébergées localement — plus de dépendance Google Fonts)
   './fonts/manrope-variable.woff2', './fonts/spacegrotesk-variable.woff2', './fonts/pacifico-400.woff2',
   './force-tracker-logo-gray.png', './force-tracker-logo-splash.gif', './force-tracker-logo-topbar.gif', './force-tracker-logo-final.png',
+  './lancement-milo-noel.webp',   // 🎄 Noël (14/12/2026) : 2ᵉ image de l'écran de lancement, du 15 au 26 décembre — même tiroir STABLE `ft-images` (nom en `lancement-milo-<repère>.webp`, reconnu par IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne
   './lancement-milo.webp',   // E23 : l'écran de lancement — une IMAGE, donc rangée dans le tiroir STABLE `ft-images` (voir IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne
   // Captures d'écran du guide-film (Menu → Guide de l'application)
   './guide/home.jpg','./guide/etat-du-jour.jpg','./guide/profil.jpg','./guide/seance.jpg',
