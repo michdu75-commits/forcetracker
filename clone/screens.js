@@ -675,6 +675,8 @@ function _aideFiltrer(inp){
   racine.querySelectorAll('.aide-grp,.help-female-block').forEach(g=>{
     const vus=g.querySelectorAll('.aide-it:not([hidden])').length;
     g.hidden=!!mots.length&&!vus;
+    const cpt=g.querySelector('.aide-n');   // 10/12/2026 (recette iPhone) : le compteur d'un thème suit la recherche — « ce qui reste / le total » ; sans recherche, le TOTAL seul, comme au départ
+    if(cpt){const tot=g.querySelectorAll('.aide-it').length;cpt.textContent=mots.length?(vus+' / '+tot):String(tot);}
     if(g.classList.contains('aide-grp')){
       if(mots.length&&vus){if(!g.open){g.open=true;g._parRecherche=true;}}
       else if(!mots.length&&g._parRecherche){g.open=false;g._parRecherche=false;}
