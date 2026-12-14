@@ -2505,7 +2505,8 @@ function _realignerCharges(ex,avant){
     if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); }
     const n=apres[i];
     if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;
-    const repsAuto=(o.reps===s.reps);
+    const pr=(_provCh.get(s)||{}).reps;
+    const repsAuto=(o.reps===s.reps)&&!(pr&&(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps);   // 11/12/2026 : des répétitions PRESCRITES par Milo — et, depuis le 13/12, par un PROGRAMME — ne suivent jamais, même si elles coïncident avec celles de l'ancien alignement
     s.kg=n.kg;
     if(repsAuto&&n.reps!==null&&n.reps!==undefined&&n.reps!=='')s.reps=n.reps;
     _noterProv(s,'kg',rr?rr.nature:p.nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
@@ -4023,6 +4024,7 @@ function addSet(ei){
      Une charge inconnue (`null`) se copie inconnue : jamais transformée en zéro (D-164). */
   const last=ex.sets.length?ex.sets[ex.sets.length-1]:null;
   const n=_serieDepuis(p||last,{kg:0,reps:8},'N');                 // D-164 : un PDC, un lest, une assistance, « à vide » suivent la série dont on part, comme son `kg`
+  if(p)_noterProvAjout(ex,[n],[p]);                                // 11/12/2026 : la provenance, comme à l'ajout et au remplacement — UNIQUEMENT quand la charge vient de l'historique (`p`) ; la COPIE de la série d'avant (repli) n'a pas de source à noter
   if(!p&&last)n.reps=last.reps===null?null:(last.reps||8);         // une série copiée d'une série « Non renseigné » l'est aussi (correction D)
   ex.sets.push(n);
   persist();renderExBlocks();
@@ -4235,7 +4237,7 @@ function addExercise(name){
      `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
-  { const _rr=_reprise(name); if(_rr) sets.forEach((s,i)=>{ if(_pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',_rr.nature,_rr.sess&&_rr.sess.date,_rr.nature==='derniere'?_extraSource(_rr.sess):''); }); }   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement)
+  _noterProvAjout(name,sets,_pa);   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement) — le MÊME geste que le remplacement (R2)
   S.wkt.exs.push({name,sets});
   _expandedEx=S.wkt.exs.length-1;
   persist();renderExBlocks();
@@ -4297,11 +4299,19 @@ function openExPickerForReplace(ei){
    l'appartenance à un groupe (superset / circuit), et la STRUCTURE des séries — leur nombre et le
    rôle échauffement / travail. */
 function _typeStructure(t){ return (t==='É'||t==='W')?t:'N'; }   // rôle seulement : une méthode (D, X…) appartient à l'ancien
+/* 🏷️ LA PROVENANCE DES CHARGES D'UN EXERCICE QU'ON AJOUTE OU QU'ON REMPLACE — UN SEUL GESTE (R2 ; recette iPhone du 10/12/2026, écart n°8).
+   `addExercise` la notait ; « Remplacer l'exercice » construisait les mêmes charges depuis la même source SANS la noter : le recalage au changement de type (`_realignerCharges`, qui n'écrit que sur une provenance CERTAINE) ne faisait donc rien sur un exercice remplacé, et la mention « Charges : dernière fois… » n'y apparaissait jamais.
+   Notée à l'instant du remplissage, par série qui a reçu une valeur de l'historique (`pa[i]`) ; mémoire de la page seulement (comme `_provCh`) : aucune donnée persistée. ⛔ Elle ne dit rien d'une charge inconnue, et ne touche à AUCUNE valeur. */
+function _noterProvAjout(name,sets,pa,w,exs){      // `w`, `exs` : le CONTEXTE de la lecture (une séance de Milo qui démarre est une séance libre à venir) — absents : la séance en cours
+  const rr=_reprise(name,w,exs); if(!rr) return;
+  sets.forEach((s,i)=>{ if(pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,rr.sess&&rr.sess.date,rr.nature==='derniere'?_extraSource(rr.sess):''); });
+}
 function _exerciceRemplacant(name, modeleSets, ancien){
   const mod=((modeleSets&&modeleSets.length)?modeleSets:[{type:'N'},{type:'N'},{type:'N'}])
     .map(s=>({type:_typeStructure(s&&s.type)}));
   const pa=_reprisesPour(name,mod);   // par RÔLE, exactement comme `addExercise` (R13) — et la même source admissible (17/11/2026, lot C : `_reprise`), jamais la dernière fois de tous les programmes
   const sets=mod.map((m,i)=>_serieDepuis(pa[i],{kg:0,reps:5},m.type));
+  _noterProvAjout(name,sets,pa);      // 10/12/2026 : la provenance, comme à l'ajout — le changement de type réaligne alors ces charges, et la carte dit d'où elles viennent
   const o={name,sets};
   if(ancien&&ancien.group){o.group=ancien.group;o.groupType=ancien.groupType||'super';}
   return o;
@@ -10295,6 +10305,7 @@ function _startSessionFromMilo(idx,btn){
        après le même incident le 15/08 côté app). Il suit la séance jusque dans l'historique,
        puisque `sess.exs` est copié depuis `S.wkt.exs`. Lu par `_verdictMontee` (coach.js). */
     const _o={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : UNE SEULE construction pour les deux portes (R2) — voir `_serieMilo`
+    _noterProvMilo(e,_o.sets,data,'start',_pa);   // 11/12/2026 : la provenance des charges que l'HISTORIQUE a fournies (jamais celles de Milo) — voir `_noterProvMilo`
     /* 🔗 L'étiquette de superset voyage AVEC l'exercice jusqu'au point de croisement.
        ⛔ On la transporte sur l'objet plutôt que de rezipper `data.exs` par INDICE plus bas :
        `_extraireCardioMilo` peut RETIRER des exercices de la liste, et un alignement par
@@ -10554,6 +10565,7 @@ function _applyMiloSession(mode){
        très exactement l'incident du 18/08, par une porte qu'on n'avait pas regardée.
        *Le même marqueur, deux portes, une seule équipée* — R8 encore. */
     const obj={name:e.name,note:e.note||'',_milo:true,sets:(e.sets||[]).map((s,i)=>_serieMilo(s,_pa[i]))};   // E21 : la même construction que l'autre porte (`_serieMilo`)
+    _noterProvMilo(e,obj.sets,data,mode,_pa);   // 11/12/2026 : la même provenance que l'autre porte — le CONTEXTE est celui de la séance en cours (`_ctxMilo`)
     if(e.supersetGroup!=null) obj.supersetGroup=e.supersetGroup;   // l'étiquette voyage sur l'objet
     return obj;
   });
@@ -11062,9 +11074,18 @@ function _reprise(bloc,w,exs){
 function _reprisesPour(bloc,modele,w,exs){ const v=_reprise(bloc,w,exs); return v?_prevAligne(v.sets,modele):(modele||[]).map(()=>null); }
 /* 🤖 LES DEUX PORTES D'UNE SÉANCE DE MILO LISENT LA MÊME RÈGLE (lot S, arbitrage de Michel du 18/11/2026) : Milo qui DÉMARRE une séance (`start`) la pose LIBRE — la dernière fois du même exercice, OÙ QU'ELLE SOIT (E21, ft-v1274, D-a ; avant E21 : la dernière séance libre) ; Milo qui AJOUTE à une séance existante (`add`, ou la remplace)
    respecte le CONTEXTE DE DESTINATION : le jour / le programme de la séance EN COURS (`S.wkt`), comme si l'exercice y était ajouté à la main. `e` : l'exercice de Milo (`{name, sets}`, sans identité) ; `data` : la séance de Milo ; `mode` : 'start' · 'add' · 'replace'. */
+function _ctxMilo(data,mode){ return {w:mode==='start'?{}:undefined, exs:(mode==='add'?S.wkt.exs:[]).concat(data.exs||[])}; }   // le contexte de lecture d'une séance de Milo — un seul propriétaire (R2) : lu par `_repriseMilo` et par `_noterProvMilo`
 function _repriseMilo(e,data,mode){
-  const exs=(mode==='add'?S.wkt.exs:[]).concat(data.exs||[]);
-  return _reprisesPour(e,e.sets||[],mode==='start'?{}:undefined,exs);
+  const c=_ctxMilo(data,mode);
+  return _reprisesPour(e,e.sets||[],c.w,c.exs);
+}
+/* 🏷️ LA PROVENANCE DES CHARGES D'UNE SÉANCE DE MILO (GO de Michel du 11/12/2026 — le même geste que l'ajout, le remplacement et « + série » : `_noterProvAjout`, R2).
+   ⛔ SEULES LES CHARGES QUE L'HISTORIQUE A FOURNIES SONT NOTÉES : une charge que Milo a écrite (`kg>0`, un « 0 » / « à vide » / poids du corps écrit, `ecrit`) n'a pas d'historique pour source — elle ne reçoit AUCUNE provenance, donc le recalage au changement de type n'y touche jamais.
+   ⛔ LES RÉPÉTITIONS QUE MILO A PRESCRITES SONT MARQUÉES (`reps`, nature `milo`, mémoire de la page seulement, comme la charge) : le recalage ne les réécrit pas même quand elles COÏNCIDENT avec celles de l'ancien alignement — une prescription de Milo ne se réécrit pas sur une coïncidence. */
+function _noterProvMilo(e,sets,data,mode,pa){
+  const c=_ctxMilo(data,mode), src=e.sets||[];
+  _noterProvAjout(e,sets,pa.map((p,i)=>{ const s=src[i]; return (s&&(s.kg>0||s.ecrit))?null:p; }),c.w,c.exs);
+  sets.forEach((s,i)=>{ const m=src[i]; if(m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo'); });
 }
 /* Les deux états qui accompagnent une charge « 0 » et se COPIENT tels quels avec elle : le PDC / lest / assistance (`pdc`) et la barre « à vide » (`vide`) — rien d'autre, jamais déduit. Un seul propriétaire (R2) : lu par `_serieDepuis`, `applyDropset`, `removeDropset`. */
 function _pdcVideDe(pp){ return pp?{..._pdcRepris(pp),...((pp.vide&&!(+pp.kg>0)&&_pdcDe(pp)===null)?{vide:true}:{})}:{}; }
@@ -11256,6 +11277,7 @@ function _exsDeProgramme(exs,jour,repsDef,ctx){
     /* 🏷️ E21 B1 — la provenance de l'ÉTAPE 1, notée à l'instant du remplissage (mémoire seulement) : la dernière séance de ce jour (« comme le … (même jour) »), la retouche manuelle (« ta retouche du … »), la prescription (« prescrit par le programme » / « document du … »). Une charge inconnue n'a pas de source. */
     obj.sets.forEach((so,i)=>{
       const s0=e.sets[i]||{}, pp=_pa[i], ed=s0.ed||{};
+      if(!s0.maxi&&s0.reps>0&&so.reps===s0.reps)_noterProv(so,'reps','prescrit');   // 13/12/2026 : des répétitions ÉCRITES par le programme (la valeur affichée = la sienne, même quand la dernière séance en avait autant) ne suivent jamais le recalage au changement de type
       if(!_kgConnu(so.kg)&&_pdcDe(so)===null&&!so.vide)return;
       const docTs=(ctx&&ctx.prog&&+ctx.prog.prescritLe)||0, ecrit=_kgConnu(s0.kg)||!!s0.vide||_pdcDe(s0)!==null;
       const docGagne=ecrit&&docTs>ts&&docTs>(ed.kg||0);
