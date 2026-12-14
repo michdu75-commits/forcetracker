@@ -21,7 +21,7 @@ AJOUT_OCTET = '<<AJOUT D\'UN OCTET>>'      # mutation BINAIRE : l'image n'est pl
 # ── ancres (le texte EXACT du code sain) ──
 # lot A / C : l'écran de lancement (correctif du 04/12/2026 : 100 % CSS, durée fixe, application installée seulement, image dans le tiroir stable)
 H_FLAG = "if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');"
-H_NOEL = "if(d.getMonth()===11&&j>=15&&j<=26)document.documentElement.classList.add('ft-noel');"
+H_NOEL = "if(d.getMonth()===11&&j>=14&&j<=26)document.documentElement.classList.add('ft-noel');"
 H_INSTALLEE = "if(isStandalone){try{" + H_FLAG + "var d=new Date(),j=d.getDate();" + H_NOEL + "}}catch(e){}return;}"
 H_CY = '<circle id="ft-arc" cx="384" cy="1313.5" r="18.75"'
 I_IMG = '<img src="lancement-milo.webp" alt="" decoding="sync">'
@@ -223,19 +223,19 @@ MUT = [
      [(SC, B_TIPS, B_TIPS.replace(".concat(data.tips)", ".concat(data.tips.slice(1))"))], 'GARDE', ('ecran', 'B7')),
     ('B36 ⛔⛔ les deux conditions sont jointes par OU : la ligne s\'affiche sur tout Android (même dans un navigateur) ET sur tout plein écran (ordinateur compris)',
      [(SC, B_PEA, B_PEA.replace("&&window.matchMedia", "||window.matchMedia"))], 'GARDE', ('ecran', 'B7')),
-    # ── 🎄 NOËL (14/12/2026) : l'image de Noël du 15 au 26 décembre INCLUS (jour local), même durée, même animation, même cache ──
-    ('N01 ⛔⛔ le MOIS n\'est plus testé : du 15 au 26 de n\'importe quel mois (novembre, janvier…) l\'écran de Noël s\'affiche',
+    # ── 🎄 NOËL (14/12/2026) : l'image de Noël du 14 au 26 décembre INCLUS (jour local), même durée, même animation, même cache ──
+    ('N01 ⛔⛔ le MOIS n\'est plus testé : du 14 au 26 de n\'importe quel mois (novembre, janvier…) l\'écran de Noël s\'affiche',
      [(IX, H_NOEL, H_NOEL.replace("d.getMonth()===11&&", ""))], 'GARDE', ('ecran', 'N1')),
-    ('N02 ⛔⛔ la période commence le 16 : le 1ᵉʳ jour (15/12, dès 00:00:00) montre encore l\'image d\'origine',
-     [(IX, H_NOEL, H_NOEL.replace("j>=15", "j>=16"))], 'GARDE', ('ecran', 'N1')),
-    ('N03 ⛔⛔ la période commence le 14 : la veille au soir (14/12 à 23:59:59) montre déjà Noël',
-     [(IX, H_NOEL, H_NOEL.replace("j>=15", "j>=14"))], 'GARDE', ('ecran', 'N1')),
+    ('N02 ⛔⛔ la période commence le 15 : le 1ᵉʳ jour (14/12, dès 00:00:00) montre encore l\'image d\'origine',
+     [(IX, H_NOEL, H_NOEL.replace("j>=14", "j>=15"))], 'GARDE', ('ecran', 'N1')),
+    ('N03 ⛔⛔ la période commence le 13 : la veille au soir (13/12 à 23:59:59) montre déjà Noël',
+     [(IX, H_NOEL, H_NOEL.replace("j>=14", "j>=13"))], 'GARDE', ('ecran', 'N1')),
     ('N04 ⛔⛔ la période s\'arrête le 25 : le 26 (dernier jour inclus, jusqu\'à la dernière seconde) revient à l\'image d\'origine',
      [(IX, H_NOEL, H_NOEL.replace("j<=26", "j<=25"))], 'GARDE', ('ecran', 'N1')),
     ('N05 ⛔⛔ la période s\'arrête le 27 : le lendemain (27/12 à 00:00:00) montre encore Noël',
      [(IX, H_NOEL, H_NOEL.replace("j<=26", "j<=27"))], 'GARDE', ('ecran', 'N1')),
     ('N06 ⛔⛔ le jour est lu en UTC et non en jour LOCAL : l\'écran de Noël bascule à la mauvaise heure à Los Angeles et à Auckland',
-     [(IX, H_NOEL, H_NOEL.replace("d.getMonth()", "d.getUTCMonth()").replace("j>=15&&j<=26", "d.getUTCDate()>=15&&d.getUTCDate()<=26"))], 'GARDE', ('ecran', 'N1')),
+     [(IX, H_NOEL, H_NOEL.replace("d.getMonth()", "d.getUTCMonth()").replace("j>=14&&j<=26", "d.getUTCDate()>=14&&d.getUTCDate()<=26"))], 'GARDE', ('ecran', 'N1')),
     ('N07 ⛔ le test est limité à 2026 : l\'année d\'après (20/12/2027) l\'écran de Noël ne revient pas (la PROPOSITION annuelle — à trancher par Michel — est gardée)',
      [(IX, H_NOEL, H_NOEL.replace("d.getMonth()===11&&", "d.getFullYear()===2026&&d.getMonth()===11&&"))], 'GARDE', ('ecran', 'N1')),
     ('N08 ⛔⛔ le mois est décalé d\'un cran (novembre au lieu de décembre) : Noël s\'affiche en novembre et jamais en décembre',
@@ -256,7 +256,7 @@ MUT = [
      [(IX, I_NOEL, I_NOEL.replace('decoding="sync"', 'decoding="async"'))], 'GARDE', ('pur', None)),
     ('N16 ⛔⛔ l\'image de Noël n\'est plus celle qui a été fournie (un octet de plus)',
      [(NOEL_IMAGE, AJOUT_OCTET, "")], 'GARDE', ('pur', None)),
-    ('N17 ⛔⛔ la page pointe vers une image de Noël qui n\'existe pas (faute de nom) : l\'écran du 15 au 26 décembre n\'a plus d\'image',
+    ('N17 ⛔⛔ la page pointe vers une image de Noël qui n\'existe pas (faute de nom) : l\'écran du 14 au 26 décembre n\'a plus d\'image',
      [(IX, I_NOEL, I_NOEL.replace("lancement-milo-noel.webp", "lancement-milo-noel-absente.webp"))], 'GARDE', ('ecran', 'N1,N2')),
     ('N18 ⛔⛔ Noël a SA PROPRE chronologie (le fondu part à 0,6 s au lieu de 1,8 s) : « préserve la durée et l\'animation » n\'est plus vrai',
      [(CS, C_FONDU, C_FONDU + "\nhtml.ft-noel #ft-splash{animation-delay:.6s}")], 'GARDE', ('ecran', 'N2')),

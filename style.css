@@ -639,7 +639,7 @@ html.ft-boot #ft-splash{display:block;animation:ftSplashFade .5s ease 1.8s forwa
 #ft-splash .fts-cadre{position:absolute;left:50%;bottom:0;transform:translateX(-50%);aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}
 @media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
 #ft-splash img,#ft-splash svg{position:absolute;inset:0;width:100%;height:100%;-webkit-user-drag:none}
-/* 🎄 NOËL (14/12/2026) : deux images de MÊME rapport (1143×2048 et 768×1376 = 0,5581), l'une ou l'autre selon `html.ft-noel` (posé avec `ft-boot` par le script de tête, du 15 au 26 décembre).
+/* 🎄 NOËL (14/12/2026) : deux images de MÊME rapport (1143×2048 et 768×1376 = 0,5581), l'une ou l'autre selon `html.ft-noel` (posé avec `ft-boot` par le script de tête, du 14 au 26 décembre).
    Seule l'IMAGE change : cadre, durée (1,8 s + 0,5 s), anneau et cache sont ceux de l'écran d'origine. */
 #ft-splash .fts-noel{display:none}
 html.ft-noel #ft-splash .fts-noel{display:block}

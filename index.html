@@ -44,10 +44,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 (function(){
   var ua=navigator.userAgent;
   var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // E23 : même définition que `_isStandalone()` (app.js)
-  // 🎄 NOËL (14/12/2026, GO de Michel) : du 15 au 26 décembre INCLUS, jour LOCAL de l'appareil, l'écran de lancement montre l'image de Noël ; le 27 il revient tout seul à l'originale. Une seule ligne de plus
+  // 🎄 NOËL (14/12/2026, GO de Michel) : du 14 au 26 décembre INCLUS, jour LOCAL de l'appareil, l'écran de lancement montre l'image de Noël ; le 27 il revient tout seul à l'originale. Une seule ligne de plus
   // ici (la classe `ft-noel`), POSÉE AVEC `ft-boot` avant la 1ʳᵉ peinture : le choix de l'image se fait donc À CHAQUE OUVERTURE, sans mise à jour (le jour change, pas le code). Mois 11 = décembre.
   // Même durée, même animation, même cache que l'écran d'origine : seule l'image change (style.css : `html.ft-noel`). Chaque année à la même période — pour l'arrêter, retirer le test du mois ci-dessous.
-  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');var d=new Date(),j=d.getDate();if(d.getMonth()===11&&j>=15&&j<=26)document.documentElement.classList.add('ft-noel');}}catch(e){}return;}
+  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');var d=new Date(),j=d.getDate();if(d.getMonth()===11&&j>=14&&j<=26)document.documentElement.classList.add('ft-noel');}}catch(e){}return;}
   var isIOS=/iPhone|iPad|iPod/i.test(ua)&&!window.MSStream;
   var isAndroid=/Android/i.test(ua);
   var needsOverlay=false;

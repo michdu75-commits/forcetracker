@@ -1,6 +1,6 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════
    🚀 E23 — L'ÉCRAN DE LANCEMENT UNIQUE (lot A, puis lot C = correctif de la recette iPhone du 04/12/2026) — conception : Claude N°3, intégration : Claude N°1.
-   Blocs : E23-A0 (source : l'image, octet pour octet) · E23-A1 … A8 (lot A, conservés) · E23-C1 … C5 (lot C : le correctif) · E23-N0 … N5 (🎄 l'image de Noël du 15 au 26 décembre, 14/12/2026).
+   Blocs : E23-A0 (source : l'image, octet pour octet) · E23-A1 … A8 (lot A, conservés) · E23-C1 … C5 (lot C : le correctif) · E23-N0 … N5 (🎄 l'image de Noël du 14 au 26 décembre, 14/12/2026).
 
    Ce que l'écran PROMET (et que ces témoins gardent) :
      · il est LÀ à la première peinture, plein écran, au-dessus de tout (A1) ; l'IMAGE est RÉELLEMENT PEINTE et DÉCODÉE avant l'affichage (C1) ;
@@ -36,12 +36,12 @@ const crypto = require('crypto'), http = require('http'), fs = require('fs'), pa
 const IMG = 'lancement-milo.webp';
 const IMG_SHA = '056c41c80d831be82283275aaab9500d8c4d83cdf6fcbb5551a65e1a0a08ff75';   // la somme de contrôle FOURNIE avec l'image (kit E23, vérifiée par le coordinateur)
 const IMG_OCTETS = 171974;
-/* 🎄 NOËL (14/12/2026, GO de Michel) : la 2ᵉ image, du 15 au 26 décembre INCLUS (jour local de l'appareil), puis retour à l'originale. Octets et somme = le fichier FOURNI (Drive, 14/12/2026 15:52 UTC). */
+/* 🎄 NOËL (14/12/2026, GO de Michel) : la 2ᵉ image, du 14 au 26 décembre INCLUS (jour local de l'appareil), puis retour à l'originale. Octets et somme = le fichier FOURNI (Drive, 14/12/2026 15:52 UTC). */
 const NOEL = 'lancement-milo-noel.webp';
 const NOEL_SHA = 'dfada699ac1bdff19c5f8efcfdd431fcd6a4532740afe5294e21099499732309';
 const NOEL_OCTETS = 199626;
 /* ⛔ LE JOUR DE LA PASSE NE DOIT JAMAIS DÉCIDER DU RÉSULTAT : l'écran dépend de la DATE (le choix de l'image). Tout contexte du banc a donc une date PRÉCISE — par défaut le 10/12/2026 à midi (hors période : l'image
-   d'origine, comme tous les témoins E23 d'avant Noël) ; un témoin de Noël choisit la sienne (`opts.date`, `opts.tz`). Sans cela, ces témoins rougiraient chaque année du 15 au 26 décembre. La date est DÉCALÉE (elle continue
+   d'origine, comme tous les témoins E23 d'avant Noël) ; un témoin de Noël choisit la sienne (`opts.date`, `opts.tz`). Sans cela, ces témoins rougiraient chaque année du 14 au 26 décembre. La date est DÉCALÉE (elle continue
    d'avancer), jamais figée : les minuteurs et les animations ne sont pas touchés. */
 const DATE_PAR_DEFAUT = '2026-12-10T12:00:00+01:00';
 const DATE_NOEL = '2026-12-20T12:00:00+01:00';
@@ -417,23 +417,23 @@ async function ecran(t, b, PORT) {
   /* ── C5 (+ A7b) : le CACHE — l'image est téléchargée UNE fois (voir `cache`) ── */
   await garde('C5', async () => { await cache(t, charger); });
 
-  /* ═══ 🎄 NOËL (14/12/2026) — l'image de Noël du 15 au 26 décembre INCLUS, puis retour à l'originale ; MÊME durée, MÊME animation, MÊME cache ═══ */
+  /* ═══ 🎄 NOËL (14/12/2026) — l'image de Noël du 14 au 26 décembre INCLUS, puis retour à l'originale ; MÊME durée, MÊME animation, MÊME cache ═══ */
   /* l'état réel de ce que la personne voit : les images visibles (il doit y en avoir EXACTEMENT UNE), laquelle, et les classes posées avant la 1ʳᵉ peinture */
   const VUE = () => { const H = document.documentElement, imgs = Array.prototype.slice.call(document.querySelectorAll('#ft-splash img')), vis = imgs.filter((i) => getComputedStyle(i).display !== 'none');
     return { boot: H.classList.contains('ft-boot'), noel: H.classList.contains('ft-noel'), n: imgs.length, nVis: vis.length, src: vis[0] ? vis[0].getAttribute('src') : null }; };
   const CAS_DATES = [
-    ['14/12 à 23:59:59 (Paris) — la veille : image d\'ORIGINE', '2026-12-14T23:59:59+01:00', 'Europe/Paris', false],
-    ['15/12 à 00:00:00 (Paris) — le 1ᵉʳ jour, à la seconde près : image de NOËL', '2026-12-15T00:00:00+01:00', 'Europe/Paris', true],
+    ['13/12 à 23:59:59 (Paris) — la veille : image d\'ORIGINE', '2026-12-13T23:59:59+01:00', 'Europe/Paris', false],
+    ['14/12 à 00:00:00 (Paris) — le 1ᵉʳ jour, à la seconde près : image de NOËL', '2026-12-14T00:00:00+01:00', 'Europe/Paris', true],
     ['25/12 à midi (Paris) — le jour de Noël : image de NOËL', '2026-12-25T12:00:00+01:00', 'Europe/Paris', true],
     ['26/12 à 23:59:59 (Paris) — le dernier jour, jusqu\'à la dernière seconde : image de NOËL', '2026-12-26T23:59:59+01:00', 'Europe/Paris', true],
     ['27/12 à 00:00:00 (Paris) — le lendemain : retour à l\'image d\'ORIGINE', '2026-12-27T00:00:00+01:00', 'Europe/Paris', false],
     ['15/11 — même jour du mois, autre mois : ORIGINE (le mois compte)', '2026-11-15T12:00:00+01:00', 'Europe/Paris', false],
     ['20/01/2027 — hors période : ORIGINE', '2027-01-20T12:00:00+01:00', 'Europe/Paris', false],
     ['20/12/2027 — l\'année d\'après : NOËL (PROPOSITION, à confirmer par Michel : la période revient chaque année)', '2027-12-20T12:00:00+01:00', 'Europe/Paris', true],
-    ['JOUR LOCAL et non UTC — 15/12 à 03:00 UTC = encore le 14/12 (19 h) à Los Angeles : ORIGINE', '2026-12-15T03:00:00Z', 'America/Los_Angeles', false],
+    ['JOUR LOCAL et non UTC — 14/12 à 03:00 UTC = encore le 13/12 (19 h) à Los Angeles : ORIGINE', '2026-12-14T03:00:00Z', 'America/Los_Angeles', false],
     ['JOUR LOCAL et non UTC — 26/12 à 12:00 UTC = déjà le 27/12 (01 h) à Auckland : ORIGINE', '2026-12-26T12:00:00Z', 'Pacific/Auckland', false],
-    ['JOUR LOCAL et non UTC — 14/12 à 23:30 UTC = déjà le 15/12 (12 h 30) à Auckland : NOËL', '2026-12-14T23:30:00Z', 'Pacific/Auckland', true]];
-  /* ── N1 : LE CHOIX DE L'IMAGE, aux bornes — jour LOCAL de l'appareil, du 15 au 26 décembre inclus ── */
+    ['JOUR LOCAL et non UTC — 13/12 à 23:30 UTC = déjà le 14/12 (12 h 30) à Auckland : NOËL', '2026-12-13T23:30:00Z', 'Pacific/Auckland', true]];
+  /* ── N1 : LE CHOIX DE L'IMAGE, aux bornes — jour LOCAL de l'appareil, du 14 au 26 décembre inclus ── */
   await garde('N1', async () => {
     for (const [nom, date, tz, noel] of CAS_DATES) {
       const X = await charger({ date: date, tz: tz }); const porte = await retenir(X, '**/app.js');
