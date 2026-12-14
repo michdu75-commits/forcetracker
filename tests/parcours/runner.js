@@ -673,7 +673,7 @@ t('⛔ … et le plafond GLOBAL n\'a pas bougé (c\'est lui qui borne vraiment l
 // Correctif du 04/12/2026 : le drapeau se pose maintenant PAR LA CLASSE, en une ligne, seulement pour l'app installée et jamais au redémarrage de mise à jour (le test garde son libellé : la promesse est la même).
 t('⭐ l\'écran de lancement est SAUTÉ au redémarrage de mise à jour (flag ft4_just_updated lu en tête, AVANT de poser ft-boot)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-        const m=s.match(/isStandalone\)\{try\{if\(localStorage\.getItem\('ft4_just_updated'\)!=='1'\)document\.documentElement\.classList\.add\('ft-boot'\)/);
+        const m=s.match(/isStandalone\)\{try\{if\(localStorage\.getItem\('ft4_just_updated'\)!=='1'\)\{?document\.documentElement\.classList\.add\('ft-boot'\)/);   // 14/12/2026 (Noël) : le drapeau est maintenant dans un bloc `{…}` qui pose aussi `ft-noel` ; la condition, elle, est inchangée
         return !!m;})());
 t('⭐ le Suivi photos vide renvoie vers l\'Étude du corps (« c\'est mal informé », Michel 31/07)',
   (()=>{const s=fs.readFileSync(path.join(ROOT,'setup.js'),'utf8');

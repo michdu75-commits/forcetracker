@@ -1,6 +1,6 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════
    🚀 E23 — L'ÉCRAN DE LANCEMENT UNIQUE (lot A, puis lot C = correctif de la recette iPhone du 04/12/2026) — conception : Claude N°3, intégration : Claude N°1.
-   Blocs : E23-A0 (source : l'image, octet pour octet) · E23-A1 … A8 (lot A, conservés) · E23-C1 … C5 (lot C : le correctif).
+   Blocs : E23-A0 (source : l'image, octet pour octet) · E23-A1 … A8 (lot A, conservés) · E23-C1 … C5 (lot C : le correctif) · E23-N0 … N5 (🎄 l'image de Noël du 14 au 26 décembre, 14/12/2026).
 
    Ce que l'écran PROMET (et que ces témoins gardent) :
      · il est LÀ à la première peinture, plein écran, au-dessus de tout (A1) ; l'IMAGE est RÉELLEMENT PEINTE et DÉCODÉE avant l'affichage (C1) ;
@@ -36,6 +36,15 @@ const crypto = require('crypto'), http = require('http'), fs = require('fs'), pa
 const IMG = 'lancement-milo.webp';
 const IMG_SHA = '056c41c80d831be82283275aaab9500d8c4d83cdf6fcbb5551a65e1a0a08ff75';   // la somme de contrôle FOURNIE avec l'image (kit E23, vérifiée par le coordinateur)
 const IMG_OCTETS = 171974;
+/* 🎄 NOËL (14/12/2026, GO de Michel) : la 2ᵉ image, du 14 au 26 décembre INCLUS (jour local de l'appareil), puis retour à l'originale. Octets et somme = le fichier FOURNI (Drive, 14/12/2026 15:52 UTC). */
+const NOEL = 'lancement-milo-noel.webp';
+const NOEL_SHA = 'dfada699ac1bdff19c5f8efcfdd431fcd6a4532740afe5294e21099499732309';
+const NOEL_OCTETS = 199626;
+/* ⛔ LE JOUR DE LA PASSE NE DOIT JAMAIS DÉCIDER DU RÉSULTAT : l'écran dépend de la DATE (le choix de l'image). Tout contexte du banc a donc une date PRÉCISE — par défaut le 10/12/2026 à midi (hors période : l'image
+   d'origine, comme tous les témoins E23 d'avant Noël) ; un témoin de Noël choisit la sienne (`opts.date`, `opts.tz`). Sans cela, ces témoins rougiraient chaque année du 14 au 26 décembre. La date est DÉCALÉE (elle continue
+   d'avancer), jamais figée : les minuteurs et les animations ne sont pas touchés. */
+const DATE_PAR_DEFAUT = '2026-12-10T12:00:00+01:00';
+const DATE_NOEL = '2026-12-20T12:00:00+01:00';
 const RATIO = 768 / 1376;                          // le rapport de l'image : 0,5581
 const ANNEAU = { x: 384 / 768, y: 1313.5 / 1376 };   // où l'anneau est posé SUR l'image (centre, en fraction de la largeur / de la hauteur de l'image)
 const RACINE = path.resolve(__dirname, '..', '..');   // l'arbre qui contient CE fichier : le dépôt, ou la copie mutée du contrôle négatif
@@ -90,6 +99,20 @@ function pur(t, ROOT, fs, path) {
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   t('E23-A0 ⛔⛔ l\'image de l\'écran de lancement est celle qui a été FOURNIE, octet pour octet (aucun réencodage, aucune recompression, aucun redimensionnement) : somme SHA-256 et taille',
     sha === IMG_SHA && buf.length === IMG_OCTETS, 'attendu ' + IMG_SHA.slice(0, 12) + '… / ' + IMG_OCTETS + ' octets ; trouvé ' + sha.slice(0, 12) + '… / ' + buf.length + ' octets');
+  /* 🎄 Noël : la 2ᵉ image, telle que fournie, et l'originale TOUJOURS intacte (« conserver intégralement l'image originale ») */
+  const fn = path.join(ROOT, NOEL);
+  const bn = fs.existsSync(fn) ? fs.readFileSync(fn) : Buffer.alloc(0);
+  const shan = crypto.createHash('sha256').update(bn).digest('hex');
+  t('E23-N0 ⛔⛔ l\'image de NOËL est celle qui a été FOURNIE, octet pour octet (aucun réencodage, aucune recompression, aucun redimensionnement) : somme SHA-256 et taille — ET l\'image d\'origine est toujours là, inchangée (E23-A0)',
+    shan === NOEL_SHA && bn.length === NOEL_OCTETS && sha === IMG_SHA, 'Noël : attendu ' + NOEL_SHA.slice(0, 12) + '… / ' + NOEL_OCTETS + ' octets ; trouvé ' + shan.slice(0, 12) + '… / ' + bn.length + ' octets');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const pre = /const PRECACHE = \[([\s\S]*?)\n\];/.exec(sw), liste = pre ? pre[1] : '';
+  t('E23-N0b ⭐ les DEUX images sont dans le précache du service worker (donc rangées dans le tiroir stable `ft-images`, présentes hors ligne dès la mise à jour, avant le 15 décembre) ; l\'originale n\'a pas bougé',
+    liste.indexOf("'./" + NOEL + "'") >= 0 && liste.indexOf("'./" + IMG + "'") >= 0, 'précache trouvé=' + !!pre);
+  const iO = html.indexOf('src="' + IMG + '"'), iN = html.indexOf('src="' + NOEL + '"');
+  t('E23-N0c ⭐ l\'écran contient les DEUX images, l\'originale EN PREMIER (les témoins d\'avant Noël la visent toujours), chacune avec le décodage synchrone ; le choix se fait par une CLASSE posée avant la 1ʳᵉ peinture, jamais par un `src` changé après coup',
+    iO > 0 && iN > iO && /<img src="lancement-milo\.webp" alt="" decoding="sync">/.test(html) && /<img class="fts-noel" src="lancement-milo-noel\.webp" alt="" decoding="sync">/.test(html) && !/\.src\s*=\s*['"]lancement-milo/.test(html),
+    'originale@' + iO + ' · noël@' + iN);
 }
 
 /* ══════════════════════════════════════ LE CACHE : l'image est téléchargée UNE fois ══════════════════════════════════════
@@ -168,6 +191,62 @@ async function cache(t, charger) {
   } finally { try { await X.cx.close(); } catch (e) {} srv.close(); }
 }
 
+/* ══════════════════════════════════════ 🎄 LE CACHE DE L'IMAGE DE NOËL ══════════════════════════════════════
+   Même serveur compteur que `cache` (sans cache HTTP : le pire cas), la date de la page est un jour de Noël. Ce que ça garde : la 2ᵉ image est rangée dans le tiroir STABLE, UNE fois, comme la 1ʳᵉ ;
+   une mise à jour ne la re-télécharge pas ; hors ligne, le jour de Noël, c'est elle qui s'affiche (servie par le service worker, octet pour octet, décodable) ; et le retour à l'image d'origine
+   (hors période) fonctionne hors ligne aussi. NE COUVRE PAS : Safari iOS. */
+async function cacheNoel(t, charger) {
+  const etat = { envoisN: 0, envoisO: 0, sw: fs.readFileSync(path.join(RACINE, 'sw.js'), 'utf8') };
+  const nom0 = (/const CACHE = '([^']+)'/.exec(etat.sw) || [])[1];
+  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.wasm': 'application/wasm' };
+  const AUTRES_IMAGES = /\/(exercises|anatomy|guide|accessoires|muscles)\//;
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
+    let corps;
+    if (p === '/sw.js') corps = Buffer.from(etat.sw, 'utf8');
+    else { const f = path.join(RACINE, p); if (!f.startsWith(RACINE) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end('absent'); return; } corps = AUTRES_IMAGES.test(p) ? Buffer.from('x') : fs.readFileSync(f); }
+    if (p === '/' + NOEL) etat.envoisN++; if (p === '/' + IMG) etat.envoisO++;
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Content-Length': corps.length }); res.end(corps);
+  });
+  await new Promise((r) => srv.listen(0, r));
+  const URL_ = 'http://localhost:' + srv.address().port + '/index.html';
+  const X = await charger({ sw: true, date: DATE_NOEL });
+  const compte = (img) => X.pg.evaluate(async (i) => { const o = {}; for (const k of await caches.keys()) { const c = await caches.open(k); o[k] = (await c.keys()).filter((r) => new URL(r.url).pathname === i).length; } return o; }, '/' + img).catch(() => ({ erreur: 1 }));
+  const presentes = () => X.pg.waitForFunction(async (l) => { let n = 0; for (const k of await caches.keys()) { const c = await caches.open(k); const u = (await c.keys()).map((r) => new URL(r.url).pathname); for (const i of l) if (u.indexOf(i) >= 0) n++; } return n >= l.length; }, ['/' + IMG, '/' + NOEL], { timeout: 25000, polling: 150 }).then(() => true, () => false);
+  try {
+    await X.pg.goto(URL_, { waitUntil: 'load' });
+    const sw = await X.pg.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => !!(r && r.active)), new Promise((r) => setTimeout(() => r('délai'), 25000))]));
+    const la = await presentes(); await dormir(600);
+    const TN = await compte(NOEL), TO = await compte(IMG), nN = etat.envoisN, nO = etat.envoisO;
+    t('E23-N5a ⭐⛔ après la 1ʳᵉ installation, les DEUX images sont dans le tiroir STABLE `ft-images` (une copie chacune) et aucune dans le tiroir versionné',
+      sw === true && la === true && TN['ft-images'] === 1 && TO['ft-images'] === 1 && TN[nom0] === 0 && TO[nom0] === 0, 'sw=' + sw + ' · noël=' + js(TN) + ' · origine=' + js(TO) + ' · envois ' + nN + '/' + nO);
+    for (let i = 0; i < 3; i++) { await X.pg.reload({ waitUntil: 'load' }); await dormir(500); }
+    t('E23-N5b ⭐⛔ trois réouvertures un jour de Noël → 0 envoi de l\'image de Noël ET 0 envoi de l\'image d\'origine (aucun téléchargement à l\'ouverture, pas de ralentissement)',
+      etat.envoisN === nN && etat.envoisO === nO && nN >= 1 && nN <= 2, 'noël ' + nN + '→' + etat.envoisN + ' · origine ' + nO + '→' + etat.envoisO);
+    const nom1 = 'ft-v-e23n-' + Date.now();
+    etat.sw = etat.sw.replace(/const CACHE = '[^']+'/, "const CACHE = '" + nom1 + "'");
+    await X.pg.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r && r.update())).catch(() => {});
+    const maj = await X.pg.waitForFunction(async (n) => { const ks = await caches.keys(); return ks.indexOf(n[0]) >= 0 && ks.indexOf(n[1]) < 0; }, [nom1, nom0], { timeout: 40000, polling: 150 }).then(() => true, () => false);
+    await dormir(1500);
+    const TN3 = await compte(NOEL);
+    t('E23-N5c ⭐⛔ une MISE À JOUR de l\'app NE re-télécharge PAS l\'image de Noël (0 envoi de plus, une seule copie dans `ft-images`)',
+      maj === true && etat.envoisN === nN && etat.envoisO === nO && TN3['ft-images'] === 1 && TN3[nom1] === 0, 'maj=' + maj + ' · noël ' + nN + '→' + etat.envoisN + ' · tiroirs=' + js(TN3));
+    /* HORS LIGNE, un jour de Noël : c'est l'image de Noël qui s'affiche, celle qui a été fournie, décodée */
+    await X.cx.setOffline(true);
+    await X.pg.reload({ waitUntil: 'load' }); await dormir(700);
+    const r = await X.pg.evaluate(async (n) => { try { const rep = await fetch(n); const buf = await rep.arrayBuffer(); const h = await crypto.subtle.digest('SHA-256', buf);
+        const vis = Array.prototype.slice.call(document.querySelectorAll('#ft-splash img')).filter((i) => getComputedStyle(i).display !== 'none')[0]; let decode = 'absent'; if (vis) { try { await vis.decode(); decode = 'ok'; } catch (e) { decode = 'ÉCHEC ' + e.name; } }
+        return { ok: rep.ok, n: buf.byteLength, sha: Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, '0')).join(''), src: vis && vis.getAttribute('src'), decode: decode, w: vis && vis.naturalWidth, h: vis && vis.naturalHeight }; } catch (e) { return { erreur: String(e) }; } }, NOEL);
+    await X.cx.setOffline(false);
+    t('E23-N5d ⭐⛔ HORS LIGNE (mode avion), un jour de Noël : l\'image servie par le service worker est celle qui a été fournie (SHA-256 et taille), c\'est elle qui est affichée, chargée ET décodée (1143×2048)',
+      !!r && r.ok === true && r.sha === NOEL_SHA && r.n === NOEL_OCTETS && r.src === NOEL && r.decode === 'ok' && r.w === 1143 && r.h === 2048, js(r));
+    /* le motif du tiroir stable reconnaît l'image de Noël (sinon elle serait dans le tiroir versionné, re-téléchargée à chaque mise à jour) */
+    const m = /const IMG_RE = (\/[^\n]*\/);/.exec(fs.readFileSync(path.join(RACINE, 'sw.js'), 'utf8'));
+    let re = null; try { re = m ? new Function('return ' + m[1])() : null; } catch (e) { re = null; }
+    t('E23-N5e ⭐ le motif `IMG_RE` du service worker reconnaît `lancement-milo-noel.webp` (tiroir stable) sans élargir le reste', !!re && re.test('/' + NOEL) && re.test('/' + IMG) && !re.test('/index.html') && !re.test('/lancement-milo.png'), 'IMG_RE=' + (m ? m[1].slice(0, 120) : 'introuvable'));
+  } finally { try { await X.cx.close(); } catch (e) {} srv.close(); }
+}
+
 /* ══════════════════════════════════════ ÉCRAN (vrai Chromium mobile) ══════════════════════════════════════ */
 async function ecran(t, b, PORT) {
   const SEUL = (process.env.E23_SEUL || '').split(',').filter(Boolean);
@@ -177,8 +256,10 @@ async function ecran(t, b, PORT) {
   const charger = async (opts) => {
     opts = opts || {};
     const W = opts.w || 430, H = opts.h || 932;
-    const cx = await b.newContext({ serviceWorkers: opts.sw ? 'allow' : 'block', viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: W < 600, hasTouch: W < 600, timezoneId: 'Europe/Paris' });
+    const cx = await b.newContext({ serviceWorkers: opts.sw ? 'allow' : 'block', viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: W < 600, hasTouch: W < 600, timezoneId: opts.tz || 'Europe/Paris' });
     await cx.route((u) => !/^http:\/\/localhost:/.test(String(u)), (rt) => rt.abort());
+    /* la DATE de la page : décalée (elle avance), jamais figée — voir DATE_PAR_DEFAUT. Posée en PREMIER, avant tout script de la page. */
+    await cx.addInitScript('(()=>{try{ const R=Date,T=' + new Date(opts.date || DATE_PAR_DEFAUT).getTime() + ',t0=R.now(),N=()=>T+(R.now()-t0); function D(...a){return a.length?new R(...a):new R(N());} D.prototype=R.prototype; Object.setPrototypeOf(D,R); D.now=N; window.Date=D; }catch(e){} })();');
     const init = Object.assign({}, STOCK, opts.stock || {});
     await cx.addInitScript('(()=>{try{ if(sessionStorage.getItem("_e23"))return; sessionStorage.setItem("_e23","1"); localStorage.clear(); const D=' + JSON.stringify(init) + '; Object.keys(D).forEach(k=>localStorage.setItem(k,D[k]));}catch(e){}})();');
     if (opts.installee !== false) await cx.addInitScript('(()=>{try{ Object.defineProperty(navigator,"standalone",{get:()=>true,configurable:true}); }catch(e){} })();');
@@ -336,6 +417,105 @@ async function ecran(t, b, PORT) {
   /* ── C5 (+ A7b) : le CACHE — l'image est téléchargée UNE fois (voir `cache`) ── */
   await garde('C5', async () => { await cache(t, charger); });
 
+  /* ═══ 🎄 NOËL (14/12/2026) — l'image de Noël du 14 au 26 décembre INCLUS, puis retour à l'originale ; MÊME durée, MÊME animation, MÊME cache ═══ */
+  /* l'état réel de ce que la personne voit : les images visibles (il doit y en avoir EXACTEMENT UNE), laquelle, et les classes posées avant la 1ʳᵉ peinture */
+  const VUE = () => { const H = document.documentElement, imgs = Array.prototype.slice.call(document.querySelectorAll('#ft-splash img')), vis = imgs.filter((i) => getComputedStyle(i).display !== 'none');
+    return { boot: H.classList.contains('ft-boot'), noel: H.classList.contains('ft-noel'), n: imgs.length, nVis: vis.length, src: vis[0] ? vis[0].getAttribute('src') : null }; };
+  const CAS_DATES = [
+    ['13/12 à 23:59:59 (Paris) — la veille : image d\'ORIGINE', '2026-12-13T23:59:59+01:00', 'Europe/Paris', false],
+    ['14/12 à 00:00:00 (Paris) — le 1ᵉʳ jour, à la seconde près : image de NOËL', '2026-12-14T00:00:00+01:00', 'Europe/Paris', true],
+    ['25/12 à midi (Paris) — le jour de Noël : image de NOËL', '2026-12-25T12:00:00+01:00', 'Europe/Paris', true],
+    ['26/12 à 23:59:59 (Paris) — le dernier jour, jusqu\'à la dernière seconde : image de NOËL', '2026-12-26T23:59:59+01:00', 'Europe/Paris', true],
+    ['27/12 à 00:00:00 (Paris) — le lendemain : retour à l\'image d\'ORIGINE', '2026-12-27T00:00:00+01:00', 'Europe/Paris', false],
+    ['15/11 — même jour du mois, autre mois : ORIGINE (le mois compte)', '2026-11-15T12:00:00+01:00', 'Europe/Paris', false],
+    ['20/01/2027 — hors période : ORIGINE', '2027-01-20T12:00:00+01:00', 'Europe/Paris', false],
+    ['20/12/2027 — l\'année d\'après : NOËL (PROPOSITION, à confirmer par Michel : la période revient chaque année)', '2027-12-20T12:00:00+01:00', 'Europe/Paris', true],
+    ['JOUR LOCAL et non UTC — 14/12 à 03:00 UTC = encore le 13/12 (19 h) à Los Angeles : ORIGINE', '2026-12-14T03:00:00Z', 'America/Los_Angeles', false],
+    ['JOUR LOCAL et non UTC — 26/12 à 12:00 UTC = déjà le 27/12 (01 h) à Auckland : ORIGINE', '2026-12-26T12:00:00Z', 'Pacific/Auckland', false],
+    ['JOUR LOCAL et non UTC — 13/12 à 23:30 UTC = déjà le 14/12 (12 h 30) à Auckland : NOËL', '2026-12-13T23:30:00Z', 'Pacific/Auckland', true]];
+  /* ── N1 : LE CHOIX DE L'IMAGE, aux bornes — jour LOCAL de l'appareil, du 14 au 26 décembre inclus ── */
+  await garde('N1', async () => {
+    for (const [nom, date, tz, noel] of CAS_DATES) {
+      const X = await charger({ date: date, tz: tz }); const porte = await retenir(X, '**/app.js');
+      try {
+        await aller(X, 'commit'); await peinte(X); await dormir(200); await geler(X);
+        const v = await X.pg.evaluate(VUE), attendu = noel ? NOEL : IMG;
+        t('E23-N1 ⭐⛔ ' + nom + ' — l\'écran est posé, EXACTEMENT UNE image est visible, et c\'est la bonne',
+          v.boot === true && v.noel === noel && v.n === 2 && v.nVis === 1 && v.src === attendu, js(v) + ' · attendu ' + attendu);
+      } finally { porte.ouvrir(); await fermer(X); }
+    }
+  });
+
+  /* ── N2 : le jour de Noël, l'image est RÉELLEMENT PEINTE et DÉCODÉE, et la CHRONOLOGIE est celle de l'écran d'origine (1,8 s tenu, 0,5 s de fondu, l'anneau finit quand le fondu commence) ── */
+  await garde('N2', async () => {
+    const chrono = async (date) => {
+      const X = await charger({ date: date }); const porte = await retenir(X, '**/app.js');
+      try {
+        await aller(X, 'commit'); await peinte(X); await dormir(500); await geler(X);
+        const im = await X.pg.evaluate(async () => { const v = Array.prototype.slice.call(document.querySelectorAll('#ft-splash img')).filter((i) => getComputedStyle(i).display !== 'none')[0]; if (!v) return { absent: true }; let d = 'ok'; try { await v.decode(); } catch (e) { d = 'ÉCHEC ' + e.name; }
+          return { src: v.getAttribute('src'), decoding: v.getAttribute('decoding'), complete: v.complete, w: v.naturalWidth, h: v.naturalHeight, decode: d }; });
+        const tm = await X.pg.evaluate(() => { const g = (n) => { const a = document.getAnimations().find((x) => x.animationName === n); if (!a) return null; const c = a.effect.getComputedTiming(); return { delai: c.delay, duree: c.duration, fin: c.endTime, remplissage: c.fill }; };
+          return { fondu: g('ftSplashFade'), anneau: g('ftArc') }; });
+        const lum = await luminance(X, await X.pg.screenshot({ type: 'png' }));
+        const e = await X.pg.evaluate(SONDE);
+        return { im, tm, lum, e };
+      } finally { porte.ouvrir(); await fermer(X); }
+    };
+    const N = await chrono(DATE_NOEL), O = await chrono(DATE_PAR_DEFAUT);
+    t('E23-N2a ⭐⛔⛔ le jour de Noël, l\'image de NOËL est RÉELLEMENT PEINTE à l\'écran (la zone haute d\'une vraie capture n\'est plus le fond uni : luminance ≥ 45, le fond seul = 9) ET DÉCODÉE avant l\'affichage (décodage synchrone, complète, décodable en 1143×2048)',
+      N.lum >= 45 && N.im.src === NOEL && N.im.decoding === 'sync' && N.im.complete === true && N.im.w === 1143 && N.im.h === 2048 && N.im.decode === 'ok', 'luminance=' + Math.round(N.lum * 10) / 10 + ' · ' + js(N.im));
+    t('E23-N2b ⭐⛔⛔ « préserve la durée, l\'animation et le comportement » : la chronologie de l\'écran de Noël est IDENTIQUE, à l\'octet près, à celle de l\'écran d\'origine (mêmes délais, mêmes durées, même remplissage) — et c\'est bien 1,8 s tenu + 0,5 s de fondu',
+      !!N.tm.fondu && !!N.tm.anneau && js(N.tm) === js(O.tm) && N.tm.fondu.delai === 1800 && N.tm.fondu.duree === 500 && N.tm.anneau.duree === 1800 && N.tm.anneau.fin === 1800 && N.tm.fondu.remplissage === 'forwards', 'Noël=' + js(N.tm) + ' · origine=' + js(O.tm));
+    t('E23-N2c ⭐ le jour de Noël l\'écran est plein écran, AU-DESSUS de tout et retient les appuis, comme celui d\'origine (aucun piège, aucun trou)',
+      N.e.existe && N.e.boot && N.e.display === 'block' && N.e.opacite === '1' && N.e.visibilite === 'visible' && N.e.couvre && N.e.dessus, js(N.e));
+  });
+
+  /* ── N3 : le jour de Noël, JAMAIS dans un simple onglet de navigateur, JAMAIS au redémarrage d'une mise à jour (les deux règles de l'écran d'origine tiennent) ── */
+  await garde('N3', async () => {
+    const A = await charger({ date: DATE_NOEL, installee: false });
+    try {
+      await aller(A, 'load'); await dormir(300);
+      const m = await A.pg.evaluate(() => { const s = document.getElementById('ft-splash'), H = document.documentElement; return { boot: H.classList.contains('ft-boot'), noel: H.classList.contains('ft-noel'), display: s ? getComputedStyle(s).display : 'absent', anim: document.getAnimations().some((a) => a.animationName === 'ftSplashFade') }; });
+      t('E23-N3a ⭐⛔ le jour de Noël, dans un simple ONGLET de navigateur (app non installée) : aucun écran, ni posé ni visible ni animé — Noël n\'ajoute pas 2,3 s devant le site', m.boot === false && m.noel === false && m.display === 'none' && m.anim === false, js(m));
+    } finally { await fermer(A); }
+    const B = await charger({ date: DATE_NOEL, stock: { ft4_just_updated: '1' } });
+    try {
+      await aller(B, 'load'); await dormir(300);
+      const m = await B.pg.evaluate(() => { const s = document.getElementById('ft-splash'), H = document.documentElement; return { boot: H.classList.contains('ft-boot'), noel: H.classList.contains('ft-noel'), display: s ? getComputedStyle(s).display : 'absent', anim: document.getAnimations().some((a) => a.animationName === 'ftSplashFade') }; });
+      t('E23-N3b ⭐⛔ le jour de Noël, au redémarrage d\'une MISE À JOUR : pas d\'écran (le rechargement automatique ne rejoue pas le démarrage — le retour de Christophe et de Michel tient aussi à Noël)', m.boot === false && m.noel === false && m.display === 'none' && m.anim === false, js(m));
+    } finally { await fermer(B); }
+  });
+
+  /* ── N4 : le CADRAGE de l'image de Noël — jamais déformée, remplit un téléphone, ENTIÈRE sur tablette ; l'anneau est posé sur le même emplacement ── */
+  await garde('N4', async () => {
+    for (const [nom, W, H, mode] of [['390×844', 390, 844, 'tel'], ['375×667', 375, 667, 'tel'], ['820×1180 (tablette)', 820, 1180, 'entier']]) {
+      const X = await charger({ w: W, h: H, date: DATE_NOEL }); const porte = await retenir(X, '**/app.js');
+      try {
+        await aller(X, 'commit'); await dormir(700);
+        const m = await X.pg.evaluate(() => { const c = document.querySelector('#ft-splash .fts-cadre'), a = document.getElementById('ft-arc'), i = document.querySelector('#ft-splash img.fts-noel');
+          if (!c || !a || !i) return null; const r = c.getBoundingClientRect(), ar = a.getBoundingClientRect(), ir = i.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, ax: ar.left + ar.width / 2, ay: ar.top + ar.height / 2, iw: ir.width, ih: ir.height, il: ir.left, it: ir.top, W: innerWidth, H: innerHeight }; });
+        if (!m) { t('E23-N4 ' + nom + ' le cadre, l\'image de Noël et l\'anneau existent', false, 'absents'); continue; }
+        const ratioNoel = 1143 / 2048;
+        const imgOk = m.ih > 0 && Math.abs(m.iw / m.ih - ratioNoel) / ratioNoel <= 0.005 && Math.abs(m.iw - m.w) <= 0.5 && Math.abs(m.ih - m.h) <= 0.5 && Math.abs(m.il - m.l) <= 0.5 && Math.abs(m.it - m.t) <= 0.5;   // l'image remplit EXACTEMENT le cadre, sans déformation
+        const attenduX = m.l + m.w * ANNEAU.x, attenduY = m.t + m.h * ANNEAU.y, anneauOk = Math.abs(m.ax - attenduX) <= 1 && Math.abs(m.ay - attenduY) <= 1;
+        const place = mode === 'tel' ? (m.l <= 0.5 && m.r >= m.W - 0.5 && m.t <= 0.5 && Math.abs(m.b - m.H) <= 0.5) : (m.l >= -0.5 && m.r <= m.W + 0.5 && m.t >= -0.5 && m.b <= m.H + 0.5 && Math.abs(m.h - m.H) <= 0.5);
+        t('E23-N4 ⭐ cadrage de NOËL à ' + nom + ' : l\'image remplit exactement le cadre, sans déformation (rapport 1143/2048 à 0,5 % près) · ' + (mode === 'tel' ? 'le bas est aligné et le téléphone est recouvert' : 'l\'image est visible ENTIÈRE') + ' · l\'anneau est posé à 1 px près sur le MÊME emplacement que sur l\'écran d\'origine',
+          imgOk && place && anneauOk, 'cadre ' + [m.l, m.t, m.w, m.h].map((v) => Math.round(v * 10) / 10).join(',') + ' · image ' + [m.il, m.it, m.iw, m.ih].map((v) => Math.round(v * 10) / 10).join(',') + ' · anneau (' + m.ax.toFixed(1) + ',' + m.ay.toFixed(1) + ') attendu (' + attenduX.toFixed(1) + ',' + attenduY.toFixed(1) + ')');
+      } finally { porte.ouvrir(); await fermer(X); }
+    }
+    /* règle d'or #9 : le bouton central « + » ne bouge pas non plus pendant l'écran de Noël */
+    const fab = (X) => X.pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(','); });
+    const A = await charger({ w: 390, h: 844, date: DATE_NOEL }); const porte = await retenir(A, '**/app.js'); let pendant, apres;
+    try { await aller(A, 'commit'); await peinte(A); await dormir(300); await geler(A); pendant = await fab(A); } catch (e) { pendant = 'ERREUR ' + e.message; }
+    porte.ouvrir();
+    try { await accueilPret(A, 12000); await A.pg.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'ftSplashFade' || a.animationName === 'ftArc').forEach((a) => a.finish())); await dormir(200); apres = await fab(A); } catch (e) { apres = 'ERREUR ' + e.message; }
+    await fermer(A);
+    t('E23-N4b ⭐ règle d\'or #9 — le jour de Noël, le bouton central « + » est EXACTEMENT au même endroit pendant l\'écran de lancement et après lui', /^[\d.,]+$/.test(String(pendant)) && pendant === apres, 'pendant=' + pendant + ' · après=' + apres);
+  });
+
+  /* ── N5 : le CACHE de l'image de Noël, et le jour de Noël HORS LIGNE (voir `cacheNoel`) ── */
+  await garde('N5', async () => { await cacheNoel(t, charger); });
+
   /* ── A8 : le BOUTON CENTRAL « + » ne bouge pas (règle d'or #9 — MESURÉ). Avant / pendant / après l'écran de lancement, et sans lui. ── */
   await garde('A8', async () => {
     const FORMATS = [[390, 844], [375, 667], [430, 932]];
@@ -356,4 +536,4 @@ async function ecran(t, b, PORT) {
   });
 }
 
-module.exports = { pur, ecran, instr, STOCK, IMG, IMG_SHA };
+module.exports = { pur, ecran, instr, STOCK, IMG, IMG_SHA, NOEL, NOEL_SHA };

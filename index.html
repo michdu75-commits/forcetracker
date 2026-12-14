@@ -44,7 +44,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 (function(){
   var ua=navigator.userAgent;
   var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // E23 : même définition que `_isStandalone()` (app.js)
-  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');}catch(e){}return;}
+  // 🎄 NOËL (14/12/2026, GO de Michel) : du 14 au 26 décembre INCLUS, jour LOCAL de l'appareil, l'écran de lancement montre l'image de Noël ; le 27 il revient tout seul à l'originale. Une seule ligne de plus
+  // ici (la classe `ft-noel`), POSÉE AVEC `ft-boot` avant la 1ʳᵉ peinture : le choix de l'image se fait donc À CHAQUE OUVERTURE, sans mise à jour (le jour change, pas le code). Mois 11 = décembre.
+  // Même durée, même animation, même cache que l'écran d'origine : seule l'image change (style.css : `html.ft-noel`). Chaque année à la même période — pour l'arrêter, retirer le test du mois ci-dessous.
+  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');var d=new Date(),j=d.getDate();if(d.getMonth()===11&&j>=14&&j<=26)document.documentElement.classList.add('ft-noel');}}catch(e){}return;}
   var isIOS=/iPhone|iPad|iPod/i.test(ua)&&!window.MSStream;
   var isAndroid=/Android/i.test(ua);
   var needsOverlay=false;
@@ -74,6 +77,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
      `decoding="sync"` : l'image est DÉCODÉE avant d'être affichée, dans la même image que l'anneau (jamais décodée « plus tard, en arrière-plan »). -->
 <div id="ft-splash" aria-hidden="true"><div class="fts-cadre">
   <img src="lancement-milo.webp" alt="" decoding="sync">
+  <img class="fts-noel" src="lancement-milo-noel.webp" alt="" decoding="sync"><!-- 🎄 Noël (15 → 26 décembre) : masquée hors période, et l'originale ci-dessus l'est pendant (style.css : `html.ft-noel`). Chargée dans tous les cas : le choix se fait par la classe, AVANT la 1ʳᵉ peinture, jamais par un changement de `src` après coup (un `src` changé laisserait entrevoir l'autre image). -->
   <svg viewBox="0 0 768 1376" preserveAspectRatio="none"><defs><linearGradient id="ft-or" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#E2D3B8"/><stop offset=".35" stop-color="#BD9B71"/><stop offset=".7" stop-color="#A98258"/><stop offset="1" stop-color="#7A5A3D"/></linearGradient></defs>
     <circle class="fts-piste" cx="384" cy="1313.5" r="18.75"/>

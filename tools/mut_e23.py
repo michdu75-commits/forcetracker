@@ -7,7 +7,7 @@ Chaque mutation REMET UN DEFAUT (ou retire une protection) ; le banc `tools/banc
 le banc vert = un temoin qui ne protege rien (R17 / R35 : « un scenario qui ne peut pas rougir ne mesure rien, il rassure »). Point de depart : 0 rouge sur
 l'arbre sain, mesure d'abord. Une ancre perimee affiche INVALIDE (jamais un faux vert).
 Chaque mutation dit dans QUELLE partie du banc elle doit etre vue : ('pur', None) source seule (instantane) · ('ecran', 'C2') ou ('ecran', 'A5,C4') — E23_SEUL.
-Lot A/C (32 mutations) : le declenchement (A01-A04) · la sortie, dont LE DEFAUT D'ORIGINE A05 (sortie liee a l'app) · la chronologie (A06-A15) · l'image peinte et decodee (A16-A19) · le cadrage (A20-A23) · le bouton « + » (A24) · le cache (A25-A30) · l'image (A31) · l'anneau (A32). Lot B (36) : le plein ecran.
+Lot A/C (32 mutations) : le declenchement (A01-A04) · la sortie, dont LE DEFAUT D'ORIGINE A05 (sortie liee a l'app) · la chronologie (A06-A15) · l'image peinte et decodee (A16-A19) · le cadrage (A20-A23) · le bouton « + » (A24) · le cache (A25-A30) · l'image (A31) · l'anneau (A32). Lot B (36) : le plein ecran. Noel (N01-N20, 14/12/2026) : le choix de l'image aux bornes (mois, 15, 26, jour local, annee), le CSS, le precache et le tiroir stable, le decodage, l'octet, la chronologie identique, l'onglet.
 Usage : python3 tools/mut_e23.py [PREFIXE[,PREFIXE...]]   (MUT_DETAIL=1 : tous les rouges · MUT_SEUL=T01 : une mutation · MUT_SANS_BASE=1 : sauter le point de depart)
 A lancer sous le garde reseau : tools/sous_garde.sh python3 tools/mut_e23.py
 """
@@ -20,8 +20,9 @@ AJOUT_OCTET = '<<AJOUT D\'UN OCTET>>'      # mutation BINAIRE : l'image n'est pl
 
 # ── ancres (le texte EXACT du code sain) ──
 # lot A / C : l'écran de lancement (correctif du 04/12/2026 : 100 % CSS, durée fixe, application installée seulement, image dans le tiroir stable)
-H_FLAG = "if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');"
-H_INSTALLEE = "if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');}catch(e){}return;}"
+H_FLAG = "if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');"
+H_NOEL = "if(d.getMonth()===11&&j>=14&&j<=26)document.documentElement.classList.add('ft-noel');"
+H_INSTALLEE = "if(isStandalone){try{" + H_FLAG + "var d=new Date(),j=d.getDate();" + H_NOEL + "}}catch(e){}return;}"
 H_CY = '<circle id="ft-arc" cx="384" cy="1313.5" r="18.75"'
 I_IMG = '<img src="lancement-milo.webp" alt="" decoding="sync">'
 C_CADRE = "aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}"
@@ -34,6 +35,12 @@ C_REDUIT = "@media (prefers-reduced-motion:reduce){html.ft-boot #ft-arc{animatio
 C_Z = "z-index:100000;background:#0B0906;"
 S_IMGRE = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo[^/]*\.webp$/;"
 S_PRECACHE = "  './lancement-milo.webp',   // E23 : l'écran de lancement — une IMAGE, donc rangée dans le tiroir STABLE `ft-images` (voir IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne\n"
+I_NOEL = '<img class="fts-noel" src="lancement-milo-noel.webp" alt="" decoding="sync">'
+NOEL_IMAGE = 'lancement-milo-noel.webp'
+C_NOEL_BASE = "#ft-splash .fts-noel{display:none}"
+C_NOEL_MONTRE = "html.ft-noel #ft-splash .fts-noel{display:block}"
+C_NOEL_CACHE = 'html.ft-noel #ft-splash img[src="lancement-milo.webp"]{display:none}'
+S_PRECACHE_NOEL = "  './lancement-milo-noel.webp',"
 S_IMGRE_AVANT = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\//;"
 S_IMGRE_STRICT = r"const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo\.webp$/;"
 S_MANQUANTES = "for (const url of IMG_ASSETS){ if (!(await cache.match(url))) missing.push(url); }"
@@ -73,13 +80,13 @@ MUT = [
     # ── lot A / C : l'ecran de lancement (correctif du 04/12/2026 : 100 % CSS, duree fixe, application installee seulement, image dans le tiroir stable) ──
     # (1) le DECLENCHEMENT : application installee seulement, jamais au redemarrage d'une mise a jour, des la 1re peinture
     ('A01 ⛔⛔ le DRAPEAU de redémarrage de mise à jour n\'est plus lu : l\'écran de lancement rejoue au redémarrage (le second logo)',
-     [(IX, H_FLAG, "document.documentElement.classList.add('ft-boot');")], 'GARDE', ('ecran', 'A5')),
+     [(IX, H_FLAG, "{document.documentElement.classList.add('ft-boot');")], 'GARDE', ('ecran', 'A5')),
     ('A02 ⛔⛔ la condition « application INSTALLÉE » est retirée : un simple onglet de navigateur subit l\'écran de lancement (2,3 s de plus devant le site)',
      [(IX, H_INSTALLEE, H_INSTALLEE.replace("if(isStandalone){", "{"))], 'GARDE', ('ecran', 'C4')),
     ('A03 ⛔⛔ le CSS ignore le drapeau (`display:block` par défaut) : l\'écran recouvre l\'app dans TOUS les contextes, redémarrage de mise à jour compris',
      [(CS, C_BASE, C_BASE.replace("display:none", "display:block"))], 'GARDE', ('ecran', 'A5,C4')),
     ('A04 ⛔ le drapeau n\'est posé qu\'avec 0,4 s de retard : la 1ʳᵉ peinture montre l\'Accueil, pas l\'écran de lancement',
-     [(IX, H_FLAG, "if(localStorage.getItem('ft4_just_updated')!=='1')setTimeout(function(){document.documentElement.classList.add('ft-boot');},400);")], 'GARDE', ('ecran', 'A1')),
+     [(IX, H_FLAG, "if(localStorage.getItem('ft4_just_updated')!=='1'){setTimeout(function(){document.documentElement.classList.add('ft-boot');},400);")], 'GARDE', ('ecran', 'A1')),
     # (2) la SORTIE : durée fixe, jamais liée à l'app (le défaut de la recette iPhone du 04/12 : sortie liée à « l'Accueil est dessiné »)
     ('A05 ⛔⛔⛔ LE DÉFAUT D\'ORIGINE : l\'écran repart dès que l\'Accueil est dessiné (sortie liée à l\'app, `app.js`) — sur un démarrage rapide il part avant que l\'image soit peinte',
      [(AP, A_GOHOME, A_GOHOME + "document.documentElement.classList.remove('ft-boot');\n")], 'GARDE', ('ecran', 'C2')),
@@ -216,6 +223,47 @@ MUT = [
      [(SC, B_TIPS, B_TIPS.replace(".concat(data.tips)", ".concat(data.tips.slice(1))"))], 'GARDE', ('ecran', 'B7')),
     ('B36 ⛔⛔ les deux conditions sont jointes par OU : la ligne s\'affiche sur tout Android (même dans un navigateur) ET sur tout plein écran (ordinateur compris)',
      [(SC, B_PEA, B_PEA.replace("&&window.matchMedia", "||window.matchMedia"))], 'GARDE', ('ecran', 'B7')),
+    # ── 🎄 NOËL (14/12/2026) : l'image de Noël du 14 au 26 décembre INCLUS (jour local), même durée, même animation, même cache ──
+    ('N01 ⛔⛔ le MOIS n\'est plus testé : du 14 au 26 de n\'importe quel mois (novembre, janvier…) l\'écran de Noël s\'affiche',
+     [(IX, H_NOEL, H_NOEL.replace("d.getMonth()===11&&", ""))], 'GARDE', ('ecran', 'N1')),
+    ('N02 ⛔⛔ la période commence le 15 : le 1ᵉʳ jour (14/12, dès 00:00:00) montre encore l\'image d\'origine',
+     [(IX, H_NOEL, H_NOEL.replace("j>=14", "j>=15"))], 'GARDE', ('ecran', 'N1')),
+    ('N03 ⛔⛔ la période commence le 13 : la veille au soir (13/12 à 23:59:59) montre déjà Noël',
+     [(IX, H_NOEL, H_NOEL.replace("j>=14", "j>=13"))], 'GARDE', ('ecran', 'N1')),
+    ('N04 ⛔⛔ la période s\'arrête le 25 : le 26 (dernier jour inclus, jusqu\'à la dernière seconde) revient à l\'image d\'origine',
+     [(IX, H_NOEL, H_NOEL.replace("j<=26", "j<=25"))], 'GARDE', ('ecran', 'N1')),
+    ('N05 ⛔⛔ la période s\'arrête le 27 : le lendemain (27/12 à 00:00:00) montre encore Noël',
+     [(IX, H_NOEL, H_NOEL.replace("j<=26", "j<=27"))], 'GARDE', ('ecran', 'N1')),
+    ('N06 ⛔⛔ le jour est lu en UTC et non en jour LOCAL : l\'écran de Noël bascule à la mauvaise heure à Los Angeles et à Auckland',
+     [(IX, H_NOEL, H_NOEL.replace("d.getMonth()", "d.getUTCMonth()").replace("j>=14&&j<=26", "d.getUTCDate()>=14&&d.getUTCDate()<=26"))], 'GARDE', ('ecran', 'N1')),
+    ('N07 ⛔ le test est limité à 2026 : l\'année d\'après (20/12/2027) l\'écran de Noël ne revient pas (la PROPOSITION annuelle — à trancher par Michel — est gardée)',
+     [(IX, H_NOEL, H_NOEL.replace("d.getMonth()===11&&", "d.getFullYear()===2026&&d.getMonth()===11&&"))], 'GARDE', ('ecran', 'N1')),
+    ('N08 ⛔⛔ le mois est décalé d\'un cran (novembre au lieu de décembre) : Noël s\'affiche en novembre et jamais en décembre',
+     [(IX, H_NOEL, H_NOEL.replace("getMonth()===11", "getMonth()===10"))], 'GARDE', ('ecran', 'N1')),
+    ('N09 ⛔⛔ la classe `ft-noel` n\'est jamais posée : l\'écran de Noël n\'apparaît jamais',
+     [(IX, H_NOEL, H_NOEL.replace("add('ft-noel')", "add('ft-noel-x')"))], 'GARDE', ('ecran', 'N1,N2,N5')),
+    ('N10 ⛔⛔ le CSS ne masque plus l\'image d\'origine pendant Noël : deux images empilées (écran faux)',
+     [(CS, C_NOEL_CACHE, "")], 'GARDE', ('ecran', 'N1')),
+    ('N11 ⛔⛔ l\'image de Noël n\'est plus masquée par défaut : elle recouvre l\'image d\'origine TOUTE l\'année',
+     [(CS, C_NOEL_BASE, "")], 'GARDE', ('ecran', 'N1')),
+    ('N12 ⛔⛔ le CSS n\'affiche plus l\'image de Noël pendant la période : l\'écran ne montre plus aucune image (fond uni et anneau seuls)',
+     [(CS, C_NOEL_MONTRE, "")], 'GARDE', ('ecran', 'N1,N2')),
+    ('N13 ⛔⛔ l\'image de Noël n\'est plus dans le précache : elle n\'existe pas hors ligne au tout premier lancement',
+     [(SW, S_PRECACHE_NOEL, "  // " + S_PRECACHE_NOEL[3:])], 'GARDE', ('ecran', 'N5')),
+    ('N14 ⛔⛔ le motif du tiroir stable ne reconnaît plus l\'image de Noël : elle est re-téléchargée à chaque mise à jour',
+     [(SW, S_IMGRE, S_IMGRE_STRICT)], 'GARDE', ('ecran', 'N5')),
+    ('N15 ⛔⛔ l\'image de Noël est décodée « plus tard » (`decoding="async"`) : elle peut arriver APRÈS le fond (écran noir, l\'anneau seul)',
+     [(IX, I_NOEL, I_NOEL.replace('decoding="sync"', 'decoding="async"'))], 'GARDE', ('pur', None)),
+    ('N16 ⛔⛔ l\'image de Noël n\'est plus celle qui a été fournie (un octet de plus)',
+     [(NOEL_IMAGE, AJOUT_OCTET, "")], 'GARDE', ('pur', None)),
+    ('N17 ⛔⛔ la page pointe vers une image de Noël qui n\'existe pas (faute de nom) : l\'écran du 14 au 26 décembre n\'a plus d\'image',
+     [(IX, I_NOEL, I_NOEL.replace("lancement-milo-noel.webp", "lancement-milo-noel-absente.webp"))], 'GARDE', ('ecran', 'N1,N2')),
+    ('N18 ⛔⛔ Noël a SA PROPRE chronologie (le fondu part à 0,6 s au lieu de 1,8 s) : « préserve la durée et l\'animation » n\'est plus vrai',
+     [(CS, C_FONDU, C_FONDU + "\nhtml.ft-noel #ft-splash{animation-delay:.6s}")], 'GARDE', ('ecran', 'N2')),
+    ('N19 ⛔⛔ l\'écran de Noël est posé aussi dans un simple ONGLET de navigateur (classes posées hors de l\'application installée)',
+     [(IX, "if(isStandalone){try{", "try{if(new Date().getMonth()===11)document.documentElement.classList.add('ft-boot','ft-noel');}catch(e){}if(isStandalone){try{")], 'GARDE', ('ecran', 'N3')),
+    ('N20 ⛔⛔ l\'image de Noël n\'a plus la taille du cadre (80 % de la largeur) : image rétrécie et décalée par rapport à l\'anneau',
+     [(CS, C_NOEL_MONTRE, C_NOEL_MONTRE + "\nhtml.ft-noel #ft-splash .fts-noel{width:80%}")], 'GARDE', ('ecran', 'N4')),
 ]
 
 BANC = os.path.join('tools', 'banc_e23.js')
