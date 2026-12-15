@@ -27,9 +27,9 @@ H_CY = '<circle id="ft-arc" cx="384" cy="1313.5" r="18.75"'
 I_IMG = '<img src="lancement-milo.webp" alt="" decoding="sync">'
 C_CADRE = "aspect-ratio:768/1376;height:max(100%,calc(100vw*1376/768))}"
 C_ENTIER = "@media (min-aspect-ratio:62/100){#ft-splash .fts-cadre{height:100%;"
-C_FONDU = "html.ft-boot #ft-splash{display:block;animation:ftSplashFade .5s ease 3s forwards}"
+C_FONDU = "html.ft-boot #ft-splash{display:block;animation:ftSplashFade .5s ease 4s forwards}"
 C_FONDU_CLES = "@keyframes ftSplashFade{from{opacity:1}to{opacity:0;visibility:hidden}}"
-C_ANNEAU = "html.ft-boot #ft-arc{animation:ftArc 3s ease-out forwards}"
+C_ANNEAU = "html.ft-boot #ft-arc{animation:ftArc 4s ease-out forwards}"
 C_ANNEAU_CLES = "@keyframes ftArc{to{stroke-dashoffset:0}}"
 C_REDUIT = "@media (prefers-reduced-motion:reduce){html.ft-boot #ft-arc{animation:none;stroke-dashoffset:0}}"
 C_Z = "z-index:100000;background:#0B0906;"
@@ -92,10 +92,10 @@ MUT = [
      [(AP, A_GOHOME, A_GOHOME + "document.documentElement.classList.remove('ft-boot');\n")], 'GARDE', ('ecran', 'C2')),
     ('A06 ⛔⛔ l\'écran repart au « load » de la page (sortie liée au chargement) : encore une sortie qui dépend de l\'app',
      [(IX, H_INSTALLEE, "window.addEventListener('load',function(){document.documentElement.classList.remove('ft-boot');});" + H_INSTALLEE)], 'GARDE', ('ecran', 'C2')),
-    ('A07 ⛔⛔ la durée tenue passe de 3 s à 0,2 s : l\'écran ne se voit plus (la chronologie n\'est plus celle que Michel a réglée)',
-     [(CS, C_FONDU, C_FONDU.replace("3s", ".2s"))], 'GARDE', ('ecran', 'C2')),
-    ('A08 ⛔ la durée tenue passe à 5 s : l\'écran retarde l\'app de 5,5 s',
-     [(CS, C_FONDU, C_FONDU.replace("3s", "5s"))], 'GARDE', ('ecran', 'C2')),
+    ('A07 ⛔⛔ la durée tenue passe de 4 s à 0,2 s : l\'écran ne se voit plus (la chronologie n\'est plus celle que Michel a réglée)',
+     [(CS, C_FONDU, C_FONDU.replace("4s", ".2s"))], 'GARDE', ('ecran', 'C2')),
+    ('A08 ⛔ la durée tenue passe à 6 s : l\'écran retarde l\'app de 6,5 s',
+     [(CS, C_FONDU, C_FONDU.replace("4s", "6s"))], 'GARDE', ('ecran', 'C2')),
     ('A09 ⛔⛔⛔ le fondu perd `forwards` : à la fin de l\'animation l\'écran REVIENT, opaque, par-dessus l\'app — pour toujours',
      [(CS, C_FONDU, C_FONDU.replace(" forwards", ""))], 'GARDE', ('ecran', 'C2')),
     ('A10 ⛔⛔⛔ l\'état final du fondu perd `visibility:hidden` : l\'écran est transparent mais reste PAR-DESSUS l\'app et retient tous les appuis',
@@ -104,8 +104,8 @@ MUT = [
      [(CS, C_FONDU, "html.ft-boot #ft-splash{display:block}")], 'GARDE', ('ecran', 'C2')),
     ('A12 ⛔⛔ l\'anneau n\'est plus animé : il reste vide pendant tout l\'écran',
      [(CS, C_ANNEAU, "html.ft-boot #ft-arc{animation:none}")], 'GARDE', ('ecran', 'C3')),
-    ('A13 ⛔ la durée de l\'anneau diverge de celle du fondu (1 s au lieu de 3 s — la durée est écrite DEUX fois dans le CSS) : l\'anneau finit avant la fin de l\'attente',
-     [(CS, C_ANNEAU, C_ANNEAU.replace("3s", "1s"))], 'GARDE', ('ecran', 'C2')),
+    ('A13 ⛔ la durée de l\'anneau diverge de celle du fondu (1 s au lieu de 4 s — la durée est écrite DEUX fois dans le CSS) : l\'anneau finit avant la fin de l\'attente',
+     [(CS, C_ANNEAU, C_ANNEAU.replace("4s", "1s"))], 'GARDE', ('ecran', 'C2')),
     ('A14 ⛔ l\'anneau perd `forwards` : il se vide d\'un coup à la fin de son animation',
      [(CS, C_ANNEAU, C_ANNEAU.replace(" forwards", ""))], 'GARDE', ('ecran', 'C2')),
     ('A15 ⛔ la règle « réduire les animations » est retirée : l\'anneau bouge malgré le réglage de la personne',
@@ -149,11 +149,13 @@ MUT = [
      [(CS, C_ANNEAU_CLES, C_ANNEAU_CLES.replace("stroke-dashoffset:0", "stroke-dashoffset:60"))], 'GARDE', ('ecran', 'C3')),
     # ── 14/12/2026 : DURÉE PORTÉE À 3 s + 0,5 s (décision de Michel, recette iPhone : « beaucoup trop bref ») ──
     ('A33 ⛔⛔⛔ RETOUR À L\'ANCIENNE DURÉE (1,8 s tenu, anneau 1,8 s) : c\'est exactement ce que Michel a jugé « beaucoup trop bref » sur son iPhone — la décision du 14/12 n\'est plus tenue',
-     [(CS, C_FONDU, C_FONDU.replace("3s", "1.8s")), (CS, C_ANNEAU, C_ANNEAU.replace("3s", "1.8s"))], 'GARDE', ('ecran', 'C2')),
-    ('A34 ⛔⛔ l\'écran tient 3 s mais l\'anneau garde l\'ancienne durée (1,8 s) : l\'anneau est plein 1,2 s avant la fin, il n\'est plus « synchronisé sur les 3 secondes »',
-     [(CS, C_ANNEAU, C_ANNEAU.replace("3s", "1.8s"))], 'GARDE', ('ecran', 'C2')),
-    ('A35 ⛔ le fondu passe de 0,5 s à 1 s (le délai reste 3 s) : l\'écran dure 4 s au lieu de 3,5 s',
+     [(CS, C_FONDU, C_FONDU.replace("4s", "1.8s")), (CS, C_ANNEAU, C_ANNEAU.replace("4s", "1.8s"))], 'GARDE', ('ecran', 'C2')),
+    ('A34 ⛔⛔ l\'écran tient 4 s mais l\'anneau garde l\'ancienne durée (1,8 s) : l\'anneau est plein 1,2 s avant la fin, il n\'est plus « synchronisé sur la durée tenue »',
+     [(CS, C_ANNEAU, C_ANNEAU.replace("4s", "1.8s"))], 'GARDE', ('ecran', 'C2')),
+    ('A35 ⛔ le fondu passe de 0,5 s à 1 s (le délai reste 4 s) : l\'écran dure 5 s au lieu de 4,5 s',
      [(CS, C_FONDU, C_FONDU.replace(".5s ease", "1s ease"))], 'GARDE', ('ecran', 'C2')),
+    ('A36 ⛔⛔⛔ RETOUR À 3 s (écran ET anneau) : c\'est ce que Michel a jugé « encore court » le 15/12 — la décision de 4 s n\'est plus tenue',
+     [(CS, C_FONDU, C_FONDU.replace("4s", "3s")), (CS, C_ANNEAU, C_ANNEAU.replace("4s", "3s"))], 'GARDE', ('ecran', 'C2')),
     # ── lot B (iPhone) : le plein écran. Chaque mutation REMET le défaut qu'un en-tête collé sous l'heure ferait voir ──
     ('B01 ⛔⛔ l\'en-tête de l\'Accueil ignore la zone sûre (12 px en dur) : le titre et les boutons passent SOUS l\'heure',
      [(CS, B_TOPBAR, "padding:12px 16px 8px;")], 'GARDE', ('ecran', 'B1')),
@@ -265,7 +267,7 @@ MUT = [
      [(NOEL_IMAGE, AJOUT_OCTET, "")], 'GARDE', ('pur', None)),
     ('N17 ⛔⛔ la page pointe vers une image de Noël qui n\'existe pas (faute de nom) : l\'écran du 14 au 26 décembre n\'a plus d\'image',
      [(IX, I_NOEL, I_NOEL.replace("lancement-milo-noel.webp", "lancement-milo-noel-absente.webp"))], 'GARDE', ('ecran', 'N1,N2')),
-    ('N18 ⛔⛔ Noël a SA PROPRE chronologie (le fondu part à 0,6 s au lieu de 3 s) : « préserve la durée et l\'animation » n\'est plus vrai',
+    ('N18 ⛔⛔ Noël a SA PROPRE chronologie (le fondu part à 0,6 s au lieu de 4 s) : « préserve la durée et l\'animation » n\'est plus vrai',
      [(CS, C_FONDU, C_FONDU + "\nhtml.ft-noel #ft-splash{animation-delay:.6s}")], 'GARDE', ('ecran', 'N2')),
     ('N19 ⛔⛔ l\'écran de Noël est posé aussi dans un simple ONGLET de navigateur (classes posées hors de l\'application installée)',
      [(IX, "if(isStandalone){try{", "try{if(new Date().getMonth()===11)document.documentElement.classList.add('ft-boot','ft-noel');}catch(e){}if(isStandalone){try{")], 'GARDE', ('ecran', 'N3')),
