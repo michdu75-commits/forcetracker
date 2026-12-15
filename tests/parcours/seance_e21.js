@@ -618,7 +618,7 @@ module.exports.ecran = async function (t, b, PORT) {
     t('E21-I06 ⛔ le marqueur interne `ecrit` n\'arrive jamais dans la séance chargée ni, donc, dans l\'historique', trace === false, '');
   });
 
-  // ═══ J. LA LISIBILITÉ DE LA PROVENANCE ET LES ANNONCES (ft-v1275 — GO de Michel du 06/12 : « les deux corrections de lisibilité de la provenance » · règle d'or #11, points 2 à 5) ═══
+  // ═══ J. LA LISIBILITÉ DE LA PROVENANCE ET LES ANNONCES (ft-v1276 — GO de Michel du 06/12 : « les deux corrections de lisibilité de la provenance » · règle d'or #11, points 2 à 5) ═══
   /* Ce que ces témoins CONDUISENT : la vraie app, une séance chargée où la ligne « Charges : … » est DESSINÉE, en sombre puis en clair, puis en mode basse vision ; les vraies listes d'annonce (`NEW_FEATURES`, `_HELP_DATA`, `_DRAWER_CONTENT`, `APP_GUIDE_SLIDES`).
      Ce qu'ils OBSERVENT : le contraste CALCULÉ (formule WCAG) du texte sur le fond réel, composé couche par couche ; la taille de police calculée ; la PRÉSENCE du message dans les quatre endroits de la règle #11 ; l'ABSENCE d'une phrase devenue fausse.
      Ce qu'ils NE COUVRENT PAS : l'écran réel d'un iPhone (rendu, ombre, luminosité), le fond en dégradé de l'en-tête de carte en mode clair (non lu : le dégradé est une image, pas une couleur), la qualité rédactionnelle (le goût reste à Michel). */
