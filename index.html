@@ -31,7 +31,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 // ═══ ÉCRAN DE LANCEMENT (E23) + « APPLICATION INSTALLÉE ? » — une seule définition, au plus tôt ═══════════════════
 // L'écran de lancement (image + anneau d'or) est 100 % CSS (style.css, `html.ft-boot`) : la ligne `ft-boot` ci-dessous ne fait que POSER LA CLASSE, avant la 1ʳᵉ peinture,
 // et plus aucun script ne le pilote — MÊME MÉCANISME QUE L'ANCIEN ÉCRAN DE L'iPHONE (ft-v362/363), celui qui « fonctionnait immédiatement » sur l'iPhone de Michel : il
-// apparaît tout de suite, reste 1,8 s (l'anneau se remplit), s'efface en 0,5 s, quoi qu'il arrive au chargement du code, de l'image ou de l'Accueil.
+// apparaît tout de suite, reste 3 s (l'anneau se remplit ; 14/12/2026 : 1,8 s était trop bref sur l'iPhone de Michel), s'efface en 0,5 s, quoi qu'il arrive au chargement du code, de l'image ou de l'Accueil.
 // Il ne concerne que l'application INSTALLÉE (iPhone, Android, fenêtre de bureau) : dans un onglet de navigateur il n'y a rien à masquer.
 // ⛔⛔ R30 — CE QUI A ÉTÉ ESSAYÉ PUIS RETIRÉ (04/12/2026). La 1ʳᵉ version d'E23 le faisait partir « dès que l'Accueil est dessiné » (une fonction appelée par app.js, un anneau
 //    avancé par les <script> chargés, des gardes au `load` et à 8 s). Recette iPhone de Michel : écran noir, anneau 0,13 s, AUCUNE image de Milo. MESURÉ : l'Accueil était

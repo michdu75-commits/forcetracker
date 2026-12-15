@@ -4,7 +4,7 @@
 
    Ce que l'écran PROMET (et que ces témoins gardent) :
      · il est LÀ à la première peinture, plein écran, au-dessus de tout (A1) ; l'IMAGE est RÉELLEMENT PEINTE et DÉCODÉE avant l'affichage (C1) ;
-     · sa durée est FIXE — 1,8 s tenu puis 0,5 s de fondu, le MÊME mécanisme que l'ancien écran de l'iPhone — et NE DÉPEND PAS de l'app : un Accueil prêt en 0,4 s ne le fait pas partir (C2) ;
+     · sa durée est FIXE — 3 s tenues puis 0,5 s de fondu (décision de Michel du 14/12/2026 : 1,8 s était « beaucoup trop bref » sur son iPhone), le MÊME mécanisme que l'ancien écran de l'iPhone — et NE DÉPEND PAS de l'app : un Accueil prêt en 0,4 s ne le fait pas partir (C2) ;
      · il ne peut JAMAIS rester ni retenir un appui : l'app ne finit jamais de charger → il part quand même, puis il est invisible ET transparent aux appuis (C2) ;
      · l'anneau se remplit PENDANT la durée, sans jamais reculer (C3) ;
      · il ne concerne QUE l'application installée : jamais un onglet de navigateur (C4), jamais le redémarrage d'une mise à jour (A5, retour de Christophe et de Michel) ;
@@ -322,7 +322,7 @@ async function ecran(t, b, PORT) {
       await aller(X, 'commit');
       const prete = await accueilPret(X, 15000);
       const e1 = await X.pg.evaluate(SONDE); await dormir(350); const e2 = await X.pg.evaluate(SONDE);
-      const enCours = (e) => e.horloge !== null && e.horloge < 1700;                       // l'échantillon tombe dans la durée tenue (sinon la machine est trop lente pour ce témoin — dit dans le détail)
+      const enCours = (e) => e.horloge !== null && e.horloge < 2900;                       // l'échantillon tombe dans la durée tenue (sinon la machine est trop lente pour ce témoin — dit dans le détail)
       const tient = (e) => e.existe && e.opacite === '1' && e.visibilite === 'visible' && e.dessus === true && e.accueil > 0;
       t('E23-C2a ⭐⛔⛔ AUCUNE sortie anticipée : l\'Accueil est prêt (`renderHome` a rempli « CE MOIS ») pendant que l\'écran de lancement est tenu → il RESTE : toujours opaque, toujours au-dessus de tout (il retient les appuis), encore 350 ms plus tard',
         prete && enCours(e1) && enCours(e2) && tient(e1) && tient(e2), 'prête=' + prete + ' · à l\'instant où l\'Accueil est prêt=' + js(e1) + ' · 350 ms plus tard=' + js(e2));
@@ -330,8 +330,8 @@ async function ecran(t, b, PORT) {
       const tm = await X.pg.evaluate(() => { const g = (n) => { const a = document.getAnimations().find((x) => x.animationName === n); if (!a) return null; const c = a.effect.getComputedTiming(); return { delai: c.delay, duree: c.duration, fin: c.endTime, remplissage: c.fill }; };
         return { fondu: g('ftSplashFade'), anneau: g('ftArc') }; });
       const f = tm.fondu, a = tm.anneau;
-      t('E23-C2b ⭐⛔ la CHRONOLOGIE : l\'écran est TENU entre 1,2 s et 2,5 s (1,8 s : le réglage de Michel pour l\'ancien écran iPhone), puis un fondu de 0,2 à 1 s qui GARDE son état final ; l\'anneau finit EXACTEMENT quand le fondu commence (la durée est écrite deux fois dans le CSS : elles bougent ensemble) ; au total moins de 3,2 s',
-        !!f && !!a && f.delai >= 1200 && f.delai <= 2500 && f.duree >= 200 && f.duree <= 1000 && f.remplissage === 'forwards' && a.remplissage === 'forwards' && a.delai === 0 && a.fin === f.delai && f.fin <= 3200, js(tm));
+      t('E23-C2b ⭐⛔ la CHRONOLOGIE : l\'écran est TENU EXACTEMENT 3 s (décision de Michel, recette iPhone), puis un fondu de 0,5 s qui GARDE son état final ; l\'anneau finit EXACTEMENT quand le fondu commence, à 3 s (la durée est écrite deux fois dans le CSS : elles bougent ensemble) ; au total 3,5 s',
+        !!f && !!a && f.delai === 3000 && f.duree === 500 && f.remplissage === 'forwards' && a.remplissage === 'forwards' && a.delai === 0 && a.fin === f.delai && a.duree === 3000 && f.fin === 3500, js(tm));
     } finally { await fermer(X); }
     /* (c) l'app NE FINIT JAMAIS de charger : l'écran part quand même, tout seul — puis il est invisible ET ne retient plus aucun appui (jamais un piège) */
     const Y = await charger({}); const arret = await retenir(Y, '**/app.js');
@@ -446,7 +446,7 @@ async function ecran(t, b, PORT) {
     }
   });
 
-  /* ── N2 : le jour de Noël, l'image est RÉELLEMENT PEINTE et DÉCODÉE, et la CHRONOLOGIE est celle de l'écran d'origine (1,8 s tenu, 0,5 s de fondu, l'anneau finit quand le fondu commence) ── */
+  /* ── N2 : le jour de Noël, l'image est RÉELLEMENT PEINTE et DÉCODÉE, et la CHRONOLOGIE est celle de l'écran d'origine (3 s tenues, 0,5 s de fondu, l'anneau finit quand le fondu commence) ── */
   await garde('N2', async () => {
     const chrono = async (date) => {
       const X = await charger({ date: date }); const porte = await retenir(X, '**/app.js');
@@ -464,8 +464,8 @@ async function ecran(t, b, PORT) {
     const N = await chrono(DATE_NOEL), O = await chrono(DATE_PAR_DEFAUT);
     t('E23-N2a ⭐⛔⛔ le jour de Noël, l\'image de NOËL est RÉELLEMENT PEINTE à l\'écran (la zone haute d\'une vraie capture n\'est plus le fond uni : luminance ≥ 45, le fond seul = 9) ET DÉCODÉE avant l\'affichage (décodage synchrone, complète, décodable en 1143×2048)',
       N.lum >= 45 && N.im.src === NOEL && N.im.decoding === 'sync' && N.im.complete === true && N.im.w === 1143 && N.im.h === 2048 && N.im.decode === 'ok', 'luminance=' + Math.round(N.lum * 10) / 10 + ' · ' + js(N.im));
-    t('E23-N2b ⭐⛔⛔ « préserve la durée, l\'animation et le comportement » : la chronologie de l\'écran de Noël est IDENTIQUE, à l\'octet près, à celle de l\'écran d\'origine (mêmes délais, mêmes durées, même remplissage) — et c\'est bien 1,8 s tenu + 0,5 s de fondu',
-      !!N.tm.fondu && !!N.tm.anneau && js(N.tm) === js(O.tm) && N.tm.fondu.delai === 1800 && N.tm.fondu.duree === 500 && N.tm.anneau.duree === 1800 && N.tm.anneau.fin === 1800 && N.tm.fondu.remplissage === 'forwards', 'Noël=' + js(N.tm) + ' · origine=' + js(O.tm));
+    t('E23-N2b ⭐⛔⛔ « préserve la durée, l\'animation et le comportement » : la chronologie de l\'écran de Noël est IDENTIQUE, à l\'octet près, à celle de l\'écran d\'origine (mêmes délais, mêmes durées, même remplissage) — et c\'est bien 3 s tenues + 0,5 s de fondu',
+      !!N.tm.fondu && !!N.tm.anneau && js(N.tm) === js(O.tm) && N.tm.fondu.delai === 3000 && N.tm.fondu.duree === 500 && N.tm.anneau.duree === 3000 && N.tm.anneau.fin === 3000 && N.tm.fondu.remplissage === 'forwards', 'Noël=' + js(N.tm) + ' · origine=' + js(O.tm));
     t('E23-N2c ⭐ le jour de Noël l\'écran est plein écran, AU-DESSUS de tout et retient les appuis, comme celui d\'origine (aucun piège, aucun trou)',
       N.e.existe && N.e.boot && N.e.display === 'block' && N.e.opacite === '1' && N.e.visibilite === 'visible' && N.e.couvre && N.e.dessus, js(N.e));
   });
