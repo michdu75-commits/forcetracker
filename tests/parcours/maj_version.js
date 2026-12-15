@@ -48,6 +48,10 @@ const ANCRE_ANCIEN = 'function _echNomQueue(name){';      // la reconnaissance �
 const N0 = +(RE_CACHE.exec(fs0.readFileSync(path0.join(RACINE, 'sw.js'), 'utf8')) || [0, 0])[1];
 const cle = (i) => 'ft-v' + (N0 + i);
 
+/* ── les IMAGES que le service worker télécharge en arrière-plan : la MÊME expression que `sw.js` (`IMG_RE`), LUE dans `sw.js` et jamais recopiée (R2 : deux copies divergeraient en silence) ── */
+const NOM_TIROIR_IMAGES = (() => { try { const m = /const IMG_CACHE\s*=\s*'([^']+)'/.exec(fs0.readFileSync(path0.join(RACINE, 'sw.js'), 'utf8')); return m ? m[1] : 'ft-images'; } catch (e) { return 'ft-images'; } })();
+const RE_IMG_SW = (() => { try { const m = /const IMG_RE\s*=\s*(\/.+\/[a-z]*)\s*;/.exec(fs0.readFileSync(path0.join(RACINE, 'sw.js'), 'utf8')); return m ? new Function('return ' + m[1])() : null; } catch (e) { return null; } })();
+
 /* ── le serveur qui PUBLIE : `etat.i` est la release servie à cet instant ── */
 function lire(rel) { return fs0.readFileSync(path0.join(RACINE, rel)); }
 function corpsDe(rel, i, memo) {
@@ -64,6 +68,10 @@ function serveur(etat) {
   return http.createServer((q, r) => {
     let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
     const f = path0.join(RACINE, p);
+    /* ⭐ LE FLUX D'IMAGES (15/12/2026, diagnostic des rouges MAJV-W/B/G7) : on NOTE chaque demande d'image — l'ANCIEN service worker les télécharge une à une (`ENSURE_PRECACHE`, dans un `waitUntil`), et tant que cet
+       événement dure, le NOUVEAU reste « installed » sans s'activer (mesuré, BUGS.md). `calmeImages` lit ces compteurs pour ne publier qu'une fois ce travail FINI. */
+    const image = !!RE_IMG_SW && RE_IMG_SW.test(p);
+    if (image) { etat.imgN = (etat.imgN || 0) + 1; etat.imgDer = Date.now(); }
     if (!f.startsWith(RACINE) || !fs0.existsSync(f) || fs0.statSync(f).isDirectory()) { r.writeHead(404); return r.end('404'); }
     const rel = p.slice(1); let corps;
     /* ARCH-08 (22/11/2026) : un fichier peut MANQUER à la publication i ≥ 1 (`etat.manque`) ou ne manquer qu'UNE fois (`etat.unefois`) — le réseau qui coupe en plein milieu d'une mise à jour */
@@ -71,8 +79,10 @@ function serveur(etat) {
     if (etat.i >= 1 && etat.unefois && etat.unefois.indexOf(p) >= 0) { etat.unefois.splice(etat.unefois.indexOf(p), 1); r.writeHead(404); return r.end('404'); }
     try { corps = (['sw.js', 'app.js', 'index.html', 'log.js'].indexOf(rel) >= 0) ? corpsDe(rel, etat.i, memo) : lire(rel); }
     catch (e) { r.writeHead(500); return r.end(String(e.message)); }
-    r.writeHead(200, { 'Content-Type': TYPES[path0.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    r.end(corps);
+    if (image) (etat.imgVus || (etat.imgVus = new Set())).add(p);
+    const envoyer = () => { r.writeHead(200, { 'Content-Type': TYPES[path0.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(corps); };
+    /* `etat.lenteurImages` (ms) simule un disque / une machine LENTE au pire moment : c'est ce qui a fait rougir le banc trois fois (11, 14 et 15/12) — voir `calmeImages`. Jamais actif par défaut. */
+    if (image && etat.lenteurImages) setTimeout(envoyer, etat.lenteurImages); else envoyer();
   });
 }
 
@@ -96,7 +106,7 @@ const PROG = { name: 'Cycle fictif', weeks: 0, startDate: '', days: [
 /* ── ouvrir un scénario : serveur + contexte (VRAI service worker) + page, posée sur la release 0 ── */
 async function ouvrir(b, opts) {
   opts = opts || {};
-  const etat = { i: 0 }, srv = serveur(etat);
+  const etat = { i: 0, lenteurImages: opts.lenteurImages || +(process.env.MAJV_LENTEUR_IMAGES || 0) }, srv = serveur(etat);
   await new Promise(r => srv.listen(0, r));
   const url = 'http://localhost:' + srv.address().port + '/';
   const ctx = await b.newContext({ serviceWorkers: 'allow', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
@@ -112,7 +122,25 @@ async function ouvrir(b, opts) {
   await pg.goto(url, { waitUntil: 'load' });
   const sc = { etat, srv, ctx, pg, url, erreurs, dehors, fermer: async () => { try { await ctx.close(); } catch (e) {} try { srv.close(); } catch (e) {} } };
   await poser(pg, 0);
+  /* `MAJV_SANS_CALME=1` retire la synchronisation (essai de DIAGNOSTIC : c'est ce qui rejoue les rouges du 11, 14 et 15/12 avec `MAJV_LENTEUR_IMAGES=<ms>`) ; jamais actif par défaut. */
+  if (!process.env.MAJV_SANS_CALME) sc.calme = await calmeImages(sc);
   return sc;
+}
+/* ⭐ L'ANCIEN SERVICE WORKER EST AU REPOS AVANT QU'ON PUBLIE (15/12/2026 — cause des rouges MAJV-W2/W3/W4-home du 11 et du 15/12, MAJV-B1…B4 du 14/12 et MAJV-G7 du 15/12 ; mesure et rejeu : BUGS.md).
+   À CHAQUE ouverture l'app envoie `ENSURE_PRECACHE` au service worker ACTIF ; dans un contexte neuf son tiroir d'images (`ft-images`) est VIDE : il télécharge ses ~220 images UNE À UNE dans un `waitUntil`
+   (≈ 7 à 11 s). Pendant ce temps le NOUVEAU service worker, pourtant installé, reste `installed` : il ne s'active — donc n'avertit la page — QU'APRÈS la dernière image (mesuré à ± 22 ms près).
+   Le banc publiait environ 0,5 s AVANT la fin de ce travail : tout ralentissement du téléchargement se retrouvait en retard de mise à jour et dépassait ses attentes (8 s, 25 s, 40 s).
+   ⛔ ON NE RALLONGE PAS CES ATTENTES (elles mesurent ce que la personne attend) : on attend ce que le scénario SUPPOSE — un service worker actif AU REPOS, comme en production, où le tiroir d'images est
+   permanent et où une mise à jour ordinaire n'a RIEN à télécharger. Au repos = (1) plus aucune image demandée depuis 1,5 s ET (2) le tiroir contient toutes les images servies. */
+async function calmeImages(sc, ms) {
+  const SILENCE = 1500, t0 = Date.now();
+  return attendre(async () => {
+    const e = sc.etat;
+    if (!e.imgN) return Date.now() - t0 > 4000;                  // aucune image demandée (arbre sans images) : il n'y a rien à attendre
+    if (Date.now() - e.imgDer < SILENCE) return false;
+    const n = await sc.pg.evaluate(async (tiroir) => { try { return (await (await caches.open(tiroir)).keys()).length; } catch (x) { return -1; } }, NOM_TIROIR_IMAGES);
+    return n >= (e.imgVus ? e.imgVus.size : 0);
+  }, ms || 150000, 250);
 }
 /* la page est « posée » quand le service worker de la release `i` la contrôle, que son cache existe et qu'elle ne se recharge plus (la 1ʳᵉ installation recharge l'app UNE fois : voulu) */
 async function poser(pg, i) {
@@ -271,6 +299,13 @@ module.exports.ecran = async function (t, b, PORT) {
       try {
         const { pg } = sc, plus = ecran === 'setup';
         await marquer(pg); await allerA(pg, ecran);
+        /* ⭐ MAJV-H1 (15/12/2026) : le témoin qui garde la SYNCHRONISATION de `ouvrir` (`calmeImages`) — il lit le SERVEUR, pas la valeur rendue par l'aide : sans l'attente, le flux d'images court encore (il s'arrête
+           ≈ 0,5 s après le moment où le banc publiait) et ce témoin rougit MÊME à vitesse normale ; il ne dépend donc pas d'une lenteur rare pour pouvoir rougir (R35). Un seul écran suffit (l'ouverture est la même). */
+        if (ecran === 'home') {
+          const silence = Date.now() - (sc.etat.imgDer || 0);
+          T('MAJV-H1 ⛔ avant de publier, l\'ANCIEN service worker est AU REPOS : plus aucune image demandée depuis ≥ 1,4 s et son tiroir d\'images est complet (sinon le nouveau reste « installé » sans s\'activer jusqu\'à la fin de ce téléchargement)',
+            sc.calme === true && (sc.etat.imgN || 0) > 0 && silence >= 1400, 'calme ' + sc.calme + ' · images demandées ' + (sc.etat.imgN || 0) + ' · silence ' + silence + ' ms · distinctes servies ' + (sc.etat.imgVus ? sc.etat.imgVus.size : 0));
+        }
         /* AVANT toute publication : l'étiquette dit déjà la vérité, et rien n'annonce de mise à jour (C1, F0) */
         let et0 = null, e0 = null;
         if (plus) {
