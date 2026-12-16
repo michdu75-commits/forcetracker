@@ -6,9 +6,10 @@ HERMÉTIQUE : aucun navigateur, aucune passe réelle, aucun réseau, aucune écr
 (clone partiel du commit courant + l'outil testé, « distant » = un dépôt nu local) et y fait « jouer » aux tranches des JOURNAUX RÉELS d'une répartie
 VALIDE (tests/passe_reprenable/p<i>.log.gz, date figée par FT_JOUR_PASSE) par la commande de BANC `PASSE_TRANCHE_CMD` — qui force le verdict
 NON VALIDE : un banc n'est jamais une preuve. Le manifeste est GELÉ (tests/passe_reprenable/manifeste.json).
+⭐ B-CONT-* (16/12/2026) : la CLASSIQUE PAR TRANCHES CONTIGUËS (passe_repartie.py --contigu, decouper_passe.js --contigu, verifier_decoupe.js --contigu, temoins.py calibrer-tranches) — mêmes règles : hermétique, un banc n'est jamais une preuve.
 Usage : python3 tools/banc_passe_reprenable.py [--seulement B-PREP-02]   → « N OK / M rouge », code 1 si un rouge.
 """
-import gzip, json, os, re, shutil, signal, subprocess, sys, tempfile, time
+import gzip, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(RACINE, 'tests', 'passe_reprenable')
@@ -45,8 +46,11 @@ git('config', 'user.name', 'banc'); git('config', 'user.email', 'banc@example.in
 HEAD0 = run('git', '-C', RACINE, 'rev-parse', 'HEAD').stdout.strip()
 git('sparse-checkout', 'set', '--no-cone', '/tools/', '/tests/')
 git('checkout', '-q', '--detach', HEAD0)
-for nom in ('passe_repartie.py', 'temoins.py'):                 # l'OUTIL TESTÉ = celui du dépôt de travail (même non commité)
+for nom in ('passe_repartie.py', 'temoins.py', 'decouper_passe.js', 'verifier_decoupe.js'):                 # l'OUTIL TESTÉ = celui du dépôt de travail (même non commité)
     shutil.copy(os.path.join(RACINE, 'tools', nom), os.path.join(REPO, 'tools', nom))
+shutil.copy(os.path.join(RACINE, 'tests', 'parcours', 'coupures-3.json'), os.path.join(REPO, 'tests', 'parcours', 'coupures-3.json'))
+for decl in filter(None, os.environ.get('BANC_REMPLACE', '').split(';')):      # contrôle négatif d'un AUTRE outil (nom=chemin du fichier muté) — voir tools/mut_passe_reprenable.py
+    nom_, chemin_ = decl.split('=', 1); shutil.copy(chemin_, os.path.join(REPO, 'tools', nom_))
 if os.environ.get('BANC_OUTIL'):                                # contrôle négatif : le garde de mutations (tools/mut_passe_reprenable.py) injecte l'outil MUTÉ
     shutil.copy(os.environ['BANC_OUTIL'], os.path.join(REPO, 'tools', 'passe_repartie.py'))
 git('add', '-A'); git('commit', '-q', '--allow-empty', '-m', 'banc : outil testé')
@@ -93,7 +97,10 @@ def tuer(proc):
     except OSError: pass
     proc.wait()
 def modifier_etat(J, f):
-    e = etat(J); f(e); json.dump(e, open(os.path.join(J, 'etat.json'), 'w', encoding='utf-8'))
+    e = etat(J)
+    try: f(e)
+    except (KeyError, IndexError): pass          # l'outil a refusé de jouer (aucune tentative) : le témoin suivant rougit, le banc ne plante pas
+    json.dump(e, open(os.path.join(J, 'etat.json'), 'w', encoding='utf-8'))
 def mtimes(J):
     out = []
     for i in range(3):
@@ -232,6 +239,165 @@ try:
 except (OSError, ValueError): pass
 c, s = lancer(J, CAT)
 temoin('B-PREP-12', 'un sceau d\'un AUTRE jour de Paris que celui du registre : ⑩ ❌ « sceaux incohérents » (une passe à cheval sur deux jours n\'est pas une passe)', '❌ ⑩' in s and 'sceaux incohérents' in s and 'p1 : jour_paris' in s, s[-400:])
+
+# ═══ B-CONT : LA CLASSIQUE PAR TRANCHES CONTIGUËS (16/12/2026) ═════════════════════════════════════════════════════
+CONT = ('--contigu',)
+def part_cont(J, i, champ):
+    try: return etat(J)['tranches'][str(i)]['tentatives'][-1].get(champ)
+    except (KeyError, IndexError): return None      # l'outil a refusé de jouer : le témoin rougit, le banc ne plante pas
+def mode_passe(J):
+    try: return json.load(open(os.path.join(J, 'PASSE.json'), encoding='utf-8')).get('mode')
+    except (OSError, ValueError): return None
+def sceau_oct(J, i): return lire_octets(os.path.join(J, 'p%d.sceau.json' % i))
+
+# B-CONT-01 : --tranches n'en joue que certaines, et une passe INCOMPLÈTE n'a AUCUN verdict (code 4)
+J = os.path.join(TMP, 'k01'); c, s = lancer(J, CAT, extra=CONT + ('--tranches', '0'))
+temoin('B-CONT-01a', '--contigu --tranches 0 : seule la tranche 0 est jouée et scellée ; « PASSE INCOMPLÈTE », code 4, AUCUN verdict (ni valide ni rouge), aucun PASSE.json',
+       c == 4 and 'PASSE INCOMPLÈTE : 1 tranche(s) scellée(s) sur 3' in s and statuts(J) == {0: 'scellee', 1: 'a_faire', 2: 'a_faire'} and verdict_passe(J) is None and 'VALIDE' not in s.replace('NON VALIDE', ''), s[-500:])
+temoin('B-CONT-01b', 'une passe incomplète laisse l\'arbre PROPRE (copies retirées) et ne lance aucune autre tranche', propre() and nb(J, 1) == 0 and nb(J, 2) == 0)
+sc0 = sceau_oct(J, 0)
+c, s = lancer(J, CAT, extra=CONT)
+temoin('B-CONT-02a', 'la MÊME commande sans --tranches rejoue les seules tranches 1 et 2 (la 0 garde son unique tentative et son sceau, octet pour octet)',
+       nb(J, 0) == 1 and nb(J, 1) == 1 and nb(J, 2) == 1 and sceau_oct(J, 0) == sc0 != b'' and 'REPRISE : 1 tranche(s) scellée(s)' in s, s[:600])
+temoin('B-CONT-02b', 'toutes les conditions parlent ⓪ ③ ④b ⑥ ⑦ ⑧ ⑨ ⑩ (9 876 identités), le total dit « PAR TRANCHES » et « classique par tranches contiguës »',
+       all(('✅ ' + x) in s for x in ('⓪', '⑥', '⑦', '⑩', '⑧', '③', '④b')) and not re.search(r'^\s*❌', s, re.M) and 'les 9876 témoins attendus' in s and 'TOTAL PAR TRANCHES' in s
+       and 'classique par tranches contiguës' in s and 'équivalent séquentiel : 9876' in s, s[-900:])
+temoin('B-CONT-02c', 'un banc n\'est JAMAIS une preuve : verdict forcé « PASSE CLASSIQUE PAR TRANCHES NON VALIDE », code 1 ; PASSE.json dit mode « contigu »',
+       c == 1 and '⛔ PASSE CLASSIQUE PAR TRANCHES NON VALIDE' in s and 'passe de banc, JAMAIS une preuve' in s and verdict_passe(J) == 'NON VALIDE'
+       and mode_passe(J) == 'contigu', s[-400:])
+temoin('B-CONT-02d', 'arbre PROPRE à l\'arrivée', propre())
+
+# B-CONT-03 : les tranches tournent UNE À LA FOIS, et chacune a SA propre horloge (D031S-VIII ② exige l'heure de référence À SON DÉPART)
+J = os.path.join(TMP, 'k03'); trc = os.path.join(TMP, 'trace-k03'); c, s = lancer(J, cmd_trace(trc), extra=CONT)
+iv = intervalles(trc)
+temoin('B-CONT-03a', 'les trois tranches tournent l\'une APRÈS l\'autre par défaut (aucun chevauchement mesuré), « 3 tranches CONTIGUËS (1 à la fois) »',
+       len(iv) == 3 and not chevauchement(iv) and '3 tranches CONTIGUËS (1 à la fois)' in s and '✅ ⑩' in s, s[:400])
+hor = [part_cont(J, i, 'horloge') or {} for i in range(3)]
+temoin('B-CONT-03b', 'l\'horloge est RECALCULÉE au départ de CHAQUE tranche (référence 08:00 pour toutes, décalages tous différents) et inscrite dans le registre',
+       all(h.get('FT_HORLOGE_REF') == '08:00' for h in hor) and len({h.get('FT_HORLOGE_DECALAGE_MS') for h in hor}) == 3, str(hor))
+
+# B-CONT-04 : refus d'options incohérentes (rien ne tourne, aucun registre)
+J = os.path.join(TMP, 'k04a'); c, s = lancer(J, CAT, extra=CONT + ('--travailleurs', '2'))
+temoin('B-CONT-04a', '--contigu --travailleurs 2 : REFUSÉ (« UNE À LA FOIS »), rien ne tourne', c != 0 and 'UNE À LA FOIS' in s and not os.path.exists(os.path.join(J, 'etat.json')), s[-300:])
+J = os.path.join(TMP, 'k04b'); c, s = lancer(J, CAT, extra=('--tranches', '0'))
+temoin('B-CONT-04b', '--tranches sans --contigu : REFUSÉ (une passe répartie joue toutes ses tranches), rien ne tourne', c != 0 and 'ne vaut qu\'avec --contigu' in s and not os.path.exists(os.path.join(J, 'etat.json')), s[-300:])
+
+# B-CONT-05 : la reprise exige les MÊMES coupures et le MÊME mode
+J = os.path.join(TMP, 'k05'); lancer(J, CAT, extra=CONT + ('--tranches', '0'))
+modifier_etat(J, lambda e: e.update({'repartition_sha256': '0' * 64}))          # les coupures ne sont plus celles du premier départ
+c, s = lancer(J, CAT, extra=CONT)
+temoin('B-CONT-05a', 'reprise REFUSÉE si les coupures ne sont plus celles du premier départ (une passe ne mélange pas deux découpages) : rien ne tourne', c == 1 and 'REPRISE REFUSÉE' in s and 'répartition' in s and nb(J, 1) == 0, s[-300:])
+J = os.path.join(TMP, 'k05b'); lancer(J, CAT)
+c, s = lancer(J, CAT, extra=CONT)
+temoin('B-CONT-05b', 'un état de passe RÉPARTIE ne se reprend jamais en mode contigu (« mode » changé) : REFUSÉ', c == 1 and 'REPRISE REFUSÉE' in s and 'mode' in s, s[-300:])
+
+# B-CONT-06 : un rouge n'est JAMAIS rejoué, et il arrête la suite ; une interruption brutale ne rejoue que la tranche inachevée
+J = os.path.join(TMP, 'k06')
+rouge1 = 'if [ {i} = 1 ]; then sed "0,/^ *✅/s//  ❌/" %s/p1.log; else cat %s/p{i}.log; fi' % (F, F)
+c, s = lancer(J, rouge1, extra=CONT)
+e = etat(J)['tranches']
+temoin('B-CONT-06a', 'tranche 1 au journal falsifié : « echec », jamais scellée ; la tranche 2 n\'est JAMAIS lancée (passe arrêtée)', e['1']['statut'] == 'echec' and e['2']['tentatives'] == [] and not os.path.exists(os.path.join(J, 'p1.sceau.json')) and c == 1, s[-400:])
+c2, s2 = lancer(J, CAT, extra=CONT)
+temoin('B-CONT-06b', 'relancée avec une commande propre : REFUSÉE (« jamais rejouée pour avoir du vert »), tentative inchangée', c2 == 1 and 'jamais rejouée pour avoir du vert' in s2 and nb(J, 1) == 1, s2[-300:])
+J = os.path.join(TMP, 'k07')
+p = lancer(J, cmd_bloque, attendre=False, extra=CONT)
+pret = attendre_etat(J, lambda e: e['tranches']['0']['statut'] == 'scellee' and e['tranches']['1']['statut'] == 'en_cours')
+sc0 = sceau_oct(J, 0); tuer(p)
+modifier_etat(J, lambda e: e['tranches']['1']['tentatives'][-1].update({'boot_id': 'ancien-demarrage'}))
+c, s = lancer(J, CAT, extra=CONT)
+temoin('B-CONT-07', 'tué pendant la tranche 1 : la reprise rejoue la 1 (puis la 2) et PAS la 0 (même sceau), le verdict DIT « 1 tranche rejouée, 1 redémarrage constaté »',
+       pret and nb(J, 0) == 1 and nb(J, 1) == 2 and nb(J, 2) == 1 and sceau_oct(J, 0) == sc0 != b'' and 'REPRISE : 1 tranche(s) rejouée(s) après interruption, 1 redémarrage(s)' in s and '✅ ⑩' in s, s[-700:])
+
+# B-CONT-10 : LE DÉCOUPEUR ET SON VÉRIFICATEUR sur le VRAI runner (aucun navigateur)
+def node(*a, cwd=None): return run('node', *a, cwd=cwd or REPO, env=dict(os.environ, NODE_OPTIONS=''), check=False)
+DEC = ['tools/decouper_passe.js', 'tests/parcours/runner.js', '3', '--contigu', 'tests/parcours/coupures-3.json']
+r = node(*DEC, '--simuler'); bil = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+temoin('B-CONT-10a', 'le vrai runner se coupe en 3 tranches CONTIGUËS (2 coupures croissantes), mode « contigu »', r.returncode == 0 and bil.get('mode') == 'contigu' and len(bil.get('coupures', [])) == 2 and bil['coupures'][0] < bil['coupures'][1], r.stderr[-300:])
+r = node(*DEC); v = node('tools/verifier_decoupe.js', 'tests/parcours/runner.js', '3', '--contigu'); vj = json.loads(v.stdout) if v.stdout.strip() else {}
+temoin('B-CONT-10b', 'les copies sont CONFORMES : rien d\'oublié, rien de doublé hors infrastructure, ordre des tranches respecté (verificateur : 0 erreur)', r.returncode == 0 and v.returncode == 0 and vj.get('erreurs') == [] and vj.get('jouees_une_fois', 0) > 800, (v.stdout + v.stderr)[-400:])
+MUTJS = os.path.join(TMP, 'mut_decoupe.js')
+with open(MUTJS, 'w', encoding='utf-8') as f:
+    f.write("""'use strict';
+const acorn=require('/opt/node-tools/node_modules/acorn'),fs=require('fs');
+const [R,M]=process.argv.slice(2);
+const f=(p)=>'tests/parcours/runner.part-3-'+p+'.js';
+const main=(src)=>{const ast=acorn.parse(src,{ecmaVersion:'latest',sourceType:'script',allowAwaitOutsideFunction:true});for(const st of ast.body){if(st.type!=='ExpressionStatement')continue;let e=st.expression;while(e&&e.type==='CallExpression'&&e.callee.type==='MemberExpression')e=e.callee.object;if(e&&e.type==='CallExpression'&&/FunctionExpression|ArrowFunctionExpression/.test(e.callee.type)&&e.callee.async)return e.callee.body;}};
+const src=fs.readFileSync(R,'utf8');const S=main(src).body;
+const edit=(p,i,txt)=>{const s=fs.readFileSync(f(p),'utf8');const T=main(s).body;fs.writeFileSync(f(p),s.slice(0,T[i].start)+txt+s.slice(T[i].end));};
+const tx=(i)=>src.slice(S[i].start,S[i].end);
+if(M==='oubli') edit(0,100,';');
+if(M==='doublon') edit(1,700,tx(700));
+if(M==='reecrite') edit(0,100,tx(100)+' ;/*reecrite*/ 0');
+if(M==='ordre'){ edit(0,100,';'); edit(1,100,tx(100)); }
+""")
+attendu = {'oubli': '③ OUBLIÉE', 'doublon': '③ DOUBLÉE', 'reecrite': '② copie', 'ordre': '⑤ ORDRE'}
+for m_, motif in attendu.items():
+    node(*DEC); node(MUTJS, 'tests/parcours/runner.js', m_)
+    v = node('tools/verifier_decoupe.js', 'tests/parcours/runner.js', '3', '--contigu'); vj = json.loads(v.stdout) if v.stdout.strip() else {'erreurs': ['sortie illisible']}
+    temoin('B-CONT-10c-' + m_, 'le vérificateur ROUGIT (code 1, « %s ») quand une copie est faussée : %s' % (motif, {'oubli': 'instruction oubliée', 'doublon': 'instruction rejouée dans deux copies', 'reecrite': 'instruction réécrite', 'ordre': 'instruction déplacée hors de l\'ordre'}[m_]),
+           v.returncode == 1 and any(motif in x for x in vj['erreurs']), (v.stdout + v.stderr)[-300:])
+for i in range(3):
+    try: os.remove(part(i))
+    except OSError: pass
+
+# B-CONT-11 : les REFUS du découpeur (fermé par défaut)
+def refus(ancres_json, K='3'):
+    ch = os.path.join(TMP, 'a.json'); open(ch, 'w', encoding='utf-8').write(ancres_json)
+    r = node('tools/decouper_passe.js', 'tests/parcours/runner.js', K, '--contigu', ch, '--simuler'); return r.returncode, r.stderr
+c, e = refus('{"ancres": ["./accueil_mini.js", "./profil_atypique.js"]}')
+temoin('B-CONT-11a', 'une coupure qui sépare deux appels d\'un MÊME module est REFUSÉE (état du module : « éclaté entre les tranches »)', c == 3 and 'éclaté entre les tranches' in e, e)
+c, e = refus('{"ancres": ["./accueil_mini.js", "./inexistant.js"]}')
+temoin('B-CONT-11b', 'une ancre introuvable est REFUSÉE', c == 3 and 'ancre introuvable' in e, e)
+c, e = refus('{"ancres": ["./sec_f2f3.js", "./accueil_mini.js"]}')
+temoin('B-CONT-11c', 'des ancres qui ne suivent pas l\'ordre du runner sont REFUSÉES', c == 3 and 'non croissantes' in e, e)
+c, e = refus('{"ancres": ["./accueil_mini.js"]}')
+temoin('B-CONT-11d', 'un nombre de tranches qui n\'est pas « ancres + 1 » est REFUSÉ', c == 3 and 'K devrait valoir' in e, e)
+SYN = os.path.join(TMP, 'syn'); os.makedirs(SYN)
+def syn(corps_b):
+    return ("'use strict';\n(async () => {\n  const t = () => {}; const PORT = 1; const ROOT = '.'; const fs = require('fs'), path = require('path'); const chromium = null;\n"
+            "  const b = { close: async () => {} }; const srv = { close() {} };\n  const D031S = { debut: async () => {}, fin: async () => {} }; const _fermeNav = b.close;\n"
+            "  b.close=async(...a)=>{ await D031S.fin(t); return _fermeNav(...a); };\n  { await D031S.debut(t, b, PORT, chromium); }\n  const p = {}; let compteur = 0;\n  await p.addInitScript(() => {});\n"
+            "  console.log('\\n═══ BLOC A ═══'); compteur += 1; p.x = compteur;\n  await require('./m1.js').ecran(t, b, PORT);\n  await require('./m2.js').ecran(t, b, PORT);\n  console.log('\\n═══ BLOC B ═══'); %s\n"
+            "  await b.close();\n  srv.close();\n  console.log('\\n════ TOTAL CROISÉ : 0 ✅ · 0 ❌ ════');\n  process.exit(0);\n})();\n") % corps_b
+def syn_decoupe(corps_b):
+    open(os.path.join(SYN, 'runner.js'), 'w', encoding='utf-8').write(syn(corps_b)); open(os.path.join(SYN, 'c.json'), 'w', encoding='utf-8').write('{"ancres": ["./m2.js"]}')
+    r = node(os.path.join(REPO, 'tools', 'decouper_passe.js'), os.path.join(SYN, 'runner.js'), '2', '--contigu', os.path.join(SYN, 'c.json'), '--simuler'); return r.returncode, r.stderr + r.stdout
+c, e = syn_decoupe("compteur += 1;")
+temoin('B-CONT-12a', 'une coupure qui traverserait un ÉTAT de la chaîne (une variable de la page partagée touchée avant ET après la coupure) est REFUSÉE', c == 3 and 'la variable « compteur » est touchée' in e, e)
+c, e = syn_decoupe("const q = 2; q + 1;")
+temoin('B-CONT-12b', 'la MÊME structure sans état partagé à travers la coupure est ACCEPTÉE (le refus de 12a vient bien de l\'état, pas de la structure)', c == 0 and '"mode": "contigu"' in e, e)
+
+# B-CONT-20 : le CALIBRAGE CROISÉ d'une classique par tranches (temoins.py calibrer-tranches)
+def fabriquer(nom, mode, sous=None, commit=None, fin=None):
+    d = os.path.join(TMP, nom); os.makedirs(d, exist_ok=True); jr = {}
+    for i in range(3):
+        brut = open(os.path.join(F, 'p%d.log' % i), 'rb').read()
+        if sous and i == sous[0]: brut = brut.replace(sous[1].encode(), sous[2].encode(), 1)
+        open(os.path.join(d, 'p%d.log' % i), 'wb').write(brut); jr['p%d.log' % i] = hashlib.sha256(brut).hexdigest()
+    json.dump({'version': 1, 'mode': mode, 'commit': commit or HEAD0, 'K': 3, 'jour': '2026-12-04', 'verdict': 'VALIDE', 'verdict_hors_identites': True, 'journaux': jr}, open(os.path.join(d, 'PASSE.json'), 'w', encoding='utf-8'))
+    return d
+def calibrer_t(src, croix, nom_man='m.json', extra=()):
+    man = os.path.join(TMP, nom_man)
+    r = run(sys.executable, os.path.join(REPO, 'tools', 'temoins.py'), 'calibrer-tranches', src, '--commit', HEAD0, '--croiser', croix, '--manifeste', man, *extra, cwd=REPO, env=ENV_BASE, check=False)
+    return r.returncode, r.stdout + r.stderr, man
+C_OK, R_OK = fabriquer('kc', 'contigu'), fabriquer('kr', 'reparti')
+c, s, man = calibrer_t(C_OK, R_OK)
+mj = json.load(open(man, encoding='utf-8')) if os.path.exists(man) else {}
+temoin('B-CONT-20a', 'classique par tranches + répartie du même commit, mêmes identités : le manifeste est ÉCRIT, avec ses deux sources et son mode', c == 0 and 'classique par tranches contiguës' in (mj.get('calibre') or {}).get('mode', '')
+       and set((mj.get('calibre') or {}).get('sources', {})) == {'repartie', 'classique_tranches'} and sum(mj.get('passe', {}).values()) > 9000, s[-400:])
+c, s, _ = calibrer_t(R_OK, R_OK, 'm2.json')
+temoin('B-CONT-20b', 'une source « classique par tranches » qui n\'est pas une passe CONTIGUË est REFUSÉE', c != 0 and 'n\'est pas une classique par tranches contiguës' in s and not os.path.exists(os.path.join(TMP, 'm2.json')), s[-300:])
+c, s, _ = calibrer_t(C_OK, fabriquer('kc2', 'contigu'), 'm3.json')
+temoin('B-CONT-20c', 'deux sources de MÊME nature (deux classiques par tranches) ne se recoupent pas : REFUSÉ', c != 0 and 'passe RÉPARTIE' in s and not os.path.exists(os.path.join(TMP, 'm3.json')), s[-300:])
+c, s, _ = calibrer_t(fabriquer('kc3', 'contigu', commit='deadbeef'), R_OK, 'm4.json')
+temoin('B-CONT-20d', 'deux arbres différents ne se recoupent pas : REFUSÉ (commit)', c != 0 and 'deux arbres différents' in s and not os.path.exists(os.path.join(TMP, 'm4.json')), s[-300:])
+d5 = fabriquer('kc4', 'contigu')
+with open(os.path.join(d5, 'p1.log'), 'a', encoding='utf-8') as f: f.write('\n')
+c, s, _ = calibrer_t(d5, R_OK, 'm5.json')
+temoin('B-CONT-20e', 'un journal modifié après la passe (empreinte) est REFUSÉ', c != 0 and 'empreinte' in s and not os.path.exists(os.path.join(TMP, 'm5.json')), s[-300:])
+lib = next(l for l in open(os.path.join(F, 'p1.log'), encoding='utf-8').read().split('\n') if re.match(r'^\s+✅ B-', l))
+c, s, _ = calibrer_t(fabriquer('kc5', 'contigu', sous=(1, lib, lib.replace('✅ B-', '✅ B-AUTRE-', 1))), R_OK, 'm6.json')
+temoin('B-CONT-20f', 'deux exécutions qui ne jouent pas les mêmes témoins (un libellé de l\'une ne se retrouve pas dans l\'autre) : REFUSÉ', c != 0 and 'ne jouent pas les mêmes témoins' in s and not os.path.exists(os.path.join(TMP, 'm6.json')), s[-400:])
 
 shutil.rmtree(TMP, ignore_errors=True)
 print('\n%d OK / %d rouge' % (ok_n, ko_n))

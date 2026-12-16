@@ -7,10 +7,12 @@
    ③ chaque instruction est jouée au moins une fois sur l'ensemble des copies (rien d'OUBLIÉ), et une instruction jouée
       dans plus d'une copie appartient à la liste fermée de l'infrastructure (rien de DOUBLÉ en dehors d'elle) ;
    ④ chaque appel de module awaité est joué exactement une fois, et tous les appels d'un même module dans la même copie.
-   Usage : node tools/verifier_decoupe.js <runner.js> <K>   (les copies sont lues à côté du runner) — code 0 = conforme */
+   ⑤ (avec --contigu, découpe en tranches CONSÉCUTIVES) ORDRE : parmi les instructions jouées dans UNE seule copie, la copie ne décroît jamais quand l'indice croît — chaque tranche est un
+      intervalle de l'ordre d'origine, et les tranches se suivent dans cet ordre.
+   Usage : node tools/verifier_decoupe.js <runner.js> <K> [--contigu]   (les copies sont lues à côté du runner) — code 0 = conforme */
 'use strict';
 const acorn = require('/opt/node-tools/node_modules/acorn'), fs = require('fs'), path = require('path');
-const [RUNNER, K_] = process.argv.slice(2); const K = +K_;
+const [RUNNER, K_, OPT] = process.argv.slice(2); const K = +K_;
 const lire = (f) => fs.readFileSync(f, 'utf8');
 const principale = (src) => {
   const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowAwaitOutsideFunction: true });
@@ -53,6 +55,12 @@ for (let i = 0; i < S.length; i++) {
   }
 }
 for (const [m, ps] of Object.entries(mods)) if (ps.size !== 1) erreurs.push('④ module ' + m + ' éclaté sur les copies ' + [...ps]);
+if (OPT === '--contigu') {      // ⑤ ORDRE
+  let prec = -1, iPrec = -1;
+  for (let i = 0; i < S.length; i++) { if (joue[i].length !== 1) continue; const c = joue[i][0];
+    if (c < prec) erreurs.push('⑤ ORDRE : l\'instruction ' + i + ' est dans la copie ' + c + ' alors que l\'instruction ' + iPrec + ' (avant elle) est dans la copie ' + prec);
+    if (c > prec) { prec = c; iPrec = i; } }
+}
 const bilan = { K, instructions: S.length, jouees_partout: joue.filter((j) => j.length === K).length,
   jouees_une_fois: joue.filter((j) => j.length === 1).length, modules_awaites: Object.keys(mods).length,
   par_copie: [...Array(K).keys()].map((p) => joue.filter((j) => j.includes(p)).length), erreurs };

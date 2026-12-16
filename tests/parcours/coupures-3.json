@@ -1,0 +1,4 @@
+{
+ "_lisez_moi": "Coupures de la classique par tranches contiguës (docs/D031-ACCELEREE.md §11) : la coupure précède le PREMIER appel awaité du module nommé. 3 tranches = la chaîne (page partagée, jamais coupée) · les modules jusqu'à sec_f2f3 (exclu) · le reste et les contrôles de source. Équilibre mesuré le 16/12/2026 : 20,2 · 53,5 · 47,0 min.",
+ "ancres": ["./accueil_mini.js", "./sec_f2f3.js"]
+}

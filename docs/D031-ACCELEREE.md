@@ -304,3 +304,28 @@ sorte demande `--accepter-retraits`.
 
 **Retour arrière** : `FT_HORLOGE=reel` rend le comportement d'avant sans rien retirer ; retirer le chantier = `git revert` du commit (outillage de test
 seulement : aucun fichier de l'application).
+
+## 11. La classique PAR TRANCHES CONTIGUËS (16/12/2026) — ✅ OUTIL QUALIFIÉ EN LOCAL · adoptée par le GO de Michel du 16/12 (« FINALISATION IMPÉRATIVE E21 »)
+> **Pourquoi** : la classique d'un seul tenant (`tools/passe_valide.sh`, un seul processus) dépasse la limite de **2 h** d'une tâche suivie (117 min le 28/11, **plus de 2 h le 16/12** : coupée à 85 %, sans verdict).
+> Une passe qui ne peut plus finir ne protège plus rien. Étude, mesures et preuves : `BUGS.md` §188 ; rapport `N2-ETUDE-DECOUPAGE-CLASSIQUE-RAPPORT-2026-12-16` (Drive).
+```bash
+python3 tools/passe_repartie.py 3 <dossier> --contigu --tranches 0        # 1 tranche = 1 tâche suivie (≈ 20 / 54 / 47 min mesurées le 16/12)
+python3 tools/passe_repartie.py 3 <dossier> --contigu --tranches 1        # … la MÊME commande, tranche suivante (relancer = reprendre)
+python3 tools/passe_repartie.py 3 <dossier> --contigu --tranches 2        # la dernière tranche rend le VERDICT (⓪ ③ ④ ⑥ ⑦ ⑧ ⑨ ⑩)
+python3 tools/temoins.py calibrer-tranches <dossier classique> --commit <SHA> --croiser <dossier répartie du MÊME commit>
+python3 tools/banc_passe_reprenable.py        # le banc hermétique : 63 témoins (30 B-PREP + 33 B-CONT) · python3 tools/mut_passe_reprenable.py  # la garde de mutations : 20 MP + 22 MC rougissent, 2 MQ équivalentes ne rougissent rien
+```
+- **Ce que c'est** : le runner est coupé en **K tranches CONSÉCUTIVES, dans son ordre d'origine** (`tests/parcours/coupures-3.json` : la coupure précède le **premier appel** du module nommé, par **ancre**, jamais par indice).
+  Tranche 0 = infrastructure + **toute la chaîne** (page partagée `p`, jamais coupée) ; tranches 1 et 2 = les modules, dans l'ordre ; contrôles de source d'après la fermeture = dernière tranche. Chaque tranche est
+  jouée **seule**, **une à la fois**, **scellée** (mêmes sceaux et même reprise que le §9), avec **son horloge recalculée à son départ** (le témoin `D031S-VIII ②` exige l'heure de référence À SON DÉPART).
+- **Ce qui est fermé par défaut** (le découpeur REFUSE, code 3) : une coupure avant la preuve du garde ou après la fermeture · qui sépare deux appels d'un même module (état du module) · après un contrôle du garde · et **toute
+  variable de la fonction principale touchée par deux tranches** — c'est ce qui interdit de couper la chaîne. Le vérificateur de découpe ajoute **⑤ ORDRE** (les tranches se suivent dans l'ordre du runner).
+- **Ce qui ne change PAS** : les témoins, leur texte, leur couverture, les identités (⑨), les huit conditions (+⑩), l'arbre propre, le distant prouvé deux fois, le jour UTC et Paris. Une passe **incomplète** ne dit JAMAIS « valide »
+  (code 4). Un rouge n'est JAMAIS rejoué. `--calibrer`/`calibrer-tranches` exigent une source **croisée** d'une autre nature (la répartie du même commit).
+- ⛔ **LA LIMITE, dite** : une **dépendance d'ordre qui traverserait une coupure** n'est plus vue (la classique d'un seul tenant la voyait). Aujourd'hui elle est **prouvée absente** — trois topologies concordent (un seul processus
+  sur 85 % de la passe · répartie en 3 processus · 3 tranches contiguës : 10 438 témoins, **0 écart** après les 3 règles d'horloge) — mais elle n'est **pas garantie pour les tests à venir**. Mesure possible, à décider par
+  Michel : un contrôle de dérive périodique sur une machine **sans** limite de 2 h.
+- **Mesuré (16/12/2026, un pilote, une machine, Chromium)** : 20,2 · 53,5 · 47,0 min = 120,7 min ; plus longue tranche = 45 % de la limite (marge ×2,2). Règle de marge : aucune tranche prévue au-delà de 60 min ; au-delà, passer à K = 4.
+- **Texte amendé par ce paragraphe** : le §5 (« la classique reste obligatoire », R1 → R4) se lit désormais « la classique, **d'un seul tenant tant qu'elle tient dans la limite technique, par tranches contiguës (§11) sinon** ».
+  ⚠️ C'est la lecture que j'ai faite du GO du 16/12 (« Finalise le découpage classique en tranches contiguës… Dès les outils qualifiés et le protocole validé ») : **à confirmer par Michel** si elle n'est pas la sienne.
+

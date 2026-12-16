@@ -26,6 +26,7 @@
 Usage :
   python3 tools/temoins.py controler <journal> [--epreuve] [--manifeste F] [--jour AAAA-MM-JJ]   # conditions ① ⑤ ⑥ ⑦ (code 0 = tout vert)
   python3 tools/temoins.py calibrer  <journal> --commit SHA --croiser <dossier passe répartie> [--manifeste F] [--accepter-retraits]\n                                                                                  # écrit le manifeste : DEUX exécutions indépendantes qui se recoupent, ou rien
+  python3 tools/temoins.py calibrer-tranches <dossier classique par tranches contiguës> --commit SHA --croiser <dossier passe répartie> [--manifeste F] [--accepter-retraits]   # §11 de docs/D031-ACCELEREE.md
   python3 tools/temoins.py expliquer <empreinte> <journal>
 ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
@@ -363,22 +364,32 @@ def lire_repartie(dossier, commit, jour=None):
     return analyses, fusion, meta
 
 
-def calibrer(texte, chemin=MANIFESTE, commit='', croiser=None, accepter_retraits=False, jour=None):
+def calibrer(texte, chemin=MANIFESTE, commit='', croiser=None, accepter_retraits=False, jour=None, tranches=None):
     """Écrit le manifeste. ⛔ DEUX SOURCES INDÉPENDANTES OU RIEN (défaut 3 de la contre-expertise : un runner qui omettait un témoin ET ajustait son total passait
     le calibrage, car la référence était déduite du SEUL journal qu'elle devait certifier). La passe séquentielle (`texte`) et la passe RÉPARTIE du même commit
     (`croiser` : dossier de ses journaux) sont deux exécutions différentes ; leurs identités doivent être EXACTEMENT les mêmes. Un témoin omis dans l'une seulement ne
     passe plus. ⚠️ Limite écrite : un témoin retiré du CODE disparaît des deux passes — il se voit dans le diff du manifeste (jamais écrasé en silence : tout retrait
-    exige `accepter_retraits`)."""
+    exige `accepter_retraits`).
+    ⭐ `tranches` (16/12/2026, docs/D031-ACCELEREE.md §11) : la passe CLASSIQUE n'est plus un journal unique mais dossier de tranches CONTIGUËS (passe_repartie.py --contigu) ; ses journaux sont
+    relus, recoupés et fusionnés comme ceux d'une répartie (même commit, mêmes empreintes, mêmes conditions). La source croisée doit alors être une passe RÉPARTIE : deux exécutions de MÊME nature ne se recoupent pas."""
     jour = jour_passe(jour)
-    a = analyser(texte, jour)
-    if len(a['totaux']) != 1 or a['totaux'][0][1] != 0 or a['n_ok'] != a['totaux'][0][0] or a['rouges'] != 0:
-        raise SystemExit('⛔ calibrage refusé : le journal n\'est pas une passe ENTIÈREMENT verte et cohérente (total unique, 0 rouge, lignes = total).')
+    if tranches:
+        _, fus_t, meta_t = lire_repartie(tranches, commit, jour)
+        if meta_t.get('mode') != 'contigu':
+            raise SystemExit('⛔ calibrage refusé : %s n\'est pas une classique par tranches contiguës (mode %r) — elle s\'écrit par `tools/passe_repartie.py K <dossier> --contigu`.' % (tranches, meta_t.get('mode')))
+        a = {'ids': fus_t, 'totaux': [(sum(fus_t.values()), 0)], 'n_ok': sum(fus_t.values()), 'rouges': 0}
+    else:
+        a = analyser(texte, jour)
+        if len(a['totaux']) != 1 or a['totaux'][0][1] != 0 or a['n_ok'] != a['totaux'][0][0] or a['rouges'] != 0:
+            raise SystemExit('⛔ calibrage refusé : le journal n\'est pas une passe ENTIÈREMENT verte et cohérente (total unique, 0 rouge, lignes = total).')
     if not commit:
         raise SystemExit('⛔ calibrage refusé : aucun commit : sans provenance, pas de référence.')
     if not croiser:
         raise SystemExit('⛔ calibrage refusé : aucune SOURCE INDÉPENDANTE. Une référence déduite du seul journal à certifier ne détecte pas un témoin omis dont le total a été ajusté. '
                          'Fournir le dossier d\'une passe répartie du même commit : --croiser <dossier> (journaux écrits par tools/passe_repartie.py).')
     analyses, fusion, meta = lire_repartie(croiser, commit, jour)
+    if tranches and meta.get('mode') == 'contigu':
+        raise SystemExit('⛔ calibrage refusé : la source croisée est elle aussi une classique par tranches contiguës — il faut une passe RÉPARTIE (deux exécutions de nature différente).')
     m1, p1 = comparer(a['ids'], fusion)          # ce que la passe répartie a joué et que la séquentielle n'a pas joué
     m2, p2 = comparer(fusion, a['ids'])          # et inversement
     if m1 or m2 or p1 or p2:
@@ -409,7 +420,8 @@ def calibrer(texte, chemin=MANIFESTE, commit='', croiser=None, accepter_retraits
                           'Un témoin absent ou moins fréquent = passe NON VALIDE ; un témoin en plus = signalé. Retirer ou renommer un témoin s\'écrit (R30). Voir tools/temoins.py.'),
            'version': VERSION_MANIFESTE,
            'calibre': {'commit': commit, 'date': datetime.date.today().isoformat(), 'jour': jour.isoformat(), 'n': a['totaux'][0][0],
-                       'mode': 'croisé : séquentielle + répartie (K=%d)' % meta['K'], 'sources': {'repartie': meta.get('journaux')}},
+                       'mode': ('croisé : classique par tranches contiguës (K=%d) + répartie (K=%d)' % (meta_t['K'], meta['K'])) if tranches else ('croisé : séquentielle + répartie (K=%d)' % meta['K']),
+                       'sources': dict({'repartie': meta.get('journaux')}, **({'classique_tranches': meta_t.get('journaux')} if tranches else {}))},
            'passe': dict(sorted(a['ids'].items())), 'annexes': anciens}
     _ecrire_atomique(chemin, man)
     man['_retires'] = retires
@@ -479,12 +491,12 @@ def _cli(argv):
         ok, lignes = conditions(a, charger_manifeste(man), epreuve='--epreuve' in opts)
         print('\n'.join(lignes))
         return 0 if ok else 1
-    if cmd == 'calibrer':
+    if cmd in ('calibrer', 'calibrer-tranches'):
         commit = opts[opts.index('--commit') + 1] if '--commit' in opts else ''
         croiser = opts[opts.index('--croiser') + 1] if '--croiser' in opts else None
         avant = charger_manifeste(man)
-        m = calibrer(lire(journal), man, commit, croiser=croiser, accepter_retraits='--accepter-retraits' in opts, jour=jour)
-        print('✅ manifeste écrit : %s (%d témoins, %d identités ; sources croisées : séquentielle + répartie) — à RELIRE (git diff) puis à committer' % (man, m['calibre']['n'], len(m['passe'])))
+        m = calibrer('' if cmd == 'calibrer-tranches' else lire(journal), man, commit, croiser=croiser, accepter_retraits='--accepter-retraits' in opts, jour=jour, tranches=journal if cmd == 'calibrer-tranches' else None)
+        print('✅ manifeste écrit : %s (%d témoins, %d identités ; sources croisées : %s + répartie) — à RELIRE (git diff) puis à committer' % (man, m['calibre']['n'], len(m['passe']), 'classique par tranches' if cmd == 'calibrer-tranches' else 'séquentielle'))
         if avant:   # ce que le calibrage CHANGE : un témoin retiré ou renommé est une décision, pas un détail (R30)
             nouveau = collections.Counter(m['passe'])
             ajoutes = max(0, sum(nouveau.values()) - sum(avant['passe'].values()) + sum(c - v for c, v in m['_retires'].values()))

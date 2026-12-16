@@ -48,7 +48,12 @@
  ⚠️ CE QUI CHANGE PAR RAPPORT À LA PASSE SÉQUENTIELLE (et rien d'autre) : les témoins du garde D031S-I/II sont joués K
     fois. Le total réparti vaut donc le total séquentiel + (K−1) × (témoins du garde) ; la ligne « équivalent séquentiel »
     le retire. ⚠️ Charge machine : W navigateurs à la fois — la lancer SEULE sur la machine.
+ ⭐ MODE CONTIGU (16/12/2026 — « la classique par tranches contiguës », docs/D031-ACCELEREE.md §11) : la passe CLASSIQUE ne tient plus dans la limite de 2 h d'une tâche. `--contigu` coupe le runner en K tranches
+    CONSÉCUTIVES dans l'ordre d'origine (ancres de `tests/parcours/coupures-<K>.json`), jouées UNE À LA FOIS, chacune scellée ; `--tranches 0,1` n'en joue que certaines à cette invocation (relancer la MÊME
+    commande ensuite) ; l'horloge est RECALCULÉE au départ de chaque tranche (le témoin D031S-VIII ② exige l'heure de référence à son départ). Même arbre, mêmes témoins, mêmes conditions ⓪–⑩. Une passe incomplète
+    ne dit JAMAIS « valide » (code 4). Limite écrite : une dépendance d'ordre qui traverserait une coupure n'est plus vue (§11).
  Usage : python3 tools/passe_repartie.py [K] [dossier] [--travailleurs W] [--recommencer]   (défaut : 3, /tmp/passe-repartie, W = K)
+         python3 tools/passe_repartie.py K dossier --contigu [--tranches 0,1] [--recommencer]
 ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 import collections, datetime, hashlib, json, os, re, signal, subprocess, sys, time
@@ -63,9 +68,17 @@ _pos = [a for a in sys.argv[1:] if not a.startswith('--')]
 _opt = lambda nom, defaut: (sys.argv[sys.argv.index(nom) + 1] if nom in sys.argv and sys.argv.index(nom) + 1 < len(sys.argv) else defaut)
 K = int(_pos[0]) if _pos else 3
 J = _pos[1] if len(_pos) > 1 else '/tmp/passe-repartie'
-W = int(_opt('--travailleurs', K))
+CONTIGU = '--contigu' in sys.argv
+W = int(_opt('--travailleurs', 1 if CONTIGU else K))
 RECOMMENCER = '--recommencer' in sys.argv
-REP = 'tests/parcours/repartition-%d.json' % K
+REP = ('tests/parcours/coupures-%d.json' if CONTIGU else 'tests/parcours/repartition-%d.json') % K
+NOM = 'PASSE CLASSIQUE PAR TRANCHES' if CONTIGU else 'PASSE RÉPARTIE'
+MODE = 'contigu' if CONTIGU else 'reparti'
+try: SEL = [int(x) for x in _opt('--tranches', '').split(',') if x != '']
+except ValueError: sys.exit('--tranches attend des numéros séparés par des virgules (ex. 0,1)')
+if SEL and not CONTIGU: sys.exit('--tranches ne vaut qu\'avec --contigu (une passe répartie joue toutes ses tranches)')
+if CONTIGU and W != 1: sys.exit('--contigu joue les tranches UNE À LA FOIS : --travailleurs ne peut valoir que 1')
+if any(i < 0 or i >= K for i in SEL): sys.exit('--tranches : numéro hors de 0..%d' % (K - 1))
 RUNNER = 'tests/parcours/runner.js'
 PARTS = ['tests/parcours/runner.part-%d-%d.js' % (K, i) for i in range(K)]
 ETAT = os.path.join(J, 'etat.json')
@@ -130,26 +143,26 @@ retirer_copies()                    # restes d'une session interrompue (copies j
 RP0 = sh('git', 'rev-parse', 'HEAD'); ARBRE = RP0.stdout.strip()
 if RP0.returncode != 0 or not ARBRE:      # ⛔ INFRA-QA-01 · L0 (2ᵉ passe, défaut 5) : un git qui échoue n'est jamais « rien à signaler »
     print('  ❌ git rev-parse HEAD a échoué (code %s) : l\'arbre testé est INCONNU — refus avant de lancer la passe.' % RP0.returncode)
-    print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+    print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
 ST0 = sh('git', 'status', '--porcelain', '--untracked-files=all'); ETAT0 = ST0.stdout
-print('── arbre au départ : %s · %d tranches (%d à la fois) · répartition %s' % (ARBRE, K, W, REP))
+print(('── arbre au départ : %s · %d tranches CONTIGUËS (1 à la fois) · coupures %s' % (ARBRE, K, REP)) if CONTIGU else ('── arbre au départ : %s · %d tranches (%d à la fois) · répartition %s' % (ARBRE, K, W, REP)))
 if K < 2: sys.exit('K < 2 : c\'est la passe séquentielle — utiliser tools/passe_valide.sh')
 if W < 1 or W > K: sys.exit('--travailleurs doit être compris entre 1 et K')
 if ST0.returncode != 0 or ETAT0.strip():
     print('  ❌ ⓪ L\'ARBRE N\'EST PAS PROPRE au départ (code git %s) : la passe décrirait autre chose que le commit.' % ST0.returncode)
     print('\n'.join('       ' + l for l in ETAT0.splitlines()[:5]))
-    print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+    print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
 RC0, DIST0, CONTENU0 = etat_distant()
 if RC0 != 0 or not DIST0 or not CONTENU0:
     print('  ❌ ④a DISTANT NON PROUVÉ ou HEAD EN RETARD avant la passe (fetch code %s, ls-remote \'%s\', contenu dans HEAD : %s) — on ne lit pas un distant périmé.' % (RC0, DIST0 or '—', CONTENU0))
-    print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+    print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
 try: SHA_REP = sha256_fichier(REP)
 except OSError: SHA_REP = None
 JOUR_UTC, JOUR_PARIS = jours(); BOOT = boot_id()
 
 # ── LE REGISTRE : nouveau, ou REPRIS (et alors rigoureusement le même) ──────────────────────────────────────────────
 def neuf():
-    return {'version': 1, 'arbre': ARBRE, 'K': K, 'repartition_sha256': SHA_REP, 'jour_utc': JOUR_UTC, 'jour_paris': JOUR_PARIS, 'distant': DIST0,
+    return {'version': 1, 'mode': MODE, 'arbre': ARBRE, 'K': K, 'repartition_sha256': SHA_REP, 'jour_utc': JOUR_UTC, 'jour_paris': JOUR_PARIS, 'distant': DIST0,
             'debut': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'tranches': {str(i): {'statut': 'a_faire', 'tentatives': []} for i in range(K)}}
 
 etat = None
@@ -158,14 +171,14 @@ if os.path.exists(ETAT) and not RECOMMENCER:
         with open(ETAT, encoding='utf-8') as f: etat = json.load(f)
     except (OSError, ValueError):
         print('  ❌ le registre %s est illisible : état INCONNU, l\'inconnu BLOQUE (relancer avec --recommencer pour repartir de zéro).' % ETAT)
-        print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
-    raisons = [n for n, a, b in (('arbre', etat.get('arbre'), ARBRE), ('nombre de tranches', etat.get('K'), K), ('répartition', etat.get('repartition_sha256'), SHA_REP),
+        print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+    raisons = [n for n, a, b in (('arbre', etat.get('arbre'), ARBRE), ('nombre de tranches', etat.get('K'), K), ('mode', etat.get('mode', 'reparti'), MODE), ('répartition', etat.get('repartition_sha256'), SHA_REP),
                                   ('distant', etat.get('distant'), DIST0), ('jour UTC', etat.get('jour_utc'), JOUR_UTC), ('jour de Paris', etat.get('jour_paris'), JOUR_PARIS))
                if a != b]
     if raisons:
         print('  ❌ ⑩ REPRISE REFUSÉE : l\'état du premier départ n\'est plus le même (%s). Une reprise ne mélange jamais deux arbres, deux répartitions, deux jours ni deux états du distant.' % ', '.join(raisons))
         print('     → la passe est à RECOMMENCER : relancer avec --recommencer (l\'ancien état est archivé, pas effacé).')
-        print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+        print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
     reprises = 0
     for i in range(K):
         t = etat['tranches'][str(i)]
@@ -175,7 +188,7 @@ if os.path.exists(ETAT) and not RECOMMENCER:
                 if s.get('journal_sha256') != sha256_fichier(journal(i)): raise ValueError('empreinte')
             except (OSError, ValueError):
                 print('  ❌ ⑩ le sceau de la tranche %d est absent ou ne correspond plus à son journal : on ne rejoue pas pour réparer, la passe est à RECOMMENCER (--recommencer).' % i)
-                print('⛔ PASSE RÉPARTIE NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
+                print('⛔ ' + NOM + ' NON VALIDE — refus AVANT de lancer la passe.'); sys.exit(1)
         elif t['statut'] == 'en_cours':           # le processus qui la jouait est mort avec le conteneur
             texte = temoins.lire(journal(i)) if os.path.exists(journal(i)) else ''
             suspects = echec_ou_suspect(texte)
@@ -196,16 +209,16 @@ else:
     etat = neuf()
 if any(etat['tranches'][str(i)]['statut'] == 'echec' for i in range(K)):
     ecrire_json(ETAT, etat)
-    print('⛔ PASSE RÉPARTIE NON VALIDE — une tranche a fini en rouge ou en erreur : elle n\'est jamais rejouée pour avoir du vert. Corriger la cause, puis --recommencer.'); sys.exit(1)
+    print('⛔ ' + NOM + ' NON VALIDE — une tranche a fini en rouge ou en erreur : elle n\'est jamais rejouée pour avoir du vert. Corriger la cause, puis --recommencer.'); sys.exit(1)
 ecrire_json(ETAT, etat)
 
-d = sh('node', 'tools/decouper_passe.js', RUNNER, str(K), REP)
+d = sh('node', 'tools/decouper_passe.js', RUNNER, str(K), '--contigu', REP) if CONTIGU else sh('node', 'tools/decouper_passe.js', RUNNER, str(K), REP)
 if d.returncode != 0:
-    retirer_copies(); print(d.stderr.strip()); print('⛔ PASSE RÉPARTIE NON VALIDE — découpe refusée (structure du runner inconnue) : utiliser tools/passe_valide.sh'); sys.exit(1)
-v = sh('node', 'tools/verifier_decoupe.js', RUNNER, str(K))
+    retirer_copies(); print(d.stderr.strip()); print('⛔ ' + NOM + ' NON VALIDE — découpe refusée (structure du runner inconnue) : utiliser tools/passe_valide.sh'); sys.exit(1)
+v = sh('node', 'tools/verifier_decoupe.js', RUNNER, str(K), *(['--contigu'] if CONTIGU else []))
 if v.returncode != 0:
-    retirer_copies(); print(v.stdout[-2000:]); print('⛔ PASSE RÉPARTIE NON VALIDE — copies découpées NON CONFORMES'); sys.exit(1)
-A_JOUER = [i for i in range(K) if etat['tranches'][str(i)]['statut'] == 'a_faire']
+    retirer_copies(); print(v.stdout[-2000:]); print('⛔ ' + NOM + ' NON VALIDE — copies découpées NON CONFORMES'); sys.exit(1)
+A_JOUER = [i for i in range(K) if etat['tranches'][str(i)]['statut'] == 'a_faire' and (not SEL or i in SEL)]
 print('── découpe acceptée et contre-vérifiée ; la passe tourne (%d tranche(s) à jouer, %d à la fois)…' % (len(A_JOUER), W))
 # ⏱️ L'HORLOGE DE LA PASSE (D-196 → D-199) : déclarée UNE fois, héritée par les K processus (et leurs enfants, par la garde) — jamais recalculée par processus, sinon ils ne verraient pas le même « maintenant ».
 #    Par défaut VIRTUELLE : 08 h 00 de Paris à la date réelle du lancement (FT_HORLOGE_REF=HH:MM pour un autre régime) ; FT_HORLOGE=reel : le comportement d'avant. HEURE RÉELLE de lancement ≠ HEURE VIRTUELLE de référence.
@@ -240,7 +253,17 @@ def lancer(i):
     f = open(journal(i), 'w', encoding='utf-8')
     cmd = CMD_BANC.format(i=i, part=PARTS[i]) if CMD_BANC else None
     # ⛔ LA TRANCHE SEULE : son code de sortie est lu directement, jamais celui d'un tube
-    pr = subprocess.Popen(cmd, shell=True, stdout=f, stderr=subprocess.STDOUT) if cmd else subprocess.Popen(['node', PARTS[i]], stdout=f, stderr=subprocess.STDOUT)
+    env = None
+    if CONTIGU:      # ⏱️ l'horloge est RECALCULÉE au départ de CHAQUE tranche : le témoin D031S-VIII ② exige que la tranche voie l'heure de référence À SON DÉPART (une tranche lancée 50 min après la première, avec l'ancien décalage, l'échouerait)
+        # ⛔ _horloge.js est IDEMPOTENT : si le décalage est déjà déclaré dans l'environnement, il le REDONNE. Pour une nouvelle tranche on retire donc le décalage et le lancement réel hérités (on garde la RÉFÉRENCE et le mode)
+        hh = subprocess.run(['node', 'tests/_horloge.js', '--json'], capture_output=True, text=True,
+                            env=dict({k: v for k, v in os.environ.items() if k not in ('FT_HORLOGE_DECALAGE_MS', 'FT_HORLOGE_LANCEMENT_REEL_MS')}, NODE_OPTIONS=''))
+        try: hj = json.loads(hh.stdout) if hh.returncode == 0 else {}
+        except ValueError: hj = {}
+        if not hj or not ('FT_HORLOGE_DECALAGE_MS' in hj or hj.get('FT_HORLOGE') == 'reel'): sys.exit('⛔ horloge de la tranche %d : calcul impossible — l\'inconnu BLOQUE' % i)
+        t['tentatives'][-1]['horloge'] = {k: hj.get(k) for k in ('FT_HORLOGE_REF', 'FT_HORLOGE_DECALAGE_MS', 'FT_HORLOGE', 'TZ')}; ecrire_json(ETAT, etat)
+        env = dict(os.environ, **hj)
+    pr = subprocess.Popen(cmd, shell=True, stdout=f, stderr=subprocess.STDOUT, env=env) if cmd else subprocess.Popen(['node', PARTS[i]], stdout=f, stderr=subprocess.STDOUT, env=env)
     en_cours[i] = (pr, f, time.time())
 
 
@@ -270,9 +293,13 @@ while file_ or en_cours:
     time.sleep(0.5 if CMD_BANC else 2)
 duree = (time.time() - T0) / 60
 retirer_copies()
+if CONTIGU and not arret and any(etat['tranches'][str(i)]['statut'] != 'scellee' for i in range(K)):       # une passe incomplète n'a AUCUN verdict : ni valide, ni périmée, ni rouge
+    ecrire_json(ETAT, etat)
+    print('\n⏸️  PASSE INCOMPLÈTE : %d tranche(s) scellée(s) sur %d (%.1f min dans cette invocation) — relancer la MÊME commande pour jouer les autres ; AUCUN verdict.' % (sum(1 for i in range(K) if etat['tranches'][str(i)]['statut'] == 'scellee'), K, duree))
+    sys.exit(4)
 
 ok = True
-print('\n══════ LES CONDITIONS (passe répartie, %d tranches, %.1f min dans cette session) ══════' % (K, duree))
+print('\n══════ LES CONDITIONS (%s, %d tranches, %.1f min dans cette session) ══════' % ('classique par tranches contiguës' if CONTIGU else 'passe répartie', K, duree))
 print('  ✅ ⓪ arbre propre au départ · ✅ ④a distant joint, à %s, et HEAD le contient — avant la passe' % DIST0)
 if arret:
     print('  ❌ ② tranche(s) %s : fini en rouge, en erreur ou sans ligne de total — jamais rejouée(s) pour avoir du vert' % ', '.join(map(str, arret))); ok = False
@@ -336,8 +363,8 @@ else: print('  ❌ ⑧ l\'arbre de travail a changé pendant la passe (git statu
 ok_hors_identites = ok_pre and FIN.returncode == 0 and FIN.stdout == ETAT0 and not any(os.path.exists(p) for p in PARTS)
 if totaux and len(totaux) == K:
     G = sum(infra[0].values()); T = (sum(a for a, _ in totaux), sum(b for _, b in totaux))
-    print('\n  TOTAL RÉPARTI : %d ✅ · %d ❌ (%d tranches) — équivalent séquentiel : %d ✅ · %d ❌ (le garde, %d témoins, compté une fois)'
-          % (T[0], T[1], K, T[0] - (K - 1) * G, T[1], G))
+    print('\n  TOTAL %s : %d ✅ · %d ❌ (%d tranches) — équivalent séquentiel : %d ✅ · %d ❌ (le garde, %d témoins, compté une fois)'
+          % ('PAR TRANCHES' if CONTIGU else 'RÉPARTI', T[0], T[1], K, T[0] - (K - 1) * G, T[1], G))
 if CMD_BANC:                         # ⛔ une commande de tranche surchargée = une passe de BANC : jamais une preuve
     print('  ⚠️  COMMANDE DE TRANCHE SURCHARGÉE (PASSE_TRANCHE_CMD) : passe de banc, JAMAIS une preuve — verdict forcé NON VALIDE.'); ok = False; ok_hors_identites = False
 def horloge_meta():
@@ -360,7 +387,7 @@ def provenance(verdict):
     (commit, K, verdict de toutes les conditions sauf les identités — qu'elle n'a pas encore de manifeste pour juger —, empreinte de chaque journal)."""
     try:
         horloge = horloge_meta()
-        meta = {'version': 1, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites), 'horloge': horloge,
+        meta = {'version': 1, 'mode': MODE, 'commit': ARBRE, 'K': K, 'jour': temoins.jour_passe().isoformat(), 'verdict': verdict, 'verdict_hors_identites': bool(ok_hors_identites), 'horloge': horloge,
                 'reprises': rejouees, 'redemarrages_constates': redem,
                 'journaux': {'p%d.log' % i: hashlib.sha256(open(journal(i), 'rb').read()).hexdigest() for i in range(K) if os.path.exists(journal(i))}}
         ecrire_json(os.path.join(J, 'PASSE.json'), meta)
@@ -368,5 +395,5 @@ def provenance(verdict):
         print('  ⚠️  PASSE.json non écrit (%s) : cette passe ne pourra pas servir de source de calibrage.' % e)
 print()
 provenance('VALIDE' if ok else 'NON VALIDE')
-if ok: print('⭐ PASSE RÉPARTIE VALIDE — le push peut être préparé (poser le numéro de version MAINTENANT).'); sys.exit(0)
-print('⛔ PASSE RÉPARTIE NON VALIDE — aucun feu vert. En cas de rouge ou de plantage : le confirmer par tools/passe_valide.sh (séquentielle).'); sys.exit(1)
+if ok: print('⭐ ' + NOM + ' VALIDE — le push peut être préparé (poser le numéro de version MAINTENANT).'); sys.exit(0)
+print('⛔ ' + NOM + ' NON VALIDE — aucun feu vert. ' + ('Une tranche rouge n\'est jamais rejouée pour avoir du vert : corriger la cause, puis --recommencer.' if CONTIGU else 'En cas de rouge ou de plantage : le confirmer par tools/passe_valide.sh (séquentielle).')); sys.exit(1)
