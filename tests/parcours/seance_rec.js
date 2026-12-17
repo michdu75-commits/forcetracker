@@ -470,8 +470,9 @@ module.exports.ecran = async function (t, b, PORT) {
     // — ce que Milo ÉCRIT ne se réécrit jamais —
     await raz([], HIST()); await milo('start', N_INC, [MS(50, 5), MS(52, 5), MS(0, 5)]);
     e = await ex(0); m = await mention(0);
-    t('N2REC-J04 ⭐⭐ ⛔ Milo prescrit 50 et 52 : ces deux charges sont à lui (14 · 18 jamais empruntées), seule la 3ᵉ vient de l\'historique (24) et la mention ne parle que d\'elle (« série 3 »)',
-      e.kg === '50,52,24' && /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(série 3\)$/.test(m), js({ e, m }));
+    /* ft-v1278 · B4 (17/12/2026) : la mention dit AUSSI que les séries 1-2 sont « prescrites par Milo » (`B-N2V78-B401`) ; ce témoin garde son invariant — les charges de Milo ne sont jamais empruntées — et la « dernière fois » ne se rattache QU'À la série 3. Son libellé a changé avec cette lecture (le précédent disait « la mention ne parle que d'elle »). */
+    t('N2REC-J04 ⭐⭐ ⛔ Milo prescrit 50 et 52 : ces deux charges sont à lui (14 · 18 jamais empruntées), seule la 3ᵉ vient de l\'historique (24) et la « dernière fois » ne se rattache qu\'à elle (« série 3 »)',
+      e.kg === '50,52,24' && /dernière fois : \d\d\/\d\d \(séance libre\) \(série 3\)$/.test(m) && !/dernière fois[^·]*séries? ?[12]/.test(m), js({ e, m }));
     await cycle(0, 0);
     e = await ex(0);
     t('N2REC-J05 ⭐⭐ ⛔ après un changement de type, les prescriptions de Milo (50 · 52) ne sont JAMAIS touchées ; seule la charge reprise de l\'historique suit sa référence (18)', e.kg === '50,52,18', js(e));

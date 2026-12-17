@@ -39247,6 +39247,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
   await require('./stockage_m05.js').tout(t, b, PORT);
   await require('./stockage_m19.js').tout(t, b, PORT);
   await require('./stockage_s0.js').tout(t, b, PORT);
+  /* 🧱 ARCH-DATA-06 (Claude N°1, fin de séance) — le repli à 50 séances pose son drapeau AVANT de réduire, un refus des records seuls ne touche pas aux séances, une séance écrite sur le disque
+     n'est jamais annulée en mémoire : 10 témoins B-AD06 (F0 → F9 ; quota SIMULÉ ; banc : tools/banc_arch_data06.js · contrôle négatif : tools/mut_arch_data06.py, 11 mutants). Hors répartition
+     (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD06. */
+  await require('./arch_data06.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
@@ -39395,6 +39399,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      sur les 12 opérations qui le redessinent (B) ; la reprise rouvre le PREMIER exercice (C) ; le « + » dit « tu es déjà dans ta séance » sans bouger (E) ; clavier numérique (F) ; champs à 16 px, zoom manuel intact (G) ; calories : moteur inchangé, libellé « estimé » (D).
      Banc : tools/banc_seance_rec.js · contrôle négatif : tools/mut_seance_rec.py. */
   await require('./seance_rec.js').ecran(t, b, PORT);
+  /* 🧪 FT-V1278 (Claude N°2, 17/12/2026, GO de Michel : lots A et B1 à B4) — éditeur de programme : la valeur d'une charge, de répétitions ou d'un repos se SÉLECTIONNE au toucher (A) ; ↑ ↓ réordonnent les exercices sans couper un superset ni toucher aux identités (B1) ;
+     « Remplacer » à la même place sans emporter les charges ni les identités de l'ancien (B2) ; la bibliothèque, fermée après plusieurs ajouts, ouvre le PREMIER (B3, S15) ; la charge écrite par Milo le dit : « prescrit par Milo » (B4). Blocs B-N2V78-*.
+     Banc : tools/banc_seance_v78.js · contrôle négatif : tools/mut_seance_v78.py. */
+  await require('./seance_v78.js').ecran(t, b, PORT);
   /* 📚 E21 REC (Claude N°2, 08/12/2026) — retour de la recette iPhone du 07/12 : les aides en accordéon (aide « ? » + aide détaillée, recherche locale, Gros texte) et les nouveautés rangées (Menu → Nouveautés : les 6 dernières visibles, archives repliées par fonctionnalité, plus de pagination ; le démarrage ne change pas).
      Banc : tools/banc_aides_nouveautes.js · contrôle négatif : tools/mut_aides_nouveautes.py. */
   await require('./aides_nouveautes.js').ecran(t, b, PORT);
