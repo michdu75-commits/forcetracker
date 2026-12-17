@@ -1495,7 +1495,9 @@ async function blocJ(c) {
      son auteur doit soit passer par `_seancesTrain()`, soit l'inscrire ici en disant POURQUOI elle peut voir les activités. C'est la famille « comptage silencieux » de BUGS.md §140 : une ligne neuve posée
      dans une liste dont les lecteurs comptent des lignes — et `_repartitionReps` (fenêtre de 25 enregistrements) en était un, trouvé par ce recensement et corrigé.
      08/11/2026 (intégration sur ft-v1265) : `state.js::_persistRepli` — le repli « stockage plein » que Nutrition a SORTI de `persist()` (NUT-REF-HIST-02, 3B) — rejoint la 1re famille, comme `persist()`
-     qui le portait : il réécrit la liste ramenée à 50 enregistrements, il n'en compte aucun. */
+     qui le portait : il réécrit la liste ramenée à 50 enregistrements, il n'en compte aucun.
+     17/12/2026 (ft-v1278, ARCH-DATA-06) : `state.js::_ecrireSessionsAvecRepli` — l'écriture de `S.sessions` à la fin d'une séance, avec son repli si le stockage est plein — rejoint la 1re famille : elle écrit la liste, elle n'en compte aucune.
+     Trouvée par la D-031 hébergée du 17/12 (run 50085218648, tranche p1) : le banc `banc_autre_activite.js` n'avait pas été joué sur le candidat commun. */
   const LISTE_BLANCHE = {
     'persistance, synchronisation, fusion, restauration, import, outils d\'administration : elles déplacent des enregistrements ou lisent leur identité, elles n\'en comptent aucun': [
     'app.js::_brouillonDejaEnregistre', 'app.js::_saveEmailRedundant', 'app.js::_ftBootstrapJeton',
@@ -1503,7 +1505,7 @@ async function blocJ(c) {
     'log.js::L', 'setup.js::_cloudSync', 'setup.js::_fus',
     'setup.js::doRestoreAccount', 'setup.js::_annulerRecalageCalories', 'setup.js::_recalerAnciennesSeances',
     'setup.js::_prsDepuisSeances', 'setup.js::_deplacerRecordsRenommes', 'setup.js::mergeExercises',
-    'setup.js::detectDuplicates', 'state.js::_ecrireSessionsLocal', 'state.js::_persistRepli', 'state.js::_migSet',
+    'setup.js::detectDuplicates', 'state.js::_ecrireSessionsAvecRepli', 'state.js::_ecrireSessionsLocal', 'state.js::_persistRepli', 'state.js::_migSet',
     'state.js::load', 'state.js::persist', 'state.js::renKeys',
     'state.js::sigSess', 'tracking.js::_countUnsyncedSessions', 'tracking.js::_retrySheetQueue',
     'tracking.js::_updateAdminSyncInfo', 'coach.js::_vcApplyPersona', 'coach.js::startPt001Test',
