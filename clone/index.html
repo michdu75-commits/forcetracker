@@ -25,7 +25,7 @@
    fichier, posée par le générateur) refuse de démarrer et le dit à l'écran.
    ⚠️ Les gardes `window.__FT_CLONE__` du code de l'app (cookie ft_email, identité IDB) en
    dépendent : le drapeau est posé en premier, quoi qu'il arrive.
-   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "1071d24c", "sha": "1071d24c90f0db52ed474567a189b44bd377dd83", "genere_le": "2026-12-14 14:11 UTC"}` sont remplacés par le
+   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "HEAD", "sha": "8730ccc80ab113c696fa26f538a29049ebebcf58", "genere_le": "2026-12-17 06:05 UTC"}` sont remplacés par le
    générateur. Ne pas éditer clone/index.html à la main — régénérer.
    ============================================================================================ */
 (function(){
@@ -37,7 +37,7 @@
   var PROPRES = ["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"];                                // fichiers servis PAR le clone
   var echecs = [];
   function echec(r){ echecs.push(r); }
-  window.__FT_CLONE_SOURCE__ = {"ref": "1071d24c", "sha": "1071d24c90f0db52ed474567a189b44bd377dd83", "genere_le": "2026-12-14 14:11 UTC"};
+  window.__FT_CLONE_SOURCE__ = {"ref": "HEAD", "sha": "8730ccc80ab113c696fa26f538a29049ebebcf58", "genere_le": "2026-12-17 06:05 UTC"};
 
   /* 1. localStorage / sessionStorage — le prototype commun aux deux. */
   try {
@@ -176,7 +176,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 // ═══ ÉCRAN DE LANCEMENT (E23) + « APPLICATION INSTALLÉE ? » — une seule définition, au plus tôt ═══════════════════
 // L'écran de lancement (image + anneau d'or) est 100 % CSS (style.css, `html.ft-boot`) : la ligne `ft-boot` ci-dessous ne fait que POSER LA CLASSE, avant la 1ʳᵉ peinture,
 // et plus aucun script ne le pilote — MÊME MÉCANISME QUE L'ANCIEN ÉCRAN DE L'iPHONE (ft-v362/363), celui qui « fonctionnait immédiatement » sur l'iPhone de Michel : il
-// apparaît tout de suite, reste 1,8 s (l'anneau se remplit), s'efface en 0,5 s, quoi qu'il arrive au chargement du code, de l'image ou de l'Accueil.
+// apparaît tout de suite, reste 4 s (l'anneau se remplit ; 14-15/12/2026 : 1,8 s puis 3 s étaient trop brefs sur l'iPhone de Michel), s'efface en 0,5 s, quoi qu'il arrive au chargement du code, de l'image ou de l'Accueil.
 // Il ne concerne que l'application INSTALLÉE (iPhone, Android, fenêtre de bureau) : dans un onglet de navigateur il n'y a rien à masquer.
 // ⛔⛔ R30 — CE QUI A ÉTÉ ESSAYÉ PUIS RETIRÉ (04/12/2026). La 1ʳᵉ version d'E23 le faisait partir « dès que l'Accueil est dessiné » (une fonction appelée par app.js, un anneau
 //    avancé par les <script> chargés, des gardes au `load` et à 8 s). Recette iPhone de Michel : écran noir, anneau 0,13 s, AUCUNE image de Milo. MESURÉ : l'Accueil était
@@ -189,7 +189,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
 (function(){
   var ua=navigator.userAgent;
   var isStandalone=!!navigator.standalone||window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // E23 : même définition que `_isStandalone()` (app.js)
-  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1')document.documentElement.classList.add('ft-boot');}catch(e){}return;}
+  // 🎄 NOËL (14/12/2026, GO de Michel) : du 14 au 26 décembre INCLUS, jour LOCAL de l'appareil, l'écran de lancement montre l'image de Noël ; le 27 il revient tout seul à l'originale. Une seule ligne de plus
+  // ici (la classe `ft-noel`), POSÉE AVEC `ft-boot` avant la 1ʳᵉ peinture : le choix de l'image se fait donc À CHAQUE OUVERTURE, sans mise à jour (le jour change, pas le code). Mois 11 = décembre.
+  // Même durée, même animation, même cache que l'écran d'origine : seule l'image change (style.css : `html.ft-noel`). Chaque année à la même période — pour l'arrêter, retirer le test du mois ci-dessous.
+  if(isStandalone){try{if(localStorage.getItem('ft4_just_updated')!=='1'){document.documentElement.classList.add('ft-boot');var d=new Date(),j=d.getDate();if(d.getMonth()===11&&j>=14&&j<=26)document.documentElement.classList.add('ft-noel');}}catch(e){}return;}
   var isIOS=/iPhone|iPad|iPod/i.test(ua)&&!window.MSStream;
   var isAndroid=/Android/i.test(ua);
   var needsOverlay=false;
@@ -219,6 +222,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
      `decoding="sync"` : l'image est DÉCODÉE avant d'être affichée, dans la même image que l'anneau (jamais décodée « plus tard, en arrière-plan »). -->
 <div id="ft-splash" aria-hidden="true"><div class="fts-cadre">
   <img src="../lancement-milo.webp" alt="" decoding="sync">
+  <img class="fts-noel" src="../lancement-milo-noel.webp" alt="" decoding="sync"><!-- 🎄 Noël (15 → 26 décembre) : masquée hors période, et l'originale ci-dessus l'est pendant (style.css : `html.ft-noel`). Chargée dans tous les cas : le choix se fait par la classe, AVANT la 1ʳᵉ peinture, jamais par un changement de `src` après coup (un `src` changé laisserait entrevoir l'autre image). -->
   <svg viewBox="0 0 768 1376" preserveAspectRatio="none"><defs><linearGradient id="ft-or" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#E2D3B8"/><stop offset=".35" stop-color="#BD9B71"/><stop offset=".7" stop-color="#A98258"/><stop offset="1" stop-color="#7A5A3D"/></linearGradient></defs>
     <circle class="fts-piste" cx="384" cy="1313.5" r="18.75"/>
