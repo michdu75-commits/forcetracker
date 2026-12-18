@@ -989,6 +989,9 @@ function _migrateFragileToHealth(){
    d'être muet, ce qui est tout l'objet du correctif (le reste est une décision d'affichage). */
 function _ecrireSessionsLocal(){
   if(window._demoMode)return true;
+  /* ⛔ ARCH-DATA-02 (BUGS.md §142) — cette écriture a lieu parfois plusieurs secondes APRÈS la séance (marque « envoyée » une fois la synchro revenue, file de rattrapage) : un autre onglet a pu écrire
+     entre-temps, et la liste en mémoire, périmée, l'aurait écrasé. On absorbe d'abord le disque (union par identité, la mémoire gagne à égalité) — même propriétaire que `autreEnregistrer` (R2). */
+  if(typeof _auAbsorberAutreOnglet==='function')_auAbsorberAutreOnglet();
   try{ localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500))); return true; }
   catch(e){
     console.warn('[FT sessions] écriture locale refusée',e);
