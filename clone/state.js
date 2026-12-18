@@ -998,6 +998,23 @@ function _ecrireSessionsLocal(){
     return false;
   }
 }
+/* ⛔ ARCH-DATA-06 (fin de séance) — L'ÉCRITURE DES SÉANCES AVEC SON REPLI, ET LE REPLI NE TRONQUE JAMAIS SANS SA PROTECTION.
+   Le bloc de `finishWorkout()` écrivait `ft4_sessions` ET `ft4_prs` dans un même `try`, puis — au moindre refus — réécrivait 50 séances SANS poser `ft4_hist_tronque`
+   (le drapeau que `_persistRepli` pose, lui, AVANT : ARCH-04). Résultat : si le téléphone était tué entre ce repli et le `persist()` qui suit, l'app redémarrait
+   avec 50 séances et sans drapeau, les renvoyait au serveur, et le cloud était écrasé. Et un refus de `ft4_prs` SEUL réduisait l'historique pour rien.
+   👉 UN SEUL propriétaire de ce repli (R2), le même geste que `_persistRepli` : rend `'complet'` (tout est écrit) · `'reduit'` (50 séances écrites, le drapeau est
+   posé ET la mémoire le sait) · `'echec'` (rien n'a été tronqué : le drapeau n'a pas pu être posé, ou même 50 séances ne tiennent pas). ⛔ Le drapeau s'écrit D'ABORD ;
+   s'il est refusé, `ft4_sessions` n'est pas touché. S'il vient d'être posé par cet appel et que les 50 séances échouent aussi, on le RETIRE : rien n'a été tronqué, et un
+   drapeau levé pour rien couperait l'envoi des séances au cloud. Ne lève jamais. Les records (`ft4_prs`) ne sont PAS ici : leur refus ne touche pas aux séances. */
+function _ecrireSessionsAvecRepli(){
+  if(window._demoMode)return 'complet';
+  if(_ecrireSessionsLocal())return 'complet';
+  let neuf=false;
+  try{ const deja=localStorage.getItem('ft4_hist_tronque')==='1'; localStorage.setItem('ft4_hist_tronque','1'); neuf=!deja; }
+  catch(eD){ try{console.warn('[FT séance] drapeau ft4_hist_tronque refusé : les séances ne sont PAS réduites',eD);}catch(_){} return 'echec'; }
+  try{ localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,50))); S.histTronque=true; return 'reduit'; }
+  catch(e2){ if(neuf){ try{localStorage.removeItem('ft4_hist_tronque');}catch(_){} } return 'echec'; }
+}
 /* ⛔⛔ NUT-REF-HIST-02 (3B) — LE JOURNAL ALIMENTAIRE A SON ÉCRIVAIN, ET IL DIT S'IL A ÉCRIT.
    MESURÉ (sondes du 30-31/10/2026, quota simulé) : `persist()` écrit ~98 clés dans UN SEUL `try`, sans valeur de retour, et
    `ft4_foodlog` y est la 77ᵉ. Trois conséquences, toutes silencieuses :

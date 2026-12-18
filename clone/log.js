@@ -4198,6 +4198,12 @@ function addExercise(name){
     _exAjoutes++; _majTitreExPicker();
     return;
   }
+  if(_exPickerMode==='progReplace'){   // FT-V1278 · B2 : « Remplacer » dans l'éditeur de programme — une place précise, le sélecteur se referme tout seul
+    _exPickerMode='workout';
+    _replaceExInProgEdit(name);
+    closeExPicker();
+    return;
+  }
   if(_exPickerMode==='addToGroup'){
     closeExPicker();
     _doAddToGroup(name);
@@ -4240,6 +4246,7 @@ function addExercise(name){
   _noterProvAjout(name,sets,_pa);   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement) — le MÊME geste que le remplacement (R2)
   S.wkt.exs.push({name,sets});
   _expandedEx=S.wkt.exs.length-1;
+  if(_exAjoutes===0)_exPremierAjoute=_expandedEx;   // FT-V1278 · B3 (S15) : le PREMIER exercice ajouté depuis l'ouverture du sélecteur — c'est lui qui s'ouvre à la fermeture
   persist();renderExBlocks();
   /* ⭐⭐ LE SÉLECTEUR RESTE OUVERT (25/08/2026) — c'est le goulot que Michel a senti en premier
      en préparant la création de programmes : *« il va falloir améliorer aussi l'accès aux
@@ -4264,6 +4271,7 @@ function addExercise(name){
 /* Compteur de ce qui vient d'être ajouté SANS fermer — remis à zéro à chaque ouverture.
    Il sert à deux choses : voir sa progression, et se rappeler qu'on peut continuer. */
 let _exAjoutes=0;
+let _exPremierAjoute=-1;   // FT-V1278 · B3 : l'index du 1ᵉʳ exercice ajouté depuis l'ouverture du sélecteur (mémoire de la page ; remis à -1 à l'ouverture et à la fermeture)
 function _majTitreExPicker(){
   const h=document.querySelector('#mod-ex .modal h2');
   if(!h)return;
@@ -5592,18 +5600,13 @@ async function finishWorkout(){
      tous les lecteurs de « la dernière » la prenaient pour la plus récente. On range par le
      propriétaire unique de l'ordre (`_trierSeances`, state.js) avant d'écrire. */
   _trierSeances(S.sessions);
-  let _savedOk=false;
-  try{
-    localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500)));
-    localStorage.setItem('ft4_prs',JSON.stringify(S.prs||{}));
-    _savedOk=true;
-  }catch(e){
-    try{
-      localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,50)));
-      localStorage.setItem('ft4_prs',JSON.stringify(S.prs||{}));
-      _savedOk=true;
-      toast('Stockage quasi-plein — historique allégé à 50 séances','info');
-    }catch(e2){_savedOk=false;}
+  /* ⛔ ARCH-DATA-06 — les séances et les records ne s'écrivent plus dans un même `try` : le repli (`_ecrireSessionsAvecRepli`, state.js) pose le drapeau AVANT de réduire à 50, et un refus des
+     RECORDS seuls ne touche pas aux séances ni ne retire de la mémoire une séance que le disque porte (`persist()`, juste après, réécrit les records). */
+  const _modeSess=_ecrireSessionsAvecRepli();
+  const _savedOk=(_modeSess!=='echec');
+  if(_savedOk){
+    try{ localStorage.setItem('ft4_prs',JSON.stringify(S.prs||{})); }catch(e){}
+    if(_modeSess==='reduit') toast('Stockage quasi-plein — historique allégé à 50 séances','info');
   }
   if(!_savedOk){
     // Annuler les mutations en mémoire et proposer le retry
@@ -7014,10 +7017,11 @@ function openExPicker(mode){
   _exGrp=null;
   const s=document.getElementById('ex-search');if(s)s.value='';
   filterEx();
-  _exAjoutes=0; _majTitreExPicker();   // le compteur repart à chaque ouverture
+  _exAjoutes=0; _exPremierAjoute=-1; _majTitreExPicker();   // le compteur repart à chaque ouverture
+  if(_exPickerMode!=='progReplace') _progRepl=null;          // FT-V1278 · B2 : une cible de remplacement ne survit pas à son mode (R2)
   document.getElementById('mod-ex').classList.add('open');
 }
-function closeExPicker(){document.getElementById('mod-ex').classList.remove('open');hideCustomExForm();_exGrp=null;if(_exPickerMode==='replace'||_exPickerMode==='replaceSess'||_exPickerMode==='addSess'||_exPickerMode==='prog'){_exPickerMode='workout';_replaceEi=null;}
+function closeExPicker(){document.getElementById('mod-ex').classList.remove('open');hideCustomExForm();_exGrp=null;if(_exPickerMode==='replace'||_exPickerMode==='replaceSess'||_exPickerMode==='addSess'||_exPickerMode==='prog'||_exPickerMode==='progReplace'){_exPickerMode='workout';_replaceEi=null;_progRepl=null;}
   /* ⛔ On annule un rattachement en attente (ft-v1166) : fermer le sélecteur sans choisir ne
      doit rien rattacher plus tard, par surprise, sur une cible que personne ne regarde plus. */
   _impPickTarget=null;
@@ -7027,6 +7031,9 @@ function closeExPicker(){document.getElementById('mod-ex').classList.remove('ope
      n'importe où. On amène donc la vue sur le dernier exercice ajouté au moment où l'écran
      redevient visible, et seulement si on a réellement ajouté quelque chose. */
   if(_exAjoutes>0){
+    /* FT-V1278 · B3 (S15, numéro provisoire) — APRÈS PLUSIEURS AJOUTS, C'EST LE PREMIER QUI S'OUVRE, plus le dernier : chaque ajout ouvrait le sien (`_expandedEx`), si bien qu'à la fermeture on retombait sur le dernier alors que la suite de la séance commence par le premier ajouté. Un seul ajout : inchangé. Seul le mode « séance » est concerné (`_exPremierAjoute` n'est posé que par lui). */
+    if(_exPremierAjoute>=0&&S.wkt&&S.wkt.exs&&S.wkt.exs[_exPremierAjoute]&&_expandedEx!==_exPremierAjoute){ _expandedEx=_exPremierAjoute; renderExBlocks(); }
+    _exPremierAjoute=-1;
     _exAjoutes=0; _majTitreExPicker();
     setTimeout(()=>{const el=document.getElementById('ex-block-'+_expandedEx);
       if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},80);
@@ -11086,6 +11093,9 @@ function _noterProvMilo(e,sets,data,mode,pa){
   const c=_ctxMilo(data,mode), src=e.sets||[];
   _noterProvAjout(e,sets,pa.map((p,i)=>{ const s=src[i]; return (s&&(s.kg>0||s.ecrit))?null:p; }),c.w,c.exs);
   sets.forEach((s,i)=>{ const m=src[i]; if(m&&!m.maxi&&m.reps>0)_noterProv(s,'reps','milo'); });
+  /* FT-V1278 · B4 — « PRESCRIT PAR MILO » : la charge que Milo a ÉCRITE (`kg>0`) le DIT sur la carte (« Charges : prescrit par Milo (séries 1-2) · dernière fois… (série 3) »). Le libellé existait (`_libProv`) sans jamais s'afficher : aucune charge n'était notée de cette nature.
+     ⛔ Une mention seulement : `_realignerCharges` ne réécrit que les natures « dernière fois » et « même jour » — une charge de Milo ne bouge donc JAMAIS (J05) ; elle perd la mention dès que la personne la change (la valeur notée ≠ la valeur courante). Un « 0 », un « à vide » ou le poids du corps écrits par Milo ne sont pas des kilos : pas de mention. */
+  sets.forEach((s,i)=>{ const m=src[i]; if(m&&m.kg>0&&s.kg===m.kg)_noterProv(s,'kg','milo'); });
 }
 /* Les deux états qui accompagnent une charge « 0 » et se COPIENT tels quels avec elle : le PDC / lest / assistance (`pdc`) et la barre « à vide » (`vide`) — rien d'autre, jamais déduit. Un seul propriétaire (R2) : lu par `_serieDepuis`, `applyDropset`, `removeDropset`. */
 function _pdcVideDe(pp){ return pp?{..._pdcRepris(pp),...((pp.vide&&!(+pp.kg>0)&&_pdcDe(pp)===null)?{vide:true}:{})}:{}; }
@@ -12146,19 +12156,24 @@ function _renderProgEdit(){
       return `<div class="pe-row${_nbMaxi?'':' pe-nomax'}" data-si="${si}">
       ${si>0?`<button type="button" data-ch="num" class="pe-num pe-up" onclick="_moveProgSet(${di},${ei},${si})" title="Touche pour monter la série ${si+1} d'un cran" aria-label="Monter la série ${si+1} d'un cran">${si+1}</button>`:`<span data-ch="num" class="pe-num">${si+1}</span>`}
       <button type="button" data-ch="type" class="tbtn pe-ty ${/^[NÉXWEDM]$/.test(ty)?ty:''}" onclick="_setProgSetType(${di},${ei},${si})" title="${_aq(tl)} — touche pour changer le type" aria-label="Série ${si+1} : ${_aq(tl)} — touche pour changer le type">${_aq(ty.slice(0,2))}</button>
-      <input data-ch="kg" class="pe-in" type="text" inputmode="decimal" step="0.5" value="${s.kg>0?s.kg:''}" placeholder="${_pdcDe(s)!==null?_pdcTxt(s.pdc):(s.vide?'à vide':'kg')}"${s.vide?' data-vide="1"':''} title="${_pdcDe(s)!==null?'Charge au poids du corps (choisie à la séance) : taper des kilos la remplace':'Charge en kg (virgule ou point) — vide : charge non renseignée'}" aria-label="Série ${si+1} : charge en kilos" onfocus="this.select()" onchange="_setProgSetKg(${di},${ei},${si},this.value,this)">
+      <input data-ch="kg" class="pe-in" type="text" inputmode="decimal" step="0.5" value="${s.kg>0?s.kg:''}" placeholder="${_pdcDe(s)!==null?_pdcTxt(s.pdc):(s.vide?'à vide':'kg')}"${s.vide?' data-vide="1"':''} title="${_pdcDe(s)!==null?'Charge au poids du corps (choisie à la séance) : taper des kilos la remplace':'Charge en kg (virgule ou point) — vide : charge non renseignée'}" aria-label="Série ${si+1} : charge en kilos" onfocus="_peSel(this)" onchange="_setProgSetKg(${di},${ei},${si},this.value,this)">
       <button type="button" data-ch="vide" class="pe-tg" aria-pressed="${s.vide?'true':'false'}" onclick="_toggleProgSetVide(${di},${ei},${si})" title="Charge « à vide » (barre à vide), comme le document l'écrit" aria-label="Série ${si+1} : à vide">vide</button>
       ${(_nbMaxi&&s.maxi)
         ? `<div data-ch="reps" class="pe-maxi" onclick="_toggleProgSetMaxi(${di},${ei},${si})" title="Répétitions au maximum — touche pour revenir à un nombre">maxi</div>`
-        : `<input data-ch="reps" type="number" min="1" inputmode="numeric" value="${s.reps||''}" class="pe-in${s.reps===null?' reps-nr':''}"${s.reps===null?` placeholder="?" title="${REPS_NON_RENSEIGNE} — le document n'écrit pas les répétitions"`:''} aria-label="Série ${si+1} : répétitions" onchange="_setProgSetReps(${di},${ei},${si},this.value)">`}
+        : `<input data-ch="reps" type="number" min="1" inputmode="numeric" value="${s.reps||''}" class="pe-in${s.reps===null?' reps-nr':''}"${s.reps===null?` placeholder="?" title="${REPS_NON_RENSEIGNE} — le document n'écrit pas les répétitions"`:''} aria-label="Série ${si+1} : répétitions" onfocus="_peSel(this)" onchange="_setProgSetReps(${di},${ei},${si},this.value)">`}
       ${_nbMaxi?`<button type="button" data-ch="max" class="pe-tg" aria-pressed="${s.maxi?'true':'false'}" onclick="_toggleProgSetMaxi(${di},${ei},${si})" title="Nombre max de répétitions" aria-label="Série ${si+1} : maximum de répétitions">max</button>`:''}
-      <input data-ch="rest" class="pe-in" type="number" min="0" step="5" inputmode="numeric" value="${s.rest||''}" placeholder="${s.restTxt&&!s.rest?_aq(s.restTxt):_defRestForType(s.type)}" title="Repos en secondes${s.rest>0?' ('+_fmtRest(s.rest)+')':''}${s.restTxt?' — consigne écrite : '+_aq(s.restTxt):''}" aria-label="Série ${si+1} : repos en secondes" onchange="_setProgSetRest(${di},${ei},${si},this.value)">
+      <input data-ch="rest" class="pe-in" type="number" min="0" step="5" inputmode="numeric" value="${s.rest||''}" placeholder="${s.restTxt&&!s.rest?_aq(s.restTxt):_defRestForType(s.type)}" title="Repos en secondes${s.rest>0?' ('+_fmtRest(s.rest)+')':''}${s.restTxt?' — consigne écrite : '+_aq(s.restTxt):''}" aria-label="Série ${si+1} : repos en secondes" onfocus="_peSel(this)" onchange="_setProgSetRest(${di},${ei},${si},this.value)">
       <button type="button" data-ch="supprimer" class="pe-x" onclick="_removeProgSet(${di},${ei},${si})" title="Retirer la série" aria-label="Retirer la série ${si+1}">×</button>
     </div>${_hintReposEcrit(sets,si)}${_noteOuverte?`<div class="pe-snote" data-si="${si}"><span aria-hidden="true">💬</span><textarea id="prog-snote-${di}-${ei}-${si}" data-ch="note" rows="1" placeholder="Commentaire de la série ${si+1} (réglage, sensation, consigne…)" aria-label="Série ${si+1} : commentaire" oninput="_setProgSetNote(${di},${ei},${si},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'">${_escNote(s.note||'')}</textarea></div>`:''}`;}).join('')}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px;">
       <button onclick="_addProgSet(${di},${ei})" style="padding:5px 12px;background:transparent;border:1px dashed var(--sep);border-radius:8px;color:var(--t2);font-size:12px;cursor:pointer;">+ série</button>
       ${sets.some(x=>x&&x.note)?'':`<button type="button" data-ch="notes-serie" aria-pressed="${_noteOuverte?'true':'false'}" onclick="_togglePeNotes(${di},${ei})" style="padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer;background:${_noteOuverte?'var(--bg2)':'transparent'};border:1px ${_noteOuverte?'solid var(--sep)':'dashed var(--sep)'};color:var(--t2);">💬 ${_noteOuverte?'Masquer les commentaires de série':'Commentaire par série'}</button>`}
       ${hasNext?`<button onclick="_toggleProgSuperset(${di},${ei})" style="padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer;background:${linkedNext?'rgba(255,109,0,.14)':'transparent'};border:1px ${linkedNext?'solid var(--orange)':'dashed var(--sep)'};color:${linkedNext?'var(--orange)':'var(--t2)'};">⚡ ${linkedNext?'En superset ✓':'Superset avec le suivant'}</button>`:''}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+      <button type="button" data-ch="ex-up" onclick="_moveProgEx(${di},${ei},-1)"${ei<=0?' disabled':''} title="Monter l'exercice d'un cran" aria-label="Monter ${_aq(ex.name)} d'un cran" style="${_PE_ACT}">↑</button>
+      <button type="button" data-ch="ex-down" onclick="_moveProgEx(${di},${ei},1)"${ei>=dayLen-1?' disabled':''} title="Descendre l'exercice d'un cran" aria-label="Descendre ${_aq(ex.name)} d'un cran" style="${_PE_ACT}">↓</button>
+      <button type="button" data-ch="ex-replace" onclick="_openExPickerForProgReplace(${di},${ei})" title="Remplacer cet exercice par un autre, à la même place" aria-label="Remplacer ${_aq(ex.name)}" style="${_PE_ACT};padding:0 12px;">⇄ Remplacer</button>
     </div>
     <div style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;padding-top:4px;border-top:1px dashed var(--sep);">
       <span style="font-size:13px;color:var(--t3);padding-top:5px;flex-shrink:0;">💬</span>
@@ -12472,6 +12487,59 @@ function _progDragEnd(){
   document.querySelectorAll('.prog-ex-card.drag-over').forEach(c=>c.classList.remove('drag-over'));
   _progDrag=null;
   if(over&&over.di===di&&over.ei!==ei)_dropProgSuperset(di,ei,over.ei);
+}
+/* 🎯 FT-V1278 · A — LA VALEUR SE SÉLECTIONNE TOUTE SEULE AU TOUCHER D'UN CHAMP de l'éditeur (charge, répétitions, repos) : la frappe suivante la REMPLACE au lieu de s'ajouter à elle (« 8 » + « 6 » → « 86 »).
+   Un SEUL geste, posé par `onfocus` sur les trois champs (R2 : la charge l'avait déjà, en ligne ; les deux autres non). ⛔ Sélectionner n'ÉCRIT rien : seuls les setters existants (`onchange`) écrivent, et seulement quand la valeur change (pas de retouche `ed` posée par un simple toucher).
+   Le 2ᵉ `select()` part au tour suivant : à la levée du doigt, le navigateur replace parfois le curseur ; le champ qui a toujours le focus reprend alors sa sélection. ⚠️ Ce qu'un iPhone fait de ce geste ne s'observe pas en Chromium (voir `tests/parcours/seance_v78.js`) : à vérifier à la recette. */
+function _peSel(el){
+  if(!el)return;
+  const sel=()=>{ try{ el.select(); }catch(e){} try{ if(el.type==='text')el.setSelectionRange(0,String(el.value).length); }catch(e){} };   // `setSelectionRange` n'existe pas sur un champ « number » : sans lui, `select()` seul
+  sel(); setTimeout(()=>{ if(document.activeElement===el)sel(); },0);
+}
+/* 🔀 FT-V1278 · B1 — RÉORDONNER LES EXERCICES D'UN JOUR (↑ ↓) : l'ORDRE change, RIEN d'autre. L'exercice voyage ENTIER (le même objet : `exId`, séries et leurs `sid`, retouches `ed`, notes, dropset, « maxi ») : aucune valeur n'est recopiée, aucune identité refaite ; rien n'est écrit tant qu'on n'a pas « Enregistré » (copie d'édition) ; l'historique n'est pas touché.
+   · un exercice LIBRE saute le superset voisin EN ENTIER (il ne le coupe jamais) ;
+   · un MEMBRE de superset ne se déplace QUE dans son superset : en sortir changerait son appartenance en silence — c'est refusé et dit (défaire le superset d'abord, ce que le bouton ⚡ fait déjà). */
+const _PE_ACT='min-width:40px;min-height:40px;padding:0 8px;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;color:var(--t1);font-size:15px;font-weight:700;cursor:pointer;';
+function _moveProgEx(di,ei,dir){
+  const exs=_progDayExs(di);
+  if(!exs||!Number.isInteger(ei)||ei<0||ei>=exs.length||(dir!==-1&&dir!==1))return false;
+  const bloc=i=>{ const g=exs[i]&&exs[i].group; if(!g)return [i,i]; let a=i,b=i; while(a>0&&exs[a-1].group===g)a--; while(b<exs.length-1&&exs[b+1].group===g)b++; return [a,b]; };   // le superset (ou l'exercice seul) qui contient `i`
+  const ex=exs[ei], [a0,b0]=bloc(ei), j=ei+dir;
+  if(b0>a0){                                            // membre d'un superset : il reste DANS son superset
+    if(j<a0||j>b0){ toast('Cet exercice est dans un superset : défais d\'abord le superset (⚡) pour le sortir','info'); return false; }
+    exs[ei]=exs[j]; exs[j]=ex;
+  }else{
+    if(j<0||j>=exs.length)return false;
+    const [a,b]=bloc(j);                                // le voisin : un exercice seul, ou un superset ENTIER qu'on franchit
+    exs.splice(ei,1);
+    exs.splice(dir>0?b:a,0,ex);
+  }
+  _renderProgEdit();
+  return true;
+}
+/* ⇄ FT-V1278 · B2 — « REMPLACER » DIRECT DANS L'ÉDITEUR : la PLACE reste, l'exercice change. Même décision que le remplacement en séance (SESSION-INTEGRITY-01, 04/10/2026 : « un remplacement est un remplacement, pas un renommage ») :
+   ① ce qui reste est ce qui est vrai de la PLACE — la position, l'appartenance au superset (`group`, `groupType`), le nombre de séries, leur RÔLE (échauffement / travail), leurs répétitions et leurs repos (le schéma du jour) ;
+   ② ce qui n'appartient qu'à l'ANCIEN ne passe pas : charges (inconnues : `null`, jamais un 60 kg d'un autre mouvement), retouches `ed`, identités (`exId`, `sid` : le nouvel exercice en reçoit de neuves au chargement — jamais l'historique de l'ancien), consigne, commentaires de série, méthode (dropset, « D », « X »).
+   Les AUTRES exercices ne sont pas touchés ; rien n'est écrit avant « Enregistrer » ; l'historique non plus. La cible vit avec le mode du sélecteur (R2 : l'intention et la cible meurent ensemble). */
+let _progRepl=null;                                     // {di,ei} : l'exercice de l'éditeur que le sélecteur va remplacer
+function _openExPickerForProgReplace(di,ei){
+  _editDayIdx=di;
+  openExPicker('progReplace');
+  _progRepl={di,ei};
+  toast('Choisis le nouvel exercice','info');
+}
+function _replaceExInProgEdit(name){
+  const cible=_progRepl; _progRepl=null;
+  const ex=cible&&_progEditEx(cible.di,cible.ei);
+  if(!ex||!name)return false;
+  if(ex.name===name){ toast('C\'est déjà cet exercice','info'); return false; }
+  const modele=(ex.sets&&ex.sets.length)?ex.sets:[{type:'N',reps:10}];
+  const nouveau={name,sets:modele.map(s=>{ const o={kg:null,reps:(s&&s.reps!==undefined)?s.reps:10,type:_typeStructure(s&&s.type)}; if(s&&s.maxi)o.maxi=true; if(s&&s.rest!==undefined)o.rest=s.rest; if(s&&s.restTxt)o.restTxt=s.restTxt; return o; })};
+  if(ex.group){ nouveau.group=ex.group; nouveau.groupType=ex.groupType||'super'; }
+  _progDayExs(cible.di)[cible.ei]=nouveau;
+  _renderProgEdit();
+  toast(name+' remplace '+ex.name+' — 💾 enregistre pour valider','success');
+  return true;
 }
 function _openExPickerForProg(dayIdx){
   _editDayIdx=dayIdx;

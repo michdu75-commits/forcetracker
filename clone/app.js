@@ -10321,6 +10321,7 @@ function exitDemoMode(){
 const APP_GUIDE_SLIDES=[
   /* 🔁 DIAPO DU GUIDE (règle d'or #11, point 5 — E21, ft-v1277, 06/12/2026), SANS IMAGE exprès : une capture montrerait les charges de quelqu'un d'autre. Elle ne répète pas le point rouge (qui ANNONCE) : elle dit OÙ regarder (la ligne « Charges : … ») et ce qui reste à ta main (R25). */
   {icon:'🔁', t:'Tes charges reviennent toutes seules', cap:'<b>Une charge que ton programme n\'écrit pas se remplit avec ta dernière fois</b> — même sur un ancien programme. <b>Rien n\'est écrit par-dessus</b> une valeur déjà là (celle du programme, de ta dernière séance de ce jour ou ta retouche).<br><br>La petite ligne <b>« Charges : … »</b> sous l\'exercice dit d\'où elles viennent. <b>Remplacer</b> un programme garde le lien avec ton historique.<br><br>À l\'import, sur un exercice à <b>deux haltères</b>, « <b>24 kg par haltère</b> » devient le total (48 kg) et se voit ; un nombre seul sur un tel exercice te pose la question.'},
+  {icon:'↕️', t:'Ton programme se réorganise', cap:'Dans l\'éditeur de programme, <b>↑ ↓</b> changent l\'<b>ordre</b> des exercices, et <b>⇄ Remplacer</b> change un exercice en gardant sa <b>place</b>, ses séries, ses répétitions et ses repos.<br><br>Les <b>charges</b> de l\'ancien exercice ne passent <b>pas</b> au nouveau, et ton <b>historique</b> n\'est jamais touché. Un superset ne se coupe jamais.<br><br>Toucher une charge, des répétitions ou un repos <b>sélectionne</b> la valeur : tu tapes la nouvelle. Quand c\'est <b>Milo</b> qui écrit une charge, la ligne « Charges : … » le dit.'},
   /* ⏭️ DIAPO DU GUIDE (règle d'or #11, point 5 — S2, ft-v1269, 24/11/2026), SANS IMAGE exprès : une capture montrerait la séance de quelqu'un d'autre. Elle ne répète pas le point rouge (qui ANNONCE) : elle dit OÙ et ce qui reste à ta main (R25). */
   {icon:'⏭️', t:'Le mouvement suivant s\'ouvre tout seul', cap:'<b>Tu valides ta dernière série d\'un exercice : l\'écran ouvre le suivant, avant le repos.</b> En <b>superset</b> aussi — même si un exercice a plus de séries que l\'autre.<br><br>Une série en plus ? Pendant le repos, <b>＋ Série sur…</b> te ramène sur l\'exercice terminé. <b>« Terminer » reste ton geste</b> : la séance ne se termine jamais toute seule. Si tu fermes l\'app, tu retrouves <b>l\'exercice où tu étais</b>.'},
   /* 🏋️ DIAPO DU GUIDE (règle d'or #11, point 5 — SÉANCE V4, 22/11/2026), SANS IMAGE exprès : une capture montrerait la séance de quelqu'un d'autre (ses exercices, ses charges), et le bandeau de mise à jour
@@ -11482,7 +11483,7 @@ function _brouillonDejaEnregistre(draft){
    Safari de ft-v144 → v153 (docs/GALERES-ET-LECONS.md).
    Ce que dit le CACHE, lui, se dit À PART : la version plus récente qu'un service worker neuf a installée (`.app-maj`, voir `_majRefresh`).
    `.app-ver` ne porte JAMAIS que le numéro du code qui tourne : l'export (`_ecrireExport`) et le banc de Milo le recopient tel quel. */
-const APP_BUILD='ft-v1276';
+const APP_BUILD='ft-v1277';
 // Remplit les libellés de version : `.app-ver` = le code qui TOURNE (APP_BUILD) ; `.app-maj` = « mise à jour ft-vNNNN prête » quand un service worker neuf l'attend (vide sinon).
 // `data-pre` : le séparateur propre à chaque endroit (le pied du Menu écrit « ft-v1266 · mise à jour ft-v1267 prête », le badge d'« À propos » l'écrit seul sur sa ligne).
 function _setAppVersionEls(){
