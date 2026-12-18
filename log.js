@@ -5547,6 +5547,10 @@ async function finishWorkout(){
   const sess={id:Date.now(),date:S.wkt.date||today(),exs:S.wkt.exs,volume:Math.round(vol),uniConv:1,synced:false,ts:Date.now(),startHour:S.wkt.startHour,duration,progLabel:S.wkt.progLabel||'',...(S.wkt.progId?{progId:S.wkt.progId}:{}),...(S.wkt.progDayId?{progDayId:S.wkt.progDayId}:{})};   // IMPORT PDF 15/11 : la séance sait de QUEL programme elle vient (progId) — c'est ce qui distingue « premier usage » de « programme déjà suivi » ; D-163 (16/11) : et de QUEL JOUR (progDayId, l'identité stable du jour — le libellé n'est qu'un repli)
   sess.exercises=sess.exs.map(ex=>({name:ex.name,sets:ex.sets}));
   if(S.wkt.runId) sess.runId=S.wkt.runId;   // LOT 3C : la séance enregistrée garde l'identité de la séance en cours (voir `_assurerRunIdSeance`)
+  /* ⛔ ARCH-DATA-02 (BUGS.md §142) — ON ABSORBE CE QU'UN AUTRE ONGLET A ÉCRIT **AVANT** D'ÉCRIRE, pas après. Le filet multi-onglets (`_ftAutreOnglet`) ne jouait qu'au début de `persist()`, donc APRÈS l'écriture
+     directe de `ft4_sessions` plus bas : un onglet resté sur une liste périmée écrasait la séance qu'un autre venait d'enregistrer (mesuré : deux onglets, le disque ne gardait que la dernière). Même geste que
+     `autreEnregistrer` (app.js), le MÊME propriétaire (R2) ; fait ICI, avant la capture des records, pour que « record battu » parte aussi des records de l'autre onglet. */
+  if(typeof _auAbsorberAutreOnglet==='function')_auAbsorberAutreOnglet();
   // Capturer les PRs avant mise à jour pour détecter les améliorations
   const _oldPrs={};Object.keys(S.prs||{}).forEach(k=>{_oldPrs[k]={...S.prs[k]};});
   // N-G2 : le record de référence de chaque exercice, FIGÉ avant que la séance ne le mette à jour.

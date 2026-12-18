@@ -39251,6 +39251,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      n'est jamais annulée en mémoire : 10 témoins B-AD06 (F0 → F9 ; quota SIMULÉ ; banc : tools/banc_arch_data06.js · contrôle négatif : tools/mut_arch_data06.py, 11 mutants). Hors répartition
      (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD06. */
   await require('./arch_data06.js').ecran(t, b, PORT);
+  /* 🧱 ARCH-DATA-02 (Claude N°1, deux onglets) — terminer une séance, ou noter qu'elle est « envoyée », n'écrase jamais la séance ni le record qu'un autre onglet venait d'enregistrer : 8 témoins B-AD02
+     (E0 → E6, deux pages d'un même contexte, événements `storage` réels ; banc : tools/banc_arch_data02.js · contrôle négatif : tools/mut_arch_data02.py, 6 mutants). Hors répartition (aucune entrée
+     dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD02. */
+  await require('./arch_data02.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
