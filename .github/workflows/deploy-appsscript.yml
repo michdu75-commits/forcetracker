@@ -45,7 +45,7 @@ jobs:
 
       # S0a (06/12/2026) — COMPTER LES VERSIONS, EN LECTURE SEULE, avant de pousser quoi que ce
       # soit. Un témoin, jamais une barrière : `continue-on-error` + l'outil sort toujours 0.
-      # Avertissement dès 190 versions, erreur affichée dès 198 (limite de Google : 200).
+      # Avertissement dès 150 versions, erreur affichée dès 198 (limite de Google : 200). Le BLOCAGE (à partir de 199) est l'étape « Garde » plus bas.
       - name: Compter les versions Apps Script (lecture seule)
         continue-on-error: true
         run: |
@@ -64,11 +64,44 @@ jobs:
           case "$VERSION_EXISTANTE" in (*[!0-9]*|'') echo "::error::numéro de version invalide"; exit 1;; esac
           python3 tools/versions_appsscript.py --existe "$VERSION_EXISTANTE" < /tmp/versions.json
 
-      - name: Pousser Code.js (respecte .claspignore = seulement Code.js + appsscript.json)
+      # L09a-D (19/12/2026, GO de Michel) — GARDE-FOUS DU PLAFOND DE 200 VERSIONS. Mesuré le 19/12 : 198 versions, aucune jamais supprimée ;
+      # Google ne permet de les supprimer que depuis l'éditeur (ni API ni clasp). Donc : ne jamais créer une version pour rien.
+      #  ① BLOCAGE à partir de 199 versions, et si la liste est illisible (échec FERMÉ) — le retour arrière (`version_existante`) n'est JAMAIS bloqué ;
+      #  ② alerte dès 150 versions (annotation + résumé) ;
+      #  ③ AUCUNE version si le code serveur est identique à celui de la production (relance « pour voir », `.claspignore` sans effet…).
+      - name: Garde du compteur de versions (bloque à partir de 199, échec fermé)
         if: ${{ inputs.version_existante == '' }}
+        run: |
+          set +e
+          python3 tools/versions_appsscript.py --garde < /tmp/versions.json > /tmp/garde.txt
+          CODE=$?
+          cat /tmp/garde.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $CODE
+
+      - name: Le code serveur a-t-il changé ? (aucune version créée s'il est identique à la production)
+        id: inchange
+        if: ${{ inputs.version_existante == '' }}
+        run: |
+          set +e
+          ID=AKfycbxWUsEFIlmx-Jxh9jWmEkvXl6rYXk5pR__u5i_GhnOtXua_f6W8wPNqCztZNDMD9N4qbA
+          echo "inchange=false" >> "$GITHUB_OUTPUT"   # par défaut : on déploie (un doute ne bloque pas un vrai correctif ; le compteur reste la barrière dure)
+          clasp list-deployments --json > /tmp/deployments.json || { echo "::warning::liste des déploiements illisible : comparaison impossible, le déploiement continue"; exit 0; }
+          VERSION=$(python3 tools/versions_appsscript.py --version-deploiement "$ID" < /tmp/deployments.json) || { echo "::warning::version de production introuvable : comparaison impossible, le déploiement continue"; exit 0; }
+          mkdir -p /tmp/prod && cp .clasp.json /tmp/prod/.clasp.json
+          (cd /tmp/prod && clasp pull --versionNumber "$VERSION") > /tmp/pull.log 2>&1 || { echo "::warning::code de la version @$VERSION illisible : comparaison impossible, le déploiement continue"; exit 0; }
+          if python3 tools/versions_appsscript.py --meme-code /tmp/prod . > /tmp/meme.txt; then
+            echo "inchange=true" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ $(cat /tmp/meme.txt) (@$VERSION) : AUCUNE nouvelle version créée, rien n'est déployé." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            cat /tmp/meme.txt
+          fi
+
+      - name: Pousser Code.js (respecte .claspignore = seulement Code.js + appsscript.json)
+        if: ${{ inputs.version_existante == '' && steps.inchange.outputs.inchange != 'true' }}
         run: clasp push --force
 
       - name: Redéployer la web app (déploiement existant — clasp v3 create-deployment, repli sur deploy)
+        if: ${{ inputs.version_existante != '' || steps.inchange.outputs.inchange != 'true' }}
         env:
           VERSION_EXISTANTE: ${{ inputs.version_existante }}
         run: |

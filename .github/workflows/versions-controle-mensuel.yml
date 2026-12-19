@@ -1,0 +1,43 @@
+name: Contrôle mensuel des versions Apps Script (lecture seule)
+
+# L09a-D (19/12/2026, GO de Michel) — « contrôle périodique automatisé léger côté GitHub, sans surveillance permanente ».
+# Une fois par mois, on LIT le nombre de versions du projet Apps Script. Dès 150 versions, l'exécution devient ROUGE :
+# GitHub envoie alors son e-mail habituel d'échec de workflow — c'est l'alerte, personne n'a à surveiller quoi que ce soit.
+# ⛔ LECTURE SEULE : aucune poussée de code, aucun déploiement, aucune suppression (Google ne permet de supprimer une version
+# que depuis l'éditeur Apps Script ; la procédure est dans docs/VERSIONS-APPS-SCRIPT.md). Il ne touche à aucun autre workflow.
+on:
+  schedule:
+    - cron: '17 6 1 * *'    # le 1er de chaque mois, 06 h 17 UTC (heure creuse, hors minute pile)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer clasp
+        run: npm install -g @google/clasp@3.3.0
+
+      - name: Restaurer l'authentification clasp (depuis le secret)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Compter les versions (lecture seule) — rouge dès 150, bloquant dès 199
+        run: |
+          set +e
+          clasp list-versions --json > /tmp/versions.json
+          python3 tools/versions_appsscript.py --periodique < /tmp/versions.json > /tmp/periodique.txt
+          CODE=$?
+          cat /tmp/periodique.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $CODE

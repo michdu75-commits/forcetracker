@@ -1,7 +1,7 @@
 /* 🔢 S0a / S0b (Claude N°1, 07/12/2026) — compter les versions Apps Script en lecture seule AVANT de pousser, et revenir en arrière SANS en consommer.
    Ce module ne réécrit rien : il joue le banc Python existant (tools/banc_versions_appsscript.py, option --liste) et en fait UN témoin PAR invariant
    (V1a … W4 : seuils, jamais de blocage, sortie sans adresse ni jeton, workflow sans suppression de déploiement…).
-   Contrôle négatif : `python3 tools/banc_versions_appsscript.py --mutations` (13 mutants). Hors répartition : joué par le processus 0 (docs/D031-ACCELEREE.md §7).
+   Contrôle négatif : `python3 tools/banc_versions_appsscript.py --mutations` (36 mutants depuis L09a-D). Hors répartition : joué par le processus 0 (docs/D031-ACCELEREE.md §7).
    [!!] Un banc qui ne se lance pas, ou qui ne sort AUCUN invariant, est un ROUGE — jamais un vert. */
 const { spawnSync } = require('child_process');
 const path = require('path');
