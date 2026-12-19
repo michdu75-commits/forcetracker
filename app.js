@@ -12472,6 +12472,49 @@ async function loadTesterIdeasAdmin(){
   }
 }
 
+/* 📊 OBS-LECTURE-01 — classer une ligne de « Exercices manquants » d'après SA colonne Source (ft-v1166 : perso / import / milo ; le serveur n'en garde que ces trois valeurs).
+   · voulu    : uniquement `perso` — la personne l'a créé exprès ;
+   · parasite : `import` et/ou `milo`, jamais `perso` — « un nom signalé par un IMPORT ou par MILO n'est pas une demande, c'est un bug » (ft-v1166) ;
+   · mixte    : `perso` ET (`import`/`milo`) — le même nom a eu les deux origines, on ne tranche pas ;
+   · ancien   : aucune source — ligne écrite avant ft-v1166 : on NE DEVINE PAS (R29). */
+function _cexClasser(e){
+  const s=Array.isArray(e&&e.sources)?e.sources:[];
+  const perso=s.indexOf('perso')>=0, autre=s.indexOf('import')>=0||s.indexOf('milo')>=0;
+  if(perso&&autre)return 'mixte';
+  if(perso)return 'voulu';
+  if(autre)return 'parasite';
+  return 'ancien';
+}
+function _cexEtiquette(e){
+  const c=_cexClasser(e);
+  return c==='voulu'?'✋ créé exprès':c==='parasite'?'🧩 '+((e.sources||[]).join(' + ')):c==='mixte'?'mixte ('+(e.sources||[]).join(' + ')+')':'origine non suivie';
+}
+// ─── RECHERCHES SANS RÉSULTAT (admin) — lecture de ce qui est DÉJÀ collecté (OBS-LECTURE-01) ────────────
+async function loadSearchMissAdmin(){
+  const box=document.getElementById('admin-sm-list');
+  if(!box)return;
+  if(!_isAdminUnlocked()){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Réservé à l\'admin.</div>'; return; }
+  box.innerHTML='<div style="color:var(--t3);font-size:12.5px;padding:6px 0;">Chargement…</div>';
+  try{
+    const r=await fetch(S.url+'?action=getSearchMiss&token='+encodeURIComponent(_adminTok()),{method:'GET'});
+    const d=await r.json();
+    if(_adminTokRefuse(d)){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Jeton refusé — relance, il te sera redemandé.</div>'; return; }
+    if(!d||d.status!=='ok'){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Erreur : '+_escIdea(d&&d.error||'inconnue')+' — réessaie.</div>'; return; }
+    const arr=d.recherches||[];
+    if(!arr.length){ box.innerHTML='<div style="color:var(--t3);font-size:12.5px;padding:6px 0;">Aucune recherche sans résultat enregistrée.</div>'; return; }
+    const nClair=arr.filter(e=>e.terme).length;
+    let h='<div style="font-size:11.5px;color:var(--t3);margin:2px 0 8px;">'+arr.length+' recherche'+(arr.length>1?'s':'')+' sans résultat — <b>'+nClair+'</b> avec le terme lisible (≥ 3 personnes), '+(arr.length-nClair)+' masquée'+(arr.length-nClair>1?'s':'')+' (moins de 3 personnes : on ne lit pas ce que quelqu\'un seul a tapé)</div>';
+    arr.forEach(e=>{
+      h+='<div style="background:var(--bg2);border:1px solid var(--sep);border-radius:12px;padding:8px 12px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;">'
+        +'<div style="font-size:13px;color:var(--t1);font-weight:700;">'+(e.terme?_escIdea(e.terme):'<span style="color:var(--t3);font-weight:400;font-style:italic;">terme masqué</span>')
+        +' <span style="font-size:11px;color:var(--t3);font-weight:400;">· '+_escIdea(e.genre||'')+(e.last?' · vu le '+_escIdea(e.last):'')+'</span></div>'
+        +'<div style="font-size:11px;font-weight:700;white-space:nowrap;color:var(--t2);">'+(+e.personnes||0)+' pers.</div></div>';
+    });
+    box.innerHTML=h;
+  }catch(e){
+    box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Réseau injoignable — réessaie.</div>';
+  }
+}
 // ─── EXERCICES CRÉÉS PAR LES UTILISATEURS (admin) ────────────
 // La remontée existe depuis longtemps (`_reportCustomEx` → onglet « Exercices manquants » du
 // Sheet), mais Michel (02/08) : « je ne vais jamais dans Google Sheet ». Une donnée rangée où
@@ -12492,6 +12535,11 @@ async function loadCustomExAdmin(){
     const nPlus=arr.filter(e=>e.count>1).length;
     let h='<div style="font-size:11.5px;color:var(--t3);margin:2px 0 8px;">'+arr.length+' exercice'+(arr.length>1?'s':'')
       +(nPlus?' — dont <b style="color:var(--gold);">'+nPlus+' demandé'+(nPlus>1?'s':'')+' par plusieurs personnes</b>':'')+'</div>';
+    /* 📊 OBS-LECTURE-01 — le tri « voulu / parasite » sur ce qui est DÉJÀ collecté (aucune collecte nouvelle) : un nom créé exprès (perso) n'est pas un nom que l'import ou Milo n'a pas reconnu. */
+    const _cl={voulu:0,parasite:0,mixte:0,ancien:0}; arr.forEach(e=>{ _cl[_cexClasser(e)]++; });
+    h+='<div style="font-size:11.5px;color:var(--t2);margin:0 0 8px;line-height:1.5;">'
+      +'✋ créés exprès : <b>'+_cl.voulu+'</b> · 🧩 issus d\'un import ou de Milo (à corriger, pas à ajouter) : <b style="color:var(--red);">'+_cl.parasite+'</b>'
+      +' · mixtes : <b>'+_cl.mixte+'</b> · avant le suivi de l\'origine : <b>'+_cl.ancien+'</b></div>';
     arr.forEach(e=>{
       const plusieurs=e.count>1;
       const mus=[e.musclesP,e.musclesS].filter(Boolean).join(' · ');
@@ -12501,7 +12549,7 @@ async function loadCustomExAdmin(){
         +'<div style="font-size:11px;font-weight:700;white-space:nowrap;color:'+(plusieurs?'var(--gold)':'var(--t3)')+';">'
         +e.count+'×</div></div>'
         +'<div style="font-size:11.5px;color:var(--t3);margin-top:2px;">'+_escIdea(e.group||'—')
-        +(e.last?' · vu le '+_escIdea(e.last):'')+'</div>'
+        +(e.last?' · vu le '+_escIdea(e.last):'')+' · '+_cexEtiquette(e)+'</div>'
         // Les muscles cochés par la personne : c'est ce qui permet de l'ajouter DÉJÀ classé.
         +(mus?'<div style="font-size:12px;color:var(--t2);margin-top:5px;">💪 '+_escIdea(mus)+'</div>'
              :'<div style="font-size:11.5px;color:var(--t3);margin-top:5px;font-style:italic;">muscles non renseignés</div>')

@@ -978,14 +978,41 @@ function doGet(e) {
       for (let i = 1; i < data.length; i++) {
         const r = data[i];
         if (!r[0]) continue;
+        /* 📊 OBS-LECTURE-01 (19/12/2026, GO de Michel) — LECTURE SEULE de ce qui est DÉJÀ collecté : la colonne « Source » (perso / import / milo, ft-v1166) et le NOMBRE de personnes
+           distinctes (taille de la colonne « IDs anonymes »). ⛔ Les identifiants eux-mêmes ne sortent JAMAIS d'ici (R36). Aucune écriture, aucune colonne nouvelle. */
+        const srcsLu = String(r[8] || '').split(', ').filter(Boolean);
+        const nPers  = String(r[3] || '').split(', ').filter(Boolean).length;
         out.push({name:r[0], group:r[1]||'', count:+(r[2]||1),
                   first:_dstr_(r[4]), last:_dstr_(r[5]),
-                  musclesP:r[6]||'', musclesS:r[7]||''});
+                  musclesP:r[6]||'', musclesS:r[7]||'',
+                  sources:srcsLu, personnes:nPers});
       }
       // les plus DEMANDÉS en premier, puis les plus récents : c'est l'ordre de décision
       out.sort(function(a,b){ return (b.count-a.count) || String(b.last).localeCompare(String(a.last)); });
       return json_({status:'ok', count: out.length, exercices: out});
     } catch(e2) { return json_({status:'error', error:String(e2 && e2.message || e2)}); }
+  }
+
+  /* 📊 OBS-LECTURE-01 (19/12/2026, GO de Michel) — « Recherches sans résultat » se LISAIT seulement dans le Sheet (Michel : « je ne vais jamais dans Google Sheet »). LECTURE SEULE, jeton
+     d'abord (SEC-ADMIN-01) : ni écriture, ni création de feuille. ⛔ AUCUN identifiant anonyme n'en sort ; le terme n'est rendu qu'au seuil des 3 personnes (la ligne ne le porte pas avant :
+     la première occurrence n'écrit que l'empreinte). ?action=getSearchMiss&token=… */
+  if (p.action === 'getSearchMiss') {
+    if (!_checkIdeesTok_(p.token)) return json_({status:'error', error:'token'});
+    try {
+      const shm = _getSheet_().getSheetByName('Recherches sans résultat');
+      if (!shm) return json_({status:'ok', count:0, recherches:[]});
+      const dm = shm.getDataRange().getValues();
+      const outm = [];
+      for (let i = 1; i < dm.length; i++) {
+        const r = dm[i];
+        if (!r[0]) continue;
+        const nP = +(r[3] || 0);
+        outm.push({terme: (nP >= _SEUIL_CLAIR_) ? String(r[1] || '') : '', genre: String(r[2] || ''), personnes: nP,
+                   first:_dstr_(r[5]), last:_dstr_(r[6])});
+      }
+      outm.sort(function(a,b){ return (b.personnes-a.personnes) || String(b.last).localeCompare(String(a.last)); });
+      return json_({status:'ok', count: outm.length, recherches: outm});
+    } catch(e3) { return json_({status:'error', error:String(e3 && e3.message || e3)}); }
   }
 
   // Santé du stockage (diagnostic 31/07 : plus AUCUNE écriture depuis le 29/07 — boîte à idées

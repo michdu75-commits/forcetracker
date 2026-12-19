@@ -176,7 +176,7 @@ function peupler(X) {
 // Ce qu'un refus ne doit JAMAIS porter : une adresse, une liste, un statut premium ou de protection.
 const CLES_PREMIUM = ['fullPremiumList', 'fullPremiumCount', 'rawPremiumEmails', 'parsedWhitelist', 'hardcodedList',
   'matchProperty', 'matchHardcoded', 'premiumResult', 'whitelistCount', 'emailQueried'];
-const CLES_DONNEES = CLES_PREMIUM.concat(['users', 'comptes', 'ideas', 'exercices', 'plusGrosses', 'fails', 'topUsers',
+const CLES_DONNEES = CLES_PREMIUM.concat(['users', 'comptes', 'ideas', 'exercices', 'recherches', 'plusGrosses', 'fails', 'topUsers',
   'hasCode', 'emailVerified', 'premium', 'profile', 'sessions', 'unlocked', 'gardeFouUniversel', 'details']);
 const sansDonnee = r => adresses(r.t).length === 0 && !CLES_DONNEES.some(c => c in r.j);
 const refusee = r => r.j.status !== 'ok' && sansDonnee(r);
@@ -223,6 +223,7 @@ function serveurTests(t0) {
       ['testGardeFou', q => Object.assign({ action: 'testGardeFou' }, q)],
       ['getIdees', q => Object.assign({ action: 'getIdees' }, q)],
       ['getCustomEx', q => Object.assign({ action: 'getCustomEx' }, q)],
+      ['getSearchMiss', q => Object.assign({ action: 'getSearchMiss' }, q)],   // OBS-LECTURE-01 : route de LECTURE de « Recherches sans résultat » — jeton d'abord, comme les autres
       ['storeHealth', q => Object.assign({ action: 'storeHealth' }, q)],
       ['compressStore', q => Object.assign({ action: 'compressStore' }, q)],
       ['mailFails', q => Object.assign({ action: 'mailFails' }, q)],
