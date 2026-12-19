@@ -1,0 +1,843 @@
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+#  QUALIFICATION D-031 D'ARCH-DATA-02 SUR GITHUB ACTIONS — répartie K=3 → classique complète + calibrage → classique de contrôle
+#  Candidat 55c09e0a (branche claude/arch-data02-sur-ft-v1278-2026-12-18, = master c7643c06 [ft-v1278 publiée] + 2 commits : code+tests 3f16fcc7, docs 55c09e0a). Aucun numéro de version posé (R5).
+#  GO de Michel du 19/12/2026 (passe 1 : après l'accord écrit de N°2 sur les 4 lignes de log.js [D-193] et la validation de N°3) ; adoption de GitHub Actions comme méthode D-031 : GO du 17/12/2026.
+#  ⚠️ « VALIDE au sens des scripts » ≠ publication : merge et publication restent un GO FINAL distinct de Michel.
+#  ⭐ STRUCTURE REPRISE DU FLUX ÉPROUVÉ : .github/workflows/passe-d031.yml @ c100438c (run du 23/11/2026, 3 jobs verts) ; installation reprise MOT POUR MOT de
+#     l'essai du 17/12 (run 50055709142 : classique intégrale 10 384 ✅ · 0 ❌ ; répartie identique témoin par témoin).
+#  CE QUI CHANGE PAR RAPPORT À L'ESSAI (défauts trouvés et corrigés) :
+#    · CONFIDENTIALITÉ : le contrôle a ses TÉMOINS DANS LE JOB (il doit voir 8.8.8.8, une adresse e-mail et un secret, et laisser passer le local) ; un grep qui échoue
+#      lui-même, un dossier absent ou VIDE font ÉCHOUER le job (avant : « rien à contrôler » = succès, et `-E` + `-P` ensemble rendaient le contrôle des IP inerte) ;
+#    · le calibrage est GARDÉ : AUCUNE identité retirée, exactement 8 ajoutées (10 447 → 10 455), chacune portant le libellé d'un des 8 témoins « B-AD02 » (E0, E1, E1b, E2, E3, E4, E5, E6).
+#  CE QU'IL NE FAIT PAS : aucun secret, aucun service de production (les tests ont leur garde réseau) ; permissions = lecture du contenu ; aucun relancement
+#    (run_attempt == 1) ; aucun push ; Playwright 1.56.1 / Chromium 141 (package-lock) ≠ références locales 1.63.0 / 153 : dit, pas masqué.
+#  ⛔ Ce fichier n'est ajouté QUE sur la branche dédiée dont le PARENT est le candidat — JAMAIS sur master.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+name: Qualification D-031 ARCH-DATA-02 (branche dédiée)
+
+on:
+  push:
+    branches:
+      - 'qualif/d031-gha-ad02-55c09e0a'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualif-d031-ad02
+  cancel-in-progress: false
+
+env:
+  CANDIDAT: 55c09e0aca2a2a87e0367723942060ff5ed128d0      # le commit à qualifier, en toutes lettres
+  BASE_MASTER: c7643c06ad920050d193b4e97c34c319d24b5031   # master publié : doit rester le MÊME pendant TOUTE la qualification (④b)
+  FICHIER_FLUX: .github/workflows/qualif-d031-ad02.yml
+  TZ: Europe/Paris                                          # fuseau de la passe locale (les identités portent des dates)
+  PYTHONDONTWRITEBYTECODE: '1'                              # ⛔ un __pycache__ rendrait l'arbre « non propre » (condition ⓪)
+
+jobs:
+  # ───────────────────────────────────────────────────────────────────────────────────────────
+  repartie:
+    name: ① Passe répartie K=3 (source croisée)
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: "Garde de l'heure — départ interdit après 18 h (Paris) : les trois jobs (≈ 5 h 30) ne doivent PAS franchir minuit"
+        # Les identités portent des jetons de DATE calculés sur le jour de la passe : une passe à cheval sur deux jours serait refusée au calibrage
+        # (jour de la répartie ≠ jour de la classique) et fausserait la lecture des dates. Mesuré sur l'essai : répartie ≈ 1 h, classique intégrale ≈ 2 h,
+        # chacune + ≈ 10 min d'installation ; trois jobs à la suite ≈ 5 h 30. Départ avant 18 h => fin attendue avant 23 h 40.
+        shell: bash
+        run: |
+          H=$(date +%H%M)
+          echo "Heure de Paris au départ : $H · jour : $(date +%F)"
+          if [ "$((10#$H))" -ge 1800 ]; then
+            echo "⛔ Départ après 18 h (Paris) : les trois jobs franchiraient minuit. Refus — rien n'est lancé. Pousser de nouveau le lendemain matin, avec un nouvel accord."
+            exit 1
+          fi
+
+      - name: "Épreuve à blanc du contrôle de confidentialité (témoins seulement, quelques secondes)"
+        id: scan_a_blanc
+        shell: bash
+        env:
+          SCAN_DIR: ${{ runner.temp }}
+          SCAN_TEMOINS_SEULEMENT: '1'
+        run: |
+          # ⛔ GitHub lance `bash --noprofile --norc -eo pipefail` : sans `set +e`, le premier grep qui rend 1 (« rien trouvé ») ARRÊTE le script en silence (relevé par N°3, 17/12).
+          set +e -u
+          D="${SCAN_DIR:?dossier à contrôler non déclaré}"
+          SEC_RE='sk-ant|AKfycb|script\.google\.com/macros|[a-z0-9]{20}\.supabase\.co|eyJ[A-Za-z0-9_-]{20,}|Bearer [A-Za-z0-9._-]{20,}|michdu75@'
+          MAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+          IP_RE='(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?![0-9.])'
+          scan() {
+            # $1 = dossier. Pose N_SEC N_MAIL N_IP (comptes seulement : AUCUNE valeur n'est jamais affichée) et ERR=1
+            # si une commande a ELLE-MÊME échoué (grep code >= 2 : motif invalide, fichier illisible, grep absent...).
+            local d="$1" t r; ERR=0
+            t=$(mktemp -d) || { ERR=1; return; }
+            grep -rIlE -e "$SEC_RE" "$d" > "$t/s"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_SEC=$(wc -l < "$t/s" | tr -d ' ')
+            grep -rIohE -e "$MAIL_RE" "$d" > "$t/m1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE 'noreply|@example\.test$' "$t/m1" > "$t/m2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_MAIL=$(sort -u "$t/m2" | wc -l | tr -d ' ')
+            grep -rIohP -e "$IP_RE" "$d" > "$t/i1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE '^(192\.0\.2\.|127\.|0\.0\.0\.0|10\.255\.)' "$t/i1" > "$t/i2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_IP=$(sort -u "$t/i2" | wc -l | tr -d ' ')
+            rm -rf "$t"
+          }
+          # 1. TÉMOINS, DANS LE JOB, AVANT de regarder quoi que ce soit : le détecteur voit ce qu'il doit voir, et laisse passer ce qu'il doit laisser passer.
+          W=$(mktemp -d) || { echo "⛔ dossier temporaire impossible : refus"; exit 1; }
+          mkdir "$W/pos" "$W/neg"
+          printf '%s\n' 'ip 8.8.8.8 fin' 'mail prenom.nom@gmail.com fin' 'cle sk-ant-api03-abcdefghijklmnopqrstuvwx' > "$W/pos/temoin.txt"
+          printf '%s\n' 'local 127.0.0.1 et 192.0.2.7 et 0.0.0.0' 'version 141.0.7390.37 et 1.56.1' 'mail a@example.test et 123+x@users.noreply.github.com' > "$W/neg/temoin.txt"
+          scan "$W/pos"
+          if [ "$ERR" != 0 ] || [ "$N_IP" -lt 1 ] || [ "$N_MAIL" -lt 1 ] || [ "$N_SEC" -lt 1 ]; then
+            echo "⛔ TÉMOIN POSITIF NON DÉTECTÉ (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : le contrôle est AVEUGLE — refus, rien n'est publié"; exit 1
+          fi
+          scan "$W/neg"
+          if [ "$ERR" != 0 ] || [ "$N_IP$N_MAIL$N_SEC" != "000" ]; then
+            echo "⛔ FAUX POSITIF sur le témoin négatif (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : contrôle inexploitable — refus"; exit 1
+          fi
+          rm -rf "$W"
+          echo "✅ contrôle éprouvé dans le job : il voit une IP publique, une adresse e-mail et un secret, et laisse passer le local et le documentaire"
+          [ "${SCAN_TEMOINS_SEULEMENT:-0}" = 1 ] && { echo "(épreuve à blanc : témoins seulement, aucun dossier regardé)"; exit 0; }
+          # 2. LE VRAI DOSSIER : présent, non vide, sans erreur d'exécution, sans rien de sensible. Tout doute = refus.
+          [ -d "$D" ] || { echo "⛔ dossier à contrôler ABSENT : refus (rien n'est publié)"; exit 1; }
+          NF=$(find "$D" -type f | wc -l | tr -d ' ')
+          [ "$NF" -ge 1 ] || { echo "⛔ dossier à contrôler VIDE : refus (rien n'est publié)"; exit 1; }
+          scan "$D"
+          [ "$ERR" = 0 ] || { echo "⛔ le contrôle a lui-même ÉCHOUÉ (une commande a rendu une erreur) : refus — rien n'est publié"; exit 1; }
+          if [ "$N_SEC$N_MAIL$N_IP" != "000" ]; then
+            echo "⛔ SENSIBLE trouvé : secret/URL de production dans $N_SEC fichier(s) · $N_MAIL adresse(s) e-mail distincte(s) · $N_IP adresse(s) IP distincte(s) — valeurs NON affichées (journal public) : AUCUN artefact publié"; exit 1
+          fi
+          echo "✅ relecture automatique : $NF fichier(s) contrôlé(s), rien de sensible"
+
+      - name: Récupérer le dépôt (historique complet, jeton en lecture seule)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Le commit de la branche n'ajoute QUE ce fichier au candidat ; master == base publiée ; le candidat la contient"
+        shell: bash
+        run: |
+          test "$(git rev-parse "$GITHUB_SHA^")" = "$CANDIDAT" || { echo "⛔ le parent du commit de la branche n'est pas le candidat $CANDIDAT"; exit 1; }
+          AJOUTS=$(git diff --name-status "$CANDIDAT" "$GITHUB_SHA")
+          echo "$AJOUTS"
+          test "$AJOUTS" = "$(printf 'A\t%s' "$FICHIER_FLUX")" || { echo "⛔ la branche modifie autre chose que $FICHIER_FLUX"; exit 1; }
+          git merge-base --is-ancestor "$BASE_MASTER" "$CANDIDAT" || { echo "⛔ le candidat ne contient pas master publié $BASE_MASTER"; exit 1; }
+          M=$(git ls-remote origin refs/heads/master | cut -f1); echo "master distant : ${M:-—} · attendu : $BASE_MASTER"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER : une publication est intervenue. PASSE PÉRIMÉE (④) — STOP, aucun relancement."; exit 1; }
+
+      - name: "Se placer sur le commit EXACT du candidat (le fichier de flux n'y existe pas, l'arbre est celui qui est qualifié)"
+        shell: bash
+        run: |
+          git checkout --detach "$CANDIDAT"
+          test "$(git rev-parse HEAD)" = "$CANDIDAT"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo "HEAD = $(git rev-parse HEAD) · arbre propre"
+
+      - name: Installer Node, Python et les dépendances DÉCLARÉES du dépôt
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dépendances (package-lock.json = Playwright 1.56.1 ; openpyxl pour tools/marques.py)
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          python3 -m pip install --quiet openpyxl
+          # ⚠️ Le runner écrit en dur `require('/opt/node22/lib/node_modules/playwright')` (tests/parcours/runner.js:29, et 170 autres endroits) :
+          #    on fournit CE chemin par un lien vers le Playwright du dépôt, au lieu de toucher aux tests.
+          sudo mkdir -p /opt/node22/lib/node_modules
+          sudo ln -sfn "$GITHUB_WORKSPACE/node_modules/playwright" /opt/node22/lib/node_modules/playwright
+          node -e "console.log('playwright', require('/opt/node22/lib/node_modules/playwright/package.json').version)"
+          test -z "$(git status --porcelain --untracked-files=all)" || { echo "⛔ l'installation a sali l'arbre"; git status --short | head; exit 1; }
+
+      - name: Navigateur — Chromium au chemin EXACT que les tests utilisent (chromium-1194)
+        shell: bash
+        run: |
+          npx playwright install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sfn "$HOME/.cache/ms-playwright/chromium-1194" /opt/pw-browsers/chromium-1194
+          if [ ! -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome ] && [ -x /opt/pw-browsers/chromium-1194/chrome-linux64/chrome ]; then
+            sudo ln -sfn /opt/pw-browsers/chromium-1194/chrome-linux64 /opt/pw-browsers/chromium-1194/chrome-linux
+          fi
+          ls -la /opt/pw-browsers/ "$HOME/.cache/ms-playwright/" || true
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ chromium-1194 introuvable : le Playwright épinglé n'installe pas la révision attendue par les tests"; exit 1; }
+          /opt/pw-browsers/chromium-1194/chrome-linux/chrome --version
+
+      - name: Dépendances système et chemins attendus (poppler-utils pour pdftotext) — aucun test
+        # Ce que les tests utilisent SANS que le dépôt le déclare : `pdftotext` (tests/parcours/autre_activite.js), openpyxl (tools/marques.py),
+        # le chemin Playwright et le navigateur codés en dur, Node 22. Un manque se voit ICI, en quelques secondes, pas après 2 h de passe.
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftotext -v 2>&1 | head -1
+          node -v | grep -q '^v22\.' || { echo "⛔ Node n'est pas en version 22"; exit 1; }
+          python3 -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
+          for c in git python3 node pdftotext sed grep cut sha256sum tar; do command -v "$c" >/dev/null || { echo "⛔ commande absente : $c"; exit 1; }; done
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ navigateur absent"; exit 1; }
+          test -f /opt/node22/lib/node_modules/playwright/package.json || { echo "⛔ chemin Playwright absent"; exit 1; }
+          ls /opt/pw-browsers | grep -q chromium || { echo "⛔ /opt/pw-browsers ne contient pas « chromium »"; exit 1; }
+          echo "polices emoji vues : $(fc-list 2>/dev/null | grep -ci emoji || true)"
+
+      - name: Contrôle GRATUIT — le navigateur démarre-t-il avant de lancer la passe ?
+        shell: bash
+        run: |
+          node -e "
+            const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+            (async () => {
+              const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+              const p = await b.newPage(); await p.goto('about:blank');
+              console.log('navigateur OK :', b.version()); await b.close();
+            })().catch(e => { console.error('⛔', e.message); process.exit(1); });"
+
+      - name: Acorn — version FIXÉE (8.18.0), au chemin EXACT qu'attendent les outils de découpe
+        # tools/decouper_passe.js, verifier_decoupe.js et passe_reduite.js écrivent en dur `/opt/node-tools/node_modules/acorn` (échec du run n° 2 :
+        # chemin absent du runner). On ne touche NI aux outils NI au dépôt : on fournit ce chemin. 8.18.0 = la version du conteneur où la passe a été
+        # qualifiée, et l'empreinte de `dist/acorn.js` est vérifiée octet pour octet (mesurée : identique à celle du paquet publié).
+        shell: bash
+        run: |
+          ACORN_VERSION=8.18.0
+          ACORN_SHA256=fc3ed7b81e58464715d0291402892f22c3d86ea75302645a330390f85d8015c9
+          sudo mkdir -p /opt/node-tools
+          sudo chown "$USER" /opt/node-tools
+          npm install --prefix /opt/node-tools --no-audit --no-fund --no-package-lock --no-save "acorn@$ACORN_VERSION"
+          test "$(node -p "require('/opt/node-tools/node_modules/acorn/package.json').version")" = "$ACORN_VERSION" || { echo "⛔ version d'Acorn inattendue"; exit 1; }
+          test "$(sha256sum /opt/node-tools/node_modules/acorn/dist/acorn.js | cut -d' ' -f1)" = "$ACORN_SHA256" || { echo "⛔ empreinte d'Acorn ≠ celle de la passe qualifiée"; exit 1; }
+          echo "✅ acorn $ACORN_VERSION installé et vérifié"
+
+      - name: Précontrôle RAPIDE du découpeur — aucune passe (copie jetable, l'arbre qualifié n'est jamais touché)
+        # Rejoue, sur une COPIE de l'arbre, exactement ce que fait passe_repartie.py avant de lancer quoi que ce soit : découpe en 3,
+        # contre-vérification, puis chargement d'Acorn par passe_reduite.js. Quelques secondes ; un échec ARRÊTE le flux AVANT la passe.
+        shell: bash
+        run: |
+          P="$RUNNER_TEMP/precontrole"; rm -rf "$P"; mkdir -p "$P"
+          tar --exclude=.git --exclude=node_modules -cf - . | tar -xf - -C "$P"
+          cd "$P"
+          node tools/decouper_passe.js tests/parcours/runner.js 3 tests/parcours/repartition-3.json --simuler | tail -5
+          node tools/decouper_passe.js tests/parcours/runner.js 3 tests/parcours/repartition-3.json
+          test "$(ls tests/parcours/runner.part-3-*.js | wc -l)" = "3" || { echo "⛔ la découpe n'a pas produit 3 copies"; exit 1; }
+          node tools/verifier_decoupe.js tests/parcours/runner.js 3 | tail -5
+          for f in tests/parcours/runner.part-3-*.js; do node --check "$f"; done
+          node tools/passe_reduite.js tests/parcours/runner.js "$P/reduite.js" "B-CCCXII." | tail -3
+          node --check "$P/reduite.js"
+          cd "$GITHUB_WORKSPACE"
+          test -z "$(git status --porcelain --untracked-files=all)" || { echo "⛔ le précontrôle a sali l'arbre qualifié"; git status --short | head; exit 1; }
+          echo "✅ découpeur, contre-vérification et passe_reduite.js : Acorn chargé, 3 copies conformes, arbre qualifié intact"
+
+      - name: Passe D-031 répartie (K=3) — UNE seule fois
+        shell: bash
+        run: |
+          J="$RUNNER_TEMP/repartie"; mkdir -p "$J"
+          set +e
+          python3 tools/passe_repartie.py 3 "$J" > "$RUNNER_TEMP/repartie.sortie" 2>&1
+          echo $? > "$RUNNER_TEMP/repartie.code"
+          set -e
+          tail -45 "$RUNNER_TEMP/repartie.sortie" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<adresse masquée>/g'
+          cp "$RUNNER_TEMP/repartie.sortie" "$RUNNER_TEMP/repartie.code" "$J/"
+
+      - name: La répartie est-elle exploitable ? (même commit, K=3, toutes conditions vertes SAUF les identités attendues)
+        # Le manifeste actuel ignore les 8 nouveaux témoins « B-AD02 » : les identités ne peuvent pas être vertes ici.
+        # C'est le calibrage de la classique qui les accepte — et lui seul. Tout autre défaut (rouge, plantage, arbre sali…) arrête le flux.
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json, os, sys
+          d = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'repartie', 'PASSE.json')))
+          print({k: v for k, v in d.items() if k != 'journaux'})
+          ok = d.get('commit') == os.environ['CANDIDAT'] and d.get('K') == 3 and d.get('verdict_hors_identites') is True
+          if not ok:
+              print('⛔ répartie NON exploitable : commit/K/conditions (hors identités) non conformes — STOP, aucun relancement.'); sys.exit(1)
+          print('✅ répartie exploitable comme source croisée')
+          PY
+          test -z "$(git status --porcelain --untracked-files=all)" || { echo "⛔ arbre sali par la répartie"; exit 1; }
+          test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$BASE_MASTER" || { echo "⛔ master a bougé pendant la répartie (④b) : passe périmée"; exit 1; }
+
+      - name: "Contrôle de confidentialité AVANT tout artefact — éprouvé dans le job, il échoue s'il échoue lui-même"
+        id: scan
+        if: always()
+        shell: bash
+        env:
+          SCAN_DIR: ${{ runner.temp }}/repartie
+        run: |
+          # ⛔ GitHub lance `bash --noprofile --norc -eo pipefail` : sans `set +e`, le premier grep qui rend 1 (« rien trouvé ») ARRÊTE le script en silence (relevé par N°3, 17/12).
+          set +e -u
+          D="${SCAN_DIR:?dossier à contrôler non déclaré}"
+          SEC_RE='sk-ant|AKfycb|script\.google\.com/macros|[a-z0-9]{20}\.supabase\.co|eyJ[A-Za-z0-9_-]{20,}|Bearer [A-Za-z0-9._-]{20,}|michdu75@'
+          MAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+          IP_RE='(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?![0-9.])'
+          scan() {
+            # $1 = dossier. Pose N_SEC N_MAIL N_IP (comptes seulement : AUCUNE valeur n'est jamais affichée) et ERR=1
+            # si une commande a ELLE-MÊME échoué (grep code >= 2 : motif invalide, fichier illisible, grep absent...).
+            local d="$1" t r; ERR=0
+            t=$(mktemp -d) || { ERR=1; return; }
+            grep -rIlE -e "$SEC_RE" "$d" > "$t/s"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_SEC=$(wc -l < "$t/s" | tr -d ' ')
+            grep -rIohE -e "$MAIL_RE" "$d" > "$t/m1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE 'noreply|@example\.test$' "$t/m1" > "$t/m2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_MAIL=$(sort -u "$t/m2" | wc -l | tr -d ' ')
+            grep -rIohP -e "$IP_RE" "$d" > "$t/i1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE '^(192\.0\.2\.|127\.|0\.0\.0\.0|10\.255\.)' "$t/i1" > "$t/i2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_IP=$(sort -u "$t/i2" | wc -l | tr -d ' ')
+            rm -rf "$t"
+          }
+          # 1. TÉMOINS, DANS LE JOB, AVANT de regarder quoi que ce soit : le détecteur voit ce qu'il doit voir, et laisse passer ce qu'il doit laisser passer.
+          W=$(mktemp -d) || { echo "⛔ dossier temporaire impossible : refus"; exit 1; }
+          mkdir "$W/pos" "$W/neg"
+          printf '%s\n' 'ip 8.8.8.8 fin' 'mail prenom.nom@gmail.com fin' 'cle sk-ant-api03-abcdefghijklmnopqrstuvwx' > "$W/pos/temoin.txt"
+          printf '%s\n' 'local 127.0.0.1 et 192.0.2.7 et 0.0.0.0' 'version 141.0.7390.37 et 1.56.1' 'mail a@example.test et 123+x@users.noreply.github.com' > "$W/neg/temoin.txt"
+          scan "$W/pos"
+          if [ "$ERR" != 0 ] || [ "$N_IP" -lt 1 ] || [ "$N_MAIL" -lt 1 ] || [ "$N_SEC" -lt 1 ]; then
+            echo "⛔ TÉMOIN POSITIF NON DÉTECTÉ (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : le contrôle est AVEUGLE — refus, rien n'est publié"; exit 1
+          fi
+          scan "$W/neg"
+          if [ "$ERR" != 0 ] || [ "$N_IP$N_MAIL$N_SEC" != "000" ]; then
+            echo "⛔ FAUX POSITIF sur le témoin négatif (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : contrôle inexploitable — refus"; exit 1
+          fi
+          rm -rf "$W"
+          echo "✅ contrôle éprouvé dans le job : il voit une IP publique, une adresse e-mail et un secret, et laisse passer le local et le documentaire"
+          [ "${SCAN_TEMOINS_SEULEMENT:-0}" = 1 ] && { echo "(épreuve à blanc : témoins seulement, aucun dossier regardé)"; exit 0; }
+          # 2. LE VRAI DOSSIER : présent, non vide, sans erreur d'exécution, sans rien de sensible. Tout doute = refus.
+          [ -d "$D" ] || { echo "⛔ dossier à contrôler ABSENT : refus (rien n'est publié)"; exit 1; }
+          NF=$(find "$D" -type f | wc -l | tr -d ' ')
+          [ "$NF" -ge 1 ] || { echo "⛔ dossier à contrôler VIDE : refus (rien n'est publié)"; exit 1; }
+          scan "$D"
+          [ "$ERR" = 0 ] || { echo "⛔ le contrôle a lui-même ÉCHOUÉ (une commande a rendu une erreur) : refus — rien n'est publié"; exit 1; }
+          if [ "$N_SEC$N_MAIL$N_IP" != "000" ]; then
+            echo "⛔ SENSIBLE trouvé : secret/URL de production dans $N_SEC fichier(s) · $N_MAIL adresse(s) e-mail distincte(s) · $N_IP adresse(s) IP distincte(s) — valeurs NON affichées (journal public) : AUCUN artefact publié"; exit 1
+          fi
+          echo "✅ relecture automatique : $NF fichier(s) contrôlé(s), rien de sensible"
+
+      - name: Conserver les journaux de la répartie
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: repartie-journaux
+          path: ${{ runner.temp }}/repartie
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────────────────────────────────────────────────────────────────────────
+  classique:
+    name: ② Passe classique complète + calibrage (0 retrait, 8 ajouts)
+    needs: repartie
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    steps:
+      - name: Récupérer le dépôt (historique complet, jeton en lecture seule)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Le commit de la branche n'ajoute QUE ce fichier au candidat ; master == base publiée ; le candidat la contient"
+        shell: bash
+        run: |
+          test "$(git rev-parse "$GITHUB_SHA^")" = "$CANDIDAT" || { echo "⛔ le parent du commit de la branche n'est pas le candidat $CANDIDAT"; exit 1; }
+          AJOUTS=$(git diff --name-status "$CANDIDAT" "$GITHUB_SHA")
+          echo "$AJOUTS"
+          test "$AJOUTS" = "$(printf 'A\t%s' "$FICHIER_FLUX")" || { echo "⛔ la branche modifie autre chose que $FICHIER_FLUX"; exit 1; }
+          git merge-base --is-ancestor "$BASE_MASTER" "$CANDIDAT" || { echo "⛔ le candidat ne contient pas master publié $BASE_MASTER"; exit 1; }
+          M=$(git ls-remote origin refs/heads/master | cut -f1); echo "master distant : ${M:-—} · attendu : $BASE_MASTER"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER : une publication est intervenue. PASSE PÉRIMÉE (④) — STOP, aucun relancement."; exit 1; }
+
+      - name: "Se placer sur le commit EXACT du candidat (le fichier de flux n'y existe pas, l'arbre est celui qui est qualifié)"
+        shell: bash
+        run: |
+          git checkout --detach "$CANDIDAT"
+          test "$(git rev-parse HEAD)" = "$CANDIDAT"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo "HEAD = $(git rev-parse HEAD) · arbre propre"
+
+      - name: "Master STRICTEMENT inchangé (master == base publiée)"
+        shell: bash
+        run: |
+          M=$(git ls-remote origin refs/heads/master | cut -f1)
+          echo "master distant : ${M:-—} · attendu : $BASE_MASTER"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER : une publication est intervenue entre les passes. PASSE PÉRIMÉE — STOP, aucun relancement."; exit 1; }
+
+      - name: Récupérer les journaux de la répartie (source croisée)
+        uses: actions/download-artifact@v4
+        with:
+          name: repartie-journaux
+          path: ${{ runner.temp }}/repartie
+
+      - name: Garde du jour — la classique doit tourner le MÊME jour que la répartie
+        shell: bash
+        run: |
+          JOUR_REP=$(python3 -I -c "import json,os;print(json.load(open(os.path.join(os.environ['RUNNER_TEMP'],'repartie','PASSE.json')))['jour'])")
+          echo "jour de la répartie : $JOUR_REP · jour maintenant (Paris) : $(date +%F)"
+          test "$JOUR_REP" = "$(date +%F)" || { echo "⛔ minuit franchi entre la répartie et la classique : le calibrage serait refusé. STOP, aucun relancement."; exit 1; }
+
+      - name: Installer Node, Python et les dépendances DÉCLARÉES du dépôt
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dépendances (package-lock.json = Playwright 1.56.1 ; openpyxl pour tools/marques.py)
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          python3 -m pip install --quiet openpyxl
+          # ⚠️ Le runner écrit en dur `require('/opt/node22/lib/node_modules/playwright')` (tests/parcours/runner.js:29, et 170 autres endroits) :
+          #    on fournit CE chemin par un lien vers le Playwright du dépôt, au lieu de toucher aux tests.
+          sudo mkdir -p /opt/node22/lib/node_modules
+          sudo ln -sfn "$GITHUB_WORKSPACE/node_modules/playwright" /opt/node22/lib/node_modules/playwright
+          node -e "console.log('playwright', require('/opt/node22/lib/node_modules/playwright/package.json').version)"
+          test -z "$(git status --porcelain --untracked-files=all)" || { echo "⛔ l'installation a sali l'arbre"; git status --short | head; exit 1; }
+
+      - name: Navigateur — Chromium au chemin EXACT que les tests utilisent (chromium-1194)
+        shell: bash
+        run: |
+          npx playwright install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sfn "$HOME/.cache/ms-playwright/chromium-1194" /opt/pw-browsers/chromium-1194
+          if [ ! -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome ] && [ -x /opt/pw-browsers/chromium-1194/chrome-linux64/chrome ]; then
+            sudo ln -sfn /opt/pw-browsers/chromium-1194/chrome-linux64 /opt/pw-browsers/chromium-1194/chrome-linux
+          fi
+          ls -la /opt/pw-browsers/ "$HOME/.cache/ms-playwright/" || true
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ chromium-1194 introuvable : le Playwright épinglé n'installe pas la révision attendue par les tests"; exit 1; }
+          /opt/pw-browsers/chromium-1194/chrome-linux/chrome --version
+
+      - name: Dépendances système et chemins attendus (poppler-utils pour pdftotext) — aucun test
+        # Ce que les tests utilisent SANS que le dépôt le déclare : `pdftotext` (tests/parcours/autre_activite.js), openpyxl (tools/marques.py),
+        # le chemin Playwright et le navigateur codés en dur, Node 22. Un manque se voit ICI, en quelques secondes, pas après 2 h de passe.
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftotext -v 2>&1 | head -1
+          node -v | grep -q '^v22\.' || { echo "⛔ Node n'est pas en version 22"; exit 1; }
+          python3 -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
+          for c in git python3 node pdftotext sed grep cut sha256sum tar; do command -v "$c" >/dev/null || { echo "⛔ commande absente : $c"; exit 1; }; done
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ navigateur absent"; exit 1; }
+          test -f /opt/node22/lib/node_modules/playwright/package.json || { echo "⛔ chemin Playwright absent"; exit 1; }
+          ls /opt/pw-browsers | grep -q chromium || { echo "⛔ /opt/pw-browsers ne contient pas « chromium »"; exit 1; }
+          echo "polices emoji vues : $(fc-list 2>/dev/null | grep -ci emoji || true)"
+
+      - name: Contrôle GRATUIT — le navigateur démarre-t-il avant de lancer la passe ?
+        shell: bash
+        run: |
+          node -e "
+            const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+            (async () => {
+              const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+              const p = await b.newPage(); await p.goto('about:blank');
+              console.log('navigateur OK :', b.version()); await b.close();
+            })().catch(e => { console.error('⛔', e.message); process.exit(1); });"
+
+      - name: Passe D-031 CLASSIQUE complète, avec calibrage — UNE seule fois
+        # tools/passe_valide.sh exige lui-même --croiser (source indépendante) et ne calibre QUE si ses conditions de validité sont vertes :
+        # runner terminé (code 0), total unique, 0 rouge, arbre inchangé, aucun commit concurrent sur master pendant la passe.
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sortie"
+          set +e
+          tools/passe_valide.sh --calibrer --croiser "$RUNNER_TEMP/repartie" --accepter-retraits "$RUNNER_TEMP/sortie/passe-classique.log" > "$RUNNER_TEMP/sortie/verdict.txt" 2>&1
+          echo $? > "$RUNNER_TEMP/sortie/code-sortie.txt"
+          set -e
+          sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<adresse masquée>/g' "$RUNNER_TEMP/sortie/verdict.txt" | tail -60
+          echo "── code de sortie de passe_valide.sh : $(cat "$RUNNER_TEMP/sortie/code-sortie.txt")"
+
+      - name: Garde des retraits et des ajouts — EXACTEMENT ce qui est documenté, rien d'autre
+        shell: bash
+        run: |
+          CODE=$(cat "$RUNNER_TEMP/sortie/code-sortie.txt")
+          if [ "$CODE" != "0" ]; then
+            echo "⛔ passe_valide.sh a rendu $CODE : PASSE NON VALIDE — aucun calibrage, manifeste inchangé. STOP, aucun relancement."
+            git status --short | head -5
+            exit 1
+          fi
+          test "$(git status --porcelain --untracked-files=all)" = " M tests/recette/temoins-attendus.json" || { echo "⛔ autre chose que le manifeste a changé :"; git status --short | head; exit 1; }
+          git diff tests/recette/temoins-attendus.json > "$RUNNER_TEMP/sortie/manifeste.diff" || true
+          python3 -I - <<'PY'
+          import collections, datetime, hashlib, json, os, subprocess, sys
+          sys.dont_write_bytecode = True
+          sys.path.insert(0, 'tools')
+          import temoins
+          M = 'tests/recette/temoins-attendus.json'
+          TMP = os.environ['RUNNER_TEMP']
+          # ── ce que la garde EXIGE. Rien n'est déduit du journal certifié : tout vient du code du candidat 55c09e0a, mesuré en local avant la passe (recalculé indépendamment par N°3, 19/12).
+          RETIRES_ATTENDUS = []   # aucun libellé existant n'est réécrit ni supprimé (C-ACT-J30 inchangé : aucune nouvelle fonction ne lit S.sessions)
+          PREFIXES_NOUVEAUX = ('B-AD02 ',)   # bloc tests/parcours/arch_data02.js : E0, E1, E1b, E2, E3, E4, E5, E6 (8 ✅)
+          AJOUTS_OCC = 8                       # 8 témoins B-AD02 : banc local 8 OK / 0 rouge ; 8 empreintes distinctes, aucune déjà au manifeste
+          TOTAL_AVANT = 10447
+          TOTAL_ATTENDU = TOTAL_AVANT - len(RETIRES_ATTENDUS) + AJOUTS_OCC     # = 10 455
+          erreurs = []
+          old = json.loads(subprocess.check_output(['git', 'show', 'HEAD:' + M]))
+          new = json.load(open(M, encoding='utf-8'))
+          rep = json.load(open(os.path.join(TMP, 'repartie', 'PASSE.json')))
+          jour = datetime.date.fromisoformat(rep['jour'])
+          if sum(old['passe'].values()) != TOTAL_AVANT: erreurs.append('ancien manifeste : %d occurrences (attendu %d)' % (sum(old['passe'].values()), TOTAL_AVANT))
+          # ① structure : rien d'autre que `calibre` et `passe` ne bouge
+          if sorted(new) != sorted(old): erreurs.append('clés de premier niveau différentes : %s → %s' % (sorted(old), sorted(new)))
+          for k in ('_lisez_moi', 'version'):
+              if new.get(k) != old.get(k): erreurs.append('« %s » modifié' % k)
+          if new.get('annexes') != (old.get('annexes') or {}): erreurs.append('« annexes » modifié')
+          # ② provenance écrite par le calibrage = ce qui a tourné
+          cal = new.get('calibre') or {}
+          if cal.get('commit') != os.environ['CANDIDAT']: erreurs.append('calibre.commit ≠ candidat')
+          if cal.get('jour') != rep.get('jour'): erreurs.append('calibre.jour ≠ jour de la répartie')
+          if cal.get('n') != TOTAL_ATTENDU: erreurs.append('calibre.n = %s (attendu %d)' % (cal.get('n'), TOTAL_ATTENDU))
+          if cal.get('mode') != 'croisé : séquentielle + répartie (K=3)': erreurs.append('calibre.mode inattendu : %r' % cal.get('mode'))
+          srcs = (cal.get('sources') or {}).get('repartie') or {}
+          for nom in ('p0.log', 'p1.log', 'p2.log'):
+              h = hashlib.sha256(open(os.path.join(TMP, 'repartie', nom), 'rb').read()).hexdigest()
+              if srcs.get(nom) != h: erreurs.append('empreinte de %s ≠ journal réellement lu par le calibrage' % nom)
+          if sorted(srcs) != ['p0.log', 'p1.log', 'p2.log']: erreurs.append('sources de la répartie inattendues : %s' % sorted(srcs))
+          if sum(new['passe'].values()) != TOTAL_ATTENDU: erreurs.append('total des occurrences = %d (attendu %d)' % (sum(new['passe'].values()), TOTAL_ATTENDU))
+          # ③ LES RETRAITS : exactement AUCUNE identité (liste vide) — pas seulement leur nombre
+          manq, _ = temoins.comparer(collections.Counter(new['passe']), collections.Counter(old['passe']))
+          if sorted(manq) != sorted(RETIRES_ATTENDUS) or any(v != (1, 0) for v in manq.values()):
+              erreurs.append('identités retirées ≠ aucune : %s' % {k: v for k, v in manq.items()})
+          # ④ LES AJOUTS : empreinte par empreinte, chacune rattachée au LIBELLÉ réellement joué (journal de la classique), qui doit être l'un des nôtres
+          sq = lambda d: collections.Counter(h for k, n in d.items() for h in [temoins._decouper(k)[0]] * n)
+          o, n = sq(old['passe']), sq(new['passe'])
+          delta = {h: n.get(h, 0) - o.get(h, 0) for h in set(o) | set(n) if n.get(h, 0) != o.get(h, 0)}
+          neg = {h: d for h, d in delta.items() if d < 0}; pos = {h: d for h, d in delta.items() if d > 0}
+          if neg != {h: -1 for h in RETIRES_ATTENDUS}: erreurs.append('écarts négatifs ≠ aucun : %s' % neg)
+          texte = open(os.path.join(TMP, 'sortie', 'passe-classique.log'), encoding='utf-8').read()
+          a = temoins.analyser(texte, jour)
+          lib_de = collections.defaultdict(list)
+          for lib, c in a['libelles'].items(): lib_de[temoins.empreinte(lib, jour)].append((lib, c))
+          etrangers = []
+          for h in sorted(pos):
+              libs = lib_de.get(h) or []
+              if not libs or not all(l.startswith(PREFIXES_NOUVEAUX) for l, _ in libs): etrangers.append(h)
+          if etrangers: erreurs.append('ajout(s) qui ne portent PAS le libellé du bloc B-AD02 : %s' % etrangers[:8])
+          if sum(pos.values()) != AJOUTS_OCC: erreurs.append('ajouts : %d occurrence(s) (attendu %d)' % (sum(pos.values()), AJOUTS_OCC))
+          nb = lambda pre: sum(c for l, c in a['libelles'].items() if l.startswith(pre))
+          if (nb('B-AD02 '),) != (8,): erreurs.append('lignes ✅ du journal : B-AD02 %d (attendu 8)' % nb('B-AD02 '))
+          print('retraits : %d identité(s) · ajouts : %d empreinte(s) / %d occurrence(s) · total %d' % (len(neg), len(pos), sum(pos.values()), sum(n.values())))
+          out = os.path.join(TMP, 'sortie')
+          with open(os.path.join(out, 'ecarts-manifeste.txt'), 'w', encoding='utf-8') as f:
+              for h in sorted(delta):
+                  l = (lib_de.get(h) or [('(libellé du journal introuvable)', 0)])[0][0] if delta[h] > 0 else ('(aucun retrait attendu)' if h in RETIRES_ATTENDUS else '(INATTENDU)')
+                  f.write('%s\t%+d\t%s\n' % (h, delta[h], l[:110]))
+          if not erreurs:
+              open(os.path.join(out, 'manifeste-PROPOSE.json'), 'w', encoding='utf-8').write(open(M, encoding='utf-8').read())
+              print('✅ manifeste proposé : aucun retrait, exactement 8 ajouts (les 8 témoins B-AD02), aucun autre écart')
+          else:
+              open(os.path.join(out, 'manifeste-REFUSE.json'), 'w', encoding='utf-8').write(open(M, encoding='utf-8').read())
+              print('⛔ MANIFESTE REFUSÉ (conservé pour examen, jamais à committer) :')
+              for e in erreurs: print('   · ' + e)
+              sys.exit(1)
+          PY
+
+      - name: Empreinte du manifeste proposé (le job 3 ne reprend QUE ce fichier-là)
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/sortie"
+          test -f manifeste-PROPOSE.json && test ! -e manifeste-REFUSE.json
+          sha256sum manifeste-PROPOSE.json | tee manifeste-PROPOSE.sha256
+
+      - name: "Contrôle de confidentialité AVANT tout artefact — éprouvé dans le job, il échoue s'il échoue lui-même"
+        id: scan
+        if: always()
+        shell: bash
+        env:
+          SCAN_DIR: ${{ runner.temp }}/sortie
+        run: |
+          # ⛔ GitHub lance `bash --noprofile --norc -eo pipefail` : sans `set +e`, le premier grep qui rend 1 (« rien trouvé ») ARRÊTE le script en silence (relevé par N°3, 17/12).
+          set +e -u
+          D="${SCAN_DIR:?dossier à contrôler non déclaré}"
+          SEC_RE='sk-ant|AKfycb|script\.google\.com/macros|[a-z0-9]{20}\.supabase\.co|eyJ[A-Za-z0-9_-]{20,}|Bearer [A-Za-z0-9._-]{20,}|michdu75@'
+          MAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+          IP_RE='(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?![0-9.])'
+          scan() {
+            # $1 = dossier. Pose N_SEC N_MAIL N_IP (comptes seulement : AUCUNE valeur n'est jamais affichée) et ERR=1
+            # si une commande a ELLE-MÊME échoué (grep code >= 2 : motif invalide, fichier illisible, grep absent...).
+            local d="$1" t r; ERR=0
+            t=$(mktemp -d) || { ERR=1; return; }
+            grep -rIlE -e "$SEC_RE" "$d" > "$t/s"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_SEC=$(wc -l < "$t/s" | tr -d ' ')
+            grep -rIohE -e "$MAIL_RE" "$d" > "$t/m1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE 'noreply|@example\.test$' "$t/m1" > "$t/m2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_MAIL=$(sort -u "$t/m2" | wc -l | tr -d ' ')
+            grep -rIohP -e "$IP_RE" "$d" > "$t/i1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE '^(192\.0\.2\.|127\.|0\.0\.0\.0|10\.255\.)' "$t/i1" > "$t/i2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_IP=$(sort -u "$t/i2" | wc -l | tr -d ' ')
+            rm -rf "$t"
+          }
+          # 1. TÉMOINS, DANS LE JOB, AVANT de regarder quoi que ce soit : le détecteur voit ce qu'il doit voir, et laisse passer ce qu'il doit laisser passer.
+          W=$(mktemp -d) || { echo "⛔ dossier temporaire impossible : refus"; exit 1; }
+          mkdir "$W/pos" "$W/neg"
+          printf '%s\n' 'ip 8.8.8.8 fin' 'mail prenom.nom@gmail.com fin' 'cle sk-ant-api03-abcdefghijklmnopqrstuvwx' > "$W/pos/temoin.txt"
+          printf '%s\n' 'local 127.0.0.1 et 192.0.2.7 et 0.0.0.0' 'version 141.0.7390.37 et 1.56.1' 'mail a@example.test et 123+x@users.noreply.github.com' > "$W/neg/temoin.txt"
+          scan "$W/pos"
+          if [ "$ERR" != 0 ] || [ "$N_IP" -lt 1 ] || [ "$N_MAIL" -lt 1 ] || [ "$N_SEC" -lt 1 ]; then
+            echo "⛔ TÉMOIN POSITIF NON DÉTECTÉ (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : le contrôle est AVEUGLE — refus, rien n'est publié"; exit 1
+          fi
+          scan "$W/neg"
+          if [ "$ERR" != 0 ] || [ "$N_IP$N_MAIL$N_SEC" != "000" ]; then
+            echo "⛔ FAUX POSITIF sur le témoin négatif (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : contrôle inexploitable — refus"; exit 1
+          fi
+          rm -rf "$W"
+          echo "✅ contrôle éprouvé dans le job : il voit une IP publique, une adresse e-mail et un secret, et laisse passer le local et le documentaire"
+          [ "${SCAN_TEMOINS_SEULEMENT:-0}" = 1 ] && { echo "(épreuve à blanc : témoins seulement, aucun dossier regardé)"; exit 0; }
+          # 2. LE VRAI DOSSIER : présent, non vide, sans erreur d'exécution, sans rien de sensible. Tout doute = refus.
+          [ -d "$D" ] || { echo "⛔ dossier à contrôler ABSENT : refus (rien n'est publié)"; exit 1; }
+          NF=$(find "$D" -type f | wc -l | tr -d ' ')
+          [ "$NF" -ge 1 ] || { echo "⛔ dossier à contrôler VIDE : refus (rien n'est publié)"; exit 1; }
+          scan "$D"
+          [ "$ERR" = 0 ] || { echo "⛔ le contrôle a lui-même ÉCHOUÉ (une commande a rendu une erreur) : refus — rien n'est publié"; exit 1; }
+          if [ "$N_SEC$N_MAIL$N_IP" != "000" ]; then
+            echo "⛔ SENSIBLE trouvé : secret/URL de production dans $N_SEC fichier(s) · $N_MAIL adresse(s) e-mail distincte(s) · $N_IP adresse(s) IP distincte(s) — valeurs NON affichées (journal public) : AUCUN artefact publié"; exit 1
+          fi
+          echo "✅ relecture automatique : $NF fichier(s) contrôlé(s), rien de sensible"
+
+      - name: Conserver les résultats (journal, verdict, code de sortie, manifeste proposé ou refusé, diff)
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: classique-resultats
+          path: ${{ runner.temp }}/sortie
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────────────────────────────────────────────────────────────────────────
+  verification:
+    name: ③ Seconde passe classique (sans --calibrer) sur le candidat + manifeste proposé
+    needs: classique
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    steps:
+      - name: Récupérer le dépôt (historique complet, jeton en lecture seule)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Le commit de la branche n'ajoute QUE ce fichier au candidat ; master == base publiée ; le candidat la contient"
+        shell: bash
+        run: |
+          test "$(git rev-parse "$GITHUB_SHA^")" = "$CANDIDAT" || { echo "⛔ le parent du commit de la branche n'est pas le candidat $CANDIDAT"; exit 1; }
+          AJOUTS=$(git diff --name-status "$CANDIDAT" "$GITHUB_SHA")
+          echo "$AJOUTS"
+          test "$AJOUTS" = "$(printf 'A\t%s' "$FICHIER_FLUX")" || { echo "⛔ la branche modifie autre chose que $FICHIER_FLUX"; exit 1; }
+          git merge-base --is-ancestor "$BASE_MASTER" "$CANDIDAT" || { echo "⛔ le candidat ne contient pas master publié $BASE_MASTER"; exit 1; }
+          M=$(git ls-remote origin refs/heads/master | cut -f1); echo "master distant : ${M:-—} · attendu : $BASE_MASTER"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER : une publication est intervenue. PASSE PÉRIMÉE (④) — STOP, aucun relancement."; exit 1; }
+
+      - name: "Se placer sur le commit EXACT du candidat (le fichier de flux n'y existe pas, l'arbre est celui qui est qualifié)"
+        shell: bash
+        run: |
+          git checkout --detach "$CANDIDAT"
+          test "$(git rev-parse HEAD)" = "$CANDIDAT"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo "HEAD = $(git rev-parse HEAD) · arbre propre"
+
+      - name: "Master STRICTEMENT inchangé (master == base publiée)"
+        shell: bash
+        run: |
+          M=$(git ls-remote origin refs/heads/master | cut -f1)
+          echo "master distant : ${M:-—} · attendu : $BASE_MASTER"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER : une publication est intervenue entre les passes. PASSE PÉRIMÉE — STOP, aucun relancement."; exit 1; }
+
+      - name: Récupérer le manifeste proposé par le job 2 — et lui SEUL
+        uses: actions/download-artifact@v4
+        with:
+          name: classique-resultats
+          path: ${{ runner.temp }}/propose
+
+      - name: Le manifeste est celui que le job 2 a validé (jamais un refusé, empreinte identique, commit candidat)
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/propose"
+          ls -la
+          test -f manifeste-PROPOSE.json || { echo "⛔ aucun manifeste proposé : le job 2 ne l'a pas validé"; exit 1; }
+          test ! -e manifeste-REFUSE.json || { echo "⛔ un manifeste REFUSÉ existe : STOP"; exit 1; }
+          test "$(cat code-sortie.txt)" = "0" || { echo "⛔ la passe classique n'avait pas rendu 0"; exit 1; }
+          sha256sum -c manifeste-PROPOSE.sha256
+          python3 -I -c "
+          import json, os, sys
+          m = json.load(open('manifeste-PROPOSE.json', encoding='utf-8'))
+          assert m['calibre']['commit'] == os.environ['CANDIDAT'], 'calibre.commit ≠ candidat'
+          print('manifeste proposé : calibré sur', m['calibre']['commit'][:8], '· n =', m['calibre']['n'])"
+
+      - name: Garde du jour — même jour que la répartie (le départ a été autorisé avant 18 h)
+        shell: bash
+        run: |
+          JOUR_PROPOSE=$(python3 -I -c "import json;print(json.load(open('$RUNNER_TEMP/propose/manifeste-PROPOSE.json',encoding='utf-8'))['calibre']['jour'])")
+          echo "jour du calibrage : $JOUR_PROPOSE · jour maintenant (Paris) : $(date +%F)"
+          test "$JOUR_PROPOSE" = "$(date +%F)" || { echo "⛔ minuit franchi avant la seconde passe : les dates des identités seraient lues sur un autre jour. STOP, aucun relancement."; exit 1; }
+          date +%F > "$RUNNER_TEMP/jour-depart.txt"
+
+      - name: Installer Node, Python et les dépendances DÉCLARÉES du dépôt
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dépendances (package-lock.json = Playwright 1.56.1 ; openpyxl pour tools/marques.py)
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          python3 -m pip install --quiet openpyxl
+          # ⚠️ Le runner écrit en dur `require('/opt/node22/lib/node_modules/playwright')` (tests/parcours/runner.js:29, et 170 autres endroits) :
+          #    on fournit CE chemin par un lien vers le Playwright du dépôt, au lieu de toucher aux tests.
+          sudo mkdir -p /opt/node22/lib/node_modules
+          sudo ln -sfn "$GITHUB_WORKSPACE/node_modules/playwright" /opt/node22/lib/node_modules/playwright
+          node -e "console.log('playwright', require('/opt/node22/lib/node_modules/playwright/package.json').version)"
+          test -z "$(git status --porcelain --untracked-files=all)" || { echo "⛔ l'installation a sali l'arbre"; git status --short | head; exit 1; }
+
+      - name: Navigateur — Chromium au chemin EXACT que les tests utilisent (chromium-1194)
+        shell: bash
+        run: |
+          npx playwright install --with-deps chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sfn "$HOME/.cache/ms-playwright/chromium-1194" /opt/pw-browsers/chromium-1194
+          if [ ! -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome ] && [ -x /opt/pw-browsers/chromium-1194/chrome-linux64/chrome ]; then
+            sudo ln -sfn /opt/pw-browsers/chromium-1194/chrome-linux64 /opt/pw-browsers/chromium-1194/chrome-linux
+          fi
+          ls -la /opt/pw-browsers/ "$HOME/.cache/ms-playwright/" || true
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ chromium-1194 introuvable : le Playwright épinglé n'installe pas la révision attendue par les tests"; exit 1; }
+          /opt/pw-browsers/chromium-1194/chrome-linux/chrome --version
+
+      - name: Dépendances système et chemins attendus (poppler-utils pour pdftotext) — aucun test
+        # Ce que les tests utilisent SANS que le dépôt le déclare : `pdftotext` (tests/parcours/autre_activite.js), openpyxl (tools/marques.py),
+        # le chemin Playwright et le navigateur codés en dur, Node 22. Un manque se voit ICI, en quelques secondes, pas après 2 h de passe.
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftotext -v 2>&1 | head -1
+          node -v | grep -q '^v22\.' || { echo "⛔ Node n'est pas en version 22"; exit 1; }
+          python3 -c "import openpyxl; print('openpyxl', openpyxl.__version__)"
+          for c in git python3 node pdftotext sed grep cut sha256sum tar; do command -v "$c" >/dev/null || { echo "⛔ commande absente : $c"; exit 1; }; done
+          test -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome || { echo "⛔ navigateur absent"; exit 1; }
+          test -f /opt/node22/lib/node_modules/playwright/package.json || { echo "⛔ chemin Playwright absent"; exit 1; }
+          ls /opt/pw-browsers | grep -q chromium || { echo "⛔ /opt/pw-browsers ne contient pas « chromium »"; exit 1; }
+          echo "polices emoji vues : $(fc-list 2>/dev/null | grep -ci emoji || true)"
+
+      - name: Contrôle GRATUIT — le navigateur démarre-t-il avant de lancer la passe ?
+        shell: bash
+        run: |
+          node -e "
+            const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+            (async () => {
+              const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+              const p = await b.newPage(); await p.goto('about:blank');
+              console.log('navigateur OK :', b.version()); await b.close();
+            })().catch(e => { console.error('⛔', e.message); process.exit(1); });"
+
+      - name: Commit LOCAL temporaire du manifeste proposé (jamais poussé) et empreinte de l'arbre testé
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/verif"
+          cp "$RUNNER_TEMP/propose/manifeste-PROPOSE.json" tests/recette/temoins-attendus.json
+          test "$(git status --porcelain --untracked-files=all)" = " M tests/recette/temoins-attendus.json" || { echo "⛔ autre chose que le manifeste a changé"; git status --short | head; exit 1; }
+          git -c user.name="qualif-d031" -c user.email="qualif-d031@users.noreply.invalid" commit -q -m "manifeste proposé (commit LOCAL temporaire du runner, jamais poussé)" tests/recette/temoins-attendus.json
+          test "$(git diff --name-only "$CANDIDAT" HEAD)" = "tests/recette/temoins-attendus.json" || { echo "⛔ le commit temporaire touche autre chose que le manifeste"; exit 1; }
+          test -z "$(git status --porcelain --untracked-files=all)"
+          {
+            echo "candidat         : $CANDIDAT"
+            echo "commit temporaire: $(git rev-parse HEAD)   (local au runner, jamais poussé)"
+            echo "ARBRE TESTÉ      : $(git rev-parse 'HEAD^{tree}')"
+            echo "manifeste sha256 : $(sha256sum tests/recette/temoins-attendus.json | cut -d' ' -f1)"
+          } | tee "$RUNNER_TEMP/verif/arbre-teste.txt"
+
+      - name: Passe D-031 CLASSIQUE complète SANS --calibrer — UNE seule fois
+        # Vérifie les identités du manifeste calibré. Conditions : ⓪ arbre propre · ② runner terminé (code 0) · ① total unique, 0 rouge ·
+        # ③ HEAD inchangé · ④ master distant inchangé · ⑦ identités du manifeste (aucun témoin attendu manquant).
+        shell: bash
+        run: |
+          set +e
+          tools/passe_valide.sh "$RUNNER_TEMP/verif/passe-verification.log" > "$RUNNER_TEMP/verif/verdict.txt" 2>&1
+          echo $? > "$RUNNER_TEMP/verif/code-sortie.txt"
+          set -e
+          sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<adresse masquée>/g' "$RUNNER_TEMP/verif/verdict.txt" | tail -60
+          echo "── code de sortie de passe_valide.sh : $(cat "$RUNNER_TEMP/verif/code-sortie.txt")"
+
+      - name: Verdict — conditions, identités, arbre toujours le même
+        shell: bash
+        run: |
+          CODE=$(cat "$RUNNER_TEMP/verif/code-sortie.txt")
+          [ "$(date +%F)" = "$(cat "$RUNNER_TEMP/jour-depart.txt")" ] || echo "⚠️ la seconde passe a franchi minuit : lire les dates des identités avec prudence (le verdict de passe_valide.sh reste celui qui est publié)."
+          echo "arbre à l'arrivée : $(git rev-parse 'HEAD^{tree}')"
+          grep "ARBRE TESTÉ" "$RUNNER_TEMP/verif/arbre-teste.txt"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$(grep 'ARBRE TESTÉ' "$RUNNER_TEMP/verif/arbre-teste.txt" | sed 's/.*: //')" || { echo "⛔ l'arbre a changé pendant la passe"; exit 1; }
+          grep -E "identités|⑦" "$RUNNER_TEMP/verif/verdict.txt" || true
+          if [ "$CODE" != "0" ]; then echo "⛔ SECONDE PASSE NON VALIDE (code $CODE) — STOP, aucun relancement."; exit 1; fi
+          grep -q "PASSE VALIDE" "$RUNNER_TEMP/verif/verdict.txt" || { echo "⛔ le verdict ne porte pas « PASSE VALIDE »"; exit 1; }
+          echo "✅ seconde passe valide sur l'arbre testé ci-dessus"
+
+      - name: Master STRICTEMENT inchangé à la fin du job 3
+        # `always()` : le contrôle est rendu même si la seconde passe a échoué — il dit si le verdict (valide ou non) est périmé.
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/verif"
+          M=$(git ls-remote origin refs/heads/master | cut -f1)
+          echo "master distant : ${M:-—} · attendu : $BASE_MASTER" | tee -a "$RUNNER_TEMP/verif/master-fin.txt"
+          test "$M" = "$BASE_MASTER" || { echo "⛔ master ≠ $BASE_MASTER à la fin : une publication est intervenue pendant les passes. TOUS LES VERDICTS SONT PÉRIMÉS — STOP."; exit 1; }
+          echo "✅ master inchangé jusqu'à la fin"
+
+      - name: "Contrôle de confidentialité AVANT tout artefact — éprouvé dans le job, il échoue s'il échoue lui-même"
+        id: scan
+        if: always()
+        shell: bash
+        env:
+          SCAN_DIR: ${{ runner.temp }}/verif
+        run: |
+          # ⛔ GitHub lance `bash --noprofile --norc -eo pipefail` : sans `set +e`, le premier grep qui rend 1 (« rien trouvé ») ARRÊTE le script en silence (relevé par N°3, 17/12).
+          set +e -u
+          D="${SCAN_DIR:?dossier à contrôler non déclaré}"
+          SEC_RE='sk-ant|AKfycb|script\.google\.com/macros|[a-z0-9]{20}\.supabase\.co|eyJ[A-Za-z0-9_-]{20,}|Bearer [A-Za-z0-9._-]{20,}|michdu75@'
+          MAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+          IP_RE='(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?![0-9.])'
+          scan() {
+            # $1 = dossier. Pose N_SEC N_MAIL N_IP (comptes seulement : AUCUNE valeur n'est jamais affichée) et ERR=1
+            # si une commande a ELLE-MÊME échoué (grep code >= 2 : motif invalide, fichier illisible, grep absent...).
+            local d="$1" t r; ERR=0
+            t=$(mktemp -d) || { ERR=1; return; }
+            grep -rIlE -e "$SEC_RE" "$d" > "$t/s"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_SEC=$(wc -l < "$t/s" | tr -d ' ')
+            grep -rIohE -e "$MAIL_RE" "$d" > "$t/m1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE 'noreply|@example\.test$' "$t/m1" > "$t/m2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_MAIL=$(sort -u "$t/m2" | wc -l | tr -d ' ')
+            grep -rIohP -e "$IP_RE" "$d" > "$t/i1"; r=$?; [ "$r" -le 1 ] || ERR=1
+            grep -vE '^(192\.0\.2\.|127\.|0\.0\.0\.0|10\.255\.)' "$t/i1" > "$t/i2"; r=$?; [ "$r" -le 1 ] || ERR=1
+            N_IP=$(sort -u "$t/i2" | wc -l | tr -d ' ')
+            rm -rf "$t"
+          }
+          # 1. TÉMOINS, DANS LE JOB, AVANT de regarder quoi que ce soit : le détecteur voit ce qu'il doit voir, et laisse passer ce qu'il doit laisser passer.
+          W=$(mktemp -d) || { echo "⛔ dossier temporaire impossible : refus"; exit 1; }
+          mkdir "$W/pos" "$W/neg"
+          printf '%s\n' 'ip 8.8.8.8 fin' 'mail prenom.nom@gmail.com fin' 'cle sk-ant-api03-abcdefghijklmnopqrstuvwx' > "$W/pos/temoin.txt"
+          printf '%s\n' 'local 127.0.0.1 et 192.0.2.7 et 0.0.0.0' 'version 141.0.7390.37 et 1.56.1' 'mail a@example.test et 123+x@users.noreply.github.com' > "$W/neg/temoin.txt"
+          scan "$W/pos"
+          if [ "$ERR" != 0 ] || [ "$N_IP" -lt 1 ] || [ "$N_MAIL" -lt 1 ] || [ "$N_SEC" -lt 1 ]; then
+            echo "⛔ TÉMOIN POSITIF NON DÉTECTÉ (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : le contrôle est AVEUGLE — refus, rien n'est publié"; exit 1
+          fi
+          scan "$W/neg"
+          if [ "$ERR" != 0 ] || [ "$N_IP$N_MAIL$N_SEC" != "000" ]; then
+            echo "⛔ FAUX POSITIF sur le témoin négatif (erreur=$ERR · IP=$N_IP · e-mail=$N_MAIL · secret=$N_SEC) : contrôle inexploitable — refus"; exit 1
+          fi
+          rm -rf "$W"
+          echo "✅ contrôle éprouvé dans le job : il voit une IP publique, une adresse e-mail et un secret, et laisse passer le local et le documentaire"
+          [ "${SCAN_TEMOINS_SEULEMENT:-0}" = 1 ] && { echo "(épreuve à blanc : témoins seulement, aucun dossier regardé)"; exit 0; }
+          # 2. LE VRAI DOSSIER : présent, non vide, sans erreur d'exécution, sans rien de sensible. Tout doute = refus.
+          [ -d "$D" ] || { echo "⛔ dossier à contrôler ABSENT : refus (rien n'est publié)"; exit 1; }
+          NF=$(find "$D" -type f | wc -l | tr -d ' ')
+          [ "$NF" -ge 1 ] || { echo "⛔ dossier à contrôler VIDE : refus (rien n'est publié)"; exit 1; }
+          scan "$D"
+          [ "$ERR" = 0 ] || { echo "⛔ le contrôle a lui-même ÉCHOUÉ (une commande a rendu une erreur) : refus — rien n'est publié"; exit 1; }
+          if [ "$N_SEC$N_MAIL$N_IP" != "000" ]; then
+            echo "⛔ SENSIBLE trouvé : secret/URL de production dans $N_SEC fichier(s) · $N_MAIL adresse(s) e-mail distincte(s) · $N_IP adresse(s) IP distincte(s) — valeurs NON affichées (journal public) : AUCUN artefact publié"; exit 1
+          fi
+          echo "✅ relecture automatique : $NF fichier(s) contrôlé(s), rien de sensible"
+
+      - name: Conserver le verdict, les journaux et l'empreinte de l'arbre testé
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-resultats
+          path: ${{ runner.temp }}/verif
+          if-no-files-found: error
+          retention-days: 30
