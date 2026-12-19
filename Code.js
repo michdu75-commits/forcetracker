@@ -3686,9 +3686,11 @@ function _empreinte_(t) {
    🔑 Clé de nom UNIQUE (R2) : minuscules, sans accents, espaces fusionnés — la même que celle que l'app applique (`_cleNom`) ; « Développé couché » et « developpe  couche » ne font plus deux lignes.
    Les lignes DÉJÀ écrites sont retrouvées par cette clé (la comparaison normalise aussi la ligne lue) : aucune réécriture de l'existant. */
 function _obsCleNom_(s) {
-  var t = String(s || '').toLowerCase();
+  var brut = String(s || '').toLowerCase().trim();
+  var t = brut;
   try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
-  return t.replace(/\s+/g, ' ').trim();
+  t = t.replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();   // identique à `_normEx` de l'app (log.js) — R2
+  return t || brut;   // un nom sans aucun caractère latin ne doit pas tomber sur une clé vide commune à tous
 }
 var _OBS_NOM_MAX_ = 80;   // un nom d'exercice plus long n'est pas un nom : on ne le garde pas
 function handleLogSearchMiss_(body) {
