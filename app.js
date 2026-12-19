@@ -12515,6 +12515,26 @@ async function loadSearchMissAdmin(){
     box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Réseau injoignable — réessaie.</div>';
   }
 }
+/* 📊 OBS-ACTIVITE-01 — comptes actifs à 1 / 7 / 30 jours (lecture seule, des NOMBRES seuls ; route getActivity). Les limites sont affichées avec le chiffre : il ne vaut que pour les comptes cloud. */
+async function loadActivityAdmin(){
+  const box=document.getElementById('admin-act-list');
+  if(!box)return;
+  if(!_isAdminUnlocked()){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Réservé à l\'admin.</div>'; return; }
+  box.innerHTML='<div style="color:var(--t3);font-size:12.5px;padding:6px 0;">Chargement…</div>';
+  try{
+    const r=await fetch(S.url+'?action=getActivity&token='+encodeURIComponent(_adminTok()),{method:'GET'});
+    const d=await r.json();
+    if(_adminTokRefuse(d)){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Jeton refusé — relance, il te sera redemandé.</div>'; return; }
+    if(!d||d.status!=='ok'){ box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Erreur : '+_escIdea(d&&d.error||'inconnue')+' — réessaie.</div>'; return; }
+    const a=d.actifs||{};
+    box.innerHTML='<div style="background:var(--bg2);border:1px solid var(--sep);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--t1);line-height:1.6;">'
+      +'<b>'+(+d.comptes||0)+'</b> comptes cloud · <b>'+(+a.j1||0)+'</b> actifs sur 1 j · <b>'+(+a.j7||0)+'</b> sur 7 j · <b>'+(+a.j30||0)+'</b> sur 30 j<br>'
+      +'<span style="color:var(--t3);font-size:11.5px;">'+(+d.premium||0)+' premium · '+(+d.gratuit||0)+' gratuits'+(d.sansDate?' · '+(+d.sansDate)+' sans date':'')
+      +'<br>Limites : '+_escIdea((d.limites||[]).join(' · '))+'</span></div>';
+  }catch(e){
+    box.innerHTML='<div style="color:var(--red);font-size:12.5px;">Réseau injoignable — réessaie.</div>';
+  }
+}
 // ─── EXERCICES CRÉÉS PAR LES UTILISATEURS (admin) ────────────
 // La remontée existe depuis longtemps (`_reportCustomEx` → onglet « Exercices manquants » du
 // Sheet), mais Michel (02/08) : « je ne vais jamais dans Google Sheet ». Une donnée rangée où

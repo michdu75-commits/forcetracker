@@ -1015,6 +1015,35 @@ function doGet(e) {
     } catch(e3) { return json_({status:'error', error:String(e3 && e3.message || e3)}); }
   }
 
+  /* 📊 OBS-ACTIVITE-01 (19/12/2026) — UTILISATEURS ACTIFS À 1 / 7 / 30 JOURS, EN LECTURE SEULE, SANS COLLECTE NOUVELLE. Compte les comptes de l'onglet « Utilisateurs » (déjà alimenté par
+     chaque sauvegarde cloud) selon la date de leur dernière sauvegarde. ⛔ Ne rend QUE des nombres : jamais une adresse, un nom, une ligne. ⚠️ LIMITES écrites dans la réponse : ne voit que les
+     personnes qui ont un compte cloud ; « actif » = a sauvegardé ce jour-là (pas « a ouvert l'app ») ; l'onglet est tenu en meilleur effort (une écriture manquée n'y laisse aucune trace).
+     ?action=getActivity&token=… */
+  if (p.action === 'getActivity') {
+    if (!_checkIdeesTok_(p.token)) return json_({status:'error', error:'token'});
+    try {
+      const shu = _getSheet_().getSheetByName('Utilisateurs');
+      const lim = ['seul le compte cloud est vu', 'actif = dernière sauvegarde, pas ouverture de l\'app', 'onglet tenu en meilleur effort'];
+      if (!shu) return json_({status:'ok', comptes:0, actifs:{j1:0, j7:0, j30:0}, premium:0, gratuit:0, limites:lim});
+      const du = shu.getDataRange().getValues();
+      const nowU = Date.now(), JOUR = 86400000;
+      let tot = 0, a1 = 0, a7 = 0, a30 = 0, prem = 0, grat = 0, sansDate = 0;
+      for (let i = 1; i < du.length; i++) {
+        if (!du[i][0]) continue;
+        tot++;
+        const lab = String(du[i][8] || '');
+        if (lab.indexOf('premium') === 0 || lab === 'lifetime') prem++; else grat++;
+        const t = new Date(du[i][10]).getTime();
+        if (!isFinite(t)) { sansDate++; continue; }
+        const age = nowU - t;
+        if (age <= JOUR) a1++;
+        if (age <= 7 * JOUR) a7++;
+        if (age <= 30 * JOUR) a30++;
+      }
+      return json_({status:'ok', comptes:tot, actifs:{j1:a1, j7:a7, j30:a30}, premium:prem, gratuit:grat, sansDate:sansDate, limites:lim});
+    } catch(e4) { return json_({status:'error', error:String(e4 && e4.message || e4)}); }
+  }
+
   // Santé du stockage (diagnostic 31/07 : plus AUCUNE écriture depuis le 29/07 — boîte à idées
   // figée, MAIL_FAILS vide malgré les échecs. Suspect : la limite Google de 500 Ko TOTAL sur les
   // Script Properties, où vivent les comptes. Cette sonde mesure le remplissage ET tente une
@@ -3650,7 +3679,31 @@ function _empreinte_(t) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)
     .map(function(b){ return ('0'+(b & 0xFF).toString(16)).slice(-2); }).join('').slice(0, 16);
 }
+/* ⚙️ OBS-FIABILITE-01 (19/12/2026) — les deux remontées anonymes (recherches sans résultat, exercices manquants) lisent une feuille PUIS la réécrivent : deux appels simultanés
+   (ex. un import qui signale 5 noms d'un coup) se marchaient dessus — un compteur perdu, ou deux lignes pour le même nom. Elles passent désormais sous le verrou d'UTILISATEUR
+   (`_authSerie_`, réutilisé — R13 ; distinct du verrou du compte : `saveProfile` n'attend JAMAIS ces journaux). Verrou non obtenu en 4 s → `{status:'busy'}` : on perd UN signalement
+   statistique, jamais une donnée de la personne (le client est fire-and-forget). Aucune collecte nouvelle, aucune migration.
+   🔑 Clé de nom UNIQUE (R2) : minuscules, sans accents, espaces fusionnés — la même que celle que l'app applique (`_cleNom`) ; « Développé couché » et « developpe  couche » ne font plus deux lignes.
+   Les lignes DÉJÀ écrites sont retrouvées par cette clé (la comparaison normalise aussi la ligne lue) : aucune réécriture de l'existant. */
+function _obsCleNom_(s) {
+  var t = String(s || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return t.replace(/\s+/g, ' ').trim();
+}
+var _OBS_NOM_MAX_ = 80;   // un nom d'exercice plus long n'est pas un nom : on ne le garde pas
 function handleLogSearchMiss_(body) {
+  try {
+    var r = _authSerie_(function() { return _logSearchMissCore_(body); }, 4000);
+    return (r === _AUTH_SANS_VERROU_) ? json_({status:'busy'}) : r;
+  } catch (err) { return json_({status:'error', error: err.message}); }
+}
+function handleLogCustomExercise_(body) {
+  try {
+    var r = _authSerie_(function() { return _logCustomExerciseCore_(body); }, 4000);
+    return (r === _AUTH_SANS_VERROU_) ? json_({status:'busy'}) : r;
+  } catch (err) { return json_({status:'error', error: err.message}); }
+}
+function _logSearchMissCore_(body) {
   try {
     var terme = String(body.terme || '').trim();
     if (!terme || terme.length > 40) return json_({status:'ok'});
@@ -3691,10 +3744,10 @@ function handleLogSearchMiss_(body) {
     return json_({status:'error', error: err.message});
   }
 }
-function handleLogCustomExercise_(body) {
+function _logCustomExerciseCore_(body) {
   try {
     const name   = (body.name || '').trim();
-    if (!name) return json_({status:'ok'});
+    if (!name || name.length > _OBS_NOM_MAX_) return json_({status:'ok'});
     const anonId = (body.anonId || 'anon').trim();
     const grp    = body.group || 'Autres';
     const ss     = _getSheet_();
@@ -3723,7 +3776,7 @@ function handleLogCustomExercise_(body) {
     const data = sheet.getDataRange().getValues();
     let rowIdx = -1;
     for (let i = 1; i < data.length; i++) {
-      if ((data[i][0]||'').toLowerCase() === name.toLowerCase()) { rowIdx = i + 1; break; }
+      if (_obsCleNom_(data[i][0]) === _obsCleNom_(name)) { rowIdx = i + 1; break; }
     }
 
     // Les muscles cochés par la personne : jusqu'au 02/08 ils étaient envoyés par l'app puis
