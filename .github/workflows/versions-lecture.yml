@@ -83,3 +83,23 @@ jobs:
               types = sorted({(e.get('entryPointType') or '?') for e in ep if isinstance(e, dict)})
               print('  id=%s…%s · version=%s · %s · %s · maj=%s · desc=%s' % (i[:6], i[-4:], vn, etiquette, ','.join(types) or '?', x.get('updateTime', '?'), (x.get('description') or (x.get('deploymentConfig') or {}).get('description') or '')[:40]))
           PY
+
+      - name: Sauvegarde du code (lecture seule, empreintes seulement)
+        run: |
+          set +e
+          mkdir -p /tmp/p198 /tmp/ptete
+          cp .clasp.json /tmp/p198/.clasp.json; cp .clasp.json /tmp/ptete/.clasp.json
+          (cd /tmp/p198 && clasp pull --versionNumber 198 >/tmp/pull198.log 2>&1; echo "pull @198 code=$?")
+          (cd /tmp/ptete && clasp pull >/tmp/pulltete.log 2>&1; echo "pull tête code=$?")
+          sed -E 's/AKfycb[A-Za-z0-9_-]+/AKfycb…/g' /tmp/pull198.log | tail -4
+          for d in /tmp/p198 /tmp/ptete; do
+            echo "== $d"; ls $d | sed 's/^/  /'
+            for f in Code.js appsscript.json; do
+              [ -f $d/$f ] && echo "  $f $(wc -c < $d/$f) octets sha256=$(sha256sum $d/$f | cut -c1-16)…" || echo "  $f ABSENT"
+            done
+          done
+          echo "== dépôt (cette branche = master d94cb722)"
+          for f in Code.js appsscript.json; do echo "  $f $(wc -c < $f) octets sha256=$(sha256sum $f | cut -c1-16)…"; done
+          cmp -s /tmp/p198/Code.js Code.js && echo "@198 == Code.js du dépôt : IDENTIQUE" || echo "@198 vs dépôt : DIFFÉRENT"
+          cmp -s /tmp/ptete/Code.js /tmp/p198/Code.js && echo "tête == @198 : IDENTIQUE" || echo "tête vs @198 : DIFFÉRENT"
+          echo "dernier commit touchant Code.js : $(git log -1 --format='%h %ad' --date=short -- Code.js)"
