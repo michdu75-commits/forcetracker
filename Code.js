@@ -1024,7 +1024,7 @@ function doGet(e) {
     try {
       const shu = _getSheet_().getSheetByName('Utilisateurs');
       const lim = ['seul le compte cloud est vu', 'actif = dernière sauvegarde, pas ouverture de l\'app', 'onglet tenu en meilleur effort'];
-      if (!shu) return json_({status:'ok', comptes:0, actifs:{j1:0, j7:0, j30:0}, premium:0, gratuit:0, limites:lim});
+      if (!shu) return json_({status:'ok', comptes:0, actifs:{j1:0, j7:0, j30:0}, premium:0, gratuit:0, sansDate:0, limites:lim});
       const du = shu.getDataRange().getValues();
       const nowU = Date.now(), JOUR = 86400000;
       let tot = 0, a1 = 0, a7 = 0, a30 = 0, prem = 0, grat = 0, sansDate = 0;
