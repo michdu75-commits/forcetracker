@@ -1,0 +1,82 @@
+name: Lecture seule des versions et déploiements Apps Script (L09a)
+
+# ⛔ LECTURE SEULE. Aucun `clasp push`, aucun `create-version`, aucun `create-deployment`, aucun
+# `update-deployment`, aucun `delete-*`. Ce workflow n'existe que sur une branche jetable
+# (qualif/versions-lecture-*), il ne se déclenche jamais sur master, et il ne publie que des
+# NOMBRES : identifiants de déploiement MASQUÉS (le dépôt est public, les journaux aussi).
+# Mandat : GO de Michel du 19/12/2026 (« vérifier le nombre exact de versions et de déploiements actifs »).
+on:
+  push:
+    branches: ['qualif/versions-lecture-20261219']
+
+permissions:
+  contents: read
+
+jobs:
+  lecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer clasp (même version que le déploiement)
+        run: npm install -g @google/clasp@3.3.0
+
+      - name: Restaurer l'authentification clasp (secret existant, jamais affiché)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Lire les versions (lecture seule)
+        run: |
+          clasp --version
+          clasp list-versions --json > /tmp/versions.json
+          python3 - <<'PY'
+          import json, collections
+          v = json.load(open('/tmp/versions.json'))
+          print('VERSIONS : total =', len(v))
+          print('clés d\'une entrée :', sorted(v[0].keys()) if v else '-')
+          nums = sorted(x['versionNumber'] for x in v)
+          print('plus ancienne = @%s · plus récente = @%s' % (nums[0], nums[-1]))
+          manq = [n for n in range(nums[0], nums[-1] + 1) if n not in set(nums)]
+          print('numéros absents entre les deux (déjà supprimés ?) :', len(manq), manq[:40])
+          c = collections.Counter((x.get('description') or '').strip() or '(vide)' for x in v)
+          print('descriptions (nombre) :')
+          for d, n in c.most_common(12):
+              print('  %4d × %s' % (n, d[:70]))
+          for x in sorted(v, key=lambda y: y['versionNumber'])[:3] + sorted(v, key=lambda y: y['versionNumber'])[-3:]:
+              print('  @%s · %s · %s' % (x['versionNumber'], x.get('createTime') or x.get('updateTime') or '?', (x.get('description') or '')[:50]))
+          PY
+
+      - name: Lire les déploiements (lecture seule, identifiants masqués)
+        run: |
+          set +e
+          clasp list-deployments --json > /tmp/deployments.json 2>/tmp/dep.err
+          echo "code de sortie = $?"
+          head -c 300 /tmp/dep.err | sed -E 's/AKfycb[A-Za-z0-9_-]+/AKfycb…(masqué)/g'
+          python3 - <<'PY'
+          import json, re
+          MAIN = 'AKfycbxWUsEFIlmx-Jxh9jWmEkvXl6rYXk5pR__u5i_GhnOtXua_f6W8wPNqCztZNDMD9N4qbA'
+          txt = open('/tmp/deployments.json').read()
+          try:
+              d = json.loads(txt)
+          except Exception:
+              print('sortie non JSON — texte masqué :')
+              print(re.sub(r'AKfycb[A-Za-z0-9_-]+', 'AKfycb…(masqué)', txt)[:2500])
+              raise SystemExit(0)
+          if isinstance(d, dict):
+              d = d.get('deployments', d.get('data', [d]))
+          print('DÉPLOIEMENTS : total =', len(d))
+          if d:
+              print('clés d\'une entrée :', sorted(d[0].keys()))
+          for x in d:
+              i = str(x.get('deploymentId') or x.get('id') or '')
+              etiquette = 'PRODUCTION (id connu)' if i == MAIN else ('HEAD / test' if not x.get('versionNumber') and not (x.get('deploymentConfig') or {}).get('versionNumber') else 'autre')
+              vn = x.get('versionNumber', (x.get('deploymentConfig') or {}).get('versionNumber'))
+              ep = x.get('entryPoints') or []
+              types = sorted({(e.get('entryPointType') or '?') for e in ep if isinstance(e, dict)})
+              print('  id=%s…%s · version=%s · %s · %s · maj=%s · desc=%s' % (i[:6], i[-4:], vn, etiquette, ','.join(types) or '?', x.get('updateTime', '?'), (x.get('description') or (x.get('deploymentConfig') or {}).get('description') or '')[:40]))
+          PY
