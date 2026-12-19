@@ -1345,7 +1345,9 @@ function doGet(e) {
       premiumExpiry:  prem.expiry,
       profile:        data.profile        || {},
       prs:            data.prs            || {},
-      sessions:       data.sessions       || [],
+      sessions:       _sessSupprAppliquer_(data.sessions || [], data.sessSupprimees).liste,   // F2-B : déjà filtrées par le registre (défense en profondeur)
+      sessSupprimees: Array.isArray(data.sessSupprimees) ? data.sessSupprimees : [],
+      capSessSupprimees: true,
       weightLog:      data.weightLog      || [],
       goalLog:        data.goalLog        || [],   // historique des changements d'objectif (ft-v1010)
       sleepLog:       data.sleepLog       || [],
@@ -1389,7 +1391,9 @@ function handleLoadProfilePost_(body) {
     premiumExpiry:  prem.expiry,
     profile:        data.profile        || {},
     prs:            data.prs            || {},
-    sessions:       data.sessions       || [],
+    sessions:       _sessSupprAppliquer_(data.sessions || [], data.sessSupprimees).liste,   // F2-B : déjà filtrées par le registre (défense en profondeur)
+    sessSupprimees: Array.isArray(data.sessSupprimees) ? data.sessSupprimees : [],
+    capSessSupprimees: true,
     weightLog:      data.weightLog      || [],
     goalLog:        data.goalLog        || [],   // historique des changements d'objectif (ft-v1010)
     sleepLog:       data.sleepLog       || [],
@@ -2431,6 +2435,75 @@ function _sessFusion_(stockees, recues) {
   return res;
 }
 
+/* 🗑️⭐ F2-B · SERVEUR (19/12/2026, décision de Michel, option B : « la suppression voulue reste prioritaire à toute synchro normale ; seule une restauration explicite et confirmée la lève »).
+   Contrat avec le client (Claude N°2, `S.sessSupprimees`, state.js) — À GARDER ALIGNÉ, c'est la copie serveur de `_sessIdentite` / `_sessSupprimeesNormaliser` / `_sessSupprimeeActive` (R2) :
+   · REGISTRE = [{i, d, r?}] : `i` = identité de la séance, `d` = instant (ms) du DERNIER geste de suppression, `r` = instant du DERNIER rétablissement. Une séance est SUPPRIMÉE ssi `d > r` (le dernier geste gagne).
+   · IDENTITÉ = `id` s'il existe (ni nul ni vide), à défaut `ts`, en chaîne, qui doit respecter `^[0-9A-Za-z_-]{1,64}$` ; sinon la séance n'a PAS d'identité de suppression et n'est JAMAIS retirée.
+     (Ce n'est pas l'identité de FUSION `_sessIdentite_` ci-dessus, volontairement plus stricte depuis U-29 : ici on ne retire une séance que sur une identité que le client a lui-même posée.)
+   · FUSION de deux registres : par identité, plus grand `d` ET plus grand `r` → commutative, associative, idempotente : l'ordre des appareils ne change pas le résultat.
+   · ⛔ ORDRE DANS `saveProfile` : (1) fusion des registres, (2) union des séances (F2-A′, inchangée), (3) retrait des séances supprimées. Une synchro normale — y compris d'un ancien appareil qui renvoie encore la séance — ne la ramène donc jamais.
+     Une restauration EXPLICITE (`r > d`) la rend de nouveau acceptée : le client la renvoie avec sa liste, l'union l'ajoute.
+   · AUCUN effet sans registre : un envoi SANS entrée de registre ne retire rien (D-157) ; un champ absent, vide, illisible ou mal formé ne change rien et n'efface RIEN, ni du registre ni des séances.
+   · ⚠️ SÛRETÉ D'ABORD (zéro perte de séance) : une valeur d'instant illisible ou absurde (plus de 24 h dans le futur : horloge cassée) est IGNORÉE — une suppression qu'on ne peut pas dater n'est pas enregistrée, la séance reste. Le registre est borné
+     (`SESS_SUPPR_MAX_`) SANS purge silencieuse : au-delà, les identités NEUVES sont refusées (comptées, journalisées), celles déjà connues continuent de se mettre à jour.
+   · STOCKAGE : le registre vit dans le compte (`existing.sessSupprimees`), à côté des séances qu'il filtre — même enregistrement, même verrou, même écriture ; JAMAIS dans les Script Properties à part (R36, incident du 29/07). ≈ 50 octets par entrée.
+   · CAPACITÉ : `capSessSupprimees:true`, constante de cette version du serveur, rendue avec `fusionSeances` (`_saveProfileRep_`) ; `loadProfile` rend le registre ET les séances déjà filtrées. Un serveur d'avant ne dit rien : le client n'envoie alors rien.
+   · NE COUVRE PAS : une restauration administrateur d'un FICHIER de sauvegarde (`handleAdminRestore_`) ne touche pas au registre ; elle est un geste explicite et distinct, jamais une synchro.
+   Restent à qualifier hors de ce dépôt de tests : le vrai déploiement Apps Script et le client réel. */
+var SESS_SUPPR_MAX_ = 5000;
+var SESS_SUPPR_ID_RE_ = /^[0-9A-Za-z_-]{1,64}$/;
+function _sessSupprId_(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return '';
+  var v = (s.id != null && s.id !== '') ? s.id : s.ts;
+  if (v == null || v === '') return '';
+  var i = String(v);
+  return SESS_SUPPR_ID_RE_.test(i) ? i : '';
+}
+function _sessSupprInstant_(x, maintenant) {
+  var n = +x;
+  if (!(isFinite(n) && n > 0)) return 0;
+  n = Math.floor(n);
+  return n > maintenant + 86400000 ? 0 : n;                // plus de 24 h dans le futur : illisible, on ne s'en sert pas
+}
+function _sessSupprFusion_(existant, recu) {
+  var maintenant = Date.now(), par = Object.create(null), ordre = [], refusees = 0;
+  function prendre(liste, neuf) {
+    if (!Array.isArray(liste)) return;
+    liste.forEach(function(e) {
+      if (!e || typeof e !== 'object') return;
+      var i = (typeof e.i === 'string' || typeof e.i === 'number') ? String(e.i) : '';
+      if (!SESS_SUPPR_ID_RE_.test(i)) return;
+      var d = _sessSupprInstant_(e.d, maintenant), r = _sessSupprInstant_(e.r, maintenant);
+      if (!d && !r) return;
+      if (!(i in par)) {
+        if (neuf && ordre.length >= SESS_SUPPR_MAX_) { refusees++; return; }
+        par[i] = { i: i, d: d, r: r }; ordre.push(i); return;
+      }
+      if (d > par[i].d) par[i].d = d;
+      if (r > par[i].r) par[i].r = r;
+    });
+  }
+  prendre(existant, false); prendre(recu, true);
+  var liste = ordre.slice().sort().map(function(i) {
+    var e = { i: i, d: par[i].d }; if (par[i].r) e.r = par[i].r; return e;
+  });
+  return { liste: liste, refusees: refusees };
+}
+function _sessSupprActive_(registre, i) {
+  if (!i || !Array.isArray(registre)) return false;
+  for (var k = 0; k < registre.length; k++) { var e = registre[k]; if (e && e.i === i) return (+e.d || 0) > (+e.r || 0); }
+  return false;
+}
+/** Retire d'une liste de séances celles dont l'identité de suppression est SUPPRIMÉE au registre. Rend { liste, retirees }. Une entrée qui n'est pas un objet, ou sans identité, n'est jamais touchée. */
+function _sessSupprAppliquer_(sessions, registre) {
+  if (!Array.isArray(sessions) || !Array.isArray(registre) || !registre.length) return { liste: sessions, retirees: 0 };
+  var actifs = Object.create(null), nb = 0;
+  registre.forEach(function(e) { if (e && (+e.d || 0) > (+e.r || 0)) { actifs[e.i] = true; nb++; } });
+  if (!nb) return { liste: sessions, retirees: 0 };
+  var liste = sessions.filter(function(s) { var i = _sessSupprId_(s); return !(i && actifs[i]); });
+  return { liste: liste, retirees: sessions.length - liste.length };
+}
+
 /* 🙈 D-141 MINIMAL (29/10/2026, mission de Michel) — LES MASQUAGES NUTRITION (« ✕ ») SURVIVENT AU SERVEUR.
    `hiddenFoods` = des DATES DE DÉPART {k, t} : `k` = l'identité d'un aliment (`id:…`, `nom:…`) ou `*` (la remise à zéro), `t` = l'instant
    (ms). Avant ce lot, la liste blanche de `handleSaveProfile_` ne la nommait pas : elle partait du téléphone et était jetée ici.
@@ -2472,6 +2545,7 @@ function _nutMasquesFusion_(existant, recu) {
 function _saveProfileRep_(obj, requestId) {
   obj.requestId = requestId;
   obj.fusionSeances = true;
+  obj.capSessSupprimees = true;   // F2-B : ce serveur fusionne le registre des suppressions voulues et retire les séances supprimées (voir `_sessSupprFusion_`)
   return json_(obj);
 }
 
@@ -2480,6 +2554,7 @@ function handleSaveProfile_(body) {
   /* ⚠️ M-02 · S2 — DÉCLARÉ AVANT LE `try`. Dedans, le `catch` ne le voyait pas : une erreur serveur répondait SANS `requestId`, donc l'app la classait « accusé absent » et se taisait — la
      sauvegarde pouvait échouer pour tout le monde sans que personne le sache (le stockage plein du 29/07 a produit exactement ça). `_nutRequestId_` est pur : le calculer ici ne change rien d'autre. */
   const _requestId = _nutRequestId_(body && body.requestId);
+  var _supprRetenues = null, _supprRetirees = 0, _supprRefusees = 0;   // F2-B : accusé (nombre d'entrées retenues, séances retirées, entrées refusées par la borne)
   try {
     /* ⭐⭐ S1 — L'IDENTITÉ VIENT DU JETON, PLUS DU PAYLOAD (16/09/2026).
        Avant, `email` était pris tel quel : quiconque connaissait une adresse pouvait écraser
@@ -2717,6 +2792,19 @@ function handleSaveProfile_(body) {
         existing.sessions = _sessFusion_(exSess, inSess).liste;
       }
     }
+    /* 🗑️ F2-B — registre des suppressions voulues : fusion, puis retrait des séances supprimées APRÈS l'union ci-dessus (voir `_sessSupprFusion_`). Un champ absent, vide ou illisible ne change rien. */
+    {
+      const regAvant = Array.isArray(existing.sessSupprimees) ? existing.sessSupprimees : [];
+      if (body.sessSupprimees !== undefined && body.sessSupprimees !== null && !Array.isArray(body.sessSupprimees)) {
+        Logger.log('[FT sessSupprimees] registre reçu invalide (' + typeof body.sessSupprimees + ') : ignoré, registre et séances de la base inchangés');
+      }
+      const fus = _sessSupprFusion_(regAvant, Array.isArray(body.sessSupprimees) ? body.sessSupprimees : []);
+      if (fus.liste.length || regAvant.length) existing.sessSupprimees = fus.liste;
+      _supprRetenues = fus.liste.length; _supprRefusees = fus.refusees;
+      if (fus.refusees) Logger.log('[FT sessSupprimees] borne atteinte : ' + fus.refusees + ' identité(s) neuve(s) non enregistrée(s), aucune entrée purgée');
+      const app = _sessSupprAppliquer_(existing.sessions, fus.liste);
+      if (app.retirees) { existing.sessions = app.liste; _supprRetirees = app.retirees; }
+    }
     if (body.prs !== undefined) {
       const inPrs = Object.keys(body.prs||{}).length, exPrs = Object.keys(existing.prs||{}).length;
       if (inPrs === 0 && exPrs > 0) {
@@ -2843,7 +2931,8 @@ function handleSaveProfile_(body) {
                     profilEnregistre:true, details:{liste:nutSortie.refus}, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0), lockMs:lockMs}, _requestId);
     }
     return _saveProfileRep_({status:'ok', ok:true, serverRevision:(Number.isSafeInteger(profile.nutRev) ? profile.nutRev : 0),
-                  nut:(nutSortie ? nutSortie.nut : null), lockMs:lockMs}, _requestId);
+                  nut:(nutSortie ? nutSortie.nut : null), lockMs:lockMs,
+                  sessSupprimeesRetenues:_supprRetenues, sessSupprimeesRetirees:_supprRetirees, sessSupprimeesRefusees:_supprRefusees}, _requestId);
   } catch(err) {
     /* NUT-SYNC-02 phase A : cette erreur était SILENCIEUSE (l'app de production, en `no-cors`, ne lit rien ; Apps Script compte l'exécution comme réussie). Une ligne de journal, sans donnée ni adresse, pour qu'elle se voie. */
     Logger.log('[FT saveProfile] ERREUR : ' + String(err && err.message || err).replace(/[^\s@]+@[^\s@]+/g, '[adresse]').slice(0, 160));

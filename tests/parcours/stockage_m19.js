@@ -106,9 +106,11 @@ function s0() {
   try { avant = require(path.join(ROOT, 'tests/parcours/m19_avant.js')); } catch (e) { avant = null; }
   t('T-M19-0a · le module des paires « avant M-19 » est présent', !!avant, 'tests/parcours/m19_avant.js absent');
   if (!avant) return;
-  const rev = avant.retablirM19(P.preparerCode(CODE_BRUT));
-  t('T-M19-0b · les paires de rétablissement sont EXACTES (le Code.js d\'avant reconstruit = l\'empreinte enregistrée)', sha(rev) === avant.EMPREINTE_AVANT, 'empreinte=' + sha(rev).slice(0, 12));
-  if (sha(rev) !== avant.EMPREINTE_AVANT) return;
+  /* F2-B (19/12) : le serveur d'avant M-19 est reconstruit APRÈS avoir retiré les six morceaux de F2-B (sinon leurs repères voisins bougent). */
+  const sansF2B = require(path.join(ROOT, 'tests/parcours/f2b_avant.js')).retablirF2B(P.preparerCode(CODE_BRUT));
+  const rev = sansF2B === null ? null : avant.retablirM19(sansF2B);
+  t('T-M19-0b · les paires de rétablissement sont EXACTES (le Code.js d\'avant reconstruit = l\'empreinte enregistrée)', rev !== null && sha(rev) === avant.EMPREINTE_AVANT, 'empreinte=' + (rev === null ? 'repères F2-B introuvables' : sha(rev).slice(0, 12)));
+  if (rev === null || sha(rev) !== avant.EMPREINTE_AVANT) return;
   const A = neuf({}), B = neuf({ code: rev });                 // A = le serveur TEL QUE LIVRÉ (aucun mode imposé par le banc : sinon la constante livrée ne serait jamais lue)
   t('T-M19-0c · la constante du mode vaut 0 dans le Code.js livré', A.ctx.STOCKAGE_MODE_ === 0, 'STOCKAGE_MODE_=' + A.ctx.STOCKAGE_MODE_);
   const suite = (X) => {

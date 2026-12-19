@@ -116,10 +116,12 @@ const BLOC_ANCIEN = `    if (body.sessions !== undefined) {
 const CODE_NEUF = fs.readFileSync(path.join(RACINE, 'Code.js'), 'utf8');
 const unique = (src, motif) => src.split(motif).length === 2;
 /** 07/12/2026 (M-19 étape 1) : les paires « avant M-19 », générées depuis le diff réel de Code.js. Absent = `null` (le banc le dit : G00/H00 rouges), jamais deviné. */
+const F2B_AVANT = require('./f2b_avant.js');
 const M19 = (() => { try { return require('./m19_avant.js'); } catch (e) { return null; } })();
 /** Le Code.js d'AVANT F2-A′ : le bloc « sessions » d'origine remis, les fonctions de fusion retirées. `null` si les repères ont bougé (le banc le dit, il ne devine pas). */
 function reconstruireAncien(neuf0) {
-  const neuf = retablirRecuperation(retablirStockage(M19 ? M19.retablirM19(neuf0) : null));   // M-19 étape 1 d'abord (voir `tests/parcours/m19_avant.js`, GÉNÉRÉ par tools/gen_m19_avant.py), puis M-02 / M-05 (voir `retablirStockage`), puis dd7c9d40 (voir `retablirRecuperation`)
+  const sansF2B = F2B_AVANT.retablirF2B(neuf0);   // F2-B (19/12/2026) d'abord : les serveurs plus anciens ne le connaissent pas (voir `f2b_avant.js`, prouvé octet pour octet par B-F2B)
+  const neuf = sansF2B === null ? null : retablirRecuperation(retablirStockage(M19 ? M19.retablirM19(sansF2B) : null));   // M-19 étape 1 d'abord (voir `tests/parcours/m19_avant.js`, GÉNÉRÉ par tools/gen_m19_avant.py), puis M-02 / M-05 (voir `retablirStockage`), puis dd7c9d40 (voir `retablirRecuperation`)
   if (neuf === null) return null;
   const D = '    if (body.sessions !== undefined) {\n', F = '    if (body.prs !== undefined) {\n', H0 = '/* 🧷 F2-A′ (12/11/2026', H1 = '/* 🙈 D-141 MINIMAL';
   if (![D, F, H0, H1].every((m) => unique(neuf, m))) return null;
@@ -624,7 +626,8 @@ function sectionG(t) {
   const N = serveurQ(), A = serveurQ({ code: ANCIEN }), mail = 'g-alice@example.test';
   let diffs = []; const reponses = [];
   SEQ.forEach(([nom, champs]) => {
-    if (champs === null) { poserCode(N, mail); poserCode(A, mail); const rn = lireProfil(N, mail), ra = lireProfil(A, mail); const a = sansTemps(Object.assign({}, ra.j, { sessions: undefined })), b = sansTemps(Object.assign({}, rn.j, { sessions: undefined })); if (J(a) !== J(b)) diffs.push(nom); return; }
+    if (champs === null) { poserCode(N, mail); poserCode(A, mail); const rn = lireProfil(N, mail), ra = lireProfil(A, mail); const F2B_AJOUTS = { sessions: undefined, sessSupprimees: undefined, capSessSupprimees: undefined };   /* F2-B (19/12/2026) : deux clés AJOUTÉES à loadProfile (registre + capacité) ; le reste de la réponse reste identique */
+    const a = sansTemps(Object.assign({}, ra.j, F2B_AJOUTS)), b = sansTemps(Object.assign({}, rn.j, F2B_AJOUTS)); if (J(a) !== J(b)) diffs.push(nom); return; }
     const rn = N.envoi(mail, copie(champs)), ra = A.envoi(mail, copie(champs));
     reponses.push([nom, rn.j.status, ra.j.status]);
     const cn = sansTemps(N.lireCompte(mail)), ca = sansTemps(A.lireCompte(mail)); delete cn.sessions; delete ca.sessions;

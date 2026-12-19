@@ -14,7 +14,7 @@ import os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUTABLES = ('Code.js',)
-COPIES = ('tests/parcours/nut_secu_p1.js', 'tools/banc_m19.js', 'tests/parcours/m19_avant.js')
+COPIES = ('tests/parcours/nut_secu_p1.js', 'tools/banc_m19.js', 'tests/parcours/m19_avant.js', 'tests/parcours/f2b_avant.js')   # F2-B (19/12) : T-M19-0b retire d'abord les six morceaux de F2-B
 REF_AVANT = os.environ.get('M19_REF_AVANT', 'c5e1d219')   # le sommet de M-02 / M-05 (le Code.js d'AVANT l'etape 1)
 
 # (nom, fichier, ancre, remplacement, temoins ATTENDUS (1er mot de la ligne), attendu 'GARDE' | 'OK')
@@ -111,7 +111,14 @@ def arbre(mutations):
         else:
             shutil.copy2(os.path.join(SRC, f), os.path.join(tmp, f))
     if mutations:
-        r = subprocess.run([sys.executable, os.path.join(SRC, 'tools/gen_m19_avant.py'), REF_AVANT, '--code', os.path.join(tmp, 'Code.js'),
+        # F2-B (19/12) : les paires « avant M-19 » se tirent du Code.js SANS les six morceaux de F2-B (le banc les retire d'abord, T-M19-0b) — sinon un morceau voisin se fond dans une paire.
+        sans = os.path.join(tmp, 'Code_sans_f2b.js')
+        rr = subprocess.run(['node', '-e', "const A=require(process.argv[1]);const fs=require('fs');const r=A.retablirF2B(fs.readFileSync(process.argv[2],'utf8'));if(r===null)process.exit(3);fs.writeFileSync(process.argv[3],r)",
+                             os.path.join(SRC, 'tests/parcours/f2b_avant.js'), os.path.join(tmp, 'Code.js'), sans], capture_output=True, text=True)
+        if rr.returncode != 0:
+            shutil.rmtree(tmp, ignore_errors=True)
+            return None
+        r = subprocess.run([sys.executable, os.path.join(SRC, 'tools/gen_m19_avant.py'), REF_AVANT, '--code', sans,
                             '--sortie', os.path.join(tmp, 'tests/parcours/m19_avant.js')], cwd=SRC, capture_output=True, text=True)
         if r.returncode != 0:
             shutil.rmtree(tmp, ignore_errors=True)
