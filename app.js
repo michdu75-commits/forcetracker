@@ -12487,7 +12487,8 @@ function _cexClasser(e){
 }
 function _cexEtiquette(e){
   const c=_cexClasser(e);
-  return c==='voulu'?'✋ créé exprès':c==='parasite'?'🧩 '+((e.sources||[]).join(' + ')):c==='mixte'?'mixte ('+(e.sources||[]).join(' + ')+')':'origine non suivie';
+  const src=_escIdea((e.sources||[]).join(' + '));   // R2 de N°1 : la valeur vient du serveur, on l'échappe comme le reste de la carte
+  return c==='voulu'?'✋ créé exprès':c==='parasite'?'🧩 '+src:c==='mixte'?'mixte ('+src+')':'origine non suivie';
 }
 // ─── RECHERCHES SANS RÉSULTAT (admin) — lecture de ce qui est DÉJÀ collecté (OBS-LECTURE-01) ────────────
 async function loadSearchMissAdmin(){
