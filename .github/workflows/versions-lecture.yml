@@ -47,6 +47,9 @@ jobs:
           print('descriptions (nombre) :')
           for d, n in c.most_common(12):
               print('  %4d × %s' % (n, d[:70]))
+          print('LISTE (numéro | description) :')
+          for x in sorted(v, key=lambda y: y['versionNumber']):
+              print('V|%s|%s' % (x['versionNumber'], (x.get('description') or '').strip()[:60]))
           for x in sorted(v, key=lambda y: y['versionNumber'])[:3] + sorted(v, key=lambda y: y['versionNumber'])[-3:]:
               print('  @%s · %s · %s' % (x['versionNumber'], x.get('createTime') or x.get('updateTime') or '?', (x.get('description') or '')[:50]))
           PY
