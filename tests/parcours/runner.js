@@ -39247,7 +39247,7 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
   await require('./stockage_m05.js').tout(t, b, PORT);
   await require('./stockage_m19.js').tout(t, b, PORT);
   await require('./stockage_s0.js').tout(t, b, PORT);
-  /* 🗑️ F2-B serveur (Claude N°1, 19/12/2026) — registre des suppressions voulues de séances côté Code.js (le vrai Code.js dans un vm, données fictives) : 39 témoins B-F2B (Z : le registre est une fusion commutative · A : le serveur). Z14 (octets d'avant, git) reste dans tools/banc_f2b_suppressions.js. Hors répartition : joués par le processus 0. Préfixe d'identité, jamais renommé : B-F2B. Identités à CALIBRER lors de la D-031 complète de la vague groupée. */
+  /* 🗑️ F2-B serveur (Claude N°1, 19/12/2026) — registre des suppressions voulues de séances côté Code.js (le vrai Code.js dans un vm, données fictives) : 39 témoins B-F2BS (Z : le registre est une fusion commutative · A : le serveur). Z14 (octets d'avant, git) reste dans tools/banc_f2b_serveur.js. Hors répartition : joués par le processus 0. Préfixe d'identité, jamais renommé : B-F2BS. Identités à CALIBRER lors de la D-031 complète de la vague groupée. */
   await require('./f2b_suppressions_serveur.js').tout(t, b, PORT);
   /* 🧱 ARCH-DATA-06 (Claude N°1, fin de séance) — le repli à 50 séances pose son drapeau AVANT de réduire, un refus des records seuls ne touche pas aux séances, une séance écrite sur le disque
      n'est jamais annulée en mémoire : 10 témoins B-AD06 (F0 → F9 ; quota SIMULÉ ; banc : tools/banc_arch_data06.js · contrôle négatif : tools/mut_arch_data06.py, 11 mutants). Hors répartition

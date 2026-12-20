@@ -1,6 +1,6 @@
 /* ═════════════════════════════════════════════════════════════════════════════════════
    🗑️ F2-B · SERVEUR — une suppression voulue de séance est un FAIT ENREGISTRÉ, et elle est prioritaire à toute synchro normale (19/12/2026, option B de Michel)
-   Bloc : B-F2B. Banc : tools/banc_f2b_suppressions.js · contrôle négatif : tools/mut_f2b_suppressions.py
+   Bloc : B-F2BS (S = serveur ; B-F2B reste au client de N°2). Banc : tools/banc_f2b_serveur.js · contrôle négatif : tools/mut_f2b_serveur.py
    Contrat (Claude N°2, `S.sessSupprimees`) : registre [{i, d, r?}] ; supprimée ssi d > r ; fusion par identité = plus grand d ET plus grand r ; identité = `id` sinon `ts`, `^[0-9A-Za-z_-]{1,64}$`.
 
    CONDUIT : le VRAI Code.js exécuté en local (vm Node, `serveur()` de nut_secu_p1.js) par sa vraie porte `doPost` (saveProfile) et `doGet` (loadProfile).
@@ -193,15 +193,15 @@ function sectionA(t) {
 }
 
 async function jouer(t, opts) {
-  if (opts && opts.sansZ14) process.env.F2B_SANS_Z14 = '1';   // le runner D-031 ne dépend pas de git : Z14 (octets d'avant) reste dans tools/banc_f2b_suppressions.js
-  console.log('\n═══ B-F2B. F2-B serveur — suppressions voulues de séances (le vrai Code.js) ═══');
+  if (opts && opts.sansZ14) process.env.F2B_SANS_Z14 = '1';   // le runner D-031 ne dépend pas de git : Z14 (octets d'avant) reste dans tools/banc_f2b_serveur.js
+  console.log('\n═══ B-F2BS. F2-B serveur — suppressions voulues de séances (le vrai Code.js) ═══');
   const garde = async (nom, f) => { try { await f(); } catch (e) { t('F2B-' + nom + '-PLANTAGE · la section ' + nom + ' s\'est arrêtée sur une erreur (ne prouve rien)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
   if (voulu('Z')) await garde('Z', () => sectionZ(t));
   if (voulu('A')) await garde('A', () => sectionA(t));
 }
-/* Point d'entrée du runner D-031 : même forme à 3 arguments que les modules stockage_* (le découpeur n'accepte que celle-là), préfixe d'identité `B-F2B · ` jamais renommé. Z14 (octets d'avant, git) reste dans tools/banc_f2b_suppressions.js : le runner ne dépend pas de git. */
+/* Point d'entrée du runner D-031 : même forme à 3 arguments que les modules stockage_* (le découpeur n'accepte que celle-là), préfixe d'identité `B-F2BS · ` jamais renommé. Z14 (octets d'avant, git) reste dans tools/banc_f2b_serveur.js : le runner ne dépend pas de git. */
 async function tout(t, b, PORT) {
   process.env.F2B_SANS_Z14 = '1';
-  await jouer((nom, ok, detail) => t('B-F2B · ' + nom, ok, detail));
+  await jouer((nom, ok, detail) => t('B-F2BS · ' + nom, ok, detail));
 }
 module.exports = { jouer, tout };

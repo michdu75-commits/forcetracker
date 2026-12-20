@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Contrôle négatif de B-F2B (F2-B serveur, 19/12/2026) : chaque mutant de Code.js DOIT faire rougir `tools/banc_f2b_suppressions.js`.
+"""Contrôle négatif de B-F2BS (F2-B serveur, 19/12/2026) : chaque mutant de Code.js DOIT faire rougir `tools/banc_f2b_serveur.js`.
 Les mutants sont tués par le COMPORTEMENT (F2B_SANS_Z14=1 : la comparaison d'octets avec master ne compte pas).
-Usage : python3 tools/mut_f2b_suppressions.py [N,N,…]   (numéros de mutants ; sans argument : tous)"""
+Usage : python3 tools/mut_f2b_serveur.py [N,N,…]   (numéros de mutants ; sans argument : tous)"""
 import os, shutil, subprocess, sys, tempfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COPIES = ('Code.js', 'tests/_garde_reseau.js', 'tests/parcours/nut_secu_p1.js', 'tests/parcours/f2b_suppressions_serveur.js', 'tests/parcours/f2b_avant.js',
-          'tools/banc_f2b_suppressions.js', 'tools/nut_serveur_proc.js', 'tools/aide_restauration_v4.js')
+          'tools/banc_f2b_serveur.js', 'tools/nut_serveur_proc.js', 'tools/aide_restauration_v4.js')
 RE = '/^[0-9A-Za-z_-]{1,64}$/'
 M = [
     ("fusion : plus petit d au lieu du plus grand", "      if (d > par[i].d) par[i].d = d;", "      if (d < par[i].d) par[i].d = d;"),
@@ -58,7 +58,7 @@ def main():
                 rates.append("mutant %d sans prise (ou ambigu, %d occurrences) : %s" % (k, src.count(avant), nom)); continue
             open(os.path.join(d, 'Code.js'), 'w', encoding='utf-8').write(src.replace(avant, apres, 1))
             env = dict(os.environ, F2B_SANS_Z14='1', F2B_RACINE_GIT=RACINE)
-            r = subprocess.run(['node', 'tools/banc_f2b_suppressions.js'], cwd=d, capture_output=True, text=True, timeout=600, env=env)
+            r = subprocess.run(['node', 'tools/banc_f2b_serveur.js'], cwd=d, capture_output=True, text=True, timeout=600, env=env)
             n_jouees += 1
             if r.returncode == 0:
                 rates.append("mutant %d NON détecté : %s" % (k, nom))
