@@ -103,3 +103,18 @@ jobs:
           cmp -s /tmp/p198/Code.js Code.js && echo "@198 == Code.js du dépôt : IDENTIQUE" || echo "@198 vs dépôt : DIFFÉRENT"
           cmp -s /tmp/ptete/Code.js /tmp/p198/Code.js && echo "tête == @198 : IDENTIQUE" || echo "tête vs @198 : DIFFÉRENT"
           echo "dernier commit touchant Code.js : $(git log -1 --format='%h %ad' --date=short -- Code.js)"
+
+      - name: Serveur en ligne (GET public ?test=1, lecture seule, aucune donnée)
+        run: |
+          set +e
+          URL=$(grep -o "https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec" constants.js | head -1)
+          code=$(curl -sL -o /tmp/test1.json -w '%{http_code}' "${URL}?test=1")
+          echo "HTTP ${code}"
+          python3 - <<'PY'
+          import json
+          try:
+              j = json.load(open('/tmp/test1.json'))
+              print('réponse ?test=1 : status =', j.get('status'), '· version =', j.get('version'))
+          except Exception as e:
+              print('réponse non JSON :', str(e)[:80])
+          PY
