@@ -222,6 +222,15 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-CAUT T14 ⭐⭐ la carte de la barre ROUVRE la feuille (cardio seul, bouton « Enregistrer le cardio »), et ce bouton enregistre la séance cardio : 1 séance, 0 exercice, rameur 25 min',
     rouvre.ouverte === true && /Enregistrer le cardio/.test(rouvre.bouton) && fin.n === 1 && fin.exs === 0 && fin.cardio && fin.cardio.duration === 25 && fin.cardio.type === 'rameur', J({ rouvre, fin }));
 
+  /* ═══════════ ⑨ UN VRAI JOUR DE PROGRAMME, CHARGÉ PAR `loadProgDay` ═══════════ */
+  const rp = await pg.evaluate(`(async () => { try { S.wkt = null; S.sessions = []; document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+    S.programmes = [{ id: 'p-cardio-test', name: 'Prog test', days: [{ label: 'Jour A', exs: [{ name: 'Squat à la Barre', sets: [{ kg: 60, reps: 8, type: 'N' }, { kg: 60, reps: 8, type: 'N' }, { kg: 60, reps: 8, type: 'N' }] }], cardioAvant: { type: 'tapis', intensity: 'leger', duration: 5 } }] }]; const cle = () => JSON.stringify({ n: S.programmes[0].name, d: S.programmes[0].days.length, l: S.programmes[0].days[0].label, e: S.programmes[0].days[0].exs.map((x) => x.name), c: S.programmes[0].days[0].cardioAvant, a: S.programmes[0].days[0].cardio || null }); const p0 = cle();   // ce que le chargement ne doit pas toucher (il pose lui-même des identifiants, sans rien changer d'autre)
+    goScreen('log'); renderLog(); loadProgDay(0, 0); await new Promise((r) => setTimeout(r, 800));
+    const bar = Array.from(document.querySelectorAll('#log-cardio-bar button[data-cardio-m]')).map((e) => (e.textContent || '').replace(/\\s+/g, ' ').trim());
+    return { exs: (S.wkt && S.wkt.exs || []).length, avant: S.wkt && S.wkt.cardioAvant || null, bar, lab: S.wkt && S.wkt.progLabel || null, prog: cle() === p0 }; } catch (e) { return { err: String(e && e.message || e) }; } })()`);
+  t('B-CAUT T16 ⭐⭐ UN VRAI JOUR DE PROGRAMME chargé par `loadProgDay` : le cardio « avant » prévu par le programme arrive POSÉ dans la barre (5 min), « ＋ Cardio après » reste à ajouter, le programme lui-même n\'est pas modifié',
+    !rp.err && rp.exs === 1 && rp.avant && rp.avant.duration === 5 && rp.bar.length === 2 && /5/.test(rp.bar[0]) && /Cardio après/.test(rp.bar[1]) && rp.prog === true, J(rp));
+
   t('B-CAUT E aucune erreur JavaScript pendant tout le parcours', X.erreurs.length === 0, J(X.erreurs));
   await X.cx.close();
 };

@@ -39255,7 +39255,7 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD06. */
   await require('./arch_data06.js').ecran(t, b, PORT);
   /* 🏃 CARDIO — PROPOSITION A (Claude N°2, GO de Michel du 20/12/2026) : tuile « Cardio », UN SEUL bouton d'enregistrement, barre « ＋ Cardio avant / après » collée en haut (libre ET programmée), un seul moteur, séances indépendantes,
-     reprise, Sheets, « Autre activité » inchangée. 25 témoins B-CAUT ; banc : tools/banc_cardio_autonome.js · contrôle négatif : tools/mut_cardio_autonome.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
+     reprise, Sheets, « Autre activité » inchangée. 27 témoins B-CAUT ; banc : tools/banc_cardio_autonome.js · contrôle négatif : tools/mut_cardio_autonome.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
      processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
   await require('./cardio_autonome.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,

@@ -37,7 +37,7 @@ MUT = [
     ('M10 « Valider » (seance de muscu) TERMINE la seance (il ne faisait que ranger le cardio)',
      [(AP, "  if(seul&&typeof terminerSeance==='function')terminerSeance();\n}", "  if(typeof terminerSeance==='function')terminerSeance();\n}")], G('T4a'), 'GARDE'),
     ('M11 la tuile range le cardio seul dans le champ « avant » (et non « apres »)',
-     [(AP, "function openCardioSeul(){ openCardioSheet('apres',true); }", "function openCardioSeul(){ openCardioSheet('avant',true); }")], G('T2b', 'T2c'), 'CIBLE'),
+     [(AP, "function openCardioSeul(){ openCardioSheet('apres',true); }", "function openCardioSeul(){ openCardioSheet('avant',true); }")], G('T2c', 'T14'), 'CIBLE'),
     ('M12 [deguisee] « Valider » double l\'estimation des calories du cardio (double comptage)',
      [(AP, "  _cardioOpen=false; _cardioSeul=false; persist();\n  renderCardioBlock();\n  if(typeof renderLogFinish==='function')renderLogFinish();\n  if(seul&&",
            "  if(!seul&&S.wkt&&S.wkt.cardio&&S.wkt.cardio.kcalEst)S.wkt.cardio.kcalEst*=2;\n  _cardioOpen=false; _cardioSeul=false; persist();\n  renderCardioBlock();\n  if(typeof renderLogFinish==='function')renderLogFinish();\n  if(seul&&")], G('T9'), 'GARDE'),
@@ -62,6 +62,8 @@ MUT = [
      [(CSS, ".nb-plus{position:relative;width:44px;", ".nb-plus{position:relative;top:3px;width:44px;")], G('FAB'), 'GARDE'),
     ('M23 le resume en direct d\'un cardio SEUL redit « apres » (le resume des deux moments, faux sans musculation)',
      [(AP, "el.textContent=_cardioSeul?_cardioResumeSeul():(oui?_cardioResume():'pendant la séance');", "el.textContent=_cardioResume();")], G('T15'), 'GARDE'),
+    ('M24 la barre n\'affiche pas le cardio « avant » que le programme a deja pose',
+     [(AP, "bar.innerHTML=un('avant','🔥','Avant',blk('cardioAvant'))+", "bar.innerHTML=un('avant','🔥','Avant',null)+")], G('T16'), 'GARDE'),
     ('M22 [negatif] un commentaire du lot est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 CARDIO — PROPOSITION A (GO de Michel, 20/12/2026) : UN SEUL MOTEUR, TROIS ENTRÉES.", "/* 🏃 CARDIO — PROPOSITION A (GO de Michel, 20/12/2026) : UN MOTEUR UNIQUE, TROIS ENTRÉES.")], [], 'NEGATIF'),
 ]
