@@ -3693,15 +3693,19 @@ function _obsCleNom_(s) {
   return t || brut;   // un nom sans aucun caractère latin ne doit pas tomber sur une clé vide commune à tous
 }
 var _OBS_NOM_MAX_ = 80;   // un nom d'exercice plus long n'est pas un nom : on ne le garde pas
+/* ⚖️ R4 (qualification de N°1, 19/12) — ces journaux partagent le verrou d'utilisateur avec les tentatives de code SANS jeton (attente 3 s). Une statistique ne doit JAMAIS faire attendre une fonction essentielle :
+   elle n'attend le verrou que 1,5 s (au lieu de 4 s) puis ABANDONNE (`busy`, un signalement perdu). Ainsi une rafale de signalements ne fait pas file d'attente devant une tentative de code : chaque journal en
+   attente part au bout de 1,5 s, bien avant les 3 s de la tentative. Le client est fire-and-forget : rien n'est affiché, rien n'est perdu de ce que la personne a fait. */
+var _OBS_VERROU_MS_ = 1500;
 function handleLogSearchMiss_(body) {
   try {
-    var r = _authSerie_(function() { return _logSearchMissCore_(body); }, 4000);
+    var r = _authSerie_(function() { return _logSearchMissCore_(body); }, _OBS_VERROU_MS_);
     return (r === _AUTH_SANS_VERROU_) ? json_({status:'busy'}) : r;
   } catch (err) { return json_({status:'error', error: err.message}); }
 }
 function handleLogCustomExercise_(body) {
   try {
-    var r = _authSerie_(function() { return _logCustomExerciseCore_(body); }, 4000);
+    var r = _authSerie_(function() { return _logCustomExerciseCore_(body); }, _OBS_VERROU_MS_);
     return (r === _AUTH_SANS_VERROU_) ? json_({status:'busy'}) : r;
   } catch (err) { return json_({status:'error', error: err.message}); }
 }
