@@ -12566,7 +12566,7 @@ async function loadCustomExAdmin(){
       const mus=[e.musclesP,e.musclesS].filter(Boolean).join(' · ');
       h+='<div style="background:var(--bg2);border:1px solid '+(plusieurs?'var(--gold)':'var(--sep)')+';border-radius:12px;padding:10px 12px;margin-bottom:8px;">'
         +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">'
-        +'<div style="font-weight:700;color:var(--t1);font-size:13px;">'+_escIdea(e.name||'')+'</div>'
+        +'<div style="font-weight:700;color:var(--t1);font-size:13px;">'+(e.masque?'<span style="color:var(--t3);font-weight:400;font-style:italic;">nom masqué (moins de 3 personnes)</span>':_escIdea(e.name||''))+'</div>'
         +'<div style="font-size:11px;font-weight:700;white-space:nowrap;color:'+(plusieurs?'var(--gold)':'var(--t3)')+';">'
         +e.count+'×</div></div>'
         +'<div style="font-size:11.5px;color:var(--t3);margin-top:2px;">'+_escIdea(e.group||'—')

@@ -982,7 +982,11 @@ function doGet(e) {
            distinctes (taille de la colonne « IDs anonymes »). ⛔ Les identifiants eux-mêmes ne sortent JAMAIS d'ici (R36). Aucune écriture, aucune colonne nouvelle. */
         const srcsLu = String(r[8] || '').split(', ').filter(Boolean);
         const nPers  = String(r[3] || '').split(', ').filter(Boolean).length;
-        out.push({name:r[0], group:r[1]||'', count:+(r[2]||1),
+        /* 🔒 OBS-MASQUE-01 (20/12/2026, GO de Michel : « sous forme agrégée, sans exposer leurs informations personnelles ») — R36 : un TEXTE LIBRE (le nom qu'une personne a tapé) n'est lisible qu'à partir de
+           3 personnes distinctes, comme les recherches sans résultat. En dessous, la ligne garde ce qui est agrégé (groupe, muscles, sources, nombre de personnes) mais PAS le nom. ⚠️ La feuille, elle,
+           porte encore le nom en clair dès le 1ᵉʳ signalement (écriture inchangée) : décision séparée. */
+        const lisible = nPers >= _SEUIL_CLAIR_;
+        out.push({name: lisible ? r[0] : '', masque: !lisible, group:r[1]||'', count:+(r[2]||1),
                   first:_dstr_(r[4]), last:_dstr_(r[5]),
                   musclesP:r[6]||'', musclesS:r[7]||'',
                   sources:srcsLu, personnes:nPers});
