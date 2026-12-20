@@ -39258,6 +39258,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      reprise, Sheets, « Autre activité » inchangée. 27 témoins B-CAUT ; banc : tools/banc_cardio_autonome.js · contrôle négatif : tools/mut_cardio_autonome.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
      processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
   await require('./cardio_autonome.js').ecran(t, b, PORT);
+  /* 🏃☁️ CARDIO — SYNCHRONISATION DU PROFIL (Claude N°2, consigne de Michel du 20/12/2026) : une séance cardio AUTONOME se récupère ENTIÈRE après réinstallation / changement d'appareil (le VRAI Code.js, deux vrais navigateurs, la vraie
+     restauration), et ne fabrique AUCUNE série dans Google Sheets (`SpreadsheetApp` refuse dans ce banc). 13 témoins B-CAUT (S1…S9) ; banc : tools/banc_cardio_synchro.js · contrôle négatif : tools/mut_cardio_synchro.py (8 mutations dont 1 négative).
+     Hors répartition (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
+  await require('./cardio_synchro.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
