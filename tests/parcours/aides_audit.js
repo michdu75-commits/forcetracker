@@ -111,9 +111,10 @@ async function ecran(t, b, PORT) {
     const sonde = document.createElement('div'); sonde.style.background = 'var(--sea-fill)'; document.body.appendChild(sonde);
     f.fin = fin ? { fond: getComputedStyle(fin).backgroundColor, img: getComputedStyle(fin).backgroundImage, txt: fin.textContent.trim() } : null;
     f.cobalt = getComputedStyle(sonde).backgroundColor; sonde.remove();
-    // le bloc Cardio : APRÈS la liste des exercices
-    const ce = document.getElementById('log-cardio'), le = document.getElementById('wkt-exs');
-    f.cardioApres = !!(ce && le && (le.compareDocumentPosition(ce) & Node.DOCUMENT_POSITION_FOLLOWING)) && ce.innerHTML.length > 0;
+    // ↪️ R30 (20/12/2026, proposition A) : l'accès au cardio n'est plus une rangée APRÈS les exercices mais la barre « ＋ Cardio avant / après » COLLÉE EN HAUT de la séance — on mesure la barre : AVANT la liste des exercices, remplie, collante
+    try { renderLog(); } catch (e) {}
+    const ce = document.getElementById('log-cardio-bar'), le = document.getElementById('wkt-exs');
+    f.cardioApres = !!(ce && le && (ce.compareDocumentPosition(le) & Node.DOCUMENT_POSITION_FOLLOWING) && ce.querySelectorAll('button[data-cardio-m]').length === 2 && /sticky|fixed/.test(getComputedStyle(ce).position));
     // l'import d'un programme : les fichiers acceptés
     f.accepte = ['imp-cam-inp', 'imp-gal-inp', 'imp-file-inp', 'imp-more-inp', 'imp-more-file-inp'].map(id => { const e = document.getElementById(id); return e ? e.getAttribute('accept') : null; });
     // le « + » central
@@ -171,8 +172,11 @@ async function ecran(t, b, PORT) {
   t('B-AID-②e ⭐ l\'import d\'un programme prend une photo ou un PDF (rien d\'autre) — aucune aide ne promet Word / Excel ni un « Bouton 📸 » d\'import',
     docs.length === 5 && docs.every(a => /^(image\/\*|\.pdf,application\/pdf)$/.test(a)) && !importFaux.length, _det({ docs, importFaux }));
 
-  t('B-AID-②f le bloc Cardio est SOUS les exercices — aucune aide ne le dit « en haut de séance »',
-    F.cardioApres && !ou(/cardio[^.]{0,30}en haut de (la )?séance/i).length, _det({ apres: F.cardioApres, faux: ou(/cardio[^.]{0,30}en haut de (la )?séance/i) }));
+  /* ⛔ R30 — LE SENS S'INVERSE (proposition A, 20/12/2026) : avant, « le bloc Cardio est SOUS les exercices — aucune aide ne le dit en haut » ; maintenant l'accès est la barre COLLÉE EN HAUT — aucune aide ne doit plus le dire « sous les exercices »
+     ni « en bas », ni parler d'une rangée « Cardio · optionnel » ou d'un bouton « C'est noté » (ces deux éléments n'existent plus). */
+  t('B-AID-②f l\'accès au cardio est la barre « Cardio avant / après » collée EN HAUT de la séance — aucune aide ne le dit « sous les exercices » / « en bas », ni ne parle d\'une rangée « Cardio · optionnel » ou de « C\'est noté »',
+    F.cardioApres && !ou(/cardio[^.]{0,40}(sous (la liste|les exercices)|en bas de (la )?séance)/i).length && !ou(/Cardio · optionnel|C.est noté/i).length,
+    _det({ barreHaut: F.cardioApres, faux: ou(/cardio[^.]{0,40}(sous (la liste|les exercices)|en bas de (la )?séance)/i), vestiges: ou(/Cardio · optionnel|C.est noté/i) }));
 
   const listesMenu = TOUT.filter(x => /tout dérouler, grouper/.test(x.texte));
   t('B-AID-②g le ⋯ de la séance contient « Importer un historique » — et chaque aide qui énumère ce menu le nomme',

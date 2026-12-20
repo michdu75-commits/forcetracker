@@ -48,9 +48,11 @@ MUT = [
     ('M15 l\'espace de fin de liste ne protege plus du bas (contenu sous la barre)', [(CS, ".scroll-spacer{flex:0 0 auto;height:calc(max(env(safe-area-inset-bottom,0px),8px) + 110px);}", ".scroll-spacer{flex:0 0 auto;height:8px;}")], 'GARDE', 'B-UXI-E1'),
     # ── E/G/K/L · types, series, cardio
     ('M16 les icones des types reviennent', [(LO, "+'<div class=\"ts-h\">'", "+'<div class=\"ts-h\"><span class=\"ts-ico\">🏋️</span>'")], 'GARDE', 'B-UXI-F1'),
-    ('M17 le cardio passe AVANT les types de seance',
-     [(IX, '  <div id="log-types" style="padding-top:6px;"></div>\n  <div class="la-sec" id="la-autres">Autres options</div>\n  <div id="log-cardio"></div>',
-           '  <div class="la-sec" id="la-autres">Autres options</div>\n  <div id="log-cardio"></div>\n  <div id="log-types" style="padding-top:6px;"></div>')], 'GARDE', 'B-UXI-F3'),
+    # R30 — 20/12/2026 (proposition A) : le cardio est une TUILE ; M17 ne deplace plus une rangee du bas, il fait passer la tuile « Cardio » APRES « Autre activite » (meme DOM, autre place a l'ecran).
+    ('M17 [deguisee] la tuile « Cardio » passe APRES « Autre activite » (meme DOM, autre place a l\'ecran)',
+     [(IX, '<button class="la-cta2 ft-press" id="la-cardio"', '<button class="la-cta2 ft-press" style="order:9" id="la-cardio"')], 'GARDE', 'B-UXI-F4'),
+    ('M17b le corps du cardio revient DANS la page (une rangee « Cardio » au bas de l\'ecran, a cote des options)',
+     [(IX, '  <div class="la-sec" id="la-autres">Autres options</div>\n', '  <div class="la-sec" id="la-autres">Autres options</div>\n  <div id="log-cardio"></div>\n')], 'GARDE', 'B-UXI-F3'),
     # R30 — la decision L (« Autre activite » NON construite) est REMPLACEE par l'ordre de Michel du 05/11/2026 : M18 ne garde plus une ABSENCE mais la PLACE de la tuile.
     ('M18 la tuile « Autre activite » perd son libelle (decision L remplacee le 05/11 : la tuile existe, sous « Programme »)', [(IX, '<span class="la-cta-t"><b>Autre activité</b>', '<span class="la-cta-t"><b>Cardio</b>')], 'GARDE', 'B-UXI-F4'),
     ('M18b [deguisee] la tuile « Autre activite » remonte AU-DESSUS de « Programme » (meme DOM, autre place a l\'ecran)', [(IX, '<button class="la-cta2 ft-press" id="la-autre"', '<button class="la-cta2 ft-press" style="order:-1" id="la-autre"')], 'GARDE', 'B-UXI-F4'),

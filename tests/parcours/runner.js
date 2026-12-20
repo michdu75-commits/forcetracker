@@ -1769,8 +1769,9 @@ t('stockage local raisonnable (< 2 Mo pour 200 séances)', C.lsKo<2048, C.lsKo+'
     'app.js n\'utilise pas _adminTok()');
   t('⭐⭐ CARDIO : saisir une durée ne lève AUCUNE erreur (le « variable c » du journal Admin)',
     r.cardioDuree && r.cardioDuree.erreur==='', JSON.stringify(r.cardioDuree));
-  t('CARDIO : le bouton « Enregistrer le cardio » apparaît dès qu\'une durée est saisie',
-    r.cardioDuree && r.cardioDuree.visible==='block' && r.cardioDuree.duree===12,
+  /* ↪️ R30 (20/12/2026, proposition A) : le bouton de la feuille Cardio n'« apparaît » plus à la saisie de la durée — il est TOUJOURS visible (jamais sous le pli, jamais masqué) ; saisir une durée ne le MASQUE jamais. */
+  t('CARDIO : saisir une durée ne MASQUE jamais le bouton de la feuille (toujours visible) et la durée est bien notée',
+    r.cardioDuree && r.cardioDuree.visible!=='none' && r.cardioDuree.visible!=='(absent)' && r.cardioDuree.duree===12,
     JSON.stringify(r.cardioDuree));
   t('⭐⭐ ACCUEIL : une séance annoncée DANS 3 JOURS ne déclenche plus « c\'était celle-là ? »',
     r.celleLa && r.celleLa.loinId==='prevu', JSON.stringify(r.celleLa));
@@ -25819,11 +25820,13 @@ console.log('\n-- CCXXVI. Une séance de cardio seul n\'est plus invisible (ft-v
     setCardioField('duration','45','apres');
     /* ⛔ CONTRÔLE : le cardio est-il VRAIMENT noté ? Sans ça, tout le bloc mesurerait du vide. */
     o.noteAuDepart={resume:_cardioResume(), kcal:calcCardioKcalTotal(), exs:(S.wkt.exs||[]).length};
-    /* le libellé du bouton du bloc Cardio, et ce qu'il annonce quand on appuie dessus */
+    /* ↪️ 20/12/2026 (proposition A, R30) : « ✓ C'est noté » et `saveCardioEntry` n'existent plus — la feuille Cardio porte UN SEUL bouton. Ce bloc mesurait « le bouton du bloc ne dit plus Enregistrer + son message nomme le bouton du bas » ;
+       il mesure maintenant que la fonction est RETIRÉE et que le bouton de la feuille (cardio seul) porte LE MÊME nom que celui du bas (un propriétaire : `_labelFinSeance`, R2). */
+    o.saveCardioEntryRetire=(typeof saveCardioEntry==='undefined');
+    openCardioSeul();
     o.libelleBloc=(()=>{const e=document.getElementById('cardio-save-btn');return e?(e.textContent||'').trim():'(absent)';})();
-    const dits=[]; const vrai=window.toast; window.toast=(m)=>{dits.push(String(m));};
-    try{ saveCardioEntry(); } finally { window.toast=vrai; }
-    o.messageBloc=dits.join(' | ');
+    closeCardioSheet();
+    o.messageBloc='';
     o.libelleBas=(typeof _labelFinSeance==='function')?_labelFinSeance():'(absente)';
     o.zoneBas=(()=>{const e=document.getElementById('log-finish');return e?(e.innerText||'').replace(/\s+/g,' ').trim():'';})();
     /* ── ② L'ALLER-RETOUR PAR L'ACCUEIL, puis le tap sur le bouton rouge ── */
@@ -25877,11 +25880,11 @@ console.log('\n-- CCXXVI. Une séance de cardio seul n\'est plus invisible (ft-v
     t('⭐⭐ … et l\'Accueil dit « ↩ Reprendre la séance », pas « Commencer une séance »',
       R.boutonAccueil==='↩ Reprendre la séance', R.boutonAccueil);
     /* ⛔⛔ LE LIBELLÉ QUI MENTAIT — deux boutons, presque les mêmes mots, un seul enregistrait. */
-    t('⛔⛔ le bouton du bloc Cardio ne dit plus « Enregistrer » (il n\'enregistre rien)',
-      !/enregistr/i.test(R.libelleBloc), R.libelleBloc);
-    t('⛔⛔ … et son message NOMME le bouton qui enregistre vraiment, celui du bas',
-      R.messageBloc.indexOf(R.libelleBas)>=0 && !/enregistré/i.test(R.messageBloc),
-      R.messageBloc+'   [bas = '+R.libelleBas+']');
+    t('⛔⛔ R30 (proposition A, 20/12) — « ✓ C\'est noté » n\'existe PLUS : `saveCardioEntry` est retirée, la feuille Cardio n\'a qu\'UN bouton',
+      R.saveCardioEntryRetire===true && /enregistr/i.test(R.libelleBloc), String(R.saveCardioEntryRetire)+'   ['+R.libelleBloc+']');
+    t('⛔⛔ … et ce bouton unique porte LE MÊME nom que celui du bas — celui qui enregistre vraiment (un seul propriétaire du libellé)',
+      R.libelleBloc===R.libelleBas && R.libelleBas.length>0,
+      R.libelleBloc+'   [bas = '+R.libelleBas+']');
     /* ⛔ R2 : le nom du bouton du bas a UN propriétaire. Si l'écran et le message le
        calculaient chacun de leur côté, on enverrait un jour chercher un bouton disparu. */
     t('⛔ R2 — le libellé annoncé est bien celui AFFICHÉ en bas de l\'écran',
@@ -39251,6 +39254,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      n'est jamais annulée en mémoire : 10 témoins B-AD06 (F0 → F9 ; quota SIMULÉ ; banc : tools/banc_arch_data06.js · contrôle négatif : tools/mut_arch_data06.py, 11 mutants). Hors répartition
      (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD06. */
   await require('./arch_data06.js').ecran(t, b, PORT);
+  /* 🏃 CARDIO — PROPOSITION A (Claude N°2, GO de Michel du 20/12/2026) : tuile « Cardio », UN SEUL bouton d'enregistrement, barre « ＋ Cardio avant / après » collée en haut (libre ET programmée), un seul moteur, séances indépendantes,
+     reprise, Sheets, « Autre activité » inchangée. 25 témoins B-CAUT ; banc : tools/banc_cardio_autonome.js · contrôle négatif : tools/mut_cardio_autonome.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
+     processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
+  await require('./cardio_autonome.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
