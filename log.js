@@ -11355,7 +11355,10 @@ const _provCh=new WeakMap();
 const _saisiMain=new WeakSet();
 function _aSaisi(s){ if(s&&typeof s==='object')_saisiMain.add(s); }
 function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
-function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
+/* 🏷️ D3 (21/12/2026, décision de Michel : « aucune étiquette de provenance trompeuse pour une charge à zéro dont le sens reste indéterminé, y compris « document du… » ») — UN SEUL PROPRIÉTAIRE (R2) : toute source de charge passe ici.
+   Un 0 SANS marqueur (ni « à vide », ni PDC) ne reçoit AUCUNE étiquette (« prescrites », « document du… », « comme le … », « séance du …, avant la mise à jour », « dernière fois ») : personne n'a prescrit « 0 kg » à une machine, la mention mentait (mesuré sur l'export réel de Michel).
+   ⛔ Inchangé : une charge > 0 · « à vide » · un PDC · « ta retouche du … » (un `ed.kg` est une VOLONTÉ, même à 0). Affichage seul : aucune valeur n'est changée. */
+function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; if(champ==='kg'&&nat!=='retouche'&&set.kg===0&&!set.vide&&_pdcDe(set)===null)return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
 function _libProv(p){
   switch(p.nat){
     case 'prescrit': return 'prescrit par le programme';
