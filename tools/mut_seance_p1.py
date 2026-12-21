@@ -65,6 +65,9 @@ MUT = [
      [(LO, NULLIF, "herite.add(i); so.kg=null; e.sets[i].kg=null; }")], 'GARDE'),
     ('M17 `_kgConnu` lit 0 comme inconnu PARTOUT (Milo, tonnage, records, editeur) : l\'asymetrie assumee est cassee',
      [(LO, KGCONNU, "function _kgConnu(kg){ return kg!==null&&kg!==undefined&&kg!==''&&kg!==0&&!(typeof kg==='number'&&!isFinite(kg)); }")], 'GARDE'),
+    # ══ ajout du 21/12/2026 (réserve T-R1 de N°3, GO de Michel) : la garde « palier de dropset » de `_kgSansInfo` ══
+    ('M18 la garde « palier de dropset » est retiree de `_kgSansInfo` : le palier `type D` a 0 d\'un ancien programme est lu inconnu (null) au lieu de garder son 0',
+     [(LO, VIDE, "||s0.vide||so.vide||")], 'GARDE'),
 ]
 
 

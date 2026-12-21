@@ -215,6 +215,12 @@ module.exports.ecran = async function (t, b, PORT) {
     const wc = await charge(0, 0);
     t('P1Z-E02 ⭐ une source de UNE série (68) pour un exercice de trois séries à 0 : la règle d\'alignement existante répète la dernière — 68,68,68 (aucune série ne reste à 0, aucune charge inventée au-delà de la source)',
       kgDe(wc, N_PEC) === '68,68,68', js(LU(wc)));
+    /* E03 (ajouté le 21/12/2026 après la réserve T-R1 de N°3, GO de Michel) — LE PALIER DE DROPSET (`type:'D'`) : sa charge est CALCULÉE depuis la charge de départ ; P1 ne la lit JAMAIS « inconnue » (la garde `so.type==='D'` de `_kgSansInfo`).
+       Sans cette garde, le palier 0 d'un ancien programme serait mis à `null` par P1, puis ignoré par `vide()` (qui exclut déjà les paliers) : il resterait INCONNU au lieu de 0. Les séries normales voisines, elles, reprennent l'historique. */
+    await raz([PROG(ID_AVANT, [{ label: 'HAUT MACHINES', exs: [EXO(N_PEC, [SE(0, 10), SE(0, 10), SE(0, 10, 'D')]), EXO(N_OIS, Z3(12)), EXO(N_MAR, Z3(10))] }])], HIST_MACH());
+    const wd = await charge(0, 0);
+    t('P1Z-E03 ⭐ un palier de dropset (type « D ») à 0 d\'un ancien programme n\'est JAMAIS lu « inconnu » par P1 : il garde son 0 (jamais `null`), et les deux séries normales voisines reprennent l\'historique (68, 75)',
+      wd.exs[0].sets[2].type === 'D' && wd.exs[0].sets[2].kg === 0 && wd.exs[0].sets[0].kg === 68 && wd.exs[0].sets[1].kg === 75, js(LU(wd)));
     t('P1Z-E01 ⭐ `D164_PUBLIE_LE` est définie, vaut 1795519120000 (24/11/2026 11:18:40 UTC, run Pages n°1370) — une seule constante nommée, jamais un chiffre nu',
       (await pg.evaluate(() => (typeof D164_PUBLIE_LE !== 'undefined') ? D164_PUBLIE_LE : null)) === CUT, '');
   });
