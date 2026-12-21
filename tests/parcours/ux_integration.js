@@ -249,15 +249,18 @@ async function ecran(t, b, PORT) {
     t('B-UXI-F2 l\'étiquette « la tienne » n\'est plus rouge', ty.tag === null || !/255, 106, 115|255, 45, 85/.test(ty.tag), _det(ty));
     const k = await X.pg.evaluate(([VIS]) => { const vis = eval(VIS), q = id => document.getElementById(id);
       const top = id => q(id) && vis(q(id)) ? Math.round(q(id).getBoundingClientRect().top) : null;
-      return { autres: top('la-autres'), cardio: top('log-cardio'), types: top('log-types'),
-        tuiles: [...document.querySelectorAll('#log-avant .la-go > button')].map(b => ({ t: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), top: Math.round(b.getBoundingClientRect().top), bottom: Math.round(b.getBoundingClientRect().bottom) })) }; }, [VIS]);
-    t('B-UXI-F3 décision K : le cardio reste à part, sous « Autres options », après les types de séance', k.autres !== null && k.cardio !== null && k.cardio >= k.autres && k.autres > k.types, _det(k));
+      return { autres: top('la-autres'), cardio: top('la-cardio'), types: top('log-types'), corpsDansPage: !!document.querySelector('#s-log #log-cardio'),
+        tuiles: [...document.querySelectorAll('#log-avant .la-go > button')].map(b => ({ t: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), top: Math.round(b.getBoundingClientRect().top), bottom: Math.round(b.getBoundingClientRect().bottom) })).sort((x, y) => x.top - y.top) }; }, [VIS]);
+    /* ⛔ R30 — LA DÉCISION K (« le cardio reste à part, sous « Autres options » ») est REMPLACÉE par la proposition A (GO de Michel, 20/12/2026) : le cardio est une TUILE (la 3ᵉ, avant « Autre activité »), plus une rangée du bas.
+       Ce témoin gardait une PLACE (sous « Autres options ») ; il garde la nouvelle : une tuile `.la-cta2` de même gabarit que « Programme », située AVANT les types de séance et « Autres options », et plus aucune rangée « Cardio · optionnel » dans la page. */
+    t('B-UXI-F3 ⛔ R30 — la décision K est REMPLACÉE (proposition A, 20/12) : le cardio est une TUILE (même gabarit que « Programme »), avant les types de séance et « Autres options » ; plus de rangée dans la page',
+      k.cardio !== null && k.autres !== null && k.types !== null && k.cardio < k.types && k.cardio < k.autres && k.corpsDansPage === false && k.tuiles.some(x => /^Cardio/.test(x.t)), _det(k));
     /* ⛔ R30 — LA DÉCISION L (D-085, 17/10/2026 : « Autre activité » NON construite, piste à étudier) EST REMPLACÉE par l'ordre de Michel du 05/11/2026 : une vraie tuile
        « Autre activité », JUSTE SOUS « Programme », distincte de « Séance libre » (docs/AUTRE-ACTIVITE-CALORIES.md). Ce témoin gardait une ABSENCE ; il garde maintenant la
        PLACE : trois tuiles, dans cet ordre, la troisième collée à la deuxième (jamais rangée dans « Autres options », jamais avant « Programme »). */
-    t('B-UXI-F4 ⛔ R30 — la décision L est REMPLACÉE (ordre de Michel, 05/11) : « Autre activité » est la 3ᵉ tuile, JUSTE SOUS « Programme », distincte de « Séance libre »',
-      k.tuiles.length === 3 && /^Séance libre/.test(k.tuiles[0].t) && /^Programme/.test(k.tuiles[1].t) && /^Autre activit/.test(k.tuiles[2].t)
-        && k.tuiles[2].top >= k.tuiles[1].bottom && k.tuiles[2].top - k.tuiles[1].bottom <= 16, _det(k));
+    t('B-UXI-F4 ⛔ R30 — la décision L est REMPLACÉE (ordre de Michel, 05/11) : « Autre activité » reste une tuile à part (désormais la 4ᵉ, juste sous « Cardio »), distincte de « Séance libre »',
+      k.tuiles.length === 4 && /^Séance libre/.test(k.tuiles[0].t) && /^Programme/.test(k.tuiles[1].t) && /^Cardio/.test(k.tuiles[2].t) && /^Autre activit/.test(k.tuiles[3].t)
+        && k.tuiles[3].top >= k.tuiles[2].bottom && k.tuiles[3].top - k.tuiles[2].bottom <= 16 && k.tuiles[2].top >= k.tuiles[1].bottom && k.tuiles[2].top - k.tuiles[1].bottom <= 16, _det(k));   // ↪️ 20/12/2026 : QUATRE tuiles (proposition A) — « Autre activité » est maintenant la 4ᵉ, juste sous « Cardio »
     await X.cx.close();
   }
   {

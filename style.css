@@ -928,6 +928,15 @@ input.reps-nr::placeholder{color:var(--t3);}
 .log-chip-date .log-chip-chev{width:14px;height:14px;stroke:var(--t3);}
 #root.light-mode #log-hdr{background:rgba(231,232,236,.96)!important;}
 .log-avant{display:flex;flex-direction:column;gap:12px;}
+/* 🏃 LA BARRE « CARDIO AVANT / APRÈS » (GO 20/12/2026, maquette A ajustée) : collée sous l'en-tête de séance (celui-ci est dans la barre haute, hors du défilement : le haut de `#s-log` est SOUS lui).
+   Cibles tactiles ≥ 44 px. Vide = `display:none` : avant la séance elle ne prend aucune place (R24). Aucune donnée, aucune clé : un affichage. */
+#log-cardio-bar{display:none;}
+#log-cardio-bar.on{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:0;z-index:25;padding:6px 2px 8px;background:var(--bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}
+#log-cardio-bar.on.solo{grid-template-columns:1fr;}
+.cb-btn{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 8px;border-radius:12px;border:1px dashed rgba(91,168,255,.6);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:13px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.cb-btn small{font-size:11px;font-weight:600;color:var(--t2);}
+.cb-btn.f{border-style:solid;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1);color:var(--green);}
+.cb-btn.f small{color:var(--t2);}
 .la-go{position:relative;display:flex;flex-direction:column;gap:10px;}
 .la-glow{position:absolute;left:-14px;right:-14px;top:-46px;height:170px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,106,115,.16),rgba(255,106,115,0));pointer-events:none;}
 .la-cta1{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:12px 18px 12px 12px;border:none;border-radius:18px;background:linear-gradient(135deg,#FF6A73 0%,#EF3E57 100%);color:#fff;font-family:var(--font);text-align:left;cursor:pointer;box-shadow:0 14px 30px -12px rgba(239,62,87,.8),inset 0 1px 0 rgba(255,255,255,.25);touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
