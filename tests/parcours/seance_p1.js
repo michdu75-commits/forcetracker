@@ -148,8 +148,14 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([PROG(ID_AVANT, [JOUR_MACH()])], [ANC(13, 'HAUT MACHINES', [[N_PEC, [[0, 10], [0, 10], [0, 10]]], [N_OIS, [[54, 12], [61, 12], [63.5, 10]]], [N_MAR, [[36, 10], [36, 10], [36, 10]]]]),
       ANC(20, 'HAUT MACHINES', [[N_PEC, [[40, 10], [40, 10], [40, 10]]], [N_OIS, [[50, 12], [55, 12], [58, 10]]], [N_MAR, [[30, 10], [30, 10], [30, 10]]]])]);
     w = await charge(0, 0);
-    t('P1Z-B09 ⭐ la source la plus récente dit 0 : REFUSÉE (jamais un 0 repris comme charge) et l\'app ne creuse pas jusqu\'à la séance plus ancienne à 40 — la personne n\'a rien dit de plus récent',
-      !w.exs[0].sets.some(s => s.kg > 0), js(LU(w)));
+    t('P1Z-B09 ⭐ la source la plus récente dit 0 : REFUSÉE (jamais un 0 repris comme charge : la série reste INCONNUE, `null`) et l\'app ne creuse pas jusqu\'à la séance plus ancienne à 40 — la personne n\'a rien dit de plus récent',
+      w.exs[0].sets.every(s => s.kg === null), js(LU(w)));
+    /* B10 — D4 : la dernière séance IDENTIFIÉE de ce jour a validé le Pec Deck à 0 (step 1 a une source) : P1 n'y touche jamais, on ne creuse pas plus ancien */
+    await raz([PROG(ID_AVANT, [Object.assign(JOUR_MACH(), { id: 'jmach1' })])], [...HIST_MACH(),
+      Object.assign(ANC(3, 'HAUT MACHINES', [[N_PEC, [[0, 10], [0, 10], [0, 10]]], [N_OIS, [[54, 12], [61, 12], [63.5, 10]]], [N_MAR, [[36, 10], [36, 10], [36, 10]]]]), { progId: ID_AVANT, progDayId: 'jmach1' })]);
+    w = await charge(0, 0);
+    t('P1Z-B10 ⛔ D4 : la dernière séance IDENTIFIÉE de ce jour a laissé le Pec Deck à 0 (l\'étape 1 a une source) : P1 n\'y touche pas — il reste 0 et l\'app ne creuse PAS jusqu\'aux séances plus anciennes (68, 60…)',
+      kgDe(w, N_PEC) === '0,0,0' && kgDe(w, N_OIS) === '54,61,63.5', js(LU(w)));
   });
 
   // ═══ C. CE QUI NE BOUGE PAS ═══
