@@ -39426,6 +39426,11 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      « Remplacer » à la même place sans emporter les charges ni les identités de l'ancien (B2) ; la bibliothèque, fermée après plusieurs ajouts, ouvre le PREMIER (B3, S15) ; la charge écrite par Milo le dit : « prescrit par Milo » (B4). Blocs B-N2V78-*.
      Banc : tools/banc_seance_v78.js · contrôle négatif : tools/mut_seance_v78.py. */
   await require('./seance_v78.js').ecran(t, b, PORT);
+  /* 🔁 P1 (Claude N°2, 21/12/2026, GO de Michel : « candidat minimal P1 + D3 + A09 ») — les zéros hérités (« 0 = charge non renseignée », l'import d'AVANT D-164) se lisent « inconnus » à la REPRISE seulement : programme à identifiant daté STRICTEMENT avant `D164_PUBLIE_LE`,
+     sans `prescritLe`, kg 0 sans marqueur, exercice ni poids du corps ni cardio, source > 0 sans PDC ; rien n'est écrit, `_kgConnu` intact. Banc : tools/banc_seance_p1.js · contrôle négatif : tools/mut_seance_p1.py. */
+  await require('./seance_p1.js').ecran(t, b, PORT);
+  /* 🏷️ D3 (Claude N°2, 21/12/2026) — aucune étiquette de provenance (« prescrites », « document du… », « comme le … », « séance du … ») sur une charge à 0 sans marqueur ; « à vide », PDC et « ta retouche du … » inchangés. Banc : tools/banc_seance_d3.js · contrôle négatif : tools/mut_seance_d3.py. */
+  await require('./seance_d3.js').ecran(t, b, PORT);
   /* 📚 E21 REC (Claude N°2, 08/12/2026) — retour de la recette iPhone du 07/12 : les aides en accordéon (aide « ? » + aide détaillée, recherche locale, Gros texte) et les nouveautés rangées (Menu → Nouveautés : les 6 dernières visibles, archives repliées par fonctionnalité, plus de pagination ; le démarrage ne change pas).
      Banc : tools/banc_aides_nouveautes.js · contrôle négatif : tools/mut_aides_nouveautes.py. */
   await require('./aides_nouveautes.js').ecran(t, b, PORT);
