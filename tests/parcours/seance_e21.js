@@ -113,7 +113,9 @@ module.exports.ecran = async function (t, b, PORT) {
     const hist = [ANC(13, 'HAUT DU CORPS', [[N_SPOTO, [[60, 8], [62.5, 8], [62.5, 7]]], [N_FACE, [[20, 12], [20, 12], [22.5, 11]]]])];
     /* C2 — une charge PRESCRITE (100 · 0 écrit · « à vide » · PDC) n'est jamais remplacée, avec ou sans historique. */
     const J = { label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [SE(100, 8), SE(0, 8), Object.assign(SE(0, 8), { vide: true })]), EXO(N_FACE, [Object.assign(SE(0, 12), { pdc: 10 }), SE(null, 12), SE(null, 12)])] };
-    await raz([PROG('@@40', [J, JOUR_BAS()])], hist);
+    /* ⚠️ 21/12/2026 — FIXTURE DÉPLACÉE, ASSERTION INCHANGÉE (amendement de D-164 validé par Michel, P1 ; BUGS.md §P1) : ce témoin protège « un 0 ÉCRIT reste 0 » pour un programme écrit APRÈS D-164. Son programme était daté `'@@40'` (il y a 40 jours = un id antérieur au 24/11/2026) :
+       depuis P1, le 0 sans marqueur d'un programme ANTÉRIEUR à `D164_PUBLIE_LE` se lit « inconnu » à la reprise — c'est le domaine de B-P1Z (A01, A05) ; et un id relatif à « aujourd'hui » changeait de côté de la frontière avec le temps. L'id est donc FIGÉ après l'instant (créé le 25/11/2026). Le jumeau « avant » est P1Z-A01 / P1Z-A02. */
+    await raz([PROG('p1795600000000', [J, JOUR_BAS()])], hist);
     const w = await charge(0, 0);
     t('E21-A09 ⭐⭐ C2 — les charges PRESCRITES (100 · un 0 ÉCRIT · « à vide ») ne sont jamais remplacées par l\'historique, même quand une séance ancienne a d\'autres valeurs',
       kgDe(w, N_SPOTO) === '100,0,0' && w.exs[0].sets[2].vide === true, js(LU(w)));
