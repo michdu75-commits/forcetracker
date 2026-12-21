@@ -841,6 +841,7 @@ const _OVERLAY_CLOSERS={
      Ici la fermeture ne consomme rien (le motif est déjà enregistré au tap), mais l'oublier
      laisserait l'écran ouvert derrière un retour arrière — le défaut de ft-v466/v629. */
   'ov-milo-rate':'_miloRaterFermer',
+  'ov-imp-inconnus':'impFenFermer',   // fenêtre de décision des exercices non reconnus (import de programme) — R15 : fermer = retour à l'aperçu, rien n'est créé
   'ov-ev-histo':'closeEvalHistorique',             // ft-v1141 (R15 : tout chemin de fermeture)
   'ov-histo-export':'closeHistoExport',            // ft-v1048 (R15 : tout chemin de fermeture)
   'ov-debrief-milo':'fermerDebriefMilo',           // SESSION-INTEGRITY-01 (R15 : tout chemin de fermeture)

@@ -2728,6 +2728,17 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
   </div>
 </div>
 
+<!-- OVERLAY: Import de programme — décision de chaque exercice non reconnu (GO Michel 20/12/2026). Placé APRÈS #ov-import-prog (même z-index 200 → au-dessus) et SOUS #mod-ex (300, le sélecteur « Rattacher »). Les décisions vivent en mémoire (`_impDec`), rien n'est créé tant que « Importer le programme » n'a pas été touché. -->
+<div class="overlay" id="ov-imp-inconnus" onclick="if(event.target===this)impFenFermer()">
+  <div class="modal" style="max-width:420px;max-height:92dvh;display:flex;flex-direction:column;padding:16px 16px 16px;">
+    <div class="modal-handle"></div>
+    <div style="font-weight:800;font-size:17px;" id="imp-fen-titre">Exercices non reconnus</div>
+    <div style="font-size:13px;color:var(--t2);margin:6px 0 10px;">Choisis ce que devient chacun. Rien n'est créé avant « Importer le programme ». Connaître les muscles n'est jamais obligatoire.</div>
+    <div id="imp-fen-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;"></div>
+    <div id="imp-fen-foot" style="flex:0 0 auto;padding-top:12px;"></div>
+  </div>
+</div>
+
 <!-- OVERLAY: Import plan alimentaire (diététicien) -->
 <div class="overlay" id="ov-import-meal" onclick="if(event.target===this)closeImportMeal()">
   <div class="modal" style="max-width:420px;max-height:92dvh;overflow-y:auto;padding:16px 16px 24px;">

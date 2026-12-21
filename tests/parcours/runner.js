@@ -29044,7 +29044,7 @@ console.log('\n-- CCLIV. L\'import garde les séries d\'échauffement (ft-v1156)
       {name:'Rowing Poitrine Appuyée',sets:3,reps:8,repsPerSet:[],kg:52,kgPerSet:[],setTypePerSet:[]},
       {name:'Face Pull',sets:3,reps:12,repsPerSet:[],kg:28,kgPerSet:[],setTypePerSet:[]}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const prog=(S.programmes||[])[S.programmes.length-1];
     const j1=prog&&prog.days&&prog.days[0];
     const dc=j1&&(j1.exs||[]).find(e=>/Développé Couché/i.test(e.name));
@@ -29058,7 +29058,7 @@ console.log('\n-- CCLIV. L\'import garde les séries d\'échauffement (ft-v1156)
     _impExtracted={name:'Sans colonne',days:[{label:'J1',exercises:[
       {name:'Squat',sets:3,reps:5,repsPerSet:[],kg:100,kgPerSet:[]}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const p2=(S.programmes||[])[S.programmes.length-1];
     o.sansChamp=p2?((p2.days[0].exs[0].sets||[]).map(x=>x.type).join('|')):'';
     /* ⛔ UNE VALEUR ABERRANTE NE PASSE PAS — et surtout ne fait rien planter. */
@@ -29066,7 +29066,7 @@ console.log('\n-- CCLIV. L\'import garde les séries d\'échauffement (ft-v1156)
     _impExtracted={name:'Bizarre',days:[{label:'J1',exercises:[
       {name:'Squat',sets:3,reps:5,repsPerSet:[5,5,5],kg:100,kgPerSet:[],setTypePerSet:['zzz','E','W']}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const p3=(S.programmes||[])[S.programmes.length-1];
     o.aberrant=p3?((p3.days[0].exs[0].sets||[]).map(x=>x.type).join('|')):'';
     /* ⛔ UN CHAMP PLUS COURT QUE LES SÉRIES : les suivantes restent normales, sans `undefined`. */
@@ -29074,7 +29074,7 @@ console.log('\n-- CCLIV. L\'import garde les séries d\'échauffement (ft-v1156)
     _impExtracted={name:'Court',days:[{label:'J1',exercises:[
       {name:'Squat',sets:4,reps:5,repsPerSet:[5,5,5,5],kg:100,kgPerSet:[],setTypePerSet:['W']}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const p4=(S.programmes||[])[S.programmes.length-1];
     o.court=p4?((p4.days[0].exs[0].sets||[]).map(x=>x.type).join('|')):'';
     S.programmes=[]; persist();
@@ -29316,7 +29316,7 @@ console.log('\n-- CCLVI. Le filet déterministe des échauffements (ft-v1158) --
     _impMode='new';
     _impExtracted={name:'PB Bloc 1',weeks:4,startDate:'',days:[{label:'J1',exercises:JSON.parse(JSON.stringify(j1))}]};
     _mergeImportBlocsEch();
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     o.customEch = (S.customExercises||[]).filter(e=>/\(\s*(ech|éch)/i.test(e.n)).length;
     const prog=(S.programmes||[])[S.programmes.length-1];
     const dcp=prog&&prog.days[0]&&(prog.days[0].exs||[]).find(e=>/^Développé couché$/i.test(e.name));
@@ -30280,8 +30280,19 @@ console.log('\n-- CCLXI. Le scan sans valeurs ouvre le calibrage (ft-v1165) --')
        historique), et l'aperçu ne la posait NULLE PART. Les deux créations doivent maintenant
        APPELER `_exerciceInconnu` : une fonction parfaite que les créateurs n'appellent pas
        laisserait tous les autres témoins verts pendant que l'aperçu promettrait autre chose. */
-    const src=String(window.finalImportProg)+String(window.finalImportHist||'');
+    /* ↪️ 20/12/2026 (candidat commun) — la fenêtre de décision (N°3) a SORTI la question « quels noms
+       sont inconnus ? » de `finalImportProg` vers `_impInconnusProg` (le propriétaire côté programme :
+       la fenêtre et la création lisent la MÊME liste). Le témoin compte donc les appels dans les TROIS
+       corps — le sens est inchangé (deux créations, un seul propriétaire `_exerciceInconnu`), seul
+       l'endroit où l'appel s'écrit a bougé. Rougit toujours si un des deux chemins repasse par une
+       comparaison locale. */
+    /* Les COMMENTAIRES sont retirés avant de lire : `String(fonction)` les garde, donc une chaîne laissée dans un commentaire masquerait une déconnexion (contre-lecture N°3, mutation « anti-commentaire », 21/12). */
+    const _sc=f=>String(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:'"`\\])\/\/[^\n]*/g,'$1');
+    const src=_sc(window.finalImportProg)+_sc(window._impInconnusProg||'')+_sc(window.finalImportHist||'');
     o.appelsProprio=(src.match(/_exerciceInconnu\(/g)||[]).length;
+    /* Trou fermé (contre-lecture N°3, 20/12) : le total resterait à 2 si `finalImportProg` cessait d'appeler `_impInconnusProg` (l'appel survit dans `_impInconnusProg`). On exige donc
+       AUSSI que la création du programme passe bien par cette fonction. */
+    o.progAppelleListe=_sc(window.finalImportProg).includes('_impInconnusProg(');
     /* ⚠️⚠️ CE TÉMOIN A ÉTÉ RÉÉCRIT, ET C'EST LA LEÇON DE MÉTHODE DE LA VERSION. Il cherchait
        d'abord `allEx.includes(` dans la source des deux fonctions — et il rougissait, parce que
        la chaîne survit DANS MON PROPRE COMMENTAIRE qui explique le défaut réparé.
@@ -30293,7 +30304,7 @@ console.log('\n-- CCLXI. Le scan sans valeurs ouvre le calibrage (ft-v1165) --')
     const _oP=S.programmes,_oC=S.customExercises,_oE=_impExtracted;
     S.programmes=[]; S.customExercises=[];
     _impExtracted={name:'Vide',days:[{label:'J',exercises:[{name:'',sets:1,reps:1,kg:0}]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     o.videNonCree=!(S.customExercises||[]).some(e=>!String(e&&e.n||'').trim());
     S.programmes=_oP; S.customExercises=_oC; _impExtracted=_oE;
     // Le J1/J2 réels : « Développé Couché » est au catalogue, les 2 autres non, et la presse
@@ -30360,7 +30371,7 @@ console.log('\n-- CCLXI. Le scan sans valeurs ouvre le calibrage (ft-v1165) --')
        fonction de production — ne doit plus fabriquer « Presse 45 degrés ». */
     const _oldP=S.programmes, _oldC=S.customExercises;
     S.programmes=[]; S.customExercises=[];
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const noms=(S.customExercises||[]).map(e=>e.n);
     o.creePresse = noms.indexOf('Press Jambes 45°')>=0 || noms.indexOf('Presse 45 degrés')>=0;
     o.creeSDT    = noms.indexOf('SDT roumain')>=0;
@@ -30404,7 +30415,7 @@ console.log('\n-- CCLXI. Le scan sans valeurs ouvre le calibrage (ft-v1165) --')
     /* ⛔⛔ LE CONTRÔLE QUI PORTE TOUT LE RESTE : les DEUX créations doivent appeler le
        propriétaire unique. Sans lui, l'aperçu pourrait promettre « 2 » pendant que la création
        en fabrique 3 — un avertissement faux est pire que pas d'avertissement. */
-    t('CCLXIV ⛔⛔ les DEUX créations appellent `_exerciceInconnu` (R2)', R.appelsProprio===2, 'appels : '+R.appelsProprio);
+    t('CCLXIV ⛔⛔ les DEUX créations appellent `_exerciceInconnu` (R2)', R.appelsProprio===2&&R.progAppelleListe===true, 'appels : '+R.appelsProprio+' · le programme passe par _impInconnusProg : '+R.progAppelleListe);
     t('CCLXIV ⛔ un nom VIDE n\'est plus transformé en exercice (divergence des 2 comparaisons)', R.videNonCree===true, '');
     /* ⚠️ LE COMPTE EST EN NOMS DISTINCTS, pas en lignes : `toCreate` dédoublonne avant de créer,
        donc « 3 » (les 3 lignes) contredirait ce qui se passe réellement. */
@@ -30609,7 +30620,7 @@ console.log('\n-- CCLXIV. Le détecteur de noms (ft-v1167) --');
       {name:'Développé épaules guidé / haltères',sets:3,reps:8,kg:57},
       {name:'Machine Oiseau',sets:3,reps:12,kg:20}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const prog=(S.programmes||[])[0], j=prog&&prog.days&&prog.days[0];
     o.progStart=prog?prog.startDate:'?';
     o.progWeeks=prog?prog.weeks:-1;
@@ -30633,7 +30644,7 @@ console.log('\n-- CCLXIV. Le détecteur de noms (ft-v1167) --');
       {name:'Squat Zzz Machine',sets:3,reps:10,kg:100,note:'5 min de vélo entre les séries'},
       {name:'Machine Oiseau',sets:3,reps:12,kg:20}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const jp=(S.programmes||[])[0].days[0];
     o.piegeGarde = (jp.exs||[]).some(e=>e.name==='Squat Zzz Machine') && !jp.cardioAvant;
     o.piegeCree  = (S.customExercises||[]).some(e=>e.n==='Squat Zzz Machine');
@@ -31002,7 +31013,7 @@ console.log('\n-- CCLXVII. Les recherches qui ne rendent rien (ft-v1169) --');
       {name:B,sets:3,reps:8,repsPerSet:[],kg:20,kgPerSet:[],setTypePerSet:[]},
       {name:C,sets:2,reps:12,repsPerSet:[],kg:10,kgPerSet:[],setTypePerSet:[]}
     ]}]};
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     o.crees=(S.customExercises||[]).map(e=>e.n);
     o.toCreate=o.crees.length;   // 2 attendu (A/B fusionnés, C à part), 3 avant le correctif
     /* on remet l'état du témoin précédent pour ne rien laisser traîner */
@@ -31469,7 +31480,7 @@ console.log('\n-- CCLXXII. Le poids du paquet (ft-v1174) --');
     ]}]};
     if(typeof _vmMatchExtracted==='function')_vmMatchExtracted();
     o.nomApresMatch=_impExtracted.days[0].exercises[0].name;
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     o.persoCrees=(S.customExercises||[]).map(e=>e.n);
     const prog=(S.programmes||[])[0];
     const ex=prog&&(prog.days?prog.days[0].exs[0]:prog.exs[0]);
@@ -31569,7 +31580,7 @@ console.log('\n-- CCLXXII. Le poids du paquet (ft-v1174) --');
     const passe=(ex)=>{ S.programmes=[];S.customExercises=[];persist(); _impMode='new';
       _impExtracted={name:'T',weeks:4,startDate:'',days:[{label:'J1',exercises:[Object.assign(
         {name:'Squat à la Barre',sets:3,reps:8,repsPerSet:[],kg:100,kgPerSet:[],setTypePerSet:[]},ex)]}]};
-      finalImportProg();
+      (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
       const pr=S.programmes[0], e=pr.days?pr.days[0].exs[0]:pr.exs[0];
       return (e.sets||[]).map(x=>x.rest); };
     o.sansRest = passe({});
@@ -31889,7 +31900,7 @@ console.log('\n-- CCLXXV. L\'invariant de reprise (ft-v1177) --');
     /* ⛔⛔ LE PIÈGE : un import RÉUSSI ne doit PAS être proposé à la reprise. */
     _impExtracted={name:'X',weeks:1,startDate:'',days:[jour(1)]}; _impPhotos=[{data:'x'}]; _impMode='new';
     S.programmes=[];S.customExercises=[];persist();
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     o.videApresImport = !_scanEnCours(_impPhotos,_impExtracted);
     openImportProg(); o.etapeApresImport = etape('imp-s');   // « 1 » : on repart de zéro
     impRecommencer(true); closeImportProg();
@@ -39255,6 +39266,14 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      (E0 → E6, deux pages d'un même contexte, événements `storage` réels ; banc : tools/banc_arch_data02.js · contrôle négatif : tools/mut_arch_data02.py, 6 mutants). Hors répartition (aucune entrée
      dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-AD02. */
   await require('./arch_data02.js').ecran(t, b, PORT);
+  /* 🔎 SEANCE-B4-RECHERCHE-01 (Claude N°2, décision de Michel du 18/12/2026) — la recherche d'exercices tolère les fautes de frappe (« trust » → Hip Thrust) SANS jamais choisir à la place de la personne : 20 témoins B-RT
+     (T1 → T18, état au 20/12 ; banc : tools/banc_recherche_tolerante.js · contrôle négatif : tools/mut_recherche_tolerante.py, 14 mutations). Hors répartition (aucune entrée dans repartition-3.json) : joués par le processus 0
+     (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-RT. */
+  await require('./recherche_tolerante.js').ecran(t, b, PORT);
+  /* 📱 B5 (Claude N°2, GO de Michel du 20/12/2026) — ergonomie iPhone de l'écran Séance : saisie, clavier, zoom, libellés. 8 témoins B-B5E (S3B 44 px · Z1 16 px au focus · S11 « PLUS DE SÉRIE PRÉVUE » sans clôture ·
+     SEL sélection au toucher · FAB « + » immobile · gardes zoom) ; banc : tools/banc_b5_ergonomie.js · contrôle négatif : tools/mut_b5_ergonomie.py, 9 mutations. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
+     processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-B5E. */
+  await require('./b5_ergonomie.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même

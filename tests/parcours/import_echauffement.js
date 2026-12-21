@@ -78,7 +78,7 @@ module.exports.ecran = async function (t, b, PORT) {
     await analyzeImportPhotos();
     const apercu = JSON.parse(JSON.stringify((_impExtracted || {}).days || []));
     const avantCustom = (S.customExercises || []).length;
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const prog = S.programmes[S.programmes.length - 1];
     const jours = prog.days.map(d => d.exs.map(e => ({ name: e.name, note: e.note, sets: e.sets.map(s => ({ kg: s.kg, reps: s.reps, type: s.type, rest: s.rest })) })));
     const custom = (S.customExercises || []).slice(avantCustom).map(e => e.n);

@@ -1,7 +1,7 @@
 # 📒 Inventaire — ce qui existe dans Force Tracker
 
 > ⚙️ **FICHIER GÉNÉRÉ — ne pas éditer à la main.** Régénérer avec `python3 tools/inventaire.py`.
-> Généré depuis **le code** (version `ft-v1279`, dernier commit 2026-12-19).
+> Généré depuis **le code** (version `ft-v1279`, dernier commit 2026-12-20).
 >
 > **À quoi il sert** : répondre à *« est-ce que c'est déjà construit ? »*. Le journal des versions
 > (`CLAUDE.md`, `docs/JOURNAL-ARCHIVE.md`) répond à *« que s'est-il passé, quand, pourquoi ? »* —
@@ -18,9 +18,9 @@
 |---|---|---|
 | Écrans | 7 | 0 |
 | Lignes de menu | 17 | 3 |
-| Fenêtres (modales) | 67 | 16 |
+| Fenêtres (modales) | 68 | 17 |
 | Actions du serveur | 57 | 4 |
-| Fonctions JS | 681 | — |
+| Fonctions JS | 689 | — |
 | Nouveautés annoncées | 75 | — |
 
 ## 🖥️ Écrans
@@ -160,6 +160,7 @@ Chaque action = une capacité côté serveur (IA, sauvegarde, import, premium…
 | `ov-sess-detail` | ✅ |
 | `ov-autre` | ❓ |
 | `ov-import-prog` | ✅ |
+| `ov-imp-inconnus` | ❓ |
 | `ov-import-meal` | ✅ |
 | `ov-add-food` | ✅ |
 | `ov-food-wall` | ✅ |

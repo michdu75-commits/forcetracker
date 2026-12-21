@@ -128,7 +128,7 @@ MUT = [
     ('M48 un créneau NOMMÉ (« Échauffement - 5 min », « Warm-up - vélo ») est mis en question (le garde « libellé / machine / durée » retiré)',
      [(LO, "    if(_RE_CRENEAU_CARDIO.test(nb)||_CARDIO_TYPES.some(([re])=>re.test(nb))||/\\d\\s*(?:min|minutes?|')/.test(nb))return false;", "")], 'GARDE'),
     ('M49 la création des exercices perso à l\'import ignore la réponse (la sonde d\'avant : « cardio » confirmé crée quand même un exercice perso)',
-     [(LO, "&& _estCreneauCardio(_impSondeCardio(ex)))return;", "&& _estCreneauCardio({name:ex.name,note:ex.note,sets:[{kg:ex.kg||0}]}))return;")], 'GARDE'),
+     [(LO, "&&_estCreneauCardio(_impSondeCardio(ex)))return;", "&&_estCreneauCardio({name:ex.name,note:ex.note,sets:[{kg:ex.kg||0}]}))return;")], 'GARDE'),
     # ── intégration V4 (21/11/2026) : l'export Sheets garde la distinction inconnu / zéro ──
     ('M50 ⛔⛔ l\'export Sheets écrit de nouveau un ZÉRO pour une charge INCONNUE (la cellule n\'est plus vide)',
      [(TR, "const kgInconnu=!pdcPose&&(s.kg===null||s.kg===undefined||s.kg===''||!isFinite(kgNum));", "const kgInconnu=false;")], 'GARDE'),

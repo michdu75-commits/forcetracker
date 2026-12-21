@@ -52,7 +52,7 @@ module.exports.ecran = async function (t, b, PORT) {
       return { texte: el ? el.innerText : '', html: el ? el.innerHTML : '', exos: ((_impExtracted || {}).days || []).map(d => (d.exercises || []).map(e => e.name)) };
     }, cpt);
   };
-  const enregistrer = () => pg.evaluate(() => { finalImportProg(); return JSON.parse(JSON.stringify(S.programmes[S.programmes.length - 1])); });
+  const enregistrer = () => pg.evaluate(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes[S.programmes.length - 1])); });
   const charger = (idx, jour) => pg.evaluate(([i, j]) => { S.wkt = null; _loadProgDayVraiment(i, j); return JSON.parse(JSON.stringify(S.wkt)); }, [idx, jour]);
   const trouve = (p, d, nom) => ((p.days[d] || {}).exs || []).filter(e => e.name === nom);
   /* D-164 (mission corrective du 16/11/2026) : une charge INCONNUE (`null`) s'écrit « ? » ici — elle ne se confond plus avec un ZÉRO écrit (« 0 », une barre « à vide ») : avant, `join` rendait `null` vide et l'import écrivait 0 pour « non renseignée ». */
@@ -319,12 +319,12 @@ module.exports.ecran = async function (t, b, PORT) {
     t('ICF-F01 ⭐⭐ « Remplacer » : AUCUNE cible présélectionnée — la liste s\'ouvre sur « Choisir le programme à remplacer » (avant : le 1ᵉʳ programme était choisi d\'office)',
       sel0.valeur === '' && sel0.idx === 0 && /Choisir le programme à remplacer/.test(sel0.options[0] || '') && sel0.options.length === 3 && sel0.affiche !== 'none', js(sel0));
     const av = await pg.evaluate(() => JSON.stringify(S.programmes));
-    const r2 = await pg.evaluate(() => { finalImportProg(); return { confirmation: document.getElementById('ov-confirm').classList.contains('open'), progs: JSON.stringify(S.programmes), toast: (document.getElementById('toast') || document.querySelector('.toast') || {}).textContent || '' }; });
+    const r2 = await pg.evaluate(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return { confirmation: document.getElementById('ov-confirm').classList.contains('open'), progs: JSON.stringify(S.programmes), toast: (document.getElementById('toast') || document.querySelector('.toast') || {}).textContent || '' }; });
     t('ICF-F02 ⭐⭐ sans cible choisie, l\'import est BLOQUÉ : aucun programme remplacé, AUCUN programme créé « par défaut », aucune confirmation, la raison est dite',
       r2.progs === av && !r2.confirmation && /Choisis d.abord le programme à remplacer/.test(r2.toast), js({ identique: r2.progs === av, confirmation: r2.confirmation, toast: r2.toast.slice(0, 80) }));
 
     // F3 — la cible choisie (un HOMONYME) est nommée sans ambiguïté dans la confirmation ; rien ne bouge avant « Remplacer »
-    const c3 = await pg.evaluate(() => { const sel = document.getElementById('imp-replace-sel'); sel.value = '1'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: JSON.stringify(S.programmes) }; });
+    const c3 = await pg.evaluate(() => { const sel = document.getElementById('imp-replace-sel'); sel.value = '1'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: JSON.stringify(S.programmes) }; });
     t('ICF-F03 ⭐ la confirmation NOMME la cible choisie parmi deux homonymes (n° bbb222, pas aaa111) ; rien n\'est remplacé avant le « Remplacer » final', c3.ouvert && /n°bbb222/.test(c3.msg) && !/n°aaa111/.test(c3.msg) && c3.progs === av, js({ msg: c3.msg.slice(0, 220) }));
     t('ICF-F04 ⭐ la confirmation DIT le sort du début de cycle (ici : le programme remplacé n\'en a pas)', /Sans date de début/.test(c3.msg), c3.msg.slice(-160));
     const ap3 = await pg.evaluate(() => { confirmOk(); return JSON.parse(JSON.stringify(S.programmes)); });
@@ -335,20 +335,20 @@ module.exports.ecran = async function (t, b, PORT) {
 
     // F6 — le cycle ACTIF du programme remplacé est CONSERVÉ quand le nouveau document n'écrit pas de date, et la confirmation le dit
     await ouvrirRemplacer(DOC(''), [JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(B))]);
-    const c6 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
+    const c6 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
     t('ICF-F06 ⭐⭐ REMPLACER UN PROGRAMME ACTIF : le début de cycle du programme remplacé est CONSERVÉ (le document n\'en écrit pas) et la confirmation le dit', c6.p.startDate === A.startDate && /conservé/.test(c6.msg), js({ debut: c6.p.startDate, attendu: A.startDate, msg: c6.msg.slice(-150) }));
     // F7 — une date ÉCRITE par le document (valable) l'emporte ; et la confirmation le dit
     await ouvrirRemplacer(DOC(jour(3)), [JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(B))]);
-    const c7 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
+    const c7 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
     t('ICF-F07 la date de début ÉCRITE par le nouveau document (valable) l\'emporte sur celle du programme remplacé, et la confirmation le dit', c7.p.startDate === jour(3) && /écrit dans le document/.test(c7.msg), js({ debut: c7.p.startDate, msg: c7.msg.slice(-120) }));
     // F8 — un cycle DÉJÀ TERMINÉ n'est pas une date : rien n'est inventé, la confirmation le dit
     const VIEUX = ancien('p-ccc333', 'Programme Force', jour(200));
     await ouvrirRemplacer(DOC(''), [VIEUX, JSON.parse(JSON.stringify(B))]);
-    const c8 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
+    const c8 = await pg.evaluate(() => { document.getElementById('imp-replace-sel').value = '0'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); const msg = document.getElementById('confirm-msg').textContent; confirmOk(); return { msg, p: JSON.parse(JSON.stringify(S.programmes[0])) }; });
     t('ICF-F08 ⛔ un cycle déjà TERMINÉ n\'est pas conservé (on n\'invente pas une date) : le nouveau programme est sans date, et la confirmation l\'a dit', !c8.p.startDate && /ne peut pas être gardé/.test(c8.msg), js({ debut: c8.p.startDate, msg: c8.msg.slice(-170) }));
     // F9 — « Nouveau » n'a besoin d'aucune cible : le programme est ajouté, rien n'est remplacé
     await importer(DOC(''), { programmes: [JSON.parse(JSON.stringify(A))] });
-    const c9 = await pg.evaluate(() => { _setImpMode('new'); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    const c9 = await pg.evaluate(() => { _setImpMode('new'); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes)); });
     t('ICF-F09 ⛔ « Nouveau » est inchangé : le programme est AJOUTÉ (2 programmes), l\'ancien intact', c9.length === 2 && JSON.stringify(c9[0]) === JSON.stringify(A), js({ n: c9.length }));
   });
 

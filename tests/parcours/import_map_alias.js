@@ -165,7 +165,7 @@ module.exports.ecran = async function (t, b, PORT) {
   const H = await pg.evaluate(async () => {
     S.premium = true; _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new';
     await analyzeImportPhotos();
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const iP = S.programmes.length - 1, prog = S.programmes[iP], jours = [];
     for (let d = 0; d < prog.days.length; d++) {
       S.wkt = null; try { _loadProgDayVraiment(iP, d); } catch (e) { jours.push({ err: e.message }); continue; }

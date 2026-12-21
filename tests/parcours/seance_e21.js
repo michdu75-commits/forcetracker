@@ -295,7 +295,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const EXI = (name, n, reps, kgs, note) => ({ name, sets: n, reps, repsPerSet: Array(n).fill(reps), specialSets: [], kg: 0, kgPerSet: kgs || [], supersetGroup: '', setType: '', note: note || '' });
     const doc = jours => ({ name: 'Programme remplaçant fictif', weeks: 0, startDate: '', days: jours });
     /** Le VRAI geste : « Remplacer » + la cible confirmée (`_remplaceCible`, ce que fait le bouton de confirmation) → `finalImportProg`. */
-    const remplacer = d => pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; _remplaceCible = { idx: 0, id: S.programmes[0].id }; try { finalImportProg(); } finally { _remplaceCible = null; } return JSON.parse(JSON.stringify(S.programmes)); }, d);
+    const remplacer = d => pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; _remplaceCible = { idx: 0, id: S.programmes[0].id }; try { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); } finally { _remplaceCible = null; } return JSON.parse(JSON.stringify(S.programmes)); }, d);
     const texteProv = ei => pg.evaluate(ei => { _expandedEx = ei; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-' + ei + ' .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, ei);
     const jj = j => pg.evaluate(j => { const x = new Date(Date.now() - j * 864e5); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0'); }, j);
     const idsEx = d => (d.exs || []).map(e => e.exId || '∅').join(',');
@@ -428,7 +428,7 @@ module.exports.ecran = async function (t, b, PORT) {
       sb.hist === hAvant && sb.sess.length === 1 && sb.sess[0].progId === 'pX-e21' && sb.sess[0].progDayId === 'jx-haut' && sb.sess.every(s => s.progId !== sb.progs[0].id), js({ histIntact: sb.hist === hAvant, s: sb.sess.map(s => [s.progId, s.progDayId]), nouveau: sb.progs[0] && sb.progs[0].id }));
     // … et l'avertissement ne se montre QUE dans ce cas : plusieurs jours → plusieurs jours n'ajoute aucune phrase
     await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
-    const imp2 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent }; }, Y_HB());
+    const imp2 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent }; }, Y_HB());
     t('E21-F11e ⛔ décision du 05/12 — un programme de 2 jours remplacé par un document de 2 jours : la confirmation « Remplacer » s\'ouvre SANS l\'avertissement (« le programme n\'aura plus que ce jour » ne vaut que pour plusieurs jours → un seul)',
       imp2.ouvert && /Il sera remplacé par/.test(imp2.msg) && !/n'aura plus que ce jour/.test(imp2.msg) && !/enregistré sous ce nom/.test(imp2.msg), js(imp2));
     await pg.evaluate(() => confirmCancel());
@@ -436,15 +436,15 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([progX([XJ_HAUT(), XJ_BAS()])], histHaut());
     const hImp = await pg.evaluate(() => H.hist()), pImp = await pg.evaluate(() => H.progs());
     const D1 = doc([{ label: 'HAUT DU CORPS', exercises: [EXI(N_SPOTO, 3, 8), EXI(N_FACE, 3, 12)] }]);
-    const imp1 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; finalImportProg(); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: H.progs(), hist: H.hist() }; }, D1);
+    const imp1 = await pg.evaluate(d => { openImportProg(); _impExtracted = d; _setImpMode('replace'); document.getElementById('imp-replace-sel').value = '0'; (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return { ouvert: document.getElementById('ov-confirm').classList.contains('open'), msg: document.getElementById('confirm-msg').textContent, progs: H.progs(), hist: H.hist() }; }, D1);
     t('E21-F11f ⭐⭐ décision du 05/12 (b) — à l\'IMPORT : « Remplacer » un programme de 2 jours par un document d\'UN jour avertit dans la confirmation (« … a 2 jours, le document n\'en a qu\'un : le programme n\'aura plus que ce jour. ») AVANT toute écriture ; la phrase ne dit pas « charges » (fausse)',
       imp1.ouvert && AVERT_IMP.test(imp1.msg) && !/ne reprendra pas leurs charges/.test(imp1.msg) && imp1.progs === pImp && imp1.hist === hImp, js({ ouvert: imp1.ouvert, msg: imp1.msg.slice(0, 400), progsIntacts: imp1.progs === pImp }));
     t('E21-F11f2 ⛔ R25 — la confirmation de l\'import ne dit PAS DEUX FOIS que les séances d\'avant restent : « Tes séances déjà faites, tes records et tes autres programmes ne changent pas. » (phrase existante) y figure une fois, et « Tes séances passées restent dans ton historique. » (celle de « Sauvegarder comme programme ») n\'y est pas',
       (imp1.msg.match(/Tes séances déjà faites, tes records et tes autres programmes ne changent pas\./g) || []).length === 1 && !/restent dans ton historique/.test(imp1.msg), js({ msg: imp1.msg.slice(-260) }));
-    const sortiesImp = await sorties(() => { finalImportProg(); });
+    const sortiesImp = await sorties(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); });
     t('E21-F11j ⛔ R15 — la confirmation « Remplacer » de l\'import : toucher à côté, retour, Échap et glissement n\'écrivent RIEN non plus — la confirmation était bien ouverte avant chaque geste',
       Object.values(sortiesImp).every(x => x.ouverte && !x.ecrit), js(sortiesImp));
-    await pg.evaluate(() => { finalImportProg(); });   // la confirmation est rouverte pour la suite (le geste « Remplacer »)
+    await pg.evaluate(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); });   // la confirmation est rouverte pour la suite (le geste « Remplacer »)
     const imp1b = await pg.evaluate(n => { confirmOk(); const v = _prevSeance(n); return { progs: JSON.parse(H.progs()), hist: H.hist(), precedent: !!v && v.sess === S.sessions[0] }; }, N_SPOTO);
     t('E21-F11g ⭐⭐ décision du 05/12 (a)+(c) + D-c — l\'import confirmé : un seul programme à un jour qui GARDE l\'id de X (un document porte `days` : ses séances se rattachent par jour, jamais toutes au même) ; son jour « HAUT DU CORPS », au libellé identique et unique, hérite de l\'identité du jour haut ; ancien historique intact octet pour octet et toujours VISIBLE (« Précédent » retrouve la séance d\'avant)',
       imp1b.progs.length === 1 && imp1b.progs[0].id === 'pX-e21' && imp1b.progs[0].days.length === 1 && imp1b.progs[0].days[0].id === 'jx-haut' && imp1b.hist === hImp && imp1b.precedent === true, js({ n: imp1b.progs.length, id: imp1b.progs[0] && imp1b.progs[0].id, jours: imp1b.progs[0] && imp1b.progs[0].days && imp1b.progs[0].days.map(d => d.id), histIntact: imp1b.hist === hImp, precedent: imp1b.precedent }));
@@ -561,7 +561,7 @@ module.exports.ecran = async function (t, b, PORT) {
 
     // H12 — l'ENREGISTREMENT lit la même chose que l'aperçu (R2) ; aucune trace transitoire dans le programme ; D-166 : aucune multiplication au chargement (48 → 48, 20 → 20)
     await pg.evaluate(() => impHaltDoc('haltere'));
-    const sauve = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    const sauve = await pg.evaluate(() => { H.raz([], []); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes)); });
     const pr = sauve[sauve.length - 1];
     t('E21-H12 ⭐⭐ D-d — après « par haltère » l\'enregistrement écrit 48 pour le développé incliné (100 et 20 intacts) ; AUCUNE trace transitoire (`_kgLig`, `_kgMixte`, `_kgHalt`) dans le programme enregistré',
       pr.days[0].exs[0].sets.every(s => s.kg === 48) && pr.days[0].exs[1].sets.every(s => s.kg === 100) && pr.days[0].exs[2].sets.every(s => s.kg === 20) && !/_kgLig|_kgMixte|_kgHalt/.test(JSON.stringify(sauve)), js(pr.days[0].exs.map(e => [e.name, e.sets.map(s => s.kg).join(',')])));
@@ -570,12 +570,12 @@ module.exports.ecran = async function (t, b, PORT) {
       kgDe(w2, N2) === '48,48,48' && kgDe(w2, N1) === '20,20', js(LU(w2)));
     // H14 — ⚖️ décision du 05/12 : SANS réponse, l'enregistrement ne fabrique AUCUNE charge (ni « 24 au total » ni « 48 par haltère »), garde le texte dans la note, et ne BLOQUE pas (la question informe sans bloquer)
     await recevoir(doc([DX(N2, [24, 24, 24])]));
-    const sauve0 = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    const sauve0 = await pg.evaluate(() => { H.raz([], []); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes)); });
     t('E21-H14 ⛔ D-d — SANS réponse à la question, l\'enregistrement n\'écrit AUCUNE charge (non renseignée : `null`, jamais 24 ni 48), garde le texte écrit dans la note (« Charge non précisée : 24 kg … ») et ne bloque pas',
       sauve0.length === 1 && sauve0[0].days[0].exs[0].sets.every(s => s.kg === null) && /Charge non précisée : 24 kg/.test(sauve0[0].days[0].exs[0].note || ''), js({ kg: sauve0[0].days[0].exs[0].sets.map(s => s.kg), note: sauve0[0].days[0].exs[0].note }));
     await recevoir(doc([DX(N2, [24, 24, 24])]));
     await pg.evaluate(() => impHaltDoc('total'));
-    const sauveT = await pg.evaluate(() => { H.raz([], []); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes)); });
+    const sauveT = await pg.evaluate(() => { H.raz([], []); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes)); });
     t('E21-H14b ⭐ D-d — « au total » (réponse de la personne) : l\'enregistrement écrit 24 tel qu\'écrit, sans trace transitoire ; l\'inverse de « par haltère » (H12 : 48)', sauveT[0].days[0].exs[0].sets.every(s => s.kg === 24) && !/_kgLig|_kgMixte|_kgHalt/.test(JSON.stringify(sauveT)), js(sauveT[0].days[0].exs[0].sets.map(s => s.kg)));
 
     // H16 — un exercice NON classé (ni deux haltères du catalogue, ni un bras) : le nombre seul reste tel qu'écrit, SANS question (décision du 05/12, point 4 : la classification des curls est à consigner pour le chantier Bibliothèque, pas à corriger ici)
