@@ -11355,7 +11355,7 @@ const _provCh=new WeakMap();
 const _saisiMain=new WeakSet();
 function _aSaisi(s){ if(s&&typeof s==='object')_saisiMain.add(s); }
 function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
-/* 🏷️ D3 (21/12/2026, décision de Michel : « aucune étiquette de provenance trompeuse pour une charge à zéro dont le sens reste indéterminé, y compris « document du… » ») — UN SEUL PROPRIÉTAIRE (R2) : toute source de charge passe ici.
+/* 🏷️ D3 (21/12/2026 ; source : message de Michel du 21/12/2026 retenant le candidat minimal P1 + D3 + A09 — la consigne : aucune étiquette de provenance trompeuse pour une charge à zéro dont le sens reste indéterminé, « document du… » compris ; pas encore de numéro D-xxx, à attribuer par le propriétaire de DECISIONS.md) — UN SEUL PROPRIÉTAIRE (R2) : toute source de charge passe ici.
    Un 0 SANS marqueur (ni « à vide », ni PDC) ne reçoit AUCUNE étiquette (« prescrites », « document du… », « comme le … », « séance du …, avant la mise à jour », « dernière fois ») : personne n'a prescrit « 0 kg » à une machine, la mention mentait (mesuré sur l'export réel de Michel).
    ⛔ Inchangé : une charge > 0 · « à vide » · un PDC · « ta retouche du … » (un `ed.kg` est une VOLONTÉ, même à 0). Affichage seul : aucune valeur n'est changée. */
 function _noterProv(set,champ,nat,date,extra){ if(!set||typeof set!=='object')return; if(champ==='kg'&&nat!=='retouche'&&set.kg===0&&!set.vide&&_pdcDe(set)===null)return; let r=_provCh.get(set); if(!r){ r={}; _provCh.set(set,r); } r[champ]={nat,date:date||'',extra:extra||'',val:set[champ]}; }
@@ -11421,14 +11421,13 @@ function _blocHistorique(e,exs,ctx,jour){
   if(_exerciceDansUnSeulJour(ctx.prog,e)&&(exs||[]).filter(x=>x&&x!==e&&x.name===e.name).length===0){ const v=_prevSeance(e.name); if(v)return {sets:v.sets,sess:v.sess,nature:'derniere'}; }
   return null;
 }
-/* L'étape 2 sur UN exercice déjà construit (`obj`, par l'étape 1) : remplit, série par série, la charge et les répétitions encore VIDES. `pa` : les séries d'avant de l'étape 1 (`_seriesAvant`) — une série qui y avait une source (même à charge inconnue) n'est JAMAIS touchée. */
-/* 🔁 P1 (21/12/2026) — LES ZÉROS HÉRITÉS SE LISENT « CHARGE INCONNUE » À LA REPRISE, ET SEULEMENT LÀ (amendement de D-164 validé par Michel, périmètre strict : la LECTURE pour le PRÉREMPLISSAGE).
+/* 🔁 P1 (21/12/2026) — LES ZÉROS HÉRITÉS SE LISENT « CHARGE INCONNUE » À LA REPRISE, ET SEULEMENT LÀ (amendement de D-164, validé par Michel dans son message du 21/12/2026, périmètre strict : la LECTURE pour le PRÉREMPLISSAGE ; l'amendement n'a pas encore de numéro D-xxx — à attribuer par le propriétaire de DECISIONS.md, jamais inventé ici).
    POURQUOI : jusqu'à ft-v1267 l'import écrivait 0 pour « charge non renseignée » (convention d'alors : `ex.kg||0`, et l'éditeur : « 0 reste permis (non renseignée) »). Depuis D-164, un 0 est une valeur ÉCRITE : l'étape 2 ne complète que les champs « vides » — la charge d'une machine
    restait à [0,0,0] malgré un historique complet (mesuré sur l'export réel de Michel : 15 séries sur 15 à 0 sur tout un jour de machines, programme créé le 15/11, séance d'avant les identifiants du 24/11).
    LA RÈGLE (toutes réunies) : (1) l'identifiant du programme est HORODATÉ (`_creationProg`, jamais un second analyseur) et STRICTEMENT antérieur à `D164_PUBLIE_LE`, et le programme ne porte pas `prescritLe` (un document écrit depuis D-164) ; (2) kg === 0, sans « à vide », sans PDC, sans retouche
    `ed.kg`, et l'étape 1 n'a pas de source pour cette série ; (3) l'exercice n'est ni « poids du corps » ni « cardio » (`_exEquip`) et aucune de ses séries ne porte un PDC ; (4) la charge reprise vient d'une source déjà admissible de l'étape 2, est > 0 et SANS PDC — une source à 0 est REFUSÉE (la série reste inconnue).
    ⭐ La garde n'est PAS « équipement à charge » : `Marteau` et `Élévations Latérales` sont classés « autre » par leur NOM ; la PREUVE (une charge > 0 sans PDC) est la vraie garde. ⛔ `_kgConnu`, l'étape 1, les éditeurs, Milo, le tonnage, les records ne bougent pas : ils lisent encore ce 0 comme 0 (§151 limite ⓐ) — asymétrie assumée, limitée à la reprise.
-   ⛔ RIEN N'EST ÉCRIT : ni le programme ni l'historique (la série CHARGÉE de la séance en cours devient inconnue, `null` ; une série sans source le reste — D-164 : valider ✓ sans rien taper ne fabrique pas de zéro). Retirer cette règle n'efface rien : les zéros sont toujours là. */
+   ⛔ RIEN N'EST ÉCRIT dans le programme ni dans l'historique EXISTANTS (la série CHARGÉE de la séance en cours devient inconnue, `null` ; une série sans source le reste — D-164 : valider ✓ sans rien taper ne fabrique pas de zéro). ⚠️ Nuance : la séance qu'on enregistrera ensuite portera `null` (« ? » pour Milo) là où le programme disait 0 et où aucune source n'existe — conséquence voulue de D-164, donnée écrite FUTURE. Retirer cette règle n'efface rien : les zéros sont toujours là. */
 /* L'instant de MISE EN LIGNE de D-163 / D-164 : ft-v1268, le 24/11/2026 à 11:18:40 UTC (run Pages n°1370 « success », master 45387ba8 ; 3421a171 en est ancêtre, ft-v1267 non). ⚠️ Chaque appareil change de code plus tard (la séance réelle du 24/11, enregistrée à 12:49 UTC, n'a pas d'identifiants) :
    un programme créé dans ce délai est classé « récent » (son 0 reste un 0) — l'erreur possible ne requalifie JAMAIS un zéro voulu. À remesurer si le run de référence change (R18). */
 const D164_PUBLIE_LE=1795519120000;
@@ -11440,8 +11439,9 @@ function _kgSansInfo(s0,so,i,e,pa,ctx){
   const eq=_exEquip(e.name); if(eq==='corps'||eq==='cardio')return false;                                          // poids du corps : jamais une charge reprise
   return !(e.sets||[]).some(x=>x&&_pdcDe(x)!==null);                                                                // une seule série en PDC : abstention pour tout l'exercice
 }
+/* L'étape 2 sur UN exercice déjà construit (`obj`, par l'étape 1) : remplit, série par série, la charge et les répétitions encore VIDES. `pa` : les séries d'avant de l'étape 1 (`_seriesAvant`) — une série qui y avait une source (même à charge inconnue) n'est JAMAIS touchée. */
 function _completerVides(e,obj,pa,jour,exs,ctx){
-  const herite=new Set();                                                                                          // P1 : les séries dont le 0 est lu « inconnu » (leur charge reprise devra être > 0 sans PDC)
+  const herite=new Set();                                                                                        // P1 : les séries dont le 0 est lu « inconnu » (leur charge reprise devra être > 0 sans PDC)
   obj.sets.forEach((so,i)=>{ if(_kgSansInfo(e.sets[i],so,i,e,pa,ctx)){ herite.add(i); so.kg=null; } });
   const vide=(s0,so,i,champ)=>{
     if(pa[i]||(s0&&s0.ed&&s0.ed[champ]>0))return false;                                                       // l'étape 1 a une source / une retouche manuelle : elle gagne

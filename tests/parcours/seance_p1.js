@@ -210,6 +210,11 @@ module.exports.ecran = async function (t, b, PORT) {
 
   // ═══ E. LA CONSTANTE ═══
   await section('E', async () => {
+    /* E02 (ajouté après la contre-lecture de N°3, 21/12/2026) — SOURCE PLUS COURTE que le programme : la règle d'alignement EXISTANTE (`_prevAligneDetail`) répète la dernière série de la source ; P1 n'y change rien, il décide seulement que les 0 sont « inconnus ». */
+    await raz([PROG(ID_AVANT, [JOUR_MACH()])], [ANC(13, 'HAUT MACHINES', [[N_PEC, [[68, 10]]], [N_OIS, [[54, 12], [61, 12], [63.5, 10]]], [N_MAR, [[36, 10], [36, 10], [36, 10]]]])]);
+    const wc = await charge(0, 0);
+    t('P1Z-E02 ⭐ une source de UNE série (68) pour un exercice de trois séries à 0 : la règle d\'alignement existante répète la dernière — 68,68,68 (aucune série ne reste à 0, aucune charge inventée au-delà de la source)',
+      kgDe(wc, N_PEC) === '68,68,68', js(LU(wc)));
     t('P1Z-E01 ⭐ `D164_PUBLIE_LE` est définie, vaut 1795519120000 (24/11/2026 11:18:40 UTC, run Pages n°1370) — une seule constante nommée, jamais un chiffre nu',
       (await pg.evaluate(() => (typeof D164_PUBLIE_LE !== 'undefined') ? D164_PUBLIE_LE : null)) === CUT, '');
   });
