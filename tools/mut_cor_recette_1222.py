@@ -75,6 +75,8 @@ MUT = [
     ('M26 [COR-05, saisies] un changement de type RECOPIE la reference sur la serie, meme tapee a la main (ecrasement silencieux)',
      # (retirer les seuls gardes de `_realignerCharges` ne suffit pas : la saisie est protegee trois fois — marque de la main, provenance, egalite avec l'ancien alignement ; la mutation reecrit donc APRES)
      [(LG, "  _realignerCharges(ex,avant);\n  toast(SET_TYPE_LABELS[s.type],'info');", "  _realignerCharges(ex,avant);\n  { const r=_reprisesPour(ex,ex.sets)[si]; if(r&&_kgConnu(r.kg)){ s.kg=r.kg; s.reps=r.reps; } }\n  toast(SET_TYPE_LABELS[s.type],'info');")], G('COR-05g'), 'CIBLE'),
+    ('M38 [COR-05] l\'aide « Tags de serie » promet de nouveau l\'echauffement automatique',
+     [('index.html', "Jamais ajouté d'office : il vient de toi (touche la pastille), de ton programme ou de Milo.", "Précède automatiquement la 1ère série si tu as un historique.")], G('COR-05l'), 'CIBLE'),
     ('M27 [negatif] un commentaire du correctif COR-05 est reformule — rien ne doit rougir',
      [(LG, "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, T12 ;", "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, reformule, T12 ;")], [], 'NEGATIF'),
     # ─── COR-06 : « PLUS DE SERIE PREVUE » des le debut du repos ───

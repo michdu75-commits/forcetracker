@@ -367,6 +367,10 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   const retro = await pv.evaluate(`(async () => { const s = [${SEANCE(6, 9, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }] }])}]; S.sessions = s; S.programmes = [{ id: 'pv', name: 'Vieux', days: [{ label: 'A', exs: [{ name: ${J(DC)}, sets: [{ kg: null, reps: 5, type: 'É' }] }] }] }]; S.wkt = { date: today(), exs: [{ name: ${J(DC)}, sets: [{ kg: null, reps: 5, type: 'É', done: false }, { kg: 60, reps: 10, type: 'N', done: false }] }] }; persist();
       const avant = JSON.stringify({ s: S.sessions, p: S.programmes, w: S.wkt }); goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 400)); goScreen('home'); goScreen('log'); await new Promise((r) => setTimeout(r, 300)); return { egal: avant === JSON.stringify({ s: S.sessions, p: S.programmes, w: S.wkt }), t: S.wkt.exs[0].sets[0].type }; })()`);
   t('B-COR22 COR-05k ⛔ AUCUNE RÉÉCRITURE RÉTROACTIVE : une séance en cours créée par une version d\'avant (1ʳᵉ série « É »), une séance enregistrée et un programme gardent leur « É » à l\'octet après affichage et navigation', retro.egal === true && retro.t === 'É', J(retro));
+  /* R23 : un texte d'aide qui promet l'ancien comportement redevient un bug. La fiche « Tags de série » disait « Précède automatiquement la 1ère série si tu as un historique ». */
+  const aide = await pv.evaluate(`((document.getElementById('ov-type-help') || {}).textContent || '').replace(/\\s+/g, ' ')`);
+  t('B-COR22 COR-05l ⭐ l\'aide « Tags de série » ne dit plus que l\'échauffement précède automatiquement la 1ʳᵉ série quand on a un historique : elle dit qu\'il n\'est jamais ajouté d\'office (D-205)',
+    !/pr[ée]c[èe]de automatiquement|si tu as un historique/i.test(aide) && /jamais ajouté d.office/i.test(aide), aide.slice(0, 300));
   t('B-COR22 COR-05z aucune erreur JavaScript pendant ces parcours', V.erreurs.length === 0, J(V.erreurs));
   await V.cx.close();
   });
