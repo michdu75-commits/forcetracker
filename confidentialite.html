@@ -42,6 +42,15 @@
   th,td{text-align:left; padding:9px 11px; border-bottom:1px solid var(--sep); vertical-align:top;}
   th{color:var(--t1); font-weight:700; background:var(--bg2);}
   td{color:var(--t2);}
+  /* Sur téléphone, chaque service devient un bloc : trois colonnes ne tiennent pas en largeur. */
+  @media (max-width:560px){
+    table,tbody,tr,td{display:block;}
+    tr:first-child{display:none;}
+    tr{border-bottom:1px solid var(--sep); padding:12px 0;}
+    td{border-bottom:none; padding:2px 0;}
+    td:nth-child(2)::before{content:"Rôle : "; color:var(--t1); font-weight:700;}
+    td:nth-child(3)::before{content:"Données : "; color:var(--t1); font-weight:700;}
+  }
   footer{margin-top:44px; padding-top:20px; border-top:1px solid var(--sep); font-size:13px; color:var(--t3);}
   .backlink{display:inline-block; margin-top:8px; color:var(--red); font-weight:700;}
   code{background:var(--bg3); border-radius:5px; padding:1px 6px; font-size:14px; color:var(--t1);}
@@ -56,19 +65,22 @@
       <div class="name">Force Tracker<small>Suivi de musculation</small></div>
     </div>
     <h1>Politique de confidentialité</h1>
-    <p class="updated">Dernière mise à jour : 1<sup>er</sup> septembre 2026</p>
+    <p class="updated">Dernière mise à jour : 22 décembre 2026</p>
   </header>
 
   <p class="lead">Force Tracker respecte ta vie privée. Cette page explique, simplement et honnêtement, quelles données l'application utilise, où elles sont stockées, et quels sont tes droits.</p>
+
+  <p><strong>Ce qui a changé le 22 décembre 2026 :</strong> la page indique désormais la copie de secours chez Supabase et le relais par Cloudflare, ce qui part vers le Coach IA (santé, ressenti, ce qu'il retient de toi), les données de montre, et les vraies durées de conservation.</p>
 
   <div class="card good">
     <h3>En résumé</h3>
     <ul>
       <li>Tes données servent à faire fonctionner l'app pour toi — et, ponctuellement, à <strong>corriger des bugs</strong> (voir le point 4 bis).</li>
-      <li><strong>Aucune publicité</strong>, <strong>aucun traceur</strong>, <strong>aucune revente</strong> de tes données.</li>
-      <li>Tes données sont d'abord <strong>sur ton téléphone</strong>, puis sauvegardées dans un espace cloud privé lié à ton email.</li>
-      <li>Tes <strong>photos</strong> d'analyse corporelle sont traitées puis <strong>supprimées</strong> (non conservées sur nos serveurs).</li>
-      <li>Tu peux demander l'<strong>accès</strong> ou la <strong>suppression</strong> de tes données à tout moment.</li>
+      <li><strong>Aucune publicité</strong>, <strong>aucun traceur publicitaire</strong>, <strong>aucune revente</strong> de tes données.</li>
+      <li>Tes données sont d'abord <strong>sur ton téléphone</strong>, puis sauvegardées en ligne sous ton adresse e-mail (chez <strong>Google</strong> ; une copie de secours peut aussi être envoyée chez <strong>Supabase</strong>).</li>
+      <li>Si tu renseignes des <strong>informations de santé</strong>, elles sont sauvegardées avec ton compte et une partie est envoyée au <strong>Coach IA</strong> avec tes questions.</li>
+      <li>Les <strong>photos</strong> envoyées pour analyse ne sont pas enregistrées sur nos serveurs (le prestataire d'IA peut les garder jusqu'à 30 jours, davantage si elles sont signalées comme contraires à ses règles).</li>
+      <li>Tu peux demander à tout moment l'<strong>accès</strong> à tes données ou leur <strong>suppression</strong>. La suppression se fait à la main : nous ne pouvons pas encore garantir que toutes les copies seront effacées (voir le point 8).</li>
     </ul>
   </div>
 
@@ -76,7 +88,7 @@
   <p>Force Tracker est une application indépendante de suivi de musculation, développée par son créateur à titre personnel. Pour toute question relative à la confidentialité, contacte : <a href="mailto:forcetracker.app@gmail.com">forcetracker.app@gmail.com</a>.</p>
 
   <h2>2. Quelles données l'application utilise</h2>
-  <p>Toutes ces données sont fournies <strong>par toi</strong>, quand tu remplis ton profil ou que tu utilises l'app. Rien n'est collecté à ton insu.</p>
+  <p>Ces données viennent de <strong>toi</strong> : ce que tu remplis dans ton profil et ce que tu fais dans l'app. S'y ajoutent quelques <strong>relevés techniques</strong>, décrits plus bas.</p>
 
   <h3>Profil</h3>
   <p>Prénom, email, âge (ou date de naissance jour/mois), taille, poids, sexe, objectif, niveau, discipline pratiquée, poids visé, et — si tu les renseignes — mensurations (cou, taille, hanches), morphologie.</p>
@@ -85,28 +97,40 @@
   <p>Tes séances (exercices, séries, répétitions, charges, notes), tes records, tes programmes, tes exercices personnalisés.</p>
 
   <h3>Suivi physique</h3>
-  <p>Journal de poids, masse grasse, sommeil, données de balance à impédance (si tu les importes), et — pour les femmes qui le souhaitent — informations liées au cycle menstruel.</p>
+  <p>Journal de poids, masse grasse, sommeil, mensurations, données de balance à impédance (si tu les importes), ressenti du jour (énergie, moral, douleurs), et — si tu les renseignes — cycle menstruel et contraception.</p>
+
+  <h3>Montre et Apple Santé (facultatif)</h3>
+  <p>Si tu branches un raccourci ou une application d'export, l'app reçoit de ta montre tes activités (type, heure, durée, calories, fréquence cardiaque), ton sommeil, tes pas et ta fréquence cardiaque au repos. Ce sont des données de santé : elles sont sauvegardées avec ton compte, et une partie peut être transmise au Coach IA.</p>
+
+  <h3>Ce que le coach retient de toi</h3>
+  <p>Pour te suivre dans le temps, l'app enregistre ce que Milo retient de vos échanges, ses observations, ton « ADN sportif » et tes réponses à son questionnaire. C'est sauvegardé avec ton compte et envoyé à l'IA avec tes questions.</p>
 
   <h3>Nutrition</h3>
-  <p>Tes préférences alimentaires (régime, restrictions, allergies), ton journal alimentaire, tes plans de repas.</p>
+  <p>Tes préférences alimentaires (régime, restrictions, allergies), ton journal alimentaire, tes aliments favoris, tes plans de repas.</p>
 
-  <h3>Données de santé (optionnelles et sensibles)</h3>
-  <p>Tu peux <strong>choisir</strong> d'indiquer certaines conditions de santé (ex. tension, diabète, blessures) pour que le coach adapte ses conseils. Ces informations sont <strong>facultatives</strong>, restent <strong>privées</strong>, et le coach ne pose <strong>jamais</strong> de diagnostic — il te renvoie toujours vers un professionnel de santé pour toute question médicale.</p>
+  <h3>Données de santé (facultatives et sensibles)</h3>
+  <p>Tu peux <strong>choisir</strong> d'indiquer des informations de santé : conditions (ex. tension, diabète), blessures, analyses de sang, bilans de composition corporelle, cycle et contraception, tabac. C'est <strong>facultatif</strong>. Elles sont sauvegardées avec ton compte (voir le point 3), et une partie est envoyée au Coach IA avec tes questions pour qu'il adapte ses conseils. Elles ne sont ni publiées ni vendues. Le coach ne pose <strong>jamais</strong> de diagnostic — il te renvoie vers un professionnel de santé pour toute question médicale.</p>
 
-  <h3>Photos</h3>
-  <p>Si tu utilises l'analyse par photo (morphologie, étude du corps, import de documents), tes photos sont envoyées pour analyse puis <strong>supprimées</strong> — elles ne sont pas conservées sur nos serveurs. Seules les photos de « suivi photo » que tu enregistres volontairement restent <strong>uniquement sur ton téléphone</strong> (pour te permettre de comparer ton évolution).</p>
+  <h3>Photos et documents</h3>
+  <p>Si tu utilises l'analyse par photo (morphologie, étude du corps) ou l'import d'un document (programme, balance, prise de sang…), la photo ou le fichier est envoyé à l'IA pour être lu. Nous ne l'enregistrons pas sur nos serveurs (le prestataire d'IA peut le conserver jusqu'à 30 jours, davantage s'il est signalé comme contraire à ses règles) ; ce qui en est <strong>lu</strong> (chiffres, texte, bilan) est sauvegardé avec ton compte. Les photos de « suivi photo » que tu enregistres restent <strong>uniquement sur ton téléphone</strong>. Les photos jointes à la boîte à idées, elles, arrivent par e-mail au développeur et restent dans sa messagerie.</p>
+
+  <h3>Relevés techniques</h3>
+  <p>Pour suivre les coûts et les limites du Coach IA, chaque demande est comptée avec ton e-mail (sans son contenu). Pour enrichir le catalogue, les noms d'exercices que tu crées et les recherches restées sans résultat sont enregistrés avec un identifiant anonyme, sans ton e-mail (un mot recherché n'est gardé en clair qu'à partir de 3 personnes différentes). Ce que tu envoies par la boîte à idées (texte, prénom, e-mail, photos jointes) est transmis au développeur. Si tu signales une réponse de Milo en cochant « joindre l'échange », ta question et sa réponse sont envoyées au développeur de la même façon, et gardées sur le serveur.</p>
 
   <h2>3. Où tes données sont stockées</h2>
   <ul>
     <li><strong>Sur ton téléphone</strong> (stockage local du navigateur) : c'est la source principale. L'app fonctionne même hors-ligne.</li>
-    <li><strong>Dans un espace cloud privé</strong> lié à ton email, hébergé sur les services de Google (Google Apps Script et Google Drive), pour te permettre de retrouver tes données si tu changes d'appareil, et pour des sauvegardes de sécurité.</li>
+    <li><strong>Chez Google</strong> (Apps Script, Drive, Sheets) : ta sauvegarde en ligne, liée à ton e-mail, pour retrouver tes données sur un autre appareil. Des <strong>sauvegardes de sécurité</strong> de tous les comptes, santé comprise, sont faites deux fois par jour sur Google Drive. Un <strong>tableur de suivi</strong> (Google Sheets) garde aussi un résumé de chaque compte (e-mail, prénom, sexe, âge, taille, poids, objectif, activité) et le détail des séries enregistrées.</li>
+    <li><strong>Chez Supabase</strong> (base de données) : une copie de secours de ton compte, santé et nutrition comprises, peut aussi y être envoyée, par l'intermédiaire de Cloudflare.</li>
   </ul>
+  <p>Google, Cloudflare, Supabase et Anthropic peuvent traiter tes données <strong>hors de l'Union européenne</strong>, notamment aux États-Unis. Ils annoncent pour ces transferts des garanties prévues par le RGPD (Cadre de protection des données UE–États-Unis et/ou clauses contractuelles types de la Commission européenne).</p>
 
   <h2>4. À quoi servent tes données</h2>
   <ul>
     <li>Faire fonctionner l'app (afficher tes séances, calculer tes statistiques, tes calories et macros).</li>
     <li>Sauvegarder et restaurer ton compte via ton email.</li>
     <li>Personnaliser les conseils du <strong>Coach IA</strong> (Milo) et les plans de repas selon ton profil.</li>
+    <li>Protéger le service et le réparer : limites d'usage, sauvegardes, correction de bugs (point 4 bis).</li>
   </ul>
   <p>Nous n'utilisons <strong>jamais</strong> tes données pour de la publicité ciblée, et nous ne les vendons ni ne les louons à personne.</p>
 
@@ -119,9 +143,9 @@
 
   <div class="card">
     <h3>Ce que je consulte</h3>
-    <p>En tant qu'auteur de l'app, j'ai techniquement accès à l'espace cloud où sont sauvegardés
-    les comptes. Je le consulte pour <strong>diagnostiquer des bugs et vérifier que l'app n'a pas
-    abîmé des données</strong>.</p>
+    <p>En tant qu'auteur de l'app, j'ai techniquement accès aux espaces où sont sauvegardés
+    les comptes (Google et Supabase). Je le consulte pour <strong>diagnostiquer des bugs et vérifier
+    que l'app n'a pas abîmé des données</strong>.</p>
     <p><strong>Exemple réel</strong> : le 30 août, un correctif a introduit un défaut qui effaçait
     un poids quand on le corrigeait avec une virgule. Je l'ai vu sur un compte. Pour savoir qui
     d'autre était touché, il a fallu regarder les autres comptes — sinon la donnée restait cassée
@@ -142,7 +166,7 @@
     <h3>Ce que je ne fais pas, et ne ferai pas</h3>
     <ul>
       <li>Je n'utilise pas ces données pour autre chose que faire marcher l'app et la réparer.</li>
-      <li>Je ne les revends pas, je ne les loue pas, je ne les partage avec personne.</li>
+      <li>Je ne les revends pas, je ne les loue pas, et je ne les communique à personne en dehors des prestataires techniques du point 5.</li>
       <li>Je ne m'en sers pas pour de la publicité ni pour du profilage.</li>
     </ul>
     <p>Ce n'est pas seulement une promesse : revendre des données personnelles sans base légale
@@ -151,40 +175,57 @@
   </div>
 
   <p><strong>Tu peux t'y opposer.</strong> Écris à
-  <a href="mailto:forcetracker.app@gmail.com">forcetracker.app@gmail.com</a> : ton compte cloud
-  peut être supprimé, et l'app continue de fonctionner en local sur ton téléphone (tes données
-  restent alors uniquement chez toi).</p>
+  <a href="mailto:forcetracker.app@gmail.com">forcetracker.app@gmail.com</a> pour demander la
+  suppression de ta sauvegarde en ligne. Elle se fait à la main et nous ne pouvons pas encore
+  garantir qu'elle sera complète (voir le point 8). L'app continue de fonctionner sur ton
+  téléphone.</p>
+
+  <p><strong>Attention :</strong> l'application n'a pas encore de bouton pour arrêter la sauvegarde
+  en ligne. Tant que ton e-mail y est enregistré, ton téléphone peut la recréer. Aujourd'hui,
+  l'arrêter demande d'effacer les données de l'application sur ton téléphone et de ne plus y saisir
+  cette adresse — ce qui efface aussi ton historique sur cet appareil. Le fichier du menu
+  « Exporter mes données » est une copie à lire : il ne se recharge pas dans l'app. Écris-nous avant
+  de le faire.</p>
 
 
   <h2>5. Services tiers utilisés</h2>
   <p>Pour fonctionner, l'app fait appel à quelques services externes. Voici lesquels, et ce qu'ils reçoivent :</p>
   <table>
     <tr><th>Service</th><th>Rôle</th><th>Données transmises</th></tr>
-    <tr><td><strong>Anthropic</strong> (Claude IA)</td><td>Coach IA, plans de repas, estimation des calories, analyse de photos et de documents</td><td>Le contexte nécessaire à ta demande (profil, séances récentes, texte/photo que tu envoies). Utilisé pour générer la réponse, pas pour entraîner des modèles publics.</td></tr>
-    <tr><td><strong>Google</strong> (Apps Script, Drive)</td><td>Sauvegarde cloud + hébergement du service</td><td>Les données de ton compte (profil, séances, suivi, nutrition) liées à ton email.</td></tr>
-    <tr><td><strong>Open Food Facts</strong></td><td>Reconnaissance des produits scannés</td><td>Le code-barres scanné (aucune donnée personnelle).</td></tr>
+    <tr><td><strong>Anthropic</strong> (Claude IA)</td><td>Coach IA, plans de repas, estimation des calories, analyse de photos et de documents</td><td>Ta demande (texte, photo, document), la conversation en cours et le contexte utile : profil, séances, nutrition, suivi (poids, sommeil, ressenti du jour), ce que le coach retient de toi et, si tu les as renseignées ou reçues de ta montre, des informations de santé. Selon ses conditions, ces échanges ne servent pas à entraîner ses modèles et sont supprimés en principe sous 30 jours (jusqu'à 2 ans s'ils sont signalés comme contraires à ses règles). Ils sont stockés aux États-Unis.</td></tr>
+    <tr><td><strong>Google</strong> (Apps Script, Drive, Sheets, Gmail)</td><td>Sauvegarde en ligne, sauvegardes de sécurité, e-mails (codes de confirmation, boîte à idées)</td><td>Les données de ton compte, santé comprise, liées à ton e-mail.</td></tr>
+    <tr><td><strong>Supabase</strong></td><td>Copie de secours de ton compte</td><td>Les données de ton compte, santé et nutrition comprises, liées à ton e-mail.</td></tr>
+    <tr><td><strong>Cloudflare</strong></td><td>Relais entre l'app et le Coach IA, et vers Supabase</td><td>Tes demandes au coach et la copie de ton compte y passent ; nous ne les y enregistrons pas.</td></tr>
+    <tr><td><strong>Open Food Facts</strong></td><td>Recherche et reconnaissance de produits</td><td>Le code-barres scanné ou le nom de l'aliment cherché, sans ton e-mail.</td></tr>
     <tr><td><strong>wger.de</strong></td><td>Images d'exercices</td><td>Le nom de l'exercice recherché.</td></tr>
-    <tr><td><strong>YouTube</strong> (Google)</td><td>Vidéos de démonstration d'exercices</td><td>Chargées seulement si tu ouvres une vidéo ; soumises à la politique de Google/YouTube.</td></tr>
+    <tr><td><strong>YouTube</strong> (Google)</td><td>Vidéos de démonstration d'exercices</td><td>Une miniature est chargée quand une fiche d'exercice avec vidéo s'affiche ; la vidéo ne s'ouvre que si tu la touches. Soumises à la politique de Google/YouTube.</td></tr>
+    <tr><td><strong>api.qrserver.com</strong></td><td>QR code pour partager l'app</td><td>L'adresse publique de l'app (et ton adresse IP).</td></tr>
+    <tr><td><strong>jsDelivr</strong></td><td>Outil de lecture des PDF importés</td><td>Ton adresse IP, au chargement de l'outil (le PDF ne lui est pas envoyé).</td></tr>
     <tr><td><strong>Ko-fi</strong></td><td>Paiement de l'option Premium (facultatif)</td><td>Le paiement est géré par Ko-fi ; nous recevons uniquement la confirmation liée à ton email.</td></tr>
     <tr><td><strong>GitHub Pages</strong></td><td>Hébergement de l'application</td><td>Données techniques standard d'un site web (ex. adresse IP dans les journaux du serveur).</td></tr>
   </table>
 
   <h2>6. Ce que nous ne faisons pas</h2>
-  <p><span class="pill">✗ Pas de publicité</span><span class="pill">✗ Pas de traceur / analytics</span><span class="pill">✗ Pas de revente de données</span><span class="pill">✗ Pas de profilage marketing</span></p>
+  <p><span class="pill">✗ Pas de publicité</span><span class="pill">✗ Pas de traceur publicitaire / analytics tiers</span><span class="pill">✗ Pas de revente de données</span><span class="pill">✗ Pas de profilage marketing</span></p>
 
   <h2>7. Tes droits (RGPD)</h2>
   <p>Conformément au Règlement Général sur la Protection des Données, tu peux à tout moment :</p>
   <ul>
-    <li><strong>Accéder</strong> à tes données (tu les vois directement dans l'app).</li>
+    <li><strong>Accéder</strong> à tes données (tu les vois dans l'app, ou demande-les par e-mail).</li>
     <li><strong>Corriger</strong> tes données (modifiables dans l'app).</li>
-    <li><strong>Supprimer</strong> tes données : efface-les dans l'app, et/ou demande la suppression de ta sauvegarde cloud par email.</li>
+    <li><strong>Demander la suppression</strong> de tes données : efface-les dans l'app, puis écris-nous pour tes copies en ligne (voir au point 8 ce que nous pouvons faire aujourd'hui).</li>
     <li><strong>Récupérer / emporter</strong> tes données (portabilité).</li>
-    <li><strong>Retirer ton consentement</strong> pour les données optionnelles (santé, photos) en les supprimant.</li>
+    <li><strong>Demander l'effacement en ligne</strong> de données facultatives (santé, photos) : écris-nous, les supprimer dans l'app ne suffit pas toujours.</li>
   </ul>
   <p>Pour exercer ces droits, écris à <a href="mailto:forcetracker.app@gmail.com">forcetracker.app@gmail.com</a>. Tu peux aussi introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr</a>).</p>
 
   <h2>8. Durée de conservation</h2>
-  <p>Tes données sont conservées tant que tu utilises l'application. Si tu demandes la suppression de ton compte, tes données cloud sont effacées. Des sauvegardes techniques peuvent subsister un temps limité avant d'être remplacées.</p>
+  <p>Tes données sont conservées tant que tu utilises l'application. Elles ne sont pas effacées automatiquement ensuite, et aucune durée limite n'est fixée à ce jour.</p>
+  <ul>
+    <li>Supprimer un élément dans l'app ne suffit pas toujours à l'effacer en ligne : par exemple, si tu vides entièrement tes bilans de santé, la copie en ligne est conservée pour le moment.</li>
+    <li>Sur demande par e-mail, nous traitons à la main la suppression de ta sauvegarde en ligne (Google et Supabase) et nous te disons ce qui a été effacé et ce qui reste. Nous ne pouvons pas encore garantir un effacement complet. Tant que l'application reste reliée à ton e-mail sur ton téléphone, elle peut recréer la sauvegarde (voir le point 4 bis).</li>
+    <li>Ne sont <strong>pas</strong> effacés automatiquement à ce jour : les sauvegardes de sécurité déjà faites (deux par jour, santé comprise, sans durée limite fixée), les lignes du tableur de suivi et les anciennes versions de ce tableur, les fichiers encore dans la corbeille Drive, les idées et signalements envoyés, et les e-mails échangés.</li>
+  </ul>
 
   <h2>9. Sécurité</h2>
   <p>Les échanges avec le cloud se font en <strong>HTTPS</strong> (chiffré). Tes données de sauvegarde sont associées à ton email. Nous travaillons à renforcer continuellement l'authentification et la protection de ton compte. Aucun système n'étant infaillible, nous t'invitons à ne pas partager d'informations que tu ne souhaites pas conserver.</p>
@@ -193,7 +234,7 @@
   <p>Force Tracker s'adresse à un public adulte pratiquant la musculation. L'application n'est pas destinée aux enfants de moins de 15 ans, et nous ne collectons pas sciemment leurs données.</p>
 
   <h2>11. Modifications de cette politique</h2>
-  <p>Cette politique peut évoluer avec l'application. La date de dernière mise à jour, en haut de page, indique la version en vigueur. Les changements importants seront signalés dans l'application.</p>
+  <p>Cette politique peut évoluer avec l'application. La date de dernière mise à jour, en haut de page, indique la version en vigueur ; les changements importants sont résumés en tête de page.</p>
 
   <h2>12. Contact</h2>
   <p>Une question sur tes données ou cette politique ?<br>
