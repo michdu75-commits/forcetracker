@@ -52,6 +52,19 @@ MUT = [
      [(AP, "oninput=\"setCardioField('duration',this.value,'${moment}')\"", "oninput=\"setCardioField('duration',this.value,'${moment}');_peSel(this)\"")], G('COR-03a'), 'CIBLE'),
     ('M15 [COR-03, ZERO PERTE] toucher le champ de duree ECRIT la valeur (le geste de selection ecrit : onfocus declenche setCardioField)',
      [(AP, "placeholder=\"0\" onfocus=\"_peSel(this)\" oninput", "placeholder=\"0\" onfocus=\"_peSel(this);setCardioField('duration',0,'${moment}')\" oninput")], G('COR-03c'), 'CIBLE'),   # (COR-03a reste vert : la frappe qui suit retombe sur la bonne valeur — seul le temoin « rien n'est ecrit » voit ce defaut)
+    # ─── COR-04 : le montant du poids du corps est integralement visible ───
+    ('M17 [COR-04] le bloc d\'un exercice au poids du corps ne recoit plus la classe « ex-pdc » (retour du defaut : montant coupe)',
+     [(LG, "${(ex.sets||[]).some(s=>_pdcDe(s)!==null)?' ex-pdc':''}", "")], G('COR-04a', 'COR-04b'), 'CIBLE'),
+    ('M18 [COR-04] la colonne KG de ces blocs revient a 54 px (meme gabarit que les autres exercices)',
+     [(CSS, "grid-template-columns:14px 36px minmax(0,1fr) 50px 86px 38px 44px;}", "grid-template-columns:14px 36px minmax(0,1fr) 50px 54px 38px 44px;}")], G('COR-04a', 'COR-04b'), 'CIBLE'),
+    ('M19 [COR-04, deguisee] le texte est reduit a 12 px AU FOCUS pour tenir (au lieu d\'elargir) : le 16 px qui protege du zoom iOS est perdu',
+     [(CSS, ".sinp.sinp-pdc:focus{font-size:16px;}", ".sinp.sinp-pdc:focus{font-size:12px;}")], G('COR-04c'), 'CIBLE'),
+    ('M20 [COR-04] seules les LIGNES sont elargies, pas l\'en-tete (colonnes KG desalignees)',
+     [(CSS, "#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{", "#s-log .ex-pdc .set-row{")], G('COR-04e'), 'CIBLE'),
+    ('M21 [COR-04, precision] l\'affichage du montant arrondit a une decimale (PDC+2.25 s\'affiche PDC+2.3)',
+     [(LG, "const a=Math.abs(n), v=String(Math.round(a*100)/100);", "const a=Math.abs(n), v=String(Math.round(a*10)/10);")], G('COR-04d'), 'CIBLE'),
+    ('M22 [negatif] un commentaire du correctif COR-04 est reformule — rien ne doit rougir',
+     [(CSS, "/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9)", "/* 🔎 COR-04 (recette iPhone du 22/12/2026, reformule, T9)")], [], 'NEGATIF'),
     ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
 ]

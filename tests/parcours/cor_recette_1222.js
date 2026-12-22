@@ -232,4 +232,51 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-03d DEPUIS L\'HISTORIQUE : toucher la durée du cardio enregistré (45 min) sélectionne tout — taper « 30 » donne « 30 » dans le champ du détail (pas « 4530 »)', h30.champ === '30', J(h30));
   t('B-COR22 COR-03z aucune erreur JavaScript pendant ces parcours', Z.erreurs.length === 0, J(Z.erreurs));
   await Z.cx.close();
+
+  /* ═══════════ COR-04 — PDC, lest et assistance : le montant est INTÉGRALEMENT visible (T9) ═══════════
+     Recette de Michel : « valeurs saisies mais masquées après fermeture du clavier » (la mention « PDC+ » sans le nombre). Mesuré : à 16 px (focus, B5-Z1) « PDC+10 » fait 61 px pour un champ de 50 px ; « PDC+12.5 » déborde DÉJÀ à 12 px en production.
+     ⛔ CONTRAINTES : 16 px au focus CONSERVÉS (protection contre le zoom iOS) · aucune modification de la valeur STOCKÉE ni de sa précision · le bouton central « + » ne bouge pas (règle d'or n°9).
+     NE COUVRE PAS : le clavier d'un vrai iPhone (focus qui reste après sa fermeture : hypothèse cohérente, non mesurable en Chromium) ni le rendu WebKit — recette iPhone sur le clone. */
+  const W = await ouvrir(b, PORT, '__cor22d');
+  const pw = W.pg;
+  const MONTANTS = [10, -20, 0, 12.5, -12.5, 100, -112.5, 2.25];
+  await pw.evaluate(`(async () => { S.sessions = []; S.wkt = { date: today(), startHour: 10, startTs: Date.now() - 600000, exs: [
+    { name: 'Tractions (Pull-up)', sets: ${J(MONTANTS)}.map((p) => ({ kg: 0, pdc: p, reps: 8, type: 'N', done: false })) },
+    { name: 'Développé Couché', sets: [{ kg: 60, reps: 8, type: 'N', done: false }, { kg: 62.5, reps: 8, type: 'N', done: false }] }] };
+    _expandedEx = 0; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 600)); return true; })()`);
+  const photo = `JSON.stringify(S.wkt.exs.map((e) => e.sets.map((s) => [s.kg, s.pdc, s.reps, s.type, s.done])))`;
+  const avantStock = await pw.evaluate(photo);
+  const mesurer = (etat) => pw.evaluate(`Array.from(document.querySelectorAll('#ex-block-0 input.sinp-pdc')).map((e, i) => ({ i, v: e.value, police: getComputedStyle(e).fontSize, w: e.clientWidth, sw: e.scrollWidth, coupe: e.scrollWidth > e.clientWidth, etat: ${J(etat)} }))`);
+  const repos = await mesurer('repos');
+  const nbChamps = repos.length;
+  const focus = [];
+  for (let i = 0; i < nbChamps; i++) {
+    await pw.evaluate(`(() => { const e = document.querySelectorAll('#ex-block-0 input.sinp-pdc')[${i}]; e.focus(); })()`); await attendre(pw, 120);
+    focus.push(await pw.evaluate(`(() => { const e = document.activeElement; return { v: e.value, police: getComputedStyle(e).fontSize, w: e.clientWidth, sw: e.scrollWidth, coupe: e.scrollWidth > e.clientWidth }; })()`));
+  }
+  await pw.evaluate(`document.activeElement && document.activeElement.blur()`); await attendre(pw, 200);
+  const apresStock = await pw.evaluate(photo);
+  t('B-COR22 COR-04a ⭐⭐⭐ AU REPOS : les 8 montants (PDC+10 · PDC−20 · PDC · PDC+12.5 · PDC−12.5 · PDC+100 · PDC−112.5 · PDC+2.25) tiennent TOUS dans leur champ (aucun texte coupé) — « PDC+12.5 » débordait déjà en production',
+    nbChamps === MONTANTS.length && repos.every((x) => x.coupe === false), J(repos.filter((x) => x.coupe)));
+  t('B-COR22 COR-04b ⭐⭐⭐ PENDANT LA SAISIE (focus, et un clavier fermé qui laisse le focus) : les 8 montants tiennent TOUS dans leur champ à 16 px (aucun texte coupé) — avant : « PDC+10 » 61 px, « PDC−20 » 63 px, « PDC+12.5 » 74 px pour 50 px',
+    focus.length === MONTANTS.length && focus.every((x) => x.coupe === false), J(focus.filter((x) => x.coupe)));
+  t('B-COR22 COR-04c ⭐⭐⭐ LA PROTECTION CONTRE LE ZOOM iOS EST CONSERVÉE : 16 px exactement au focus sur les 8 champs, 12 px au repos (le correctif ne rend pas le texte plus petit pour qu\'il tienne)',
+    focus.every((x) => x.police === '16px') && repos.every((x) => x.police === '12px'), J({ focus: focus.map((x) => x.police), repos: repos.map((x) => x.police) }));
+  t('B-COR22 COR-04d ⭐⭐⭐ ZÉRO PERTE : la valeur STOCKÉE et sa précision ne changent pas (charges, PDC « 12.5 », « −112.5 », « 2.25 », répétitions, types), et le texte affiché est le montant exact',
+    avantStock === apresStock && repos.map((x) => x.v).join('|') === ['PDC+10', 'PDC−20', 'PDC', 'PDC+12.5', 'PDC−12.5', 'PDC+100', 'PDC−112.5', 'PDC+2.25'].join('|'), J({ avantStock, apresStock, v: repos.map((x) => x.v) }));
+  /* la mise en page : l'en-tête et les lignes restent alignés, rien ne déborde, le « Précédent » reste lisible, les exercices SANS PDC gardent leur largeur */
+  const mise = await pw.evaluate(`(() => { const bloc = document.getElementById('ex-block-0'); const hdr = bloc.querySelector('.sets-hdr'); const rows = Array.from(bloc.querySelectorAll('.set-row'));
+    const kgH = hdr.querySelectorAll('span')[4].getBoundingClientRect(), kgR = rows.map((r) => r.querySelector('input.sinp-pdc').getBoundingClientRect());
+    const alignes = kgR.every((q) => Math.abs((q.left + q.width / 2) - (kgH.left + kgH.width / 2)) <= 1.5);
+    const deborde = rows.some((r) => r.scrollWidth > r.clientWidth + 1) || document.getElementById('s-log').scrollWidth > document.getElementById('s-log').clientWidth + 1;
+    const prev = rows.map((r) => r.querySelector('.sprev') ? Math.round(r.querySelector('.sprev').getBoundingClientRect().width) : null);
+    return { alignes, deborde, prevMin: Math.min.apply(null, prev.filter((x) => x != null)) }; })()`);
+  mise.largeurKgSansPdc = await pw.evaluate(`(async () => { _expandedEx = 1; renderExBlocks(); await new Promise((r) => setTimeout(r, 400)); const b2 = document.getElementById('ex-block-1'); const kg2 = b2 ? b2.querySelector('input.sinp[inputmode="decimal"]') : null; return kg2 ? Math.round(kg2.getBoundingClientRect().width) : null; })()`);
+  t('B-COR22 COR-04e ⭐⭐ MISE EN PAGE : la colonne KG de l\'en-tête et celle des lignes restent alignées, aucune ligne ne déborde de l\'écran, la colonne « Précédent » garde au moins 60 px, et un exercice SANS PDC garde sa colonne KG d\'avant (54 px) — mesuré',
+    mise.alignes === true && mise.deborde === false && mise.prevMin >= 60 && mise.largeurKgSansPdc === 54, J(mise));
+  const fabP = await pw.evaluate(`(() => { const r = document.querySelector('.nb-plus').getBoundingClientRect(); return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.width), h: Math.round(r.height) }; })()`);
+  t('B-COR22 COR-04f ⭐⭐⭐ RÈGLE D\'OR n°9 — pendant une séance avec des séries au poids du corps, le bouton central « + » est EXACTEMENT à sa place (144,8 ; 792 ; 44 × 44) — mesuré, pas regardé',
+    Math.abs(fabP.x - 144.8) < 1 && Math.abs(fabP.y - 792) < 1 && fabP.w === 44 && fabP.h === 44, J(fabP));
+  t('B-COR22 COR-04z aucune erreur JavaScript pendant ces parcours', W.erreurs.length === 0, J(W.erreurs));
+  await W.cx.close();
 };
