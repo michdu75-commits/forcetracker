@@ -131,7 +131,7 @@
 
 ## §32 — `RETOURS-TESTEURS.md`
 
-- 🧪 **`RETOURS-TESTEURS.md`** — **mémoire centralisée des retours des vrais testeurs** (Tatiana, Christophe, Emma, Eline…) : leur profil, ce qui leur plaît, ce qui manque, leurs bugs/idées, et ce que chaque retour a produit. **À compléter à chaque retour marquant** (réflexe, pas sur demande).
+- 🧪 **`RETOURS-TESTEURS.md`** — **ce que les vrais testeurs nous ont appris** : retours, bugs, idées, et ce que chacun a produit. ⛔ Fichier PUBLIC : personne n'y est reconnaissable (règle et modèle en tête, `python3 tools/check_retours.py` avant chaque commit). À compléter à chaque retour marquant.
 
 ## §33 — `README-IA.md`
 
