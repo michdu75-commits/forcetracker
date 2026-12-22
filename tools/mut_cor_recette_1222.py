@@ -41,6 +41,19 @@ MUT = [
      [(AP, "  _cardioMajKcal();   // COR-02 :", "  renderCardioBlock();   // COR-02 :")], G('COR-02e'), 'CIBLE'),
     ('M10 [negatif] un commentaire du correctif COR-02 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-02 (recette iPhone du 22/12/2026, T1-A2", "/* 🏃 COR-02 (recette iPhone du 22/12/2026, reformule, T1-A2")], [], 'NEGATIF'),
+    # ─── COR-03 : selection complete au toucher (duree, calories de montre) ───
+    ('M11 [COR-03] la duree de la feuille cardio n\'est plus selectionnee au toucher (retour du defaut)',
+     [(AP, "placeholder=\"0\" onfocus=\"_peSel(this)\" oninput=\"setCardioField('duration'", "placeholder=\"0\" oninput=\"setCardioField('duration'")], G('COR-03a'), 'CIBLE'),
+    ('M12 [COR-03] les calories de la montre ne sont plus selectionnees au toucher (editeur partage)',
+     [(AP, " onfocus=\"_peSel(this)\" onchange=\"${o.onSaisie}\"", " onchange=\"${o.onSaisie}\"")], G('COR-03b'), 'CIBLE'),
+    ('M13 [COR-03] la duree du cardio dans le detail d\'historique n\'est plus selectionnee au toucher',
+     [('setup.js', "placeholder=\"min\" onfocus=\"_peSel(this)\" onchange=\"setSessCardio('duration'", "placeholder=\"min\" onchange=\"setSessCardio('duration'")], G('COR-03d'), 'CIBLE'),
+    ('M14 [COR-03, deguisee, A09] la selection se REJOUE a chaque chiffre tape (le 2e chiffre remplace le 1er : « 4 » puis « 5 » donne « 5 »)',
+     [(AP, "oninput=\"setCardioField('duration',this.value,'${moment}')\"", "oninput=\"setCardioField('duration',this.value,'${moment}');_peSel(this)\"")], G('COR-03a'), 'CIBLE'),
+    ('M15 [COR-03, ZERO PERTE] toucher le champ de duree ECRIT la valeur (le geste de selection ecrit : onfocus declenche setCardioField)',
+     [(AP, "placeholder=\"0\" onfocus=\"_peSel(this)\" oninput", "placeholder=\"0\" onfocus=\"_peSel(this);setCardioField('duration',0,'${moment}')\" oninput")], G('COR-03c'), 'CIBLE'),   # (COR-03a reste vert : la frappe qui suit retombe sur la bonne valeur — seul le temoin « rien n'est ecrit » voit ce defaut)
+    ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
+     [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
 ]
 
 

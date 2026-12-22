@@ -193,4 +193,43 @@ module.exports.ecran = async function ecran(t, b, PORT) {
 
   t('B-COR22 COR-02z aucune erreur JavaScript pendant ces parcours', Y.erreurs.length === 0, J(Y.erreurs));
   await Y.cx.close();
+
+  /* ═══════════ COR-03 — sélection complète au toucher des champs durée et calories de montre (T1-A3) ═══════════
+     Le geste est celui des charges (`_peSel`, ft-v1278) : toucher le champ SÉLECTIONNE sa valeur, la frappe suivante la REMPLACE ; ⛔ puis les frappes suivantes S'AJOUTENT (A09 : la sélection ne se rejoue pas à chaque chiffre — « 4 » puis « 5 » = « 45 »).
+     NE COUVRE PAS : le geste réel d'un iPhone (long appui, loupe, clavier) — Chromium ne prouve pas ce que WebKit fait de `select()` ; à vérifier à la recette sur le clone. */
+  const Z = await ouvrir(b, PORT, '__cor22c');
+  const pz = Z.pg;
+  /* `focus()` et non `tap()` : Chromium replace le curseur à la levée du doigt (le défaut que le 2ᵉ `select()` du geste corrige sur iPhone) — ce que WebKit en fait ne se prouve pas ici, voir la limite en tête de section */
+  const taper = async (loc, chiffres) => { try { await loc.focus({ timeout: 2500 }); await attendre(pz, 120); for (const c of chiffres) { await pz.keyboard.type(c); await attendre(pz, 40); } } catch (e) { /* champ absent : le témoin le dira, jamais un plantage */ } await attendre(pz, 150); };
+  await pz.evaluate(`(async () => { S.wkt = null; S.sessions = []; goScreen('log'); try { renderLog(); } catch (e) {} await new Promise((r) => setTimeout(r, 350)); return true; })()`);
+  await pz.locator('#la-cardio').click({ timeout: 3000 }); await attendre(pz, 400);
+  await pz.locator('#log-cardio button', { hasText: /^Tapis$/ }).first().click(); await pz.locator('#log-cardio button', { hasText: /^Modéré$/ }).first().click();
+  await pz.locator('#log-cardio input[oninput*="duration"]').first().fill('20'); await attendre(pz, 250);
+  const dur = pz.locator('#log-cardio input[oninput*="duration"]').first();
+  await dur.blur(); await attendre(pz, 150);   // `fill` laisse le focus dans le champ : on le quitte pour que le toucher SUIVANT soit un vrai « focus »
+  await taper(dur, '45');
+  const v45 = await pz.evaluate(`document.querySelector('#log-cardio input[oninput*="duration"]').value`);
+  t('B-COR22 COR-03a ⭐⭐⭐ DURÉE : toucher le champ (20 min) sélectionne tout — taper « 4 » puis « 5 » donne « 45 » (la valeur est REMPLACÉE par le 1ᵉʳ chiffre, le 2ᵉ s\'AJOUTE : pas de « 2045 », pas de « 5 »)',
+    v45 === '45', J({ v45 }));
+  await pz.locator('#log-cardio .kcal-ed input').first().fill('300'); await pz.locator('#log-cardio .kcal-ed input').first().blur(); await attendre(pz, 350);
+  const champM = pz.locator('#log-cardio .kcal-ed input').first();
+  await taper(champM, '250'); await champM.blur(); await attendre(pz, 350);
+  const vm = await pz.evaluate(`({ champ: document.querySelector('#log-cardio .kcal-ed input').value, retenu: S.wkt.cardio.kcalMan })`);
+  t('B-COR22 COR-03b ⭐⭐⭐ CALORIES DE MONTRE : toucher le champ (300) sélectionne tout — taper « 250 » donne « 250 » enregistré (pas « 300250 »)', vm.champ === '250' && vm.retenu === 250, J(vm));
+  /* une saisie EN COURS n'est jamais perdue : un champ touché sans rien taper garde sa valeur, et la sortie du champ n'écrit rien de plus */
+  const avant = await pz.evaluate(`JSON.stringify(S.wkt.cardio)`);
+  await champM.tap({ timeout: 2500 }); await attendre(pz, 150); await champM.blur(); await attendre(pz, 250); await dur.tap({ timeout: 2500 }); await attendre(pz, 150); await dur.blur(); await attendre(pz, 250);
+  const apres = await pz.evaluate(`JSON.stringify(S.wkt.cardio)`);
+  t('B-COR22 COR-03c ⭐⭐ ZÉRO PERTE : toucher puis quitter les deux champs sans rien taper ne change AUCUNE donnée du cardio (durée, intensité, calories de montre, estimation) — la sélection n\'écrit rien', avant === apres, J({ avant, apres }));
+  /* depuis l'HISTORIQUE : la durée d'un cardio enregistré */
+  await pz.locator('#cardio-save-btn').click({ timeout: 2500 }); await attendre(pz, 1100);
+  const id = await pz.evaluate(`(S.sessions[0] || {}).ts || (S.sessions[0] || {}).id`);
+  await pz.evaluate(`document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'))`);
+  await pz.evaluate(`(async () => { goScreen('progress'); await new Promise((r) => setTimeout(r, 300)); openSessDetail(${J(id)}); await new Promise((r) => setTimeout(r, 600)); return true; })()`);
+  const hist = pz.locator(`input[onchange*="duration"][onchange*="'apres'"]`).first();
+  await taper(hist, '30'); try { await hist.blur({ timeout: 1500 }); } catch (e) {} await attendre(pz, 450);
+  const h30 = await pz.evaluate(`(() => { const s = S.sessions.find((x) => (x.ts || x.id) === ${J(id)}); const i = document.querySelector('input[onchange*="duration"][onchange*="\\'apres\\'"]'); return { champ: i ? i.value : null, modifie: !!(s && s.cardio && s.cardio.duration) }; })()`);
+  t('B-COR22 COR-03d DEPUIS L\'HISTORIQUE : toucher la durée du cardio enregistré (45 min) sélectionne tout — taper « 30 » donne « 30 » dans le champ du détail (pas « 4530 »)', h30.champ === '30', J(h30));
+  t('B-COR22 COR-03z aucune erreur JavaScript pendant ces parcours', Z.erreurs.length === 0, J(Z.erreurs));
+  await Z.cx.close();
 };

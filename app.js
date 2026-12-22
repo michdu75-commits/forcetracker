@@ -191,6 +191,8 @@ function _kcalAvecSaisie(s){
 }
 /* L'éditeur de calories, UN SEUL pour les trois endroits (séance en cours, détail d'une séance, formulaire d'activité) — R2.
    o.k = `kcalBloc(...)` ou son équivalent d'affichage ; o.onSaisie = code d'un champ (`this.value`) ; o.onRetour = code du bouton « revenir ». */
+/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3) — la durée du cardio (feuille, détail d'historique) et la valeur de la montre (ce champ, partagé par la feuille, le détail d'historique et « Autre activité ») se SÉLECTIONNENT au toucher, comme les charges :
+   le même geste, `_peSel` (log.js), jamais une seconde copie (R2). Il n'ÉCRIT rien (seuls les `oninput` / `onchange` existants écrivent) et ne se rejoue pas à chaque chiffre (« 4 » puis « 5 » = « 45 », A09). */
 function _kcalEditeurHtml(o){
   const k=o&&o.k; if(!k||!(k.estimee>0||k.remplacee))return '';
   const man=(k.manuelle!=null)?k.manuelle:'';
@@ -201,7 +203,7 @@ function _kcalEditeurHtml(o){
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
       <span style="font-size:11.5px;color:var(--t2);flex:1;line-height:1.3;">Calories de ta montre <span style="color:var(--t3);">(activité seule, sans le repos)</span></span>
-      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onfocus="_peSel(this)" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
       <span style="font-size:11.5px;color:var(--t3);">kcal</span>
     </div>
     ${k.remplacee?`<button type="button" class="btn btn-bg2" style="margin-top:6px;padding:5px 10px;font-size:11.5px;" onclick="${o.onRetour}">↩︎ Revenir à l'estimation</button>`:''}
@@ -585,7 +587,7 @@ function renderCardioBlock(){
         ${['leger','modere','intense'].map(iv=>{const lbl=CARDIO_INTENSITES[iv];return`<button onclick="setCardioField('intensity','${iv}','${moment}')" style="flex:1;padding:6px 0;border-radius:8px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.intensity===iv?'var(--red)':'var(--bg2)'};color:${c.intensity===iv?'#fff':'var(--t2)'};">${lbl}</button>`;}).join('')}
         <div style="display:flex;align-items:center;gap:6px;margin-left:6px;">
           <label style="font-size:12px;color:var(--t2);white-space:nowrap;">Durée</label>
-          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" onfocus="_peSel(this)" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
           <span style="font-size:12px;color:var(--t3);">min</span>
         </div>
       </div>
