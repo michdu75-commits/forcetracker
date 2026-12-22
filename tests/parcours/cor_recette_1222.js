@@ -105,4 +105,92 @@ module.exports.ecran = async function ecran(t, b, PORT) {
 
   t('B-COR22 COR-01z aucune erreur JavaScript pendant ces parcours', X.erreurs.length === 0, J(X.erreurs));
   await X.cx.close();
+
+  /* ═══════════ COR-02 — cohérence calorique de la feuille cardio (T1-A2) ═══════════
+     Parcours de MICHEL (22/12) : tuile Cardio · Tapis · Modéré · 20 min · fermer · « Modifier » · 25 min → « 183 kcal » dans le résumé contre « 147 » dans l'estimation. Les ZONES lues sont toutes celles que la feuille montre : le résumé du titre, le badge du volet,
+     « Estimation FT », « Retenu » ; puis la valeur ENREGISTRÉE et le détail d'historique. L'attendu est calculé ICI, à la main, d'après la table de MET (jamais en rappelant la fonction qui affiche). */
+  const Y = await ouvrir(b, PORT, '__cor22b');
+  const py = Y.pg;
+  const attendu = (t_, i_, d_) => py.evaluate(`Math.round(CARDIO_MET[${J(t_)}][${J(i_)}] * (S.bw > 0 ? S.bw : 80) * ${d_} / 60)`);
+  const ZONES = `(() => { const norm = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+    const f = document.getElementById('log-cardio'); const txt = norm(f ? f.innerText : '');
+    const res = document.getElementById('cardio-summary'); const rt = norm(res ? res.textContent : '');
+    const row = f ? f.querySelector('div[style*="align-items:baseline"]') : null; const bt = norm(row ? row.innerText : '');
+    const premier = (re, s) => { const m = re.exec(s); return m ? +m[1] : null; };
+    return { resume: premier(/~\\s*(\\d+)\\s*kcal/, rt), badge: premier(/(?:~\\s*)?(\\d+)\\s*kcal/, bt), est: premier(/Estimation FT ≈ (\\d+) kcal/, txt), ret: premier(/Retenu (\\d+) kcal/, txt),
+      duree: (() => { const i = f ? f.querySelector('input[oninput*="duration"]') : null; return i ? i.value : null; })(), focus: (() => { const a = document.activeElement; return !!(a && a.getAttribute && /duration/.test(a.getAttribute('oninput') || '')); })() }; })()`;
+  const ouvrirSeul = async () => { await py.evaluate(`(async () => { S.wkt = null; S.sessions = []; goScreen('log'); try { renderLog(); } catch (e) {} await new Promise((r) => setTimeout(r, 350)); return true; })()`);
+    await py.locator('#la-cardio').click({ timeout: 3000 }); await attendre(py, 400); };
+  const choisir = async (txt) => { await py.locator('#log-cardio button', { hasText: new RegExp('^' + txt + '$', 'i') }).first().click({ timeout: 2500 }); await attendre(py, 150); };
+  const duree = async (n) => { await py.locator('#log-cardio input[oninput*="duration"]').first().fill(String(n)); await attendre(py, 250); };
+  const tout = (z, v) => z.resume === v && z.badge === v && z.est === v && z.ret === v;
+
+  /* ① le parcours EXACT de Michel */
+  await ouvrirSeul(); await choisir('Tapis'); await choisir('Modéré'); await duree(20);
+  const e25 = await attendu('tapis', 'modere', 25);
+  const z20 = await py.evaluate(ZONES);
+  await py.evaluate(`closeCardioSheet()`); await attendre(py, 300);
+  await py.locator('#log-cardio-bar [data-cardio-m="seul"]').click({ timeout: 3000 }); await attendre(py, 400);   // « Modifier »
+  await duree(25);
+  const z25 = await py.evaluate(ZONES);
+  t('B-COR22 COR-02a ⭐⭐⭐ PARCOURS DE MICHEL (tapis, modéré, 20 min → « Modifier » → 25 min) : le résumé, le badge, « Estimation FT » et « Retenu » disent TOUS la même valeur, celle de 25 min (attendu calculé à la main d\'après la table de MET) — avant : 183 contre 147',
+    z20.resume === (await attendu('tapis', 'modere', 20)) && tout(z25, e25), J({ z20, z25, e25 }));
+
+  /* ② l'intensité et le type, puis la durée */
+  await choisir('Intense'); const zi = await py.evaluate(ZONES); const ei = await attendu('tapis', 'intense', 25);
+  await duree(40); const zi2 = await py.evaluate(ZONES); const ei2 = await attendu('tapis', 'intense', 40);
+  await choisir('Vélo'); await duree(30); const zv = await py.evaluate(ZONES); const ev = await attendu('velo', 'intense', 30);
+  t('B-COR22 COR-02b ⭐⭐ intensité PUIS durée, activité PUIS durée : à chaque étape toutes les zones suivent (intense 25 → intense 40 → vélo intense 30)',
+    tout(zi, ei) && tout(zi2, ei2) && tout(zv, ev), J({ zi, ei, zi2, ei2, zv, ev }));
+
+  /* ③ la valeur de la montre : elle REMPLACE l'estimation (résumé, badge, retenu) ; l'estimation, elle, suit la durée */
+  const montre = async (v) => { const i = py.locator('#log-cardio .kcal-ed input').first(); try { await i.fill(v, { timeout: 2500 }); await i.blur({ timeout: 2500 }); } catch (e) { /* éditeur absent : le témoin le dira, jamais un plantage */ } await attendre(py, 350); };
+  await montre('300');
+  await duree(45); const zm = await py.evaluate(ZONES); const em = await attendu('velo', 'intense', 45);
+  t('B-COR22 COR-02c ⭐⭐⭐ avec une valeur de montre de 300 kcal, puis la durée changée à 45 min : le résumé, le badge et « Retenu » restent à 300 (la montre remplace l\'estimation) et « Estimation FT » passe à la valeur de 45 min — avant : elle restait figée à l\'ancienne durée',
+    zm.resume === 300 && zm.badge === 300 && zm.ret === 300 && zm.est === em, J({ zm, em }));
+  await montre('');
+  const zr = await py.evaluate(ZONES);
+  t('B-COR22 COR-02d valeur de montre effacée : retour à l\'estimation de 45 min dans TOUTES les zones', tout(zr, em), J({ zr, em }));
+
+  /* ④ la frappe chiffre par chiffre garde le focus et ne perd rien (la zone remplacée est HORS du champ de durée) ; la durée vide retire l'éditeur, la retaper le fait réapparaître */
+  const champ = py.locator('#log-cardio input[oninput*="duration"]').first();
+  await champ.fill(''); await attendre(py, 200);
+  const zvide = await py.evaluate(ZONES + `.ret === null`);
+  await champ.click(); await py.keyboard.type('2'); await attendre(py, 150); const f1 = await py.evaluate(ZONES);
+  await py.keyboard.type('5'); await attendre(py, 150); const f2 = await py.evaluate(ZONES); const ef2 = await attendu('velo', 'intense', 25);
+  t('B-COR22 COR-02e ⭐⭐ durée vidée : plus d\'éditeur de calories ; retapée chiffre par chiffre (« 2 » puis « 5 »), le focus reste dans le champ à chaque frappe, rien n\'est perdu, et l\'estimation de 25 min apparaît dans toutes les zones',
+    zvide === true && f1.focus === true && f1.duree === '2' && f2.focus === true && f2.duree === '25' && tout(f2, ef2), J({ zvide, f1, f2, ef2 }));
+
+  /* ⑤ la valeur ENREGISTRÉE et le détail d'historique */
+  await py.locator('#cardio-save-btn').click({ timeout: 2500 }); await attendre(py, 1100);
+  const sauve = await py.evaluate(`(() => { const s = S.sessions[0] || {}; return { n: S.sessions.length, calories: s.calories, total: s.calData && s.calData.total, est: s.cardio && s.cardio.kcalEst, duree: s.cardio && s.cardio.duration, id: s.ts || s.id }; })()`);
+  t('B-COR22 COR-02f ⭐⭐ la séance cardio ENREGISTRÉE porte la valeur affichée (vélo intense 25 min) : calories, total des calories et estimation figée du bloc sont identiques',
+    sauve.n === 1 && sauve.duree === 25 && sauve.calories === ef2 && sauve.total === ef2 && sauve.est === ef2, J({ sauve, ef2 }));
+  await py.evaluate(`document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'))`);
+  await py.evaluate(`(async () => { goScreen('progress'); await new Promise((r) => setTimeout(r, 300)); openSessDetail(${J(sauve.id)}); await new Promise((r) => setTimeout(r, 600)); return true; })()`);
+  const detail = await py.evaluate(`(() => { const norm = (s) => (s || '').replace(/\\s+/g, ' ').trim(); const el = document.getElementById('sd-content') || document.querySelector('#ov-sess .modal') || document.body; const txt = norm(el.innerText);
+    const p = (re) => { const m = re.exec(txt); return m ? +m[1] : null; }; return { total: p(/~(\\d+) kcal au total/), est: p(/Estimation FT ≈ (\\d+) kcal/), ret: p(/Retenu (\\d+) kcal/) }; })()`);
+  t('B-COR22 COR-02g le détail d\'historique de cette séance dit la même chose : total, « Estimation FT » et « Retenu » = la valeur enregistrée', detail.total === ef2 && detail.est === ef2 && detail.ret === ef2, J({ detail, ef2 }));
+  /* modification depuis l'historique : la durée change, toutes les zones du détail suivent (ce chemin redessine déjà : garde de non-régression) */
+  await py.evaluate(`(async () => { const i = document.querySelector(${J('input[onchange*="duration"][onchange*="\'apres\'"]')}); if (i) { i.value = '35'; i.dispatchEvent(new Event('change', { bubbles: true })); } await new Promise((r) => setTimeout(r, 400)); return true; })()`);
+  const detail2 = await py.evaluate(`(() => { const norm = (s) => (s || '').replace(/\\s+/g, ' ').trim(); const el = document.getElementById('sd-content') || document.querySelector('#ov-sess .modal') || document.body; const txt = norm(el.innerText);
+    const p = (re) => { const m = re.exec(txt); return m ? +m[1] : null; }; return { total: p(/~(\\d+) kcal au total/), est: p(/Estimation FT ≈ (\\d+) kcal/), ret: p(/Retenu (\\d+) kcal/) }; })()`);
+  const ev35 = await attendu('velo', 'intense', 35);
+  t('B-COR22 COR-02h modification de la durée DEPUIS L\'HISTORIQUE (25 → 35 min) : total, « Estimation FT » et « Retenu » du détail passent à la valeur de 35 min', detail2.total === ev35 && detail2.est === ev35 && detail2.ret === ev35, J({ detail2, ev35 }));
+
+  /* ⑥ cardio dans une séance de MUSCULATION (« avant » 10 min + « après » 15 → 20 min) : le total du résumé est la somme, l'éditeur du moment ouvert suit sa durée */
+  await py.evaluate(`document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'))`);
+  await py.evaluate(`(async () => { S.sessions = []; S.wkt = { date: today(), startHour: 10, startTs: Date.now() - 900000, exs: [{ name: 'Squat à la Barre', sets: [{ kg: 60, reps: 8, type: 'N', done: true, at: 90 }] }] }; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 450)); return true; })()`);
+  await py.locator('#log-cardio-bar [data-cardio-m="avant"]').click({ timeout: 3000 }); await attendre(py, 350);
+  await choisir('Tapis'); await choisir('Modéré'); await duree(10);
+  await py.evaluate(`closeCardioSheet()`); await attendre(py, 250);
+  await py.locator('#log-cardio-bar [data-cardio-m="apres"]').click({ timeout: 3000 }); await attendre(py, 350);
+  await choisir('Tapis'); await choisir('Modéré'); await duree(15); await duree(20);
+  const zma = await py.evaluate(ZONES); const ea = await attendu('tapis', 'modere', 20), eb = await attendu('tapis', 'modere', 10);
+  t('B-COR22 COR-02i ⭐⭐ séance de musculation, cardio « avant » 10 min + « après » 15 → 20 min : le résumé du titre est la SOMME des deux moments, « Estimation FT » et « Retenu » du moment ouvert sont ceux de 20 min — avant : le détail restait à la valeur de 15 min',
+    zma.resume === ea + eb && zma.est === ea && zma.ret === ea && zma.badge === ea, J({ zma, ea, eb }));
+
+  t('B-COR22 COR-02z aucune erreur JavaScript pendant ces parcours', Y.erreurs.length === 0, J(Y.erreurs));
+  await Y.cx.close();
 };

@@ -486,6 +486,7 @@ function _updateCardioSummary(){
     el.textContent=_cardioSeul?_cardioResumeSeul():(oui?_cardioResume():'pendant la séance');
     el.style.color=oui?'var(--green)':'var(--t3)';
   }
+  _cardioMajKcal();   // COR-02 : le badge et « Estimation FT / Retenu » suivent la durée tapée (zones hors du champ de durée : son focus est gardé)
   _renderBarreCardio();   // la barre (hors de la feuille : aucun risque pour le focus de la durée) montre la durée saisie en direct
   // Le bouton de la feuille est TOUJOURS visible (jamais sous le pli) ; en cardio seul il s'éteint (opacité) tant qu'aucune durée n'est saisie — sans re-render → focus gardé.
   // ⚠️ ft-v785 — ici on lisait `c.duration`, une variable qui n'existe PAS dans cette fonction : chaque chiffre tapé levait une erreur qui interrompait la suite de setCardioField()
@@ -542,6 +543,22 @@ function _renderBarreCardio(){
   bar.className='on';
   bar.innerHTML=un('avant','🔥','Avant',blk('cardioAvant'))+un('apres','🧊','Après',blk('cardio'));
 }
+/* 🏃 COR-02 (recette iPhone du 22/12/2026, T1-A2 — parcours de Michel : tapis, modéré, 20 min, « Modifier », 25 min → 183 kcal dans le résumé, 147 dans « Estimation FT / Retenu ») — LES DEUX ZONES DE CALORIES DE LA FEUILLE (le badge « ~N kcal » du titre et l'éditeur
+   « Estimation FT · Retenu · calories de la montre ») ont UN SEUL AUTEUR, `_cardioKcalVues`, appelé par le rendu complet ET par la mise à jour en direct de la durée. Avant : la durée tapée ne rafraîchissait que le résumé (pour garder le focus de son champ, qui est DANS la
+   feuille), donc l'estimation figée à 20 min restait affichée à côté d'un résumé à 25 min. Ces deux zones sont hors du champ de durée : les remplacer ne détruit pas son focus. ⛔ Rien n'est recalculé ici : on LIT `kcalBloc`, le même moteur que le résumé et l'enregistrement. */
+function _cardioKcalVues(c,moment){
+  const kb=kcalBloc(c&&+c.duration>0?c:null), k=kb.retenue;
+  return{
+    badge:(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:'',
+    editeur:(c&&+c.duration>0)?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''
+  };
+}
+function _cardioMajKcal(){
+  const b=document.getElementById('cardio-kcal-badge'), e=document.getElementById('cardio-kcal-ed');
+  if(!b||!e||!S.wkt)return;
+  const v=_cardioKcalVues(_cardioObj(_cardioMoment,false),_cardioMoment);
+  b.innerHTML=v.badge; e.innerHTML=v.editeur;
+}
 function renderCardioBlock(){
   _renderBarreCardio();
   const ov=document.getElementById('ov-cardio'), el=document.getElementById('log-cardio');
@@ -554,13 +571,12 @@ function renderCardioBlock(){
   // avec le cardio de fin de séance.
   const volet=(moment,titre,aide)=>{
     const c=_cardioObj(moment,false)||{type:'elliptique',intensity:'modere',duration:0};
-    const kb=kcalBloc(c.duration?c:null);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation
-    const k=kb.retenue;
+    const vues=_cardioKcalVues(c,moment);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation (COR-02 : un seul auteur de ces deux zones, rendu ET mise à jour en direct)
     return `<div style="margin-top:10px;">
       <div style="display:flex;align-items:baseline;gap:7px;margin-bottom:6px;">
         <span style="font-size:12.5px;font-weight:700;color:var(--t1);">${titre}</span>
         <span style="font-size:11px;color:var(--t3);flex:1;">${aide}</span>
-        ${(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:''}
+        <span id="cardio-kcal-badge" style="display:contents;">${vues.badge}</span>
       </div>
       <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
         ${types.map(t=>`<button onclick="setCardioField('type','${t}','${moment}')" style="flex-shrink:0;padding:5px 11px;border-radius:20px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.type===t?'var(--red)':'var(--bg2)'};color:${c.type===t?'#fff':'var(--t2)'};">${CARDIO_LABELS[t]}</button>`).join('')}
@@ -573,7 +589,7 @@ function renderCardioBlock(){
           <span style="font-size:12px;color:var(--t3);">min</span>
         </div>
       </div>
-      ${c.duration?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''}
+      <div id="cardio-kcal-ed">${vues.editeur}</div>
     </div>`;
   };
   const m=_cardioMoment, seul=_cardioSeul;

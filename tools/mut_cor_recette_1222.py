@@ -28,6 +28,19 @@ MUT = [
      [(AP, "function _cardioMusc(){ return !!(S.wkt&&S.wkt.exs&&S.wkt.exs.length); }", "function _cardioMusc(){ return !!S.wkt; }")], G('COR-01e', 'COR-01h'), 'CIBLE'),
     ('M04 [negatif] un commentaire du correctif COR-01 est reformule — rien ne doit rougir',
      [(LG, "/* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5) — LA BARRE", "/* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5, reformule) — LA BARRE")], [], 'NEGATIF'),
+    # ─── COR-02 : les zones de calories de la feuille suivent la duree tapee ───
+    ('M05 [COR-02] la duree tapee ne rafraichit plus les zones de calories (retour du defaut 183 contre 147)',
+     [(AP, "  _cardioMajKcal();   // COR-02 :", "  // _cardioMajKcal();   // COR-02 :")], G('COR-02a', 'COR-02b', 'COR-02c', 'COR-02e', 'COR-02i'), 'CIBLE'),
+    ('M06 [COR-02] la mise a jour en direct ne rafraichit que l\'editeur (« Estimation FT / Retenu »), pas le badge « ~N kcal » du volet',
+     [(AP, "  b.innerHTML=v.badge; e.innerHTML=v.editeur;", "  e.innerHTML=v.editeur;")], G('COR-02a', 'COR-02b', 'COR-02e'), 'CIBLE'),
+    ('M07 [COR-02] la mise a jour en direct ne rafraichit que le badge, pas l\'editeur (« Estimation FT / Retenu » reste fige)',
+     [(AP, "  b.innerHTML=v.badge; e.innerHTML=v.editeur;", "  b.innerHTML=v.badge;")], G('COR-02a', 'COR-02c', 'COR-02e', 'COR-02i'), 'CIBLE'),
+    ('M08 [COR-02, deguisee] la mise a jour en direct lit TOUJOURS le moment « avant » (le mauvais bloc quand on edite « apres » / le cardio seul)',
+     [(AP, "  const v=_cardioKcalVues(_cardioObj(_cardioMoment,false),_cardioMoment);", "  const v=_cardioKcalVues(_cardioObj('avant',false),_cardioMoment);")], G('COR-02a', 'COR-02e', 'COR-02i'), 'CIBLE'),
+    ('M09 [COR-02] la mise a jour en direct redessine TOUTE la feuille (le champ de duree est detruit : focus perdu a chaque chiffre — le defaut que le « ne pas re-render » evitait)',
+     [(AP, "  _cardioMajKcal();   // COR-02 :", "  renderCardioBlock();   // COR-02 :")], G('COR-02e'), 'CIBLE'),
+    ('M10 [negatif] un commentaire du correctif COR-02 est reformule — rien ne doit rougir',
+     [(AP, "/* 🏃 COR-02 (recette iPhone du 22/12/2026, T1-A2", "/* 🏃 COR-02 (recette iPhone du 22/12/2026, reformule, T1-A2")], [], 'NEGATIF'),
 ]
 
 
