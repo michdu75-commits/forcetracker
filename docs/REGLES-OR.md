@@ -588,3 +588,45 @@ Le dépôt reste la mémoire **du code** : le journal de partage (*qui travaille
 `D-xxx`, `BUGS.md` (les **familles** de bugs et leurs leçons), les fichiers de chantier. **L'état d'un ticket se lit dans le
 registre et se cite par son ID — il ne se recopie pas** (**R2** : deux endroits qui portent la même information finissent par
 diverger).
+
+---
+
+**20. 📨 UN SEUL RAPPORT — N°1 EST L'UNIQUE POINT DE REMONTÉE.**
+
+*Consigne permanente de Michel, 22/12/2026 : « réduire le nombre d'échanges et de copier-coller nécessaires entre Michel et GPT »,
+« sans diminuer le niveau d'exigence, de contrôle ou de traçabilité ». Elle complète sa consigne du même jour (moins d'échanges
+intermédiaires, pas de confirmation redemandée pour une décision déjà actée).*
+
+### ① COORDINATION INTERNE
+- N°1 travaille avec N°2, N°3 et les autres intervenants concernés ; **ils lui rendent leurs rapports** (et non à Michel).
+- Il **attend l'ensemble** des vérifications, contre-vérifications et confirmations requises.
+- Il **fait traiter les anomalies et les désaccords avant** de produire le rapport final.
+
+### ② LE RAPPORT UNIQUE
+Aucun rapport intermédiaire à transmettre à GPT. Le rapport consolidé contient, dans cet ordre libre mais **au complet** :
+travaux réalisés · résultats des tests et preuves · **conclusion de chaque contrôleur** · anomalies détectées et leur résolution ·
+réserves restantes · **verdict GO ou NO GO** · décisions attendues de Michel ou de GPT.
+
+**Un seul PDF consolidé par livraison** (validé par Michel, 22/12/2026). Il **ne supprime aucune preuve technique
+individuelle** : journaux de passes, rapports des contrôleurs, empreintes et scripts restent conservés et référencés.
+La règle s'applique **immédiatement**.
+
+### ③ EXCEPTIONS — LES SEULES INTERRUPTIONS
+Un **blocage**, un **risque important** (données, sécurité) ou une **décision** qui exige Michel ou GPT : décision fonctionnelle
+nouvelle · contradiction avec une décision existante · autorisation de push, de publication ou de déploiement.
+
+### ④ TRAÇABILITÉ
+Le rapport consolidé est consigné dans le **registre existant sur Google Drive** (#19), avec les références aux preuves et aux
+rapports originaux (identifiant Drive, empreinte SHA-256 quand c'est un fichier). ⚠️ Si l'outil ne peut pas écrire dans le fichier
+existant (#18, #19), **le dire** et fournir une nouvelle version ou le bloc prêt à reporter — jamais prétendre l'avoir écrit.
+
+### ⑤ IMPÉRATIFS
+- ⛔ **Une absence de réponse n'est JAMAIS une validation** : un contrôle requis non rendu → **NO GO** ou « en attente », jamais GO.
+- ⛔ **L'indépendance des contrôleurs ne change pas** : leur verdict est transmis **tel quel**, les désaccords sont montrés, leur
+  rapport original est référencé ; Michel peut toujours les interroger directement, et ils lui répondent.
+- ⛔ **Aucune autorisation existante n'est contournée** (push, fusion, mise en production).
+- ⛔ **Un verdict GO technique n'est pas une autorisation de déploiement.**
+
+### ↪️ CE QUE CETTE RÈGLE REMPLACE (R30)
+La consigne du 13/09/2026 « un PDF pour GPT à chaque livraison » : le PDF pour GPT est désormais celui du **rapport consolidé**,
+pas un par étape. La règle **#14** (un PDF à chaque fin de session) est inchangée.
