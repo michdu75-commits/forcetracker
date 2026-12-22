@@ -547,6 +547,10 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
+  /* 🏃 POINT ROUGE sur SÉANCE (CARDIO A, GO de Michel du 20/12/2026, règle d'or #11, point 2) — une 4ᵉ tuile « Cardio » (séance exclusivement cardio, UN SEUL bouton qui enregistre) et, pendant une séance de musculation,
+     « ＋ Cardio avant » / « ＋ Cardio après » COLLÉS EN HAUT de l'écran. ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⚖️ UNE POP-UP COURTE (v82) — elle se mérite : UN REPÈRE A BOUGÉ (la rangée « Cardio · optionnel » du bas de l'écran
+     et le bouton « ✓ C'est noté » n'existent plus). La pop-up ANNONCE, l'aide EXPLIQUE (R25). */
+  {id:'cardio-tuile-barre', screen:'log', desc:'Nouveau : une tuile <b>« Cardio »</b> sur l\'écran Séance — une séance <b>100 % cardio</b>, un <b>seul bouton</b> qui enregistre. Et pendant une séance de musculation, <b>« ＋ Cardio avant »</b> et <b>« ＋ Cardio après »</b> restent <b>collés en haut</b> de l\'écran, même quand tu défiles. La rangée « Cardio » du bas de l\'écran et le bouton « C\'est noté » n\'existent plus.'},
   /* 🔁 POINT ROUGE sur SÉANCE (ft-v1277, E21 `SEANCE-V4-REPRISE-01`, GO de Michel du 06/12/2026, règle d'or #11, point 2) — les charges non prescrites se remplissent avec la dernière fois (B1), « Remplacer » un programme garde l'historique (B2), « 24 kg par haltère » ne se lit plus en silence comme un total (B3).
      ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⛔ PAS DE POP-UP (R25), et c'est argumenté : rien n'est à faire, aucun repère n'a bougé (même écran, mêmes boutons) ; la seule nouveauté VISIBLE est une ligne discrète sous l'exercice. La pop-up ANNONCE, l'aide EXPLIQUE.
      ⚠️ CE QUI N'EST PAS ANNONCÉ, EXPRÈS : le format des séances de Milo (`fmt:2`) — le Worker qui l'écrit n'est pas publié (publication séparée) ; annoncer une chose qui n'arrive pas est le défaut que cette règle empêche. */
@@ -945,6 +949,9 @@ const NEW_FEATURES=[
 // ✅ v46/47/48 = les 3 features ex-testeurs (« maxi » · calories manuelles · objectif recomposition)
 //    OUVERTES À TOUT LE MONDE (ft-v623, décision Michel) + red dots reps-maxi/manual-kcal/goal-recomp réactivés.
 const WHATS_NEW=[
+  /* 🏃 v82 — CARDIO A (GO de Michel du 20/12/2026). ⚖️ ELLE SE MÉRITE : UN REPÈRE A BOUGÉ — le cardio ne s'ouvre plus par une rangée en bas de l'écran Séance : il a sa TUILE, et pendant une séance de musculation
+     « ＋ Cardio avant / après » sont COLLÉS EN HAUT. 3 lignes (R25) ; l'aide « ? », l'aide détaillée et la diapo du Guide EXPLIQUENT. ⚠️ NUMÉRO À RECONFIRMER À LA PUBLICATION (d'autres lots peuvent poser le leur). */
+  {v:82, ic:'🏃', t:'Cardio : une tuile, et deux accès en haut', d:'① Une tuile <b>« Cardio »</b> sur l\'écran Séance : une séance <b>100 % cardio</b>, avec <b>un seul bouton</b> qui enregistre. ② Pendant une séance de musculation, <b>« ＋ Cardio avant »</b> et <b>« ＋ Cardio après »</b> restent <b>collés en haut</b> de l\'écran, même quand tu défiles. ③ L\'ancienne rangée « Cardio » du bas et « ✓ C\'est noté » n\'existent plus.'},
   /* 🔄 v81 — SÉANCE V4 (arbitrage de Michel du 22/11/2026 : pop-up OUI, courte). ⚖️ ELLE SE MÉRITE : un REPÈRE A BOUGÉ — la mise à jour ne se recharge plus toute seule (elle se PROPOSE sur l'Accueil) et le bandeau du haut
      (logo, partage, Sheets) ne reste que sur l'Accueil. Les autres changements (reprise d'un jour de programme, charge vide ≠ 0, « Supprimer une série… ») ne demandent rien à la personne : points rouges + aide seulement.
      La pop-up ANNONCE, l'aide EXPLIQUE (R25) : 4 lignes. */
