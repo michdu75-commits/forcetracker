@@ -29,7 +29,7 @@ du Gardien de sécurité qui agit **à l'entrée**). Détail : `docs/MOTEUR-RAIS
 ## Cas recensés
 
 ### PB-001 — Milo transforme une déduction en souvenir utilisateur *(2026-07-23, corrigé `ft-v589`)*
-- **Symptôme** : sur « j'ai eu un accident de moto », Milo répond « je vois ça dans tes antécédents,
+- **Symptôme** : sur « j'ai eu un accident », Milo répond « je vois ça dans tes antécédents,
   c'était il y a quelques années d'après ce que je sais ». L'utilisateur n'a **jamais** dit « il y a
   quelques années » — Milo l'a **inventé**, puis l'avait **stocké en mémoire** et le citait comme un
   fait confié.

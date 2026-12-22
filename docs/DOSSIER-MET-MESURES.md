@@ -20,7 +20,7 @@
 kcal = MET × 3,5 × poids(kg) / 200 × durée(min)
 ```
 
-Soit, pour un homme de **84,95 kg** : **1,487 kcal par minute et par point de MET**.
+Soit, pour une personne de **85 kg** : **1,49 kcal par minute et par point de MET**.
 
 Elle a l'air simple. Elle demande trois choses, et **deux d'entre elles sont des pièges** :
 
@@ -289,7 +289,7 @@ la réalité est 64.
   6 à 8.
 - **Aucune de ces données n'est de la calorimétrie indirecte.** La montre est une référence de
   travail, pas une vérité. L'accord entre elle et le Compendium est rassurant, il n'est pas une preuve.
-- **Tout vient d'une seule personne** (homme, 48 ans, 84,95 kg, 180 cm). Rien ne dit que les facteurs
+- **Tout vient d'une seule personne** (un homme, un seul gabarit). Rien ne dit que les facteurs
   se transposent.
 
 ---

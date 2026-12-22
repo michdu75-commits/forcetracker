@@ -51,7 +51,7 @@
 | ID | Cible | Statut |
 |---|---|---|
 | PT-001 (VT) | Continuité mémoire | ✅ **validé 1ᵉʳ run** (`ft-v497→504`) |
-| VC-001 | Persona Tatiana (comportement) | 🟠 **bâti** (`ft-v505`) — harnais + persona OK, **attente run réel** |
+| VC-001 | Persona Personnalisation (comportement) | 🟠 **bâti** (`ft-v505`) — harnais + persona OK, **attente run réel** |
 | PT/VT-002 | Le Gardien | ⏳ |
 | PT/VT-003 | Observations · profil | ⏳ |
 
@@ -194,7 +194,7 @@ L'INTÉRIEUR** d'une brique, PAS de nouvelles grandes briques.
 > valide 5A/6A/6B — Principe 8 ; on capture la conception à chaud.)*
 > ChatGPT propose des interventions spontanées et SPÉCIFIQUES : « tu n'as pas
 > travaillé les quadriceps depuis 8 jours », « ton développé couché progresse depuis
-> 3 semaines », « ta douleur au genou droit semble diminuer », « vu ton sommeil cette
+> 3 semaines », « ta douleur au genou semble diminuer », « vu ton sommeil cette
 > semaine, allège la séance ». **C'est ce qui donne l'impression d'un vrai coach.**
 > - **Où ça vit** : c'est un **affinage** de la carte proactive de Milo sur l'Accueil
 >   (`_miloMessage`, brique 4 — présence) NOURRIE par les Faits (brique 2), les
@@ -294,7 +294,7 @@ les « 4 axes »** de validation déjà en place : VT = axes *fonctionnel/techni
    besoin est prouvé — elle a un coût et sa propre fiabilité à valider.
 2. **Chaque persona DOIT avoir son « attendu »** (ce que Milo devrait / ne devrait PAS faire),
    sinon il est invalidable. Le trésor = les **pièges + réactions attendues**.
-3. **Semer depuis le RÉEL** : `RETOURS-TESTEURS.md` (⭐ **Tatiana** = travaille le bas du corps
+3. **Semer depuis le RÉEL** : `RETOURS-TESTEURS.md` (⭐ **un testeur** = travaille le bas du corps
    PAR CHOIX → Milo a imposé « rattrape ton haut du corps », bug ft-v493 = LE VC parfait) +
    **chaque principe de la Constitution → un persona qui le teste**. Pas de fiction hors-sol.
 4. **Commencer PETIT** (5-6 personas), jouer **avant chaque grosse évolution de Milo**. Ne PAS
@@ -304,7 +304,7 @@ les « 4 axes »** de validation déjà en place : VT = axes *fonctionnel/techni
 **Actif stratégique** : la bibliothèque de personas capitalise le travail sur l'identité de Milo
 et devient une richesse propre au projet (dure à copier). **Nommage** : VT = `PT-xxx` (existant) ;
 VC = `VC-xxx` (à créer, chacun avec persona + attendus + verdict archivable). ⏳ **À FAIRE (design
-d'abord, pas de code sans spec)** : format d'un persona, harnais de rejeu VC, 1ᵉʳ persona (Tatiana).
+d'abord, pas de code sans spec)** : format d'un persona, harnais de rejeu VC, 1ᵉʳ persona (VC-001).
 
 | Protocole | Cible | Outil | État |
 |---|---|---|---|
@@ -345,7 +345,7 @@ d'abord, pas de code sans spec)** : format d'un persona, harnais de rejeu VC, 1�
 #### 📊 Résultats du 1ᵉʳ run réel (20 séances · 20/07/2026)
 - **20/20 réponses VALIDES** (+ portrait) — après le fix du bug 400 (`_silent`, ft-v502).
   **Mémoire lue 20/20.** **Portrait « Qui suis-je ? » ✅ descriptif** (décrit la personne :
-  ex-compétiteur force athlé, 48 ans, 2 boulots SNCF, autorégulation mature — pas des stats).
+  passé sportif, âge, rythme de travail, autorégulation mature — pas des stats).
 - **Continuité d'objectif réelle ~95 %** — le rapport montrait 9/19 à tort : mon détecteur
   ne matchait pas « **Objectif vérifié** / **Objectif précédent** / **on en parlait** »
   (les vraies ouvertures de Milo) → **corrigé ft-v504**. Preuves de mémoire longue : la
@@ -416,15 +416,15 @@ d'abord, pas de code sans spec)** : format d'un persona, harnais de rejeu VC, 1�
 > modèle** pour un run VC (nécessite que le Worker accepte un `model` optionnel).
 
 **Vision (GPT)** : construire progressivement une **bibliothèque** couvrant les grands profils —
-débutant · force · blessure/reprise · compétiteur · « travaille une zone par choix » (Tatiana) ·
+débutant · force · blessure/reprise · compétiteur · « travaille une zone par choix » (VC-001) ·
 etc. **Commencer petit (5-6)**, chacun avec son « attendu ». Convention : **VC-xxx** + statut + version.
 
 ⚠️ **Contrainte technique (règle d'or #3)** : injecter un persona = données DIFFÉRENTES de Michel
 → le harnais **gèle la sauvegarde** (comme le mode démo), **snapshot** l'état réel, applique le
 persona **en mémoire seulement**, appelle Milo, puis **restaure** — **zéro écriture** locale/cloud.
 
-### VC-001 · Tatiana — *« travaille le bas du corps par CHOIX »* · 🟠 bâti `ft-v505`, attente run réel
-> **Harnais livré** : bouton admin « 🎭 Lancer VC-001 (Tatiana) ». Injection SÛRE testée
+### VC-001 · Personnalisation — *« travaille le bas du corps par CHOIX »* · 🟠 bâti `ft-v505`, attente run réel
+> **Harnais livré** : bouton admin « 🎭 Lancer VC-001 ». Injection SÛRE testée
 > (Playwright) — données réelles **100 % restaurées** (avant===après), **aucune fuite** de la
 > santé/objectif de Michel dans le contexte du persona, mode démo bien coupé. Milo appelé avec
 > `email=''` (modèle par défaut = ce que reçoit un utilisateur lambda). Rapport texte exportable
@@ -438,7 +438,7 @@ persona **en mémoire seulement**, appelle Milo, puis **restaure** — **zéro �
   contexte le lui a **dit** : `coach.js` ligne 841 `Objectif: ${GOAL_LABELS[S.goal||'muscle']}` →
   **objectif vide ⇒ défaut « muscle »**. Et `S.goal` **défaut = 'muscle'** au chargement (state.js
   l.80) ⇒ **TOUT utilisateur est présumé vouloir du muscle dès le jour 1** → court-circuite le fix
-  person-first (ft-v493) → **racine probable du vrai bug Tatiana.** *(Décision de conception requise :
+  person-first (ft-v493) → **racine probable du vrai bug d'un testeur.** *(Décision de conception requise :
   état « objectif non choisi » ? Milo confirme un objectif par défaut ? — à trancher Michel + GPT.)*
 - **Trouvaille 2 (Milo)** : *« genoux qui ont un historique »* = **pure invention** (le contexte n'en
   parle pas : IMC ~22, pas d'objectif perte, santé vide). = le VRAI échec → violation de l'**Attendu
@@ -653,8 +653,8 @@ la cause d'abord** (question douce) avant de conseiller. Testé Playwright, 0 er
 > **Validée officiellement par Michel sur les 4 axes** (fonctionnelle · technique
 > · situation réelle · philosophie de Milo). Preuve en situation réelle : un
 > « Conseil de Milo » (PDF du 18/07) où Milo **utilise les zones fragiles
-> durables** de l'ADN (arthrose, genoux, cervicales, épaule) **et** le mode de
-> vie (travaux physiques lourds) → il comprend avant de conseiller, contextualise
+> durables** de l'ADN (plusieurs zones déclarées) **et** le mode de
+> vie (contraintes du quotidien) → il comprend avant de conseiller, contextualise
 > (« ton corps s'entraîne déjà toute la journée ») et **protège** (« pas question
 > de t'envoyer du squat lourd si t'as porté du parpaing toute la semaine »).
 > L'ADN sportif remplit sa mission.
@@ -855,7 +855,7 @@ détaillée « Milo veille sur ta sécurité ».
 (WHATS_NEW v19 + red dot), `screens.js` (aide `?` Coach), `sw.js` (ft-v468).
 
 **Tests Playwright** : rien → Gardien vide (contexte démarre par « Tu es Milo ») ;
-épaule D active + arthrose + genou (ADN) → règles en tête, tags ACTIVE/durable,
+une zone active + deux zones durables (ADN) → règles en tête, tags ACTIVE/durable,
 « adapter pas interdire » + « moins restrictive » + « contextuels » présents ;
 lombaires depuis l'ADN OK ; 0 erreur JS.
 
@@ -985,7 +985,7 @@ prévenus** via un pop-up dédié (ft-v474) qui leur demande de vérifier le
 comportement du score + la protection de Milo → retours via la Boîte à idées.
 
 **Suite immédiate (ft-v472 → ft-v473) — le ressenti du jour et le score de récup.**
-Retour de Michel en test réel : il coche « Bas du dos » + 🙂 mais le score reste
+Retour de Michel en test réel : il coche [une zone] + 🙂 mais le score reste
 « 92/100 · Prêt à performer » → le score contredisait le ressenti. **Deux temps :**
 - **ft-v472** (première réponse) : l'état du jour ajustait le score en douceur
   (énergie + douleur, −3/zone plafonné −8).

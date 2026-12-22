@@ -111,7 +111,7 @@ valable.
 | **effacement CONTINU, fin de la « marche de midi »** | `ft-v671` | 30/07/2026 | *« le score faisait +7 points d'un coup à 12 h 01 (mesuré : 55 → 62) »*. Effacement continu sur **36 h**. ⚠️ **C'est là que la falaise actuelle est née** : le barème bascule du régime « pénalité » au régime « bonus » à une frontière nette. |
 | **plafond 30 → 38 · 36 h → 48 h** | `ft-v718` | ~02/08/2026 | Michel : *« le prêt à performer déconne, il est trop optimiste »*. **Mesuré sur 10 profils types** : *« bien dormi + 24 séries de squat hier → 77, Bonne récup »*. C'est la seule constante du lot dont le changement a été **mesuré avant et après**. |
 | **courbe de sommeil continue** | `ft-v718` | ~02/08/2026 | *« 6 h 54 → 53, 7 h 00 → 77 : 24 points pour six minutes de sommeil »*. |
-| **plafond atteignable affiché** | `ft-v952` | 21/08/2026 | Michel : *« il faudrait rajouter la donnée où on arrive à 100 (bon sauf moi qui suis fumeur) »*. |
+| **plafond atteignable affiché** | `ft-v952` | 21/08/2026 | Michel : *« il faudrait rajouter la donnée où on arrive à 100 (bon sauf moi […]) »*. |
 
 **⭐ Ce que cette archéologie apprend, et qui compte plus que les nombres** : **onze des treize
 constantes datent du même week-end (06/07/2026) et n'ont jamais été mesurées.** Les deux qui
@@ -188,7 +188,7 @@ est en dessous de ~3,5 séries est aplati sur la même valeur*.
 | profil | score | détail |
 |---|---|---|
 | **A** 22 ans débutant · 8 h · 10 séries | **73** | Sommeil 84 · Séance −11 |
-| **B** 48 ans confirmé · 7 h · 15 séries | **57** | Sommeil 73 · Séance −13 · Âge −3 |
+| **B** 40-49 ans confirmé · 7 h · 15 séries | **57** | Sommeil 73 · Séance −13 · Âge −3 |
 | **C** 65 ans entraîné · 8 h · 8 séries | **68** | Sommeil 84 · Séance −7 · Âge −9 |
 | **D** 30 ans F · règles · 5 h qualité 1 · 6 séries | **11** | Sommeil 27 · Séance −6 · Cycle −10 |
 | **E** 45 min tapis modéré | **75** | Sommeil 79 · Séance **−4** |
@@ -257,7 +257,7 @@ discrimine.***
 | non-fumeur / fumeur | 67 / 63 | — |
 
 Plafond réellement atteignable (9 h, qualité 4, aucune séance) :
-**25 ans non-fumeur → 100 · 48 ans fumeur → 93 · 65 ans fumeur → 87.**
+**25 ans non-fumeur → 100 · 40-49 ans fumeur → 93 · 65 ans fumeur → 87.**
 
 **Le facteur niveau ne vaut que 4 points d'écart** entre un débutant et un confirmé sur la même
 séance. Le débat du §9 du brief (« est-il défendable qu'un confirmé subisse 15 % de moins ? »)
@@ -716,7 +716,7 @@ aucune trace : il est écrit ici, à côté des constantes, et figé par des té
 | | ce que le plafond écrase | ce que ça coûte à Michel | décision |
 |---|---|---|---|
 | **Pénalité (38)** | 60 séries pèsent **102** en brut, on en montre 38 | **3 points sur 3 séances** ; sa plus grosse fait 24 séries. Le porter à 50 laisse **58 journées sur 60 inchangées** et fait descendre son plancher de 42 à 38 | **gardé** |
-| **FC au repos (−8)** | **+20 bpm (une grippe) = +6 bpm** ; le brut donnerait −36 | **ZÉRO journée changée sur 60** — son écart réel va de **+4 à −3 bpm**, et il n'a que **6 jours** de FC mesurés | **gardé** |
+| **FC au repos (−8)** | **+20 bpm (une grippe) = +6 bpm** ; le brut donnerait −36 | **ZÉRO journée changée sur 60** — l'écart réel mesuré reste de **quelques bpm**, et il n'y a que **6 jours** de FC mesurés | **gardé** |
 
 **⭐ Trois raisons, dans l'ordre où elles ont pesé :**
 

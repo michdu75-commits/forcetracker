@@ -172,4 +172,4 @@ appliqué à une assiette est une fausse précision qui se trompe de 28 % sans j
 **Ce qui pourrait en sortir, si le besoin se confirme** : un rappel **« pèse cru »** au scan d'un
 féculent — parce qu'un code-barres donne les valeurs du **produit sec** alors qu'on pèse souvent dans
 l'assiette. Scanner puis taper le poids cuit compte **2,3× trop**. ⛔ Rien n'est construit : Michel
-pèse cru, c'est acquis pour lui. La question se pose pour Tatiana, Emma ou Christophe.
+pèse cru, c'est acquis pour lui. La question se pose pour les autres testeurs.

@@ -32,7 +32,7 @@
 
 ## Ce qui a été constaté
 
-Sur le compte **michdu75@gmail.com** (et non `forcetracker.app@gmail.com` qui porte la production),
+Sur le compte **[adresse retirée]** (et non `forcetracker.app@gmail.com` qui porte la production),
 **deux anciens projets Apps Script** sont restés en place :
 
 | Projet | Identifiant | Déploiements ACTIFS |
@@ -152,8 +152,8 @@ l'écriture.
 
 **Six adresses e-mail réelles sont écrites en clair dans le dépôt public** :
 
-- `Code.js` → `PREMIUM_HARDCODED_` : michdu75, elineazs32, christophe@famillelanglois.fr *(apollonone75 retiré le 05/08 — compte de test)*
-- `constants.js` → `TESTER_EMAILS` : + emma.david16, tanna.valery.studio
+- `Code.js` → `PREMIUM_HARDCODED_` : trois adresses *(une quatrième retirée le 05/08 — compte de test)*
+- `constants.js` → `TESTER_EMAILS` : + deux autres adresses
 
 Il n'y a donc même pas à deviner : **le dépôt publie les adresses, et l'API sert les comptes
 correspondants.**
@@ -184,7 +184,7 @@ immédiatement, et elle existe déjà dans l'app :
 
 Dès qu'un code existe, `_authCheck_` bascule en mode vérification et `loadProfile` refuse sans lui.
 
-⚠️ **À faire compte par compte** : le sien, puis demander à Christophe, Eline, Emma et Tatiana de le
+⚠️ **À faire compte par compte** : le sien, puis demander à chacun des testeurs de le
 faire. Un compte sans code reste ouvert.
 
 ## 🔒 Mesure prise le 04/08 (ft-v758) — le verrou santé

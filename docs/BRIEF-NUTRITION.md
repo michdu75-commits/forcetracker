@@ -419,8 +419,8 @@ Michel — auteur et unique décideur du produit. **Il n'est ni développeur ni 
 - Ses retours viennent du terrain — souvent en pleine séance, ou devant son écran. Ils sont précis, et
   ils ont presque toujours raison sur le **symptôme**, même quand la cause est ailleurs.
 - Les personas ne sont pas des profils de test, ce sont les **dimensions du projet** :
-  **Christophe** = terrain/métier · **Tatiana** = personnalisation, **aucun présupposé** ·
-  **Emma** = physiologie & ressenti (c'est elle qui a vu les amandes).
+  **un testeur** = terrain/métier · **un autre** = personnalisation, **aucun présupposé** ·
+  **un troisième** = physiologie & ressenti (c'est là qu'ont été vues les amandes).
 
 ---
 

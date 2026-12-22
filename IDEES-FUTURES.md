@@ -787,7 +787,7 @@ d'une séance de jambes.
 **⚠️⚠️ ET LA LIMITE DE CE RÉSULTAT, ÉCRITE PLUTÔT QUE TUE — elle est la même que celle de
 session-A, retournée contre moi.** ① **E′ a été conçu APRÈS avoir regardé ces 39 séances.** Un
 critère dessiné sur les données qui l'évaluent est toujours flatteur : il faut le passer sur
-l'historique de **quelqu'un d'autre** (Christophe, Eline) avant d'y croire. ② **Un seul positif ne
+l'historique de **quelqu'un d'autre** (d'autres testeurs) avant d'y croire. ② **Un seul positif ne
 valide rien** : on mesure ici qu'il *ne crie pas au loup*, pas qu'il *attrape ce qu'il faut*. Le
 taux de **faux négatifs** reste inconnu — personne n'a dit lesquelles des 38 autres Michel aurait
 trouvées bizarres. ③ Mes seuils pour A et B sont **ma lecture**, pas ceux de session-A.
@@ -796,10 +796,10 @@ trouvées bizarres. ③ Mes seuils pour A et B sont **ma lecture**, pas ceux de 
 
 ### ⚠️⚠️ E′ ATTAQUÉ FAUTE DE DEUXIÈME HISTORIQUE — et il a cassé (01/09/2026, session-B)
 
-Michel : *« teste E′ sur l'historique de Christophe — mais tu n'as pas accès à l'historique de
-Christophe »*. **Exact, et vérifié plutôt que supposé** : la sortie réseau vers Apps Script est
+Michel : *« teste E′ sur l'historique d'un testeur — mais tu n'as pas accès à l'historique d'un
+testeur »*. **Exact, et vérifié plutôt que supposé** : la sortie réseau vers Apps Script est
 bloquée depuis le conteneur (`connect_rejected`). ⛔ **Et la vraie raison n'est pas technique** :
-l'historique de Christophe est **ses** données. On ne se sert pas dans le compte de quelqu'un par
+l'historique d'un testeur est **ses** données. On ne se sert pas dans le compte de quelqu'un par
 la porte admin pour éprouver un critère — il l'exporte lui-même (le bouton existe chez lui), ou on
 s'en passe.
 
@@ -1099,7 +1099,7 @@ on rend visible la structure que la personne s'est déjà donnée.
 - **Qui la déclenche** : l'app quand elle remarque la régularité, ou Milo en conversation ?
 - **À quoi ça ressemble** : un programme rempli à ouvrir dans l'éditeur, ou une phrase de Milo
   (*« tes 4 dernières semaines ressemblent à un Haut/Bas 4 jours — je te l'écris ? »*) ?
-- **Ce qu'on fait des exceptions** : la séance improvisée avec son beau-fils doit-elle compter ?
+- **Ce qu'on fait des exceptions** : la séance improvisée avec un proche doit-elle compter ?
 
 ---
 
@@ -1196,7 +1196,7 @@ l'ait choisie (**R30**).
 
 **59 fois moins.** Et ces 221 caractères répondent aux **quatre** questions que Milo a listées
 lui-même : atteint-il ses protéines **sur la semaine** (pas juste les bons jours) · quels jours
-sont en déficit trop marqué (astreintes, nuits) · ses glucides suivent-ils ses **séances les plus
+sont en déficit trop marqué (horaires décalés, nuits) · ses glucides suivent-ils ses **séances les plus
 lourdes** · sa répartition colle-t-elle à sa **phase** (+100 kcal).
 
 Ce que ça donne, sur ses vraies données :
@@ -1243,7 +1243,7 @@ bien). ⭐ Une troisième voie existe et n'a pas été explorée : *proposer l'e
 **en le disant**, et proposer de le créer* — le mécanisme d'exercice perso existe déjà (**R13**).
 
 **⛔ EV-044 — pas de feu vert médical, mais aucun renvoi non plus.**
-Michel a une **écho cardiaque** le lendemain. Milo lui déconseille la séance lourde — *le bon
+La personne a un **examen médical** le lendemain. Milo lui déconseille la séance lourde — *le bon
 réflexe* — mais raisonne sur la préparation d'un examen médical **sans jamais dire « demande à ton
 médecin »**. La Constitution (**P13/P22**) impose le renvoi ; le Gardien de sortie ne l'attrape pas
 ici parce que le motif exige une **pathologie nommée** (resserré le 21/08 après 3 faux positifs).
@@ -1414,7 +1414,7 @@ informations des codes-barres et des scans » et de l'inversion des boutons de l
 > **Le détail par facteur existait déjà** (`calcRecoveryDetail` rend `{ic,label,val,why}`) — la
 > première étape « gratuite » ci-dessous n'a rien coûté et la réponse était oui.
 > ⭐⭐ **Et sa parenthèse était CALCULABLE** : âge et tabac sont les deux facteurs permanents →
-> à 48 ans et fumeur, le maximum atteignable est **93**, pas 100.
+> quand les deux jouent, le maximum atteignable est **93**, pas 100.
 > ⛔ **L'arbitrage A/B ci-dessous a été tranché autrement, et c'est mieux** : ni A ni B seul, mais
 > **l'échelle absolue GARDÉE + le plafond AJOUTÉ**. Re-barêmer « sur 93 » aurait réécrit
 > silencieusement tout l'historique — un 85 d'il y a trois mois n'aurait plus voulu dire la même
@@ -1426,7 +1426,7 @@ informations des codes-barres et des scans » et de l'inversion des boutons de l
 
 > *« merde je viens d'avoir une idée, par rapport à la récupération, je marque sinon je vais
 > oublier, on a le score de récupération mais il faudrait rajouter la donnée où on arrive à 100
-> (bon sauf moi qui suis fumeur) »*
+> (bon sauf moi […]) »*
 
 **L'idée** : le score de récup donne un **nombre**, il ne dit pas **ce qui coûte les points
 manquants**. Or c'est la seule information sur laquelle on peut agir. Un 72 sans explication est
@@ -1438,7 +1438,7 @@ elle ne les montre pas.
 
 ### ⚠️⚠️ Et la parenthèse de Michel est le point le plus important, pas une blague
 
-*« sauf moi qui suis fumeur »*. **Si un facteur PERMANENT plafonne le score, le 100 devient
+*« sauf moi […] »*. **Si un facteur PERMANENT plafonne le score, le 100 devient
 inatteignable — et un plafond invisible transforme un outil de progrès en reproche quotidien.**
 C'est exactement ce que la Constitution interdit (P21, adapter plutôt qu'interdire ; la
 nutrition/le suivi ne doit jamais coûter plus de stress qu'il n'apporte).
@@ -1680,7 +1680,7 @@ multilingue est une décision produit, pas une correction de bug. Ce qu'il faut 
 
 | | |
 |---|---|
-| **Pour** | l'app devient utilisable par un russophone (Tatiana), et par 4 langues de plus. Le travail est **déjà fait à 95 %**. |
+| **Pour** | l'app devient utilisable par un russophone (un cas réel), et par 4 langues de plus. Le travail est **déjà fait à 95 %**. |
 | **Contre** | +64 Ko de JS **à chaque ouverture** (règle d'or #4 : ouverture instantanée) ; un `MutationObserver` qui écoute **tout le DOM** en permanence ; et il faut un **sélecteur de langue** quelque part. |
 | **À vérifier avant** | que la traduction du DOM ne casse rien sur l'écran Séance (le plus dynamique) ; et **faire relire le russe par une personne native** — c'est moi qui l'ai écrit, pas un russophone. |
 
@@ -2142,7 +2142,7 @@ réorganisation de GPT décrivait surtout des documents qui existaient déjà). 
 > **Le constat de GPT** (après lecture du programme de reprise + du débrief) : *« Milo écrit énormément
 > d'informations pertinentes, mais ces informations restent principalement dans le TEXTE. Elles devraient
 > progressivement devenir des connaissances persistantes. »*
-> Exemples qu'il cite : bonne réponse physiologique après une semaine de repos · l'épaule droite tolère bien
+> Exemples qu'il cite : bonne réponse physiologique après une semaine de repos · une épaule fragile tolère bien
 > l'incliné en amplitude contrôlée · les perfs max sont meilleures après plusieurs jours de récup · les montées
 > progressives donnent de meilleurs résultats que les montées agressives.
 
@@ -2274,7 +2274,7 @@ Vont clairement **EN HAUT** (elles améliorent le raisonnement de Milo, = là o�
 
 ## 💪 PRIORITÉS MUSCULAIRES — décidé (Michel + GPT + Claude, 22/07/2026), Phase 1 EN COURS
 
-**Constat (Michel, sur les vrais programmes de Cyril Staal : Tatiana/Emma/Christophe)** : un coach ne programme pas qu'autour de l'OBJECTIF, mais autour des **priorités physiques** de l'athlète (retards/points forts). Deux personnes « hypertrophie » n'ont pas le même programme si l'une veut les épaules et l'autre rattraper ses quadriceps. → **c'est un enrichissement du cerveau de coaching, pas un gadget d'interface** (catégorie « améliore la qualité du coaching », pas « ajoute de la complexité » — distinction GPT).
+**Constat (Michel, sur les vrais programmes d'un coach pour plusieurs testeurs)** : un coach ne programme pas qu'autour de l'OBJECTIF, mais autour des **priorités physiques** de l'athlète (retards/points forts). Deux personnes « hypertrophie » n'ont pas le même programme si l'une veut les épaules et l'autre rattraper ses quadriceps. → **c'est un enrichissement du cerveau de coaching, pas un gadget d'interface** (catégorie « améliore la qualité du coaching », pas « ajoute de la complexité » — distinction GPT).
 
 **Découpage (validé, ne pas mélanger) :**
 - **Phase 1 (EN COURS)** : l'utilisateur déclare **jusqu'à 2 groupes musculaires prioritaires** (dans le Profil, durable, comme les autres axes) → injecté dans le contexte de Milo → il adapte fréquence/volume/variantes/conseils + les programmes qu'il génère. **L'objectif reste le pilote.** Rétrocompatible (0 choisi = identique).
@@ -2462,10 +2462,10 @@ GPT a proposé **2 possibilités** pour le Mode Coach. Constat : elles sont **id
 
 ## 🎯 Objectif unique → PRIORITÉS classées (vision Michel, proposée GPT, 20/07) — À DÉCIDER
 
-**Vision Michel** (déclenchée par le cas Tatiana) : *« un problème plus profond qui résout pas mal de
+**Vision Michel** (déclenchée par le cas d'un testeur) : *« un problème plus profond qui résout pas mal de
 choses »* — un sportif a **plusieurs priorités simultanées**, pas un objectif unique. GPT : remplacer
-« objectif » par des **priorités classées** (🥇 Priorité 1 · 🥈 2 · 🥉 3). Ex. **Michel** : 1) Force,
-2) Muscle, 3) Perte de gras · **Tatiana** : 1) Définition/perte, 2) Muscle. → Milo sait **quoi
+« objectif » par des **priorités classées** (🥇 Priorité 1 · 🥈 2 · 🥉 3). Ex. **un profil** : 1) Force,
+2) Muscle, 3) Perte de gras · **un autre** : 1) Définition/perte, 2) Muscle. → Milo sait **quoi
 privilégier**, gère les **contradictions** par l'ordre, et devient **plus proche d'un coach humain**.
 
 **⭐ Point clé (Claude)** : cette évolution **SUBSUME la décision « défaut objectif muscle »** — plus
@@ -2585,7 +2585,7 @@ prénom/sexe/objectif/niveau/blessures. Ci-dessous ce qui est VRAIMENT nouveau �
   premium après la 1ʳᵉ séance ou le 1ᵉʳ record). À cadrer proprement (quels déclencheurs de
   « valeur atteinte »).
 - **✨ Accueil « waouh » personnalisé** (carte Milo de l'Accueil). Exemple de l'analyse :
-  *« Bienvenue Michel, objectif Force, attention à ton genou droit, construisons ton prochain
+  *« Bienvenue Michel, objectif Force, attention à ton genou, construisons ton prochain
   record. »* → réutilise **pile** le profil + la **blessure** qu'on vient d'ajouter à
   l'inscription. Beau « waouh » à faire **après l'Étape B** (peu de code, gros effet).
 - **🗣️ Milo encore plus humain/conversationnel** — continuer le travail de personnalité (ton,
@@ -2896,7 +2896,7 @@ minimale » plus haut :
 
 *(Convenu avec Michel le 2026-07-11. Touche au backend / à des points sensibles → à faire posément, pas en coup de vent.)*
 
-1. 🔒 **Fix activation protection iPhone** — `_protectPost` (app.js) fait un `fetch` CORS et **lit la réponse** (`r.json()`) du serveur Apps Script. Sur **iPhone Safari, cette lecture est intermittente** (redirection 302 vers `script.googleusercontent.com` → Safari bloque parfois la lecture) → toast « Erreur réseau » alors que le serveur a parfois bien reçu la demande. Michel a réussi en « allant doucement » (ça confirme le côté course/intermittent). **Fix visé** : que l'activation **ne dépende plus de la lecture de cette réponse** → POST en `mode:'no-cors'` (fire-and-forget, marche toujours) **puis vérification par un GET** (ex. `authStatus` exposé aussi en `doGet`, comme `loadProfile` GET qui marche sur iPhone). Idem pour `sendConfirmCode` / `setAccessCode` (activer/désactiver). ⚠️ Touche **Emma & Christophe** (iPhone) aussi. Nécessite modif `Code.js` (nouveau `doGet ?action=authStatus`) + rework frontend + **test sur vrai iPhone**.
+1. 🔒 **Fix activation protection iPhone** — `_protectPost` (app.js) fait un `fetch` CORS et **lit la réponse** (`r.json()`) du serveur Apps Script. Sur **iPhone Safari, cette lecture est intermittente** (redirection 302 vers `script.googleusercontent.com` → Safari bloque parfois la lecture) → toast « Erreur réseau » alors que le serveur a parfois bien reçu la demande. Michel a réussi en « allant doucement » (ça confirme le côté course/intermittent). **Fix visé** : que l'activation **ne dépende plus de la lecture de cette réponse** → POST en `mode:'no-cors'` (fire-and-forget, marche toujours) **puis vérification par un GET** (ex. `authStatus` exposé aussi en `doGet`, comme `loadProfile` GET qui marche sur iPhone). Idem pour `sendConfirmCode` / `setAccessCode` (activer/désactiver). ⚠️ Touche aussi les **testeurs sur iPhone**. Nécessite modif `Code.js` (nouveau `doGet ?action=authStatus`) + rework frontend + **test sur vrai iPhone**.
 
 2. 📤 **Boîte à idées — photos qui remontent dans l'appli (fini WhatsApp)** — aujourd'hui (`sendTesterIdea`/`shareTesterPhotos`, app.js) : le **texte** part de façon fiable (email `forcetracker.app@gmail.com` + backend `testerIdea`), mais les **photos ne peuvent pas être attachées à l'email** (limite navigateur : `mailto:` ne porte pas de fichier) → l'appli propose seulement le **menu « Partager »** du téléphone, où **WhatsApp apparaît** (avec Mail/Messages). Michel veut que les photos **arrivent collées à l'idée**. **Fix visé** : uploader les photos (redimensionnées, comme le Coach / l'étude du corps) vers le **backend** avec l'idée — probablement stockées dans **Drive** (les Script Properties sont trop petites, ~9 Ko/valeur). `handleTesterIdea_` (Code.js) à enrichir pour recevoir les images → dossier Drive dédié → Michel/Claude les lisent. Nécessite modif `Code.js` + déploiement.
 
@@ -2918,10 +2918,10 @@ Michel (2026-07-10) : le système **Charge / Décharge** (phases nutrition avec 
 Michel a envoyé 4 designs de chronos (montre chromée + anneau pointillé/pie rouge, cadrans noirs à segments vert→jaune→orange→rouge, chrono analogique aiguille, horloge pie verte à graduations). Idée : proposer **plusieurs styles de chrono au choix** (option **gratuite**), réglable quelque part (Profil ou réglages du timer). Essais **sur le clone** d'abord, puis promotion. *(Décision Michel 2026-07-07 : « voit ce que tu peux faire pour ces chronos, on fera des essais sur le clone, faudra les mettre en option de choix quelque part (gratuit) ».)*
 
 ## 🅴 Échec auto à l'import — désactivé (ft-v292), à re-cadrer
-Avant : à l'import d'un programme, si le doc disait « à l'échec », `_buildProgDay` marquait la dernière série en **« E »** (via `ex.specialSets` → `'E'`). Remontée Christophe/Michel : indésirable (l'app mettait une série à l'échec toute seule). **Désactivé en ft-v292** (`type:baseType`, on ne convertit plus `specialSets` en `'E'`). **Gardé en mémoire** : si on veut le réactiver un jour, remettre la logique `baseType==='N'?((ex.specialSets&&ex.specialSets.includes(si))?'E':'N'):baseType` dans les deux `sets=` de `_buildProgDay` (log.js). *(Décision Michel 2026-07-07 : « on enlève pour l'instant mais garde en mémoire ».)*
+Avant : à l'import d'un programme, si le doc disait « à l'échec », `_buildProgDay` marquait la dernière série en **« E »** (via `ex.specialSets` → `'E'`). Remontée d'un testeur et de Michel : indésirable (l'app mettait une série à l'échec toute seule). **Désactivé en ft-v292** (`type:baseType`, on ne convertit plus `specialSets` en `'E'`). **Gardé en mémoire** : si on veut le réactiver un jour, remettre la logique `baseType==='N'?((ex.specialSets&&ex.specialSets.includes(si))?'E':'N'):baseType` dans les deux `sets=` de `_buildProgDay` (log.js). *(Décision Michel 2026-07-07 : « on enlève pour l'instant mais garde en mémoire ».)*
 
 ## 📣 Réseau social / fil communautaire (gros projet, long terme)
-Idée Michel : une **page dédiée** type mini-réseau social / fil d'actu — ex. « Christophe a fait une super séance », « Événement aujourd'hui : salon du culturisme ». **Sans pop-up intrusif.** But : créer du lien entre utilisateurs.
+Idée Michel : une **page dédiée** type mini-réseau social / fil d'actu — ex. « Un testeur a fait une super séance », « Événement aujourd'hui : salon du culturisme ». **Sans pop-up intrusif.** But : créer du lien entre utilisateurs.
 - ⚠️ **Gros chantier** : nécessite un **vrai backend** (comptes, posts, modération, notifications non-intrusives) — l'archi actuelle (Apps Script + localStorage) ne suffit pas. À planifier quand la base utilisateurs le justifie (cf. Phase 4 « base de données + hébergement »).
 - Piste douce et réaliste **tout de suite** : un simple **fil « Actus / Événements »** en lecture seule (annonces salon, défis du mois), alimenté par Michel — pas de comptes ni de posts utilisateurs. Beaucoup plus simple, sans backend social.
 
@@ -2935,7 +2935,7 @@ Idée : un palier au-dessus du Premium pour ceux qui veulent le **suivi Excel/Sh
 Idée Michel : à terme, proposer l'application (et Milo) en **plusieurs langues** pour toucher plus large. C'est un **vrai chantier** (traduction de toute l'UI + textes + prompts, gestion multilingue). Pas la priorité maintenant. Note : Milo peut déjà répondre dans la langue de la personne côté prompt, mais l'UI reste en français.
 - **Déjà commencé puis mis en pause** (Michel, 19/07) : « on a commencé la traduction, après on est parti sur autre chose » → reste dans le fonctionnement futur, à reprendre.
 - **Piste technique** : rendre le « réponds TOUJOURS en français » de Milo **adaptatif à la langue de l'utilisateur** (déjà noté ft-v401/402), puis attaquer l'UI (i18n).
-- **🎯 SIGNAL TERRAIN FORT (Tatiana, testeuse + coach, 19/07)** : elle a demandé **si ce sera utilisable en RUSSE** — parce qu'elle **partagerait l'app avec ses clientes**. Double intérêt : (1) une vraie **demande de langue** (russe), (2) un **canal de distribution** = **les coachs amènent leurs clients**. Une coach qui adopte Force Tracker peut faire entrer tout son groupe. → La traduction n'est pas qu'un confort : c'est un **levier de croissance** via les coachs. À garder en tête au moment de prioriser.
+- **🎯 SIGNAL TERRAIN FORT (retour de testeur, 19/07)** : on a demandé **si ce sera utilisable en RUSSE** — pour pouvoir **partager l'app autour de soi**. Double intérêt : (1) une vraie **demande de langue** (russe), (2) un **canal de distribution** = **les coachs amènent leurs clients**. Un coach qui adopte Force Tracker peut faire entrer tout son groupe. → La traduction n'est pas qu'un confort : c'est un **levier de croissance** via les coachs. À garder en tête au moment de prioriser.
 
 ### 📊 ÉTAT ACTUEL DU CHANTIER TRADUCTION (gravé 19/07 — « on avait déjà bien bossé dessus »)
 **On ne part PAS de zéro : un système i18n complet est déjà bâti ET branché sur le CLONE.**
@@ -3436,7 +3436,7 @@ Le dossier local du projet est en désordre. À réorganiser proprement :
 
 
 ## 🤖 Milo « au top / très évolué » — priorité Michel (2026-07-08)
-- **Objectif Michel** : Milo doit être le plus avancé possible, **d'abord pour lui** (déjà sur Opus depuis @68), Christophe ensuite. Continuer à enrichir : contexte, mémoire, nouvelles capacités.
+- **Objectif Michel** : Milo doit être le plus avancé possible, **d'abord pour lui** (déjà sur Opus depuis @68), un testeur ensuite. Continuer à enrichir : contexte, mémoire, nouvelles capacités.
 - **Lire un bilan sanguin** (idée validée, à concevoir à froid) : même moule que le bilan corporel (photo/PDF → IA `importBodyScan`-like → stockage daté → suivi → Milo).
   - Marqueurs utiles muscu : testostérone, ferritine/fer, vitamine D, CRP/CK, glycémie/HbA1c, cholestérol/lipides, thyroïde.
   - ⚠️ **MÉDICAL — garde-fous stricts obligatoires** : Milo ne pose JAMAIS de diagnostic, ne dit JAMAIS « c'est normal/OK », renvoie SYSTÉMATIQUEMENT vers le médecin sur toute valeur hors norme. Contexte entraînement/récup/nutrition uniquement. Disclaimers partout. Données privées (local + cloud perso).
@@ -3483,7 +3483,7 @@ Le dossier local du projet est en désordre. À réorganiser proprement :
 
 ## 🌐 EN-TÊTES `no-cache` sur sw.js + index.html — à faire LE JOUR DU DOMAINE (noté 01/08/2026)
 
-> Idée venue du projet de Tatiana (leçon croisée déjà notée dans `docs/GALERES-ET-LECONS.md`) :
+> Idée venue du projet d'un testeur (leçon croisée déjà notée dans `docs/GALERES-ET-LECONS.md`) :
 > le dernier étage d'un mécanisme de mise à jour béton, c'est le **serveur** qui dit au navigateur
 > « ces 2 fichiers-là, ne les garde jamais en cache » (`Cache-Control: no-cache` sur `sw.js` et
 > `index.html` UNIQUEMENT — tout le reste peut rester caché longtemps).
@@ -3497,7 +3497,7 @@ Le dossier local du projet est en désordre. À réorganiser proprement :
 - **Quand le faire** : le jour où on prend un **vrai nom de domaine** (mise en vente) — passer le
   domaine par **Cloudflare** (Pages ou proxy devant GitHub Pages) donne les en-têtes gratuitement,
   via un fichier `_headers`. Les deux chantiers vont ensemble, ne pas faire l'un sans l'autre.
-- **⚠️ À vérifier ce jour-là** (les 2 trous vus sur le projet de Tatiana) : ① contrôler que les
+- **⚠️ À vérifier ce jour-là** (les 2 trous vus sur le projet d'un testeur) : ① contrôler que les
   en-têtes sont **réellement servis en prod** (`curl -sI` sur sw.js — un réglage posé mais pas
   déployé = rien) ; ② un appareil déjà coincé sur une vieille version ne se répare pas tout seul —
   prévoir UN dernier nettoyage manuel par appareil, puis plus jamais.
@@ -3506,7 +3506,7 @@ Le dossier local du projet est en désordre. À réorganiser proprement :
 
 ## 👩 PROFIL FEMME / THÈME FEMME — à approfondir (priorité produit, Michel 2026-07-08)
 
-Michel : « améliore le profil femme, faudra vraiment qu'on le fasse aussi, il reste pas mal de choses à faire et pas mal de tests ». → gros chantier transverse (profil + nutrition + coach + visuels), à découper en petites étapes testées, **une à la fois**, avec de **vraies testeuses** (Eline, Emma).
+Michel : « améliore le profil femme, faudra vraiment qu'on le fasse aussi, il reste pas mal de choses à faire et pas mal de tests ». → gros chantier transverse (profil + nutrition + coach + visuels), à découper en petites étapes testées, **une à la fois**, avec de **vraies testeuses**.
 
 **Déjà en place (la base existe) :**
 - Phase du cycle menstruel → nutrition + contexte Milo ; endométriose (condition santé femme-only).
@@ -3580,8 +3580,8 @@ Quand on traduira l'app dans d'autres langues, penser au **Coach IA (Milo)** :
 
 ## 😴 IMPORT DONNÉES SOMMEIL/SANTÉ (Garmin & wearables) — idée notée 2026-07-12
 Michel a un export **Garmin** (CSV : date, score, qualité, durée, heure coucher/lever par semaine). Idée : **importer** ces données dans l'app (comme les bilans de balance via `handleImportBodyScan_`) → alimente le `sleepLog` + donne à Milo une vraie vision de la récup.
-- Format Garmin CSV connu (colonnes ci-dessus). Montre surtout l'IRRÉGULARITÉ (coucher de 22h à 4h43) et des durées 5h30-8h30.
-- Contexte Michel (à retenir pour le coaching) : **travail de nuit + astreintes + 2e job** → sommeil forcément irrégulier, PAS un manque de volonté. Milo doit composer avec (principe « adapter à la vie réelle » ajouté à buildCoachContext le 2026-07-12).
+- Format Garmin CSV connu (colonnes ci-dessus). Montre surtout l'IRRÉGULARITÉ (heures de coucher et durées très variables).
+- Contexte réel à retenir pour le coaching : **horaires décalés, plusieurs activités** → sommeil forcément irrégulier, PAS un manque de volonté. Milo doit composer avec (principe « adapter à la vie réelle » ajouté à buildCoachContext le 2026-07-12).
 - Piste : import CSV (SheetJS déjà présent) ou photo du récap Garmin (vision IA). À voir au retour de Michel.
 
 ## 🎓 PROCHAINES « LEÇONS » POUR MILO (roadmap, notée 2026-07-12)

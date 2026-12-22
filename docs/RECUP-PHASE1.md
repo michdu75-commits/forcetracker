@@ -320,7 +320,7 @@ l'écart maximal)*
 | profil | ancien | nouveau | Δ | charge | pénalité |
 |---|---|---|---|---|---|
 | A · 22 ans débutant · 8 h · 10 séries | 73 | 73 | **0** | 10 | −17 |
-| B · 48 ans confirmé · 7 h · 15 séries | 57 | 57 | **0** | 15 | −26 |
+| B · 40-49 ans confirmé · 7 h · 15 séries | 57 | 57 | **0** | 15 | −26 |
 | C · 65 ans entraîné · 8 h · 8 séries | 68 | 68 | **0** | 8 | −14 |
 | D · 30 ans F règles · 5 h q1 · 6 séries | 11 | 11 | **0** | 6 | −10 |
 | **E · 45 min tapis modéré** | 75 | **71** | **−4** | 8,0 | −14 |

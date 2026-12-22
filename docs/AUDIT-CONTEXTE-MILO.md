@@ -168,9 +168,9 @@ faits, 47 000 caractères plus loin —
 
 ```
 ⚠️ PROFIL SANTÉ — adapter les conseils en conséquence:
-- Conditions: Arthrose/Arthrite
-- Blessures: Cou/Cervicales (ancienne/guérie), Genou D…, Genou G…, Épaule D…
-- Notes: Zones fragiles : Épaule droit (déchirure partielle du supraépineux…)
+- Conditions: (condition déclarée)
+- Blessures: (zones déclarées, avec leur statut)
+- Notes: Zones fragiles : (texte libre de la personne…)
 ```
 
 Les zones du Gardien ne sont pas une information de plus : c'est **la même information sous une autre
@@ -831,7 +831,7 @@ la règle : c'est un changement de comportement de **sécurité** qu'aucun test 
 
 ### Ce que c'était
 
-Sortir les **zones fragiles nommées** (« protège son épaule droite ») du bloc de tête, pour les ranger
+Sortir les **zones fragiles nommées** (« protège son épaule ») du bloc de tête, pour les ranger
 dans le bloc personnel où le `⚠️ PROFIL SANTÉ` porte déjà les mêmes faits. La **règle** générique
 (« ADAPTER, jamais interdire ») serait restée en tête.
 

@@ -259,7 +259,7 @@ séance-là. *C'est le seul choix qui ne demande aucune décision de confidentia
 3. Existence d'une **clé `service_role`** et possibilité d'en créer une **restreinte** à la seule
    nouvelle RPC — ⛔ elle ne devra **jamais** être servie au navigateur.
 4. Disponibilité de **`pg_cron`**.
-5. Que le projet est bien **séparé** de celui de Tatiana (décision du 04/08).
+5. Que le projet est bien **séparé** de celui d'un testeur (décision du 04/08).
 
 ---
 

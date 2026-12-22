@@ -38,7 +38,7 @@ dire : le premier des transcriptions conservées, pas le premier du projet.*
 > essayées me frustraient parce qu'il fallait rapidement payer pour accéder à davantage de
 > fonctionnalités. Je voulais simplement créer mon propre outil, sans aucune ambition commerciale. »*
 
-> *« Par la suite, je l'ai proposée à ma fille, à un ami de la salle et à quelques autres personnes. Leurs
+> *« Par la suite, je l'ai proposée à quelques proches et à quelques autres personnes. Leurs
 > retours m'ont donné envie de la partager plus largement. »*
 
 **Sa philosophie, restée la même depuis :**
@@ -63,7 +63,7 @@ par ce qui a été écrit **après**. Michel a donné la réponse dans l'heure.
 | 12 juin 2026 | Premières séances synchronisées dans la feuille Google : celles de Michel. | Drive |
 | 12 juin 2026 | Première option payante de l'historique Git : le **Coach IA** (10 questions gratuites, puis un accès payant — `fab88b36`). Les options payantes qui apparaissent en juin sont toutes des fonctions d'IA, où chaque question est un appel payant à un modèle. | GitHub |
 | 15 juin 2026 | `ft-v1` : premier numéro de cache du service worker, début de la numérotation des versions actuelle (`29d84b5c`). | GitHub |
-| 29 juin 2026 | Accès complet donné en dur à trois comptes : Michel, sa fille et un testeur (`4acc7057`). | GitHub |
+| 29 juin 2026 | Accès complet donné en dur à trois comptes : Michel et deux testeurs (`4acc7057`). | GitHub |
 | 2 juillet 2026 | Début des transcriptions de conversation conservées, base du reste de ce document. | historique des sessions |
 
 ⛔ **Aucune date exacte de naissance n'est retenue** (consigne de Michel, 24/10/2026) : on sait que l'app
@@ -75,7 +75,7 @@ existait le 8 juin, pas depuis quand.
 |---|---|---|---|
 | ① **La motivation de départ** | au départ (juin 2026 au plus tard) | Un outil **pour lui** : adapté à sa façon de s'entraîner, sans fonctions vite payantes, sans ambition commerciale. | ici, ses mots du 24/10 |
 | ② **La vision développée ensuite** | juillet 2026 | *« La mémoire sportive intelligente d'une personne »* · *« il se souvient de qui tu es devenu »*. | `docs/VISION-FORCE-TRACKER.md` (validée le 19/07) |
-| ③ **Les événements qui l'ont enrichie** | 18/07 → 21/08 | *« Il n'a pas d'âme »* (18/07) · la question de Tatiana (21/07) · la consultation où il s'est senti jugé *« par rapport à un âge et à une donnée »* (racontée le 21/08). | plus bas dans ce document |
+| ③ **Les événements qui l'ont enrichie** | 18/07 → 21/08 | *« Il n'a pas d'âme »* (18/07) · la question d'un testeur (21/07) · la consultation où il s'est senti jugé *« par rapport à un âge et à une donnée »* (racontée le 21/08). | plus bas dans ce document |
 
 ⛔ **La consultation n'est pas l'origine du projet** — c'est Michel qui le dit : il a commencé pour avoir son
 propre outil, et il range lui-même cette histoire parmi les événements qui ont **enrichi** la vision. Racontée
@@ -135,7 +135,7 @@ presque, dans tout ce qui a été écrit avant — sans que le lien ait jamais �
 
 | Ce qu'il dit le 21/08 | Ce qui était déjà écrit |
 |---|---|
-| « juger par rapport à un âge et une donnée » | **Tatiana** : *personnalisation, **pas de présupposés*** (`PERSONAS-FONDATEURS.md`) |
+| « juger par rapport à un âge et une donnée » | **Dimension Personnalisation** : *personnalisation, **pas de présupposés*** (`PERSONAS-FONDATEURS.md`) |
 | « sans apprendre à me connaître » | *« la vie avant le programme »* · *« **observer** avant conseiller »* (`VISION`) |
 | — | *« il ne te dit pas qui tu dois devenir, il **se souvient de qui tu es devenu** »* |
 | — | **P12** : *le ressenti prime sur la donnée* — Milo croit la personne, il ne la contredit pas avec un score |
@@ -440,7 +440,7 @@ venait de partager l'arborescence de l'app avec une IA extérieure et a réalis�
 
 **Ce que ça dit** : c'est la graine de toute la réflexion sur la **présence** de Milo (`PRESENCE-MILO.md`,
 les « moments Milo »), et elle est antérieure de 4 jours à la grande soirée philosophique du 22/07.
-Renforcée par Tatiana le 21/07 : *« si tu veux que ton appli ait du succès, il faut intégrer ce côté
+Renforcée par un testeur le 21/07 : *« si tu veux que ton appli ait du succès, il faut intégrer ce côté
 psychologique »*.
 
 ---

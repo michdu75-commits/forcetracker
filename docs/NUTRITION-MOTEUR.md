@@ -533,7 +533,7 @@ On adapte, on **ne reproche jamais** l'écart.
 |---|---|
 | **Générer le plan quotidien par IA** | Coûte à chaque jour, ne marche plus sans réseau (règle d'or #4), et non déterministe. Le « Plan de repas IA » existe déjà, séparément, sur bouton. |
 | **Embarquer Open Food Facts en entier** | 3 M de produits de marque, plusieurs Go. C'est la source du **Journal** (code-barres), pas celle des repas. |
-| **Ajouter un aliment sans le déclarer dans les régimes ET les allergènes** | C'est le bug d'Emma (02/08) et celui du « Thon » (trouvé le 18/08, présent depuis des mois). |
+| **Ajouter un aliment sans le déclarer dans les régimes ET les allergènes** | C'est le bug d'un testeur (02/08) et celui du « Thon » (trouvé le 18/08, présent depuis des mois). |
 | **Écrire les quantités en pièces** | « Œufs (3) » devient « Tofu (3) » après substitution. |
 | **Tester une seule variante** | Depuis ft-v900 le plan tourne : un test qui ne voit qu'un jour laisserait passer une variante dangereuse. Le test parcourt **40 jours × 6 objectifs**. |
 | **Utiliser le NOM comme clé** | Famille 13 de `BUGS.md` — un renommage casse tout. Les aliments ont un `id`. |

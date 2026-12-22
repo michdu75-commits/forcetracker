@@ -2,7 +2,7 @@
 
 > Écrit pour une IA qui construit **une autre application** et a besoin d'exercices + de figurines.
 > Tout est public : rien à demander, rien à téléverser, aucun zip.
-> Auteur du catalogue : **Michel** (michdu75@gmail.com). Les deux applications sont les siennes.
+> Auteur du catalogue : **Michel** ([adresse retirée]). Les deux applications sont les siennes.
 
 ---
 

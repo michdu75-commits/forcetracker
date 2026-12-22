@@ -8,7 +8,7 @@
 > ⛔ **Ce document ne propose rien avant d'avoir mesuré.** Les passes d'audit précédentes ont
 > montré que **deux constats sur quatre** étaient faux ou périmés (`docs/SUIVI-AUDIT.md`), et
 > c'est arrivé encore ici : **trois des onze points de GPT décrivent un défaut qui n'existe
-> pas**. Tout ce qui suit est mesuré dans un vrai navigateur, profil réel (84 kg · 178 cm ·
+> pas**. Tout ce qui suit est mesuré dans un vrai navigateur, profil d'essai (84 kg · 178 cm ·
 > 43 ans · prise de muscle · activité 1,55 · 7 séances sur 16 jours · 2 352 kcal notées).
 >
 > ⚠️ **Aucune ligne de code n'a été modifiée pour ce document.**

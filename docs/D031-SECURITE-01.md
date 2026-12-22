@@ -141,5 +141,5 @@ Les fichiers « Milo — conservé (décision 3) » ne sont pas migrés (voir la
   désormais sous le garde. Lancé sous le garde, un essai réel échoue fermé.
 - **La proposition de sécurisation est séparée** (dossier du chantier, hors dépôt) : sortir l'adresse réelle du dépôt
   sans changer ce qui est mesuré (même valeur lue dans un secret), seconde confirmation pour les vrais appels en local,
-  garde en liste blanche pendant une vraie passe (à mesurer d'abord, à blanc), et la fiche « Christophe » à vérifier
+  garde en liste blanche pendant une vraie passe (à mesurer d'abord, à blanc), et la fiche d'un testeur à vérifier
   côté serveur avant tout changement. Aucun appel réel à Milo n'a été fait dans ce chantier.

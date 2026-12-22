@@ -63,8 +63,8 @@ le problème au lieu de le résoudre.
 
 ## 1.3 Et de toute façon, Garmin donne un total
 
-Testable sans laboratoire, par cohérence avec la valeur publiée. Sur 42 séances propres, poids
-84,95 kg :
+Testable sans laboratoire, par cohérence avec la valeur publiée. Sur 42 séances propres, poids réel
+de la personne :
 
 | Hypothèse | MET **total** implicite (médiane) | Écart au Compendium 3,5 |
 |---|---|---|
@@ -194,7 +194,7 @@ concordent. C'est la partie la mieux ancrée de votre modèle.
 arrêtée à 5 min · laissée tourner 3 h 12 · 20 min par série · 4 h 36. Elles ne sont pas supprimées :
 c'est votre décision, pas la mienne.
 
-⚠️ **Le sujet est unique** : homme, 48 ans, 84,95 kg, 180 cm. Rien ne dit que quoi que ce soit se
+⚠️ **Le sujet est unique** : un homme, un seul gabarit. Rien ne dit que quoi que ce soit se
 transpose.
 
 ---

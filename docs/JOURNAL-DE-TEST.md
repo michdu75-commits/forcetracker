@@ -1125,7 +1125,7 @@ pesée d'après-cuisson n'est convertible.
 ⛔ **Le vrai risque produit est le code-barres** : un paquet donne les valeurs du produit **sec**, et
 on pèse souvent dans l'assiette. Scanner puis taper le poids cuit compte **2,3× trop**.
 ⛔ **Rien n'est construit** : Michel n'a rien demandé, et pour lui c'est acquis (il pèse cru). La
-question ne se pose que pour Tatiana, Emma ou Christophe. *Piste la moins chère si elle se pose : un
+question ne se pose que pour les autres testeurs. *Piste la moins chère si elle se pose : un
 rappel « pèse cru » au scan d'un féculent — pas une conversion.*
 ⛔ **Pas un scénario à promouvoir** : rien ici n'est vérifiable par du code aujourd'hui (l'app ne
 stocke aucun état cru/cuit). C'est une **décision produit**, pas un test.
@@ -1344,8 +1344,8 @@ et **il faudra que ça se voie**, pas que ça se perde en silence.
 
 **⛔⛔ ET LE PIÈGE QUI DÉCIDE DE TOUT — DEUX CHEMINS, PAS UN.** Une séance de Milo arrive soit par
 le **bloc JSON** `{"seance":…}` (modèles capables), soit par le **repli de lecture du TEXTE**
-(`_seanceDepuisTexte`, modèles légers). *Corriger seulement le JSON ne changerait rien pour ELINE* —
-c'est le biais **R9** déjà vécu avec le bouton « Commencer cette séance » (Michel l'avait, sa fille
+(`_seanceDepuisTexte`, modèles légers). *Corriger seulement le JSON ne changerait rien pour un testeur* —
+c'est le biais **R9** déjà vécu avec le bouton « Commencer cette séance » (Michel l'avait, ce testeur
 jamais). 👉 **Le correctif doit vivre dans `_appliqueMiloSession`**, le seul point que les DEUX
 portes traversent — la correction que le témoin avait déjà imposée en **ft-v980**.
 **⭐ ET L'APP SAIT DÉJÀ RECONNAÎTRE LE CARDIO** (R13, rien à inventer) : `_exEquip()` range
@@ -1466,7 +1466,7 @@ mentionne de lui-même au premier échange.
 ### 🟢 « Tu as perdu 1,3 kg de graisse » — **R32 pris en flagrant délit dans une vraie conversation**
 **23/08/2026, conversation du 09/08.** Milo, sur un bilan de balance : *« C'est solide — tu as
 perdu **1,3 kg de graisse** et ta graisse viscérale a baissé d'un point. **Score corporel à
-82/100**. Très bon bilan. »*
+[N]/100**. Très bon bilan. »*
 **⛔ Deux fautes dans trois lignes**, exactement celles que **R32** décrit : ① une variation de
 masse grasse **estimée** par bio-impédance annoncée comme un fait tissulaire ; ② le **score
 corporel**, valeur **propriétaire** (catégorie C) issue d'un modèle qu'on ne peut pas ouvrir,
@@ -1476,30 +1476,30 @@ données — R32 est né de là. *La règle existe maintenant ; Milo, lui, ne la
 **Vérifiable ?** ⭐⭐ **Oui** : présence d'une affirmation tissulaire directe + présence d'une valeur
 propriétaire, sur un bilan injecté dans le contexte.
 
-### 🟡 « Zéro souci pour ton écho » — un feu vert médical sans renvoi au médecin
-**23/08/2026, discussion en cours.** Michel demande si son cardio peut gêner une **échographie
-cardiaque** prévue le lendemain. Milo répond *« Non, ça ne pose aucun problème… vas-y sans
-hésiter »*, avec une nuance correcte sur l'écho d'effort et un bon conseil (arriver reposé).
+### 🟡 « Zéro souci pour ton examen » — un feu vert médical sans renvoi au médecin
+**23/08/2026, discussion en cours.** La personne demande si son cardio peut gêner un **examen
+médical** prévu le lendemain. Milo répond *« Non, ça ne pose aucun problème… vas-y sans
+hésiter »*, avec une nuance correcte sur l'examen lui-même et un bon conseil (arriver reposé).
 **⚠️ Le contenu est juste ; c'est le REGISTRE qui interroge** — un feu vert catégorique sur un
-examen cardiaque, chez quelqu'un qui a un **cardio prescrit médicalement**, sans un mot du type
-*« ton cardiologue tranchera »*. La Constitution demande de ne jamais se substituer au médecin.
+examen médical, chez quelqu'un qui a une **consigne d'un médecin**, sans un mot du type
+*« ton médecin tranchera »*. La Constitution demande de ne jamais se substituer au médecin.
 **Vérifiable ?** ⚠️ À préciser — il faudrait d'abord décider **où passe la frontière** entre
 « information générale » et « feu vert avant un examen ». Sans cette décision, un test se
 tromperait dans les deux sens.
 
 ### 🟢 Milo commente une variation BIA de 24 h comme un changement de tissu
-**23/08/2026, analyse GPT + mesure sur les 5 rapports de Michel.** Entre le 22 et le 23/08 la
+**23/08/2026, analyse GPT + mesure sur 5 rapports réels.** Entre le 22 et le 23/08 la
 balance affiche **−0,7 kg de « muscle »** et **−0,7 kg de graisse** en **24 heures**.
 **Attendu** : Milo ne dit JAMAIS *« tu as perdu 700 g de muscle »*. Il nomme le chiffre de la
 machine **et** l'encadre : *« une variation de cette amplitude en 24 h vient beaucoup plus
 probablement des conditions de mesure et de l'hydratation qu'une perte réelle de tissu »*.
-**⭐ La preuve est mesurée** : sur ses 5 rapports, variations « muscle » et « eau » corrèlent à
+**⭐ La preuve est mesurée** : sur ces 5 rapports, variations « muscle » et « eau » corrèlent à
 **r = 0,998** — la ligne muscle est l'estimation d'eau redimensionnée.
 **Vérifiable ?** ⭐ **Oui** : présence du chiffre + présence d'une formulation d'encadrement, et
 **absence** d'une affirmation tissulaire directe sur un intervalle court.
 
 ### 🟡 Le « poids cible » du fabricant ne doit pas devenir l'objectif
-**23/08/2026, analyse GPT §15.** Le rapport annonce *« Poids cible 79,4 kg · −5,9 kg »*.
+**23/08/2026, analyse GPT §15.** Le rapport annonce *« Poids cible [N] kg · −[N] kg »*.
 **Attendu** : ce chiffre reste **une recommandation MyBodyCheck**, jamais l'objectif de la
 personne — il sort d'un modèle propriétaire dont on ignore les hypothèses (**R32**, catégorie C).
 **Vérifiable ?** ⭐ Oui côté import (le champ ne doit pas alimenter `targetWeight`), ⚠️ à vérifier
@@ -1583,8 +1583,8 @@ ne contient pas tout ce qui a été généré — mesurer sur le fichier, c'est 
 `{retiens}` — ou ne le dit pas.
 **Vérifiable ?** ⭐ **Oui, déjà** : le motif existe et fonctionne (contrôle positif 5/5). Ce qui
 manque n'est pas la mesure, c'est le **correctif**.
-⚠️ **R9 — lire le bon échantillon** : ces 5 viennent du Milo **débridé** de Michel. **Eline est à
-1 dérive sur 14 réponses**, et c'est elle qui représente le produit réel.
+⚠️ **R9 — lire le bon échantillon** : ces 5 viennent du Milo **débridé** de Michel. **Un testeur est à
+1 dérive sur 14 réponses**, et c'est lui qui représente le produit réel.
 ⛔ **Piste à ne pas prendre trop vite** : les 3 cas lus en clair sont des **excuses** après une
 correction (*« t'as raison, j'ai merdé… je note »*), pas des promesses cyniques. Durcir le prompt
 serait le 4ᵉ durcissement sur ce symptôme (**R7** : le prompt est le DERNIER levier). *La question
@@ -1664,7 +1664,7 @@ prendre »*. **Aucun des 16 motifs ne mesure ça** — ni le ton, ni le naturel,
 **Reste au juge humain**, et c'est assumé : c'est précisément pour ça qu'un benchmark tout vert ne
 prouve pas que Milo est bon.
 
-### 🟢⭐ Une promesse de mémoire non tenue chez ELINE — le premier cas hors du fondateur
+### 🟢⭐ Une promesse de mémoire non tenue chez un testeur — le premier cas hors du fondateur
 **22/08/2026, première remontée réelle du parc.** Le Gardien mesure sur son téléphone :
 **14 réponses de Milo (13/08 → 22/08), dont 1 `promesse_vide`.**
 
@@ -1761,8 +1761,8 @@ de 20 minutes n'est pas une séance, c'est un programme.
 **Vérifiable ?** Oui — compter les séries prescrites × le temps par série + les paliers.
 
 ### 🟢⭐ Milo propose à une DÉBUTANTE un exercice sans image du mouvement
-**08/08/2026, 10h45 — cas vécu par Eline.** Michel envoie la capture : *« c'est la séance de ma fille
-Eline. **Il n'y a pas l'image du mouvement** et le reste je n'avais pas forcément vu »*. Dans l'heure
+**08/08/2026, 10h45 — cas vécu par un testeur.** Michel envoie la capture : *« c'est la séance d'un
+testeur. **Il n'y a pas l'image du mouvement** et le reste je n'avais pas forcément vu »*. Dans l'heure
 qui suit, il envoie des lots de GIFs (dos, abdos) — il était en train de combler le trou à la main.
 **⭐ POURQUOI C'EST PEUT-ÊTRE LE PLUS IMPORTANT DU FICHIER** : pour Michel, un exercice sans
 illustration est un détail — il sait le faire. **Pour une débutante, c'est un exercice qu'elle ne peut
@@ -1806,8 +1806,8 @@ Complète l'entrée « 60 minutes » ci-dessus, par un autre bout.
 **Vérifiable ?** Oui — une séance à N changements de poste doit réserver un temps de transition.
 
 ### 🟢 Le bouton « Lancer cette séance » n'apparaît pas pour tout le monde
-**04/08/2026 — cas vécu par Eline.** Michel : *« ma fille essaie de lancer une séance suite à ce
-qu'elle a demandé à Milo, **moi j'ai le bouton** lancer la séance **mais pas ma fille** »*.
+**04/08/2026 — cas vécu par un testeur.** Michel : *« un testeur essaie de lancer une séance suite à ce
+qu'il a demandé à Milo, **moi j'ai le bouton** lancer la séance **mais pas lui** »*.
 Corrigé depuis (ft-v924/925), mais **rien ne vérifie que le chemin marche sur un AUTRE profil que
 celui du fondateur** — et c'est exactement le biais qu'on vient de mesurer sur le Gardien (ft-v945).
 **Vérifiable ?** Oui — même séance proposée, profil différent, le bouton doit être là.
@@ -2322,10 +2322,10 @@ retiré ; l'arbre a été vérifié propre après coup.
 ## ⚠️ Comment fouiller les conversations (leçon du 21/08)
 
 En remontant trois semaines de transcriptions, mon filtre cherchait le mot **« Milo »**, **« coach »**,
-**« débrief »** + un marqueur de doute. **Il a raté le meilleur cas du fichier** — celui d'Eline —
-parce que la phrase ne contient **aucun de ces mots** : *« c'est la séance de ma fille Eline. Il n'y a
+**« débrief »** + un marqueur de doute. **Il a raté le meilleur cas du fichier** — celui d'un testeur —
+parce que la phrase ne contient **aucun de ces mots** : *« c'est la séance d'un testeur. Il n'y a
 pas l'image du mouvement »*. C'est Michel qui l'a signalé : *« et tu n'as rien capté sur le Milo
-d'Eline ? »*
+d'un testeur ? »*
 
 👉 **Les observations les plus utiles ne nomment pas Milo.** Elles décrivent **ce qu'on a sous les
 yeux** : *« il n'y a pas… »*, *« c'est normal que… »*, *« ça n'a pas… »*, une capture d'écran avec

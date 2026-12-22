@@ -284,7 +284,7 @@ La carte **🩺 Santé du système** (ft-v717) lit l'état des deux workflows et
 - **29/07** : le réservoir des Script Properties était **plein à 102 %** (524 Ko / 512 Ko).
   Pendant **deux jours**, **aucune écriture n'aboutissait** : sync des gros comptes figée, boîte à
   idées muette, mails morts. La sonde `storeHealth` le disait **dès le premier jour** — mais
-  personne n'avait de bouton pour la lire. Découvert seulement parce que Christophe a signalé
+  personne n'avait de bouton pour la lire. Découvert seulement parce qu'un testeur a signalé
   qu'un message n'arrivait pas.
 - **Deuxième panne empilée sur la première** : l'autorisation Gmail avait été révoquée, et
   l'échec d'envoi était avalé par un `catch` vide.
@@ -512,7 +512,7 @@ Un texte d'aide qui affirme quelque chose que le code ne fait pas (ou ne fait pl
 qu'un bug** : la personne fait confiance à l'écrit.
 
 - **ft-v723** : la carte du profil promettait *« Milo et le plan de repas respectent tout ça —
-  jamais un aliment que tu ne manges pas »*. Emma déclarait **« fruits à coque »** et le plan lui
+  jamais un aliment que tu ne manges pas »*. Un profil déclarait **« fruits à coque »** et le plan lui
   servait **amandes** puis **noix de macadamia**.
 - **ft-v728** : l'aide de l'onglet Séance promettait encore *« tu peux régler le poids de ta barre
   dans le 🔢 calculateur de plaques »* — **retiré deux versions plus tôt**.
@@ -549,7 +549,7 @@ Une action a un effet de bord (marquer « vu », consommer un quota, poser une d
 chemins qui la déclenchent ne le font pas.
 
 - **ft-v466** : un point rouge de nouveauté ne partait pas.
-- **ft-v629** (retour de Christophe) : une pop-up fermée **en la glissant vers le bas** revenait au
+- **ft-v629** (retour d'un testeur) : une pop-up fermée **en la glissant vers le bas** revenait au
   lancement suivant — le bouton posait le marqueur, le glissement non.
 
 **Deux fois le même oubli** → règle **R15** : *tout chemin de fermeture pose son marqueur*, y
@@ -1679,10 +1679,10 @@ celui de la personne. *Les deux coûtent le même prix — on cherche le défaut
 ### 🔄 La variante ÉTAT : la fixture qui n'avait jamais fini l'inscription *(06/10/2026, qualification ft-v1251)*
 ONBOARDING-QUICK-01 a posé une règle juste : **aucune annonce par-dessus une inscription en cours**
 (`checkAnnouncements` se tait sans `ft4_ob2`). La page du runner complet ne posait **jamais** ce repère : sans le
-savoir, le bloc F (« Christophe voit SON annonce », « Eline voit LA SIENNE ») testait depuis des semaines une
+savoir, le bloc F (« un testeur voit SON annonce », « un autre testeur voit LA SIENNE ») testait depuis des semaines une
 personne en pleine inscription. Tant que l'app ignorait cet état, c'était sans effet ; le jour où elle l'a lu, le
 bloc a rougi — **à la passe complète seulement**, aucun banc du lot ne l'exécutant. Le produit n'était pas cassé :
-Christophe et Eline sont inscrits depuis juillet. **Mis à jour (R30)** : le bloc pose le repère le temps du test,
+Ces deux testeurs sont inscrits depuis juillet. **Mis à jour (R30)** : le bloc pose le repère le temps du test,
 puis rend l'état d'avant ; le silence pendant l'inscription reste gardé par le banc OBQ.
 👉 *Une fixture décrit un état, qu'elle le dise ou non : quand le code apprend à lire un état, chaque fixture qui
 ne l'a jamais déclaré en choisit un sans le savoir.*
@@ -1690,7 +1690,7 @@ ne l'a jamais déclaré en choisit un sans le savoir.*
 ## 23. 🔢 UN CHAMP QUI « REFUSE » UNE SAISIE PEUT EN FAIT LA MUTILER *(30/08/2026, ft-v1057)*
 
 ### Ce qui s'est passé
-**Eline**, la fille de Michel, écrit dans la boîte à idées : *« impossible de mettre la virgule
+**Un testeur** écrit dans la boîte à idées : *« impossible de mettre la virgule
 pour les poids »*. Formulé comme un **refus** — un champ qui ne veut pas d'un caractère.
 
 **La mesure dit autre chose, et c'est bien pire.** Dans un `<input type="number">`, taper
@@ -1713,7 +1713,7 @@ autre nombre, parfaitement crédible ».*** Un refus se voit : la personne recom
 posé à la place d'un **62,5** ne se voit pas — il part dans les records, dans la courbe de
 progression, dans le contexte de Milo, et il y **reste**.
 
-⚠️ **Et le mot de la personne décrit le SYMPTÔME, jamais la cause.** Eline a dit « impossible ».
+⚠️ **Et le mot de la personne décrit le SYMPTÔME, jamais la cause.** Ce testeur a dit « impossible ».
 Si on s'était arrêté là, on aurait cherché pourquoi le clavier ne propose pas la virgule — et on
 serait passé à côté des séances déjà fausses. *Un retour utilisateur est un point de départ à
 mesurer, pas un diagnostic à appliquer.*
@@ -1727,12 +1727,12 @@ corrigé le tir en une phrase : *« moi je mets aussi des virgules »* — et ch
 |---|---|
 | **Chromium** (mesuré ici, en `en-US` **et** en `fr-FR` — la locale n'y change rien) | la virgule est **jetée** → `"625"` |
 | **WebKit / Safari iOS** (rapporté par Michel) | la virgule est **acceptée et convertie** → ça marche |
-| Le cas d'Eline | **refus** — elle ne peut pas la saisir du tout |
+| Le cas d'un testeur | **refus** — il ne peut pas la saisir du tout |
 
 ⛔ **Donc « tous les historiques sont pourris » serait FAUX.** Le `×10` demande un moteur qui jette
 la virgule ; sur les iPhone de l'équipe, le pire cas est un **arrondi** (12 au lieu de 12,5).
 ⚠️ **Et ce qui reste inexpliqué est écrit plutôt que comblé** : on ne sait pas *pourquoi* le champ
-refuse chez Eline alors qu'il accepte chez son père. Appareil, version, réglage de région — sans
+refuse chez ce testeur alors qu'il accepte chez le fondateur. Appareil, version, réglage de région — sans
 son navigateur sous la main, toute réponse serait une invention (**R29**).
 
 ### ⭐⭐ Ce que cette nuance apprend, et c'est le vrai enseignement
@@ -2108,8 +2108,8 @@ alors la garantie **par construction** — ici : on ne touche jamais au premier 
 
 ## 30. 🩹 LE CORRECTIF QUI RETIRE UNE PROTECTION SANS METTRE LA SIENNE **(01/09/2026, ft-v1088)**
 
-> **Le cas** — Michel, capture du compte d'Eline : son Pec Deck affiche `10 reps × **null** kg` sur
-> deux séries. Et sa lecture est la bonne : *« Eline avait mis des valeurs, et si je dis pas de
+> **Le cas** — Michel, capture du compte d'un testeur : son Pec Deck affiche `10 reps × **null** kg` sur
+> deux séries. Et sa lecture est la bonne : *« il y avait bien des valeurs, et si je dis pas de
 > bêtises c'est en mettant la virgule »*.
 
 ### 🔗 La chaîne, maillon par maillon (établie dans le code, pas déduite)
@@ -2132,7 +2132,7 @@ alors la garantie **par construction** — ici : on ne touche jamais au premier 
 ### ⚠️ Pourquoi elle coûte plus cher qu'un oubli ordinaire
 Un champ simplement **oublié** garde son ancien comportement — imparfait, mais stable. Ici le champ
 a été **rendu pire qu'avant** : il était protégé par le navigateur, il ne l'est plus, et rien ne
-l'a remplacé. ⛔ **Et la donnée est PERDUE, pas masquée** : Eline a tapé un poids, il n'existe plus.
+l'a remplacé. ⛔ **Et la donnée est PERDUE, pas masquée** : ce testeur a tapé un poids, il n'existe plus.
 On ne le devine pas à sa place (**R29**).
 👉 *Le danger n'est pas dans ce que le correctif ajoute, il est dans ce qu'il ENLÈVE.*
 
@@ -3296,7 +3296,7 @@ deux défauts les plus courants d'une recherche.***
   liste est vide.
 - ⭐ **Les nombres ont été MESURÉS avant d'être écrits**, pas devinés — et c'est la mesure qui a
   fait apparaître le meilleur témoin du lot : *« tirage horizontal »* rend **32** résultats grâce
-  à un élargissement historique (retour de Tatiana, 02/08), que la mutation ramenait à **4**.
+  à un élargissement historique (retour d'un testeur, 02/08), que la mutation ramenait à **4**.
   *Sans ce chiffre, la mutation ne mordait sur rien.*
 - ⭐ **Le réflexe** : quand la fonction sous test **choisit combien**, le témoin doit dire
   **combien**. Et quand une mutation laisse tout vert, ne pas conclure « c'est robuste » — aller

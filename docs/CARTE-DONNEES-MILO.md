@@ -199,7 +199,7 @@ là où le code dit **7**.
 | **charges principales répétées ?** | ⚠️ **OUI, 2 sections** (Records personnels · Dernières séances). |
 | **discipline / objectif / priorités répétés ?** | ⚠️ **OUI** : discipline 2 sections · objectif **4** sections · priorités 2 sections. |
 | **taille du contexte** | **~79 000 à 83 000 caractères** selon le profil (≈ 20 000 jetons), **25** sections — ⚠️ *« 13 » était une erreur de mon découpeur, corrigée le 13/09.* |
-| ⭐ **douleur du jour transmise ?** | ✅ **OUI** — `énergie · moral · douleur(s) du jour: épaule (côté droit) · note`. *Ma première mesure disait non : c'était ma fixture.* |
+| ⭐ **douleur du jour transmise ?** | ✅ **OUI** — `énergie · moral · douleur(s) du jour: épaule (côté indiqué) · note`. *Ma première mesure disait non : c'était ma fixture.* |
 | ⭐ **blessure déclarée transmise ?** | ✅ **OUI**, deux fois et **exprès** : au **Gardien** (en tête, sécurité) et au Profil santé. |
 | ⭐ **sommeil transmis ?** | ✅ **OUI**, via un propriétaire unique `_nuit()` qui **unit** la saisie et la montre. |
 | ⭐ **repos par exercice transmis ?** | ✅ **OUI** (« Squat à la Barre → 3 min 33 s »). |

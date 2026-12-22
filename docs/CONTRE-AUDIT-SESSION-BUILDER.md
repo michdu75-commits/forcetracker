@@ -199,7 +199,7 @@ tout le reste du plan, et il est gratuit.
 ### C4. ⛔ TROIS DONNÉES DE LA VRAIE PERSONNE FUIENT DANS CHAQUE PERSONA
 
 Sonde avec marqueurs reconnaissables, **contrôle positif inclus** (`sessions` doit disparaître :
-il disparaît ; le persona Tatiana est bien en place) :
+il disparaît ; le persona est bien en place) :
 
 | Donnée | Dans le contexte du persona |
 |---|---|

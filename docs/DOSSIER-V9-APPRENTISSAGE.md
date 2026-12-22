@@ -155,8 +155,8 @@ cohérence globale. ⭐ Et la fermeture reste exacte : **aucune calorie n'est je
 ## 8. Pourquoi Force Tracker arrivait-il à ~659 g ?
 
 **⚠️ Et je commence par une correction : mon premier profil de référence était FAUX.**
-J'avais reconstruit « 85,8 kg · 178 cm · 52 ans · bureau » → **490 g**, pas 659. Le profil réel,
-relu dans l'audit du 22/09, est **85,8 kg · 179 cm · 41 ans · « Actif (5-6 j) » · métier
+J'avais reconstruit « [gabarit approché] · bureau » → **490 g**, pas 659. Le profil réel,
+relu dans l'audit du 22/09, est **[gabarit et âge retirés] · « Actif (5-6 j) » · métier
 PHYSIQUE · phase CHARGE · jour de séance**, TDEE **3 515 kcal**.
 👉 *Un cas de référence reconstruit de mémoire au lieu d'être relu est un faux témoin* — et il
 m'aurait fait écrire que V0 ne produit pas 659 g.
@@ -474,7 +474,7 @@ pour mot, et la mesure lui donne raison.*
 défendables seules et corrigent de vrais défauts. Les étapes 4 à 6 dépendent d'arbitrages qui ne
 m'appartiennent pas.
 
-⚠️ **Et si 659 g est cohérent, je le dis : il l'est**, pour un homme de 85,8 kg dont l'app croit
+⚠️ **Et si 659 g est cohérent, je le dis : il l'est**, pour un profil dont l'app croit
 qu'il dépense 3 515 kcal. **La question n'a jamais été le chiffre. C'était : dépense-t-il
 vraiment 3 515 kcal ?** — et jusqu'à aujourd'hui, Force Tracker n'avait aucun moyen de le savoir.
 

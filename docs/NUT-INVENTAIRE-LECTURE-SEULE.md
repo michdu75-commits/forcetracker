@@ -141,7 +141,7 @@ dépôt sur le vrai `Code.js`, données inventées, réseau coupé (`inv02_simu.
 - ⚠️ **un compte disparu fait compter TOUTES ses lignes comme « absentes »** (`Code.js:2216`) : les deux chiffres
   peuvent avoir **une seule cause** ;
 - **trois histoires donnent EXACTEMENT la même carte** : ① un compte de test supprimé qui avait 10 lignes (le code
-  prévoit deux suppressions de comptes de test : `michdu75+test` par `compressStore`, 31/07, et un second par
+  prévoit deux suppressions de comptes de test : `fondateur+test` par `compressStore`, 31/07, et un second par
   `supprimerCompteTest`, 05/08 — **rien ne prouve qu'elles ont été lancées**, et un seul compte manque) ;
   ② 10 repas supprimés volontairement ; ③ 10 repas **perdus** par écrasement ;
 - **faux « absent »** possible : un repas d'avant le 16/09 (sans identifiant dans les vieilles sauvegardes) corrigé

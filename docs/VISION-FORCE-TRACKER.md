@@ -140,7 +140,7 @@ est une **conséquence**, jamais un objectif. Trois signatures issues de la gran
 **La mission derrière tout ça (Michel)** : que **chacun·e se sente compris·e** — en particulier
 les **femmes**, car la plupart des outils « pour elles » sont pensés par des hommes qui
 **présument** à leur place ; et parce qu'une femme, une fois en confiance, est **fidèle**. La
-question fondatrice de Tatiana : *« à quoi sert une appli à une femme si c'est juste pour rentrer
+question fondatrice d'un testeur : *« à quoi sert une appli à une femme si c'est juste pour rentrer
 des données ? »* → Milo donne du **sens** aux données, il ne les stocke pas. *(Détail complet :
 la philosophie est gravée dans `CONSTITUTION-MILO.md`, Principes 22 & 23.)*
 

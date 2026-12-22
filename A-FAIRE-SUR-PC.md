@@ -172,7 +172,7 @@ exercice.
 
 ### 9 + 7. Boîte à idées cloud + persistance « niveau » — ✅ déployé @65 (2026-07-06)
 Déployés ensemble depuis le PC de Michel (`clasp push` → « already up to date » puis `clasp deploy -i …` → **@65**). Désormais :
-- **Boîte à idées** lisible côté backend → Claude peut lire `…/exec?action=getIdees&token=FT_IDEES_2026` et résumer les idées de Christophe (les photos restent sur l'email).
+- **Boîte à idées** lisible côté backend → Claude peut lire `…/exec?action=getIdees&token=FT_IDEES_2026` et résumer les idées d'un testeur (les photos restent sur l'email).
 - **Niveau** (débutant/inter/confirmé) sauvegardé dans le cloud → survit à une réinstallation.
 
 ### 9. Boîte à idées → backend (ft-v273) — pour que Claude/Michel lisent les idées directement
@@ -182,7 +182,7 @@ Déployés ensemble depuis le PC de Michel (`clasp push` → « already up to da
 - Le **frontend** (déjà en ligne, ft-v273) envoie chaque idée au backend en plus du mail (texte + nom + email + date + nb photos ; **pas les photos**, trop lourdes).
 
 👉 **Déployer** : `clasp push --force` puis `clasp deploy -i …` (séquence en haut), vérifier `?test=1` → `online`.
-- **Après déploiement** : dis à Claude « regarde les idées de Christophe » → il lira `…/exec?action=getIdees&token=FT_IDEES_2026` et te les résumera. (Les photos restent sur ton email.)
+- **Après déploiement** : dis à Claude « regarde les idées d'un testeur » → il lira `…/exec?action=getIdees&token=FT_IDEES_2026` et te les résumera. (Les photos restent sur ton email.)
 - **Avant déploiement** : les idées partent quand même par email (comme avant) ; l'envoi backend est juste ignoré sans erreur.
 
 ### 7. Persistance cloud « niveau » (ft-v240) — 1 ligne
@@ -195,11 +195,11 @@ if (body.level !== undefined) profile.level = _ps_(body.level, profile.level);
 
 ---
 
-### 8. « Suivi photos » du Super Testeur (Christophe) — ✅ FAIT (frontend ft-v262 + backend déployé @63, 2026-07-06)
+### 8. « Suivi photos » du Super Testeur — ✅ FAIT (frontend ft-v262 + backend déployé @63, 2026-07-06)
 > ✅ **Déployé @63** : la clé `evolution` (comparaison d'évolution) est active. La section ci-dessous est conservée pour référence.
 
 **Ce qui est déjà en ligne (frontend, ft-v262)** — Espace Testeur → « 📸 Mon suivi photos » (`openBodySeries`, setup.js) :
-- Christophe prend des **séries de 4 photos** (face relâché/contracté, dos contracté, profil), **jusqu'à 4 séries/mois** (compteur `_bserCountThisMonth`, limite `_BSER_MONTHLY_LIMIT=4`).
+- Le super testeur prend des **séries de 4 photos** (face relâché/contracté, dos contracté, profil), **jusqu'à 4 séries/mois** (compteur `_bserCountThisMonth`, limite `_BSER_MONTHLY_LIMIT=4`).
 - **Historique** des séries + bilan complet de chaque série (réutilise `handleBodyStudy_`).
 - Photos stockées **en local** (`S.bodySeries`, `ft4_body_series`) — les 2 dernières gardent leurs photos pour la comparaison (pas de sync cloud, trop lourd).
 - Le front envoie déjà, pour chaque nouvelle série, `deep:true` + (si série précédente) `compare:true` + `prevImages` + `prevDate` + `prevAnalysis`.

@@ -369,8 +369,8 @@ et c'est la méthode qu'on cherche à comprendre.*
 
 ## 9. 🤖 UN PLAN GÉNÉRÉ PAR UNE IA, CONFRONTÉ À L'APP *(26/08/2026)*
 
-Michel a aussi confié un **« Guide de powerbuilding et nutrition optimisée »** pour son profil
-d'aujourd'hui : **48 ans · 1 m 80 · 86 kg · 4 entraînements/semaine · recomposition**.
+Michel a aussi confié un **« Guide de powerbuilding et nutrition optimisée »** pour un profil
+réel : **[gabarit retiré] · 4 entraînements/semaine · recomposition**.
 
 ⚠️ **CE DOCUMENT N'A PAS LE MÊME STATUT QUE CEUX DE LA COACH, et il le dit lui-même** : son pied
 de page porte *« AI responses may include mistakes »*. **Ce n'est pas une source d'autorité, c'est

@@ -73,7 +73,7 @@ pèse** (c'est la règle R20 elle-même). Les autres docs se lisent **à la dema
 - 🤝 **`docs/JOURNAL-DE-PARTAGE.md`** — **QUI TRAVAILLE SUR QUOI, EN CE MOMENT** (protocole du 24/08/2026, après une collision réelle : ft-v991 et ft-v992 écrits deux fois). ⚡ **Le geste, avant toute tâche** : `git fetch origin` → lire le tableau → écrire SA ligne (date · heure UTC · sujet · fichiers) → **pousser AVANT de coder** → clore avec la version. ⛔ *Un fichier ne prévient pas, il faut aller le lire* : sans `git fetch` c'est une fausse sécurité ; **le vrai verrou est git** (un push non-fast-forward échoue). Limites écrites : fenêtre de course · ligne bloquante d'une session morte (péremption 3 h) · tout repose sur la discipline. Heures en **UTC**. → détail : `docs/CATALOGUE-GOUVERNANCE.md` §1.
 - ⚡ **`docs/REGLES-OR.md`** — **les 12 règles d'or EN ENTIER** (le pourquoi, les cas vécus, les garde-fous). `CLAUDE.md` n'en porte que la version d'une ligne depuis la scission du 28/07/2026 : ce fichier faisait **33 000 mots** relus à chaque session, dont **79 % de journal**. *Une règle noyée dans un fichier qu'on ne lit plus n'est plus une règle.* Cohérence des deux fichiers vérifiée par `python3 tools/check_regles.py`.
 - 🌟 **`docs/VISION-FORCE-TRACKER.md`** — **l'ESPRIT / le POURQUOI du produit** : *« Force Tracker n'est pas une IA, c'est une mémoire sportive intelligente »* · *« il ne te dit pas qui tu dois devenir, il se souvient de qui tu es devenu »*. Le sportif ne repart jamais de zéro ; la vie avant le programme ; observer avant conseiller ; adapter avant interdire. **Question de référence avant toute feature : « est-ce que cela renforce l'esprit Force Tracker ? »** La Constitution dit le *comment*, la Vision dit le *pourquoi*.
-- 👥 **`docs/PERSONAS-FONDATEURS.md`** — **à lire juste après la Vision** : les personas ne sont plus des profils de test, ce sont les **dimensions du projet**. **Michel** = Vision & Architecture (le fondateur, à part). **Christophe** = Terrain & Métier (→ VM). **Tatiana** = Personnalisation, pas de présupposés (→ VC). **Emma** = Physiologie & Ressenti (→ VC). Relie chaque évolution technique à un besoin humain concret. Règle : un nouveau persona n'entre que s'il ouvre une **dimension** nouvelle. *(Idée & conception : Michel.)*
+- 👥 **`docs/PERSONAS-FONDATEURS.md`** — **à lire juste après la Vision** : les personas ne sont plus des profils de test, ce sont les **dimensions du projet**. **Michel** = Vision & Architecture (le fondateur, à part). **Un testeur** = Terrain & Métier (→ VM). **Un testeur** = Personnalisation, pas de présupposés (→ VC). **Un testeur** = Physiologie & Ressenti (→ VC). Relie chaque évolution technique à un besoin humain concret. Règle : un nouveau persona n'entre que s'il ouvre une **dimension** nouvelle. *(Idée & conception : Michel.)*
 - 🧩 **`docs/MODELE-METIER.md`** — **le LANGAGE COMMUN du produit** (v0.1, vivant) : les objets métier que TOUS les modules partagent (Athlète · Objectif · Programme · Cycle · Séance · Bloc · Exercice · Série · Exercice-bibliothèque) + transversaux (Méthode · Consigne · Notation) + la grammaire + le principe **PLANIFIÉ vs RÉALISÉ**. Cap posé par Michel (21/07/2026) : penser « objets métier », pas « fonctionnalités ». Se distille des vrais programmes, reste vivant. Lié au chantier structures (`PARSER-STRUCTURES.md`).
 - 🔬 **`docs/SUIVI-AUDIT.md`** — **LE SCORE DE L'AUDIT** (23/08/2026) : *qu'est-ce qui reste de l'audit ?* Il ne raconte rien, il tient le score ; un sujet y **change d'état**, il ne s'y duplique jamais. ⛔ Un sujet **écarté** y reste avec sa raison (**R30**). Porte les 3 bloquants corrigés (ft-v981/982/983), le reste par palier, les 6 points écartés et 5 leçons de méthode (un test sans le schéma de la production rassure sans tester · chercher pourquoi un essai était parqué avant de le promouvoir · reproduire avant de conclure · compter les endroits · un contrôle négatif peut mentir). → détail : `docs/CATALOGUE-GOUVERNANCE.md` §6.
 - 📍 **`docs/CONTEXTE-ACTUEL.md`** — **À LIRE EN PREMIER avant toute nouvelle tâche** (1 page) : version, branche, brique active, dernières décisions, prochaine étape, blocages. Le raccourci pour reprendre le contexte sans tout relire.
@@ -117,7 +117,7 @@ PWA de suivi de musculation (Progressive Web App), conçue pour mobile (max-widt
 
 - **Repo GitHub** : https://github.com/michdu75-commits/forcetracker
 - **App live** : https://michdu75-commits.github.io/forcetracker/
-- **Auteur** : Michel — michdu75@gmail.com
+- **Auteur** : Michel
 - **🎂 Les débuts** : **au plus tard début juin 2026**, sans date de naissance exacte (consigne de Michel, 24/10/2026). Plus ancienne trace certaine : l'app en ligne le **8 juin** (« v2.2 ») ; dépôt GitHub depuis le **11 juin** (`52a6aa55`). Commencé par Michel **pour lui-même**, sans ambition commerciale. Conçu de bout en bout avec Claude (Design → réflexion → code). ↪️ *Corrigé le 24/10/2026 sur preuves* : cette ligne disait « né le 17 juin 2026 (première maquette Claude Design), suivi Git démarré au 30 juin » — le 17 juin n'est pas vérifiable et n'est pas le début, Git commence le 11 juin. Preuves : `docs/ORIGINE-DES-REGLES.md`. ⚠️ L'écran « À propos » affiche encore « Né le 17 juin 2026 » : affichage voulu par Michel (ft-v494), il ne change que sur sa décision.
 
 ## Backend Apps Script (v3.5 — actif · ~~@62~~ déploiement **@190** au 26/09/2026, ft-v1235 ; le numéro courant se lit dans le journal de `deploy-appsscript.yml`)
@@ -315,14 +315,14 @@ Trois couches vérifiées dans l'ordre :
 
 ```js
 const PREMIUM_HARDCODED_ = [
-  'michdu75@gmail.com',
-  'elineazs32@gmail.com',
-  'christophe@famillelanglois.fr'
+  '[adresse retirée]',
+  '[adresse retirée]',
+  '[adresse retirée]'
 ];
 ```
 
 #### ⚠️ PREMIUM_EMAILS — trigger fantôme
-La Script Property `PREMIUM_EMAILS` est régulièrement réécrite à `michdu75@gmail.com,elineazs32@gmail.com` par un **trigger installable inconnu** créé manuellement dans l'UI Apps Script (invisible depuis clasp). Pour éditer la whitelist de façon fiable, ajouter les emails dans `PREMIUM_HARDCODED_` dans Code.js.
+La Script Property `PREMIUM_EMAILS` est régulièrement réécrite à deux adresses seulement par un **trigger installable inconnu** créé manuellement dans l'UI Apps Script (invisible depuis clasp). Pour éditer la whitelist de façon fiable, ajouter les emails dans `PREMIUM_HARDCODED_` dans Code.js.
 
 **Safeguard actif depuis @44** : `ensurePremiumEmails_()` est appelée à chaque `doPost` — si `PREMIUM_EMAILS` ne contient pas tous les hardcoded, elle les réécrit. Le trigger fantôme est ainsi rendu inoffensif.
 

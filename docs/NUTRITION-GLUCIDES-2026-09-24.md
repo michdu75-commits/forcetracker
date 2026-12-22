@@ -31,10 +31,10 @@ préférences alimentaires ne les fixent : chaque kcal de TDEE en plus = **+0,25
 
 | Profil | TDEE | Cible | P / L / G | G/kg |
 |---|---|---|---|---|
-| Déclaré : H 48 a · 180 cm · 85,9 kg · Modéré · force · **bureau (inconnu)** | 2 711 | 3 011 | 172 / 86 / **387** | 4,5 |
+| Déclaré : profil réel (gabarit retiré) · Modéré · force · **bureau (inconnu)** | 2 711 | 3 011 | 172 / 86 / **387** | 4,5 |
 | idem, métier **physique** | 3 161 | 3 461 | 172 / 86 / **500** | 5,8 |
 | idem, **Actif (5-6 j)** | 3 017 | 3 317 | 172 / 86 / **464** | 5,4 |
-| SYNTH-B (41 a · 179 · 85,8 · Actif · physique · muscle) — **reconstruit, jamais observé** | 3 515 | 3 965 | 189 / 77 / **629** | 7,3 |
+| SYNTH-B (gabarit synthétique · Actif · physique · muscle) — **reconstruit, jamais observé** | 3 515 | 3 965 | 189 / 77 / **629** | 7,3 |
 | SYNTH-B + 4 séances/sem, jour de jambes | 3 515 | 3 965 | 189 / 65 / **657** | 7,7 |
 
 **Le cas ~659 g est reproduit** : il faut les DEUX leviers hauts (activité 1,725 **et** métier
@@ -48,7 +48,7 @@ glucides tombent à 0 et **les macros affichées dépassent la cible** (1 462 po
 
 ## 3. Revalidation
 
-- **A — profil contaminé** : ✅ CONFIRMÉ. 41 a / 179 cm / 1,725 / physique = `SYNTH-B`
+- **A — profil contaminé** : ✅ CONFIRMÉ. âge et taille faux / 1,725 / physique = `SYNTH-B`
   (`tools/banc_forensique_profil.js`, `tools/banc_v9.js`), reconstruit pour reproduire une sortie.
 - **B — TDEE trop haut** : ❓ NON DÉMONTRABLE sans les entrées réelles de son téléphone. Avec les
   entrées déclarées : 2 711 (bureau) à 3 161 (physique). Le levier dominant est le **métier**.
@@ -116,15 +116,15 @@ nouvelle qui la contredit se documente, on s'arrête, et Michel tranche.
 
 | Cas (activité **choisie** · métier · autre sport · objectif) | BMR | TDEE | Cible | P/L/G | G/kg | Σ macros − cible |
 |---|---|---|---|---|---|---|
-| Michel 48 a · 180 · 85,9 · activité **non choisie** | 1 749 | — | — | — | — | — |
-| Michel · Modéré · bureau · aucun · force | 1 749 | 2 711 | 3 011 | 172/86/387 | 4,5 | −1 |
+| Profil déclaré (gabarit retiré) · activité **non choisie** | 1 749 | — | — | — | — | — |
+| Profil déclaré · Modéré · bureau · aucun · force | 1 749 | 2 711 | 3 011 | 172/86/387 | 4,5 | −1 |
 | idem · debout | 1 749 | 2 911 | 3 211 | 172/86/437 | 5,1 | −1 |
 | idem · physique | 1 749 | 3 161 | 3 461 | 172/86/500 | 5,8 | +1 |
 | idem · bureau · + vélo | 1 749 | 2 861 | 3 161 | 172/86/425 | 5,0 | +1 |
-| Michel · Actif · bureau | 1 749 | 3 017 | 3 317 | 172/86/464 | 5,4 | +1 |
-| Michel · Actif · physique | 1 749 | 3 467 | 3 767 | 172/86/576 | 6,7 | −1 |
-| Michel · Modéré · bureau · phase décharge | 1 749 | 2 711 | 2 811 | 172/86/337 | 3,9 | −1 |
-| Michel · Modéré · bureau · fumeur (×1,07) | 1 871 | 2 900 | 3 200 | 172/86/435 | 5,1 | +2 |
+| Profil déclaré · Actif · bureau | 1 749 | 3 017 | 3 317 | 172/86/464 | 5,4 | +1 |
+| Profil déclaré · Actif · physique | 1 749 | 3 467 | 3 767 | 172/86/576 | 6,7 | −1 |
+| Profil déclaré · Modéré · bureau · phase décharge | 1 749 | 2 711 | 2 811 | 172/86/337 | 3,9 | −1 |
+| Profil déclaré · Modéré · bureau · fumeur (×1,07) | 1 871 | 2 900 | 3 200 | 172/86/435 | 5,1 | +2 |
 | F 55 kg · 160 · 45 a · Sédentaire · perte | 1 164 | 1 397 | 1 200 (plancher) | 138/44/63 | 1,2 | 0 |
 | H 130 kg · 170 · 55 a · Sédentaire · perte | 2 093 | 2 512 | 2 162 | 325/104/**0** | 0 | **+74** |
 | H 70 kg · 178 · 25 a · Très actif · physique · endurance | 1 693 | 3 667 | 3 867 | 119/53/**729** | **10,4** | +2 |
@@ -352,7 +352,7 @@ cétogènes sans l'avoir choisi. *L'objectif du lot est de corriger le silence, 
 | D1 · décharge · jour de séance (cycle) | 325/78/0 = 2 002 | **+70**, et un jour de repos **2 326, +394** |
 | 80 kg · 1 500 · 6 séances, jour de séance | 200/61/39 (tient) | un jour de repos **1 565, +65** |
 | D2 F 45 · 150 · perte (plancher 1 200) | 113/36/106 | rien |
-| 85,9 kg · force · **1 200 à la main** | 172/86/0 | **1 462 kcal, +262** |
+| Profil déclaré · force · **1 200 à la main** | 172/86/0 | **1 462 kcal, +262** |
 | 100 kg · perte · **800 à la main** | 250/80/0 | **1 720 kcal, +920** |
 | 250 kg · kéto · 800 à la main | 200/0/10 | **+40** |
 | B1 profil incomplet · B2 manuel sans poids | nuls · 2 000 gardées, macros nulles | rien (D-016) |

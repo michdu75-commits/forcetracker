@@ -589,7 +589,7 @@ données insuffisantes*.
 
 *Origine : 23/08/2026 · Michel envoie 5 rapports MyBodyCheck puis me reprend — « tu avais fait un
 calcul approfondi comme quoi il y avait beaucoup de mytho dedans ». Il avait raison : c'était écrit
-en ft-v323 (sa masse grasse sautait de 15 % à 20,6 % en changeant de balance) et ft-v833 (« on
+en ft-v323 (la masse grasse sautait de plusieurs points en changeant de balance) et ft-v833 (« on
 n'avale pas le chiffre de la balance »), et je ne l'avais pas relu avant d'annoncer une perte de
 gras chiffrée (**R23**). Analyse croisée de GPT, dont la corrélation eau/muscle a été vérifiée ici.
 · voisine de **R29** (le droit de deviner dépend du coût de l'erreur) et de **R12** (cohérence

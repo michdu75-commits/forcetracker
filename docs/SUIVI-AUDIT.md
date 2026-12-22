@@ -683,7 +683,7 @@ sont déposés dans `docs/JOURNAL-DE-TEST.md`.
   A → B → A perdait le jeton de A. **Correctif minimal** (`constants.js`, `4b1983e5`) : jamais envoyé pour un autre compte, jamais
   effacé. Témoin AC-09, mutation M3 ; `tools/mut_auth_ia.py` **8/8** ; contrôle négatif AC **3/3** ; chaos **56/0** (PostgreSQL jetable).
 - **Passe complète n°1 sur `4b1983e5`** : **5 964 ✅ / 3 ❌** (① ③ ④ verts, ② rouge). Les trois rouges sont des **témoins périmés** du
-  runner, pas des défauts de l'app, et **aucun banc de lot ne les exécutait** : bloc F (annonces de Christophe et d'Eline — la page
+  runner, pas des défauts de l'app, et **aucun banc de lot ne les exécutait** : bloc F (annonces des testeurs — la page
   ne posait jamais le repère d'inscription que la garde d'ONBOARDING-QUICK-01 lit désormais) et bloc G (avantage Premium renommé par
   D-052). Causes **prouvées sur copie** (garde retirée → F vert ; ancien libellé → G vert) ; témoins mis à jour sur leur garantie
   (`547e7f40`) ; **6 mutations du témoin conformes** (dont une reformulation qui doit rester verte). `BUGS.md` §24 et §31.

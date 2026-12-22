@@ -85,7 +85,7 @@ app.js;4274;saveEditFood;25;La quantité ne se met à jour QUE si le champ étai
 screens.js;2455;_kcalPreview;7;;kcal · prot · fat;;;
 screens.js;2497;_nutriJoursNotes;11;`sansAujourdhui` : la journée EN COURS n'entre pas dans la moyenne (19/08/2026).;S.foodLog;;;
 screens.js;3031;renderNutrition;286;Phase buttons;kcal · prot · carbs · fat;;;
-state.js;782;numFR;5;🔢 LE LECTEUR DE NOMBRE TAPÉ PAR UN HUMAIN — UN SEUL PROPRIÉTAIRE (ft-v1057, R2) D'OÙ ÇA VIENT : **Eline**, la fille de Michel, dans la boîte à idées des testeurs — *« impossible de mettre la virgule pour les poids »*.;;;;
+state.js;782;numFR;5;🔢 LE LECTEUR DE NOMBRE TAPÉ PAR UN HUMAIN — UN SEUL PROPRIÉTAIRE (ft-v1057, R2) D'OÙ ÇA VIENT : **un testeur**, dans la boîte à idées des testeurs — *« impossible de mettre la virgule pour les poids »*.;;;;
 state.js;1122;calcTDEE;1;;;;;
 state.js;1781;calcMacros;10;Réglage manuel (comme MyFitnessPal) : si l'utilisateur a fixé ses calories à la main,;;;;
 state.js;2008;_portionner;65;Rend la description AVEC les portions.;kcal · etat · origine;;;

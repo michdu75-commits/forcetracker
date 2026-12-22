@@ -239,7 +239,7 @@ mais **« le système d'estimation le plus honnête, traçable et cohérent »**
 disponibles. Un chiffre faux affiché avec assurance est pire qu'un chiffre faux affiché comme
 incertain.
 
-⚠️ **Le point 6 n'est pas cosmétique.** Si Tatiana règle son alimentation sur ce chiffre, elle doit
+⚠️ **Le point 6 n'est pas cosmétique.** Si un testeur règle son alimentation sur ce chiffre, elle doit
 savoir que c'est une fourchette, pas une mesure. Les meilleures études se trompent de ±24 % entre
 deux personnes faisant la même séance.
 
@@ -845,7 +845,7 @@ et c'est exactement ce que le plafond arbitre.
 
 #### ⭐⭐⭐ SIX SÉANCES (14/08) — le tableau complet, et il ne laisse plus de doute
 
-Michel a déroulé son historique Garmin en face de celui de l'app. `MET` = kcal / (84 kg × heures).
+Michel a déroulé son historique Garmin en face de celui de l'app. `MET` = kcal / (poids × heures).
 
 | Date | Garmin | Durée réelle | MET Garmin | App | Durée app | **MET app** | ratio |
 |---|---|---|---|---|---|---|---|
@@ -902,7 +902,7 @@ Les durées affichées par l'app pour ces séances (visibles depuis `ft-v849`) :
 **Le 10, les deux sont d'accord à 4 minutes près.** `sess.duration` est donc juste : le chrono
 mesure correctement. Ce n'est pas un problème de collecte.
 
-**Le chiffre qui tranche** : 248 kcal pour 1 h 35 → **1,9 MET** (248 / (84 × 1,583)). C'est l'ordre de
+**Le chiffre qui tranche** : 248 kcal pour 1 h 35 → **1,9 MET** (248 / (poids × 1,583)). C'est l'ordre de
 grandeur de quelqu'un **debout, immobile**. Pour 95 minutes de squat. La Garmin, elle, est à **3,3 MET**
 sur la même séance — et 3,3 appliqué à la durée que l'app connaît déjà donnerait **≈ 440 kcal**, soit
 le chiffre de la montre.
@@ -946,10 +946,10 @@ puis **4,6 kcal/min**. La Garmin ne fait donc pas « durée × intensité fixe �
 calcul piloté par la fréquence cardiaque** : la séance du 10 était plus longue mais moins intense.
 *Comparer deux totaux sans leurs durées ne veut rien dire.*
 
-**Et la Garmin n'est PAS gonflée**, contrairement à ce qu'on pouvait craindre. Ramenés en MET à 84 kg :
+**Et la Garmin n'est PAS gonflée**, contrairement à ce qu'on pouvait craindre. Ramenés en MET au poids réel :
 
-- 08/08 → 419 / (84 × 1,183 h) = **4,2 MET**
-- 10/08 → 420 / (84 × 1,517 h) = **3,3 MET**
+- 08/08 → 419 / (poids × 1,183 h) = **4,2 MET**
+- 10/08 → 420 / (poids × 1,517 h) = **3,3 MET**
 
 Le Compendium donne 6,0 MET pour une musculation *vigoureuse* et 3,5 pour *modérée*. La Garmin est
 donc **entre léger et modéré** — plutôt conservatrice. On ne peut pas expliquer l'écart en disant
@@ -1224,10 +1224,10 @@ C'est le **forfait d'échauffement et de retour au calme**, et il n'est **volont
 `breakdown` : il n'appartient à aucun exercice. `warmupMin` vaut **10 moins 5 par bloc de cardio
 réellement noté** — c'est le correctif du double comptage (ft-v826), pas un forfait aveugle.
 
-| Séances | `warmupMin` | `3,5 × 85,2 × min/60` | Ce que l'auditeur mesurait |
+| Séances | `warmupMin` | `3,5 × poids × min/60` | Ce que l'auditeur mesurait |
 |---|---|---|---|
-| Recalées (avant le 13/08) | 10 | **49,7 kcal** | « 50,0 ± 0,8 » |
-| 13/08 et 16/08 (natives) | 5 | **24,9 kcal** | « 25,0 » |
+| Recalées (avant le 13/08) | 10 | **≈ 50 kcal** | « 50,0 ± 0,8 » |
+| 13/08 et 16/08 (natives) | 5 | **≈ 25 kcal** | « 25,0 » |
 | **15/08 (natives)** | **0** | **0 kcal** | **−1 kcal** |
 
 **Mesuré sur les 32 séances : 30 s'expliquent à moins de 2,3 kcal près** (écart médian +0,30,
@@ -1285,7 +1285,7 @@ le seul vrai point ouvert du dossier calories.
 | La basale de Garmin est un **chronomètre** | **1,4753 kcal/min**, CV **0,21 %** → TMB implicite **2 124 kcal/j** |
 | Les durées de séance étaient fausses **avant le 13/08** | écart médian **−44,1 min** ; après correctif **+1,2 min** |
 | La migration ×1,55 est **explicite, manuelle et réversible** | `nouveau = 1,55 × (ancien − cardio) + cardio` — **0 kcal d'écart sur 29/29** |
-| Bascule de balance **Feelfit → MyBodyCheck** | 15,30 % le 06/07 → **20,10 %** le 10/07, aucune valeur intermédiaire en 5 ans et demi |
+| Bascule de balance **Feelfit → MyBodyCheck** | la masse grasse saute de **plusieurs points** en quatre jours, aucune valeur intermédiaire en 5 ans et demi |
 
 ## 17.5 ⚠️ LE PIÈGE DE L'EXPORT APPLE — deux sources concurrentes
 

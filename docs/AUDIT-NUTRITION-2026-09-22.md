@@ -29,7 +29,7 @@ navigateur, pose des profils, et lit `bmrDetail()`, `calcTDEE()`, `autoKcal()`, 
 
 ## 1. ⭐⭐ LES QUATRE CAS DU CAHIER SONT REPRODUITS
 
-Profil approché du cahier : **homme, 85,8 kg, 179 cm, 41 ans, niveau « Actif (5-6 j) », métier
+Profil approché du cahier : **gabarit d'essai (détail retiré), niveau « Actif (5-6 j) », métier
 physique**, phase **CHARGE**, **jour de séance**. TDEE mesuré : **3 515 kcal** (le cahier : 3 522).
 
 | objectif | cahier (kcal · P · G · L) | mesuré ici | écart |
@@ -69,7 +69,7 @@ ce qui reste.*** Plus le TDEE est élevé, plus les glucides montent — **méca
 borne**. C'est exactement la logique « calories restantes = glucides » que le §3 du cahier
 demandait d'identifier.
 
-**Mesuré, jour de séance, à 85,8 kg :**
+**Mesuré, jour de séance, au poids du profil d'essai :**
 
 | objectif | glucides | **g/kg/j** |
 |---|---|---|
@@ -131,8 +131,8 @@ référence en musculation** : on fixe protéines et lipides, les glucides prenn
 sur son résultat.*** Helms écrit pour un contexte de **déficit** encadré par un praticien ; ici la
 même formule tourne seule, en **surplus**, sur un TDEE lui-même estimé.
 
-**⚠️ Et l'unité des protéines est une vraie question d'audit.** À 85,8 kg avec ~18 % de masse
-grasse, la masse maigre vaut ≈ 70 kg — donc `recomp` à 2,6 g/kg de poids de corps (223 g) fait
+**⚠️ Et l'unité des protéines est une vraie question d'audit.** Sur ce profil, une fois la masse
+grasse retirée, il reste ≈ 80 % du poids — donc `recomp` à 2,6 g/kg de poids de corps (223 g) fait
 **3,2 g/kg de masse maigre**, soit **au-dessus** du haut de la plage Helms. Ce n'est pas dangereux
 (la littérature ne rapporte pas de risque chez le sujet sain), mais ***le chiffre affiché n'est
 pas dans l'unité de la source qui le justifie***. Le cahier l'avait pressenti (**T06**).
@@ -196,7 +196,7 @@ aux publications soit ouvert. *Une instruction donnée à Michel doit être néc
 |---|---|
 | Les glucides sont un résidu calorique sans borne | ⭐ **ÉTABLIE** — lue dans le code et mesurée |
 | Les 4 cas du cahier sont reproduits par le moteur actuel | ⭐ **ÉTABLIE** — ±7 kcal, protéines exactes |
-| La prise de muscle produit **7,6 g/kg/j** de glucides à 85,8 kg | ⭐ **ÉTABLIE** — mesurée |
+| La prise de muscle produit **7,6 g/kg/j** de glucides sur le profil d'essai | ⭐ **ÉTABLIE** — mesurée |
 | ~~La fermeture calorique est saine~~ | ⛔ **RÉFUTÉE le 22/09 au soir** — écart réel jusqu'à **+377 kcal** (voir l'encadré §3) |
 | Les lipides et le surplus sont dans les plages publiées | **PROBABLE** — sources secondaires, primaires non lues |
 | Les protéines sont exprimées dans une autre unité que leur source | **PROBABLE** — ⚠️ **nuancé le 22/09 au soir** : l'ISSN 2017 donne 2,3-3,1 g/kg de **poids de corps** en déficit, donc Force Tracker est dans la bonne unité — le défaut réel est le **dénominateur chez les sujets à forte masse grasse** |

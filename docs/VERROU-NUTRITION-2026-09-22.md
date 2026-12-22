@@ -394,7 +394,7 @@ font 2 064 se contredit lui-même.*
 | `nutritionPhase` | `_autoKcalBrut` | ±100 | ⚠️ non tracée |
 | cycle menstruel (lutéale) | `_autoKcalBrut` · `macrosForKcal` | +150 kcal · +0,2 g/kg prot | ⚠️ non tracée |
 | `goal` | `macrosForKcal` | ratios P et L | ⚠️ **non tracée** |
-| `foodMode` | `macrosForKcal` | kéto 5/15/80 · low-carb 25/30/45 | kéto : nutritionniste d'Emma |
+| `foodMode` | `macrosForKcal` | kéto 5/15/80 · low-carb 25/30/45 | kéto : nutritionniste d'un testeur |
 | `sessions` (4 sem.) | `cycleGlucides` | ± 30 % des lipides, **calories constantes** | choix maison, dit comme tel |
 | ⛔ `discipline` · `level` · volume · durée · intensité | **personne** | **aucun** | — |
 

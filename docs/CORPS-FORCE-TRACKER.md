@@ -84,7 +84,7 @@ toujours pas une couche du code.
 
 Divergence : GPT = « continuer VM/Import (la digestion) d'abord, il nourrit tout » · Gemini/Claude = « soigner l'entretien (migrations) d'abord ». **Résolution — les deux ont raison à des moments différents** :
 
-1. **🍽️ MAINTENANT : nourrir la digestion (VM / Import)** — sûr (n'change pas le stockage), gros levier, continu. On enrichit sur les vrais programmes (Christophe/Cyril…).
+1. **🍽️ MAINTENANT : nourrir la digestion (VM / Import)** — sûr (n'change pas le stockage), gros levier, continu. On enrichit sur les vrais programmes (testeurs et coachs).
 2. **🩸 JUSTE AVANT le chantier des STRUCTURES : soigner la détox du foie/reins** — le versionnage du schéma + migrations. Car c'est **le chantier structures** (circuits/EMOM → nouveaux champs stockés) qui **change le squelette** → il faut une bonne détox **à ce moment-là**, pas avant.
 3. **🛡️ En parallèle, progressivement : compléter l'immunité** (garde-fous éthiques techniques).
 4. **🧬 Continuer à consolider le squelette** (modèle métier) sur cas réels, sans le figer.

@@ -82,9 +82,9 @@ Ce ne sont pas des profils de test, ce sont les **dimensions** du projet.
 | Persona | Dimension | Ce qu'il apporte |
 |---|---|---|
 | **Michel** | Vision & Architecture | Fait émerger les idées, relie les modules, tranche |
-| **Christophe** | Terrain & Métier | Usage réel en salle, machines, import de programmes |
-| **Tatiana** | Personnalisation | **Ne présume jamais** ce que la personne veut |
-| **Emma** | Physiologie & Ressenti | Cycle féminin, récupération, ressenti avant chiffres |
+| **Un testeur** | Terrain & Métier | Usage réel en salle, machines, import de programmes |
+| **Un testeur** | Personnalisation | **Ne présume jamais** ce que la personne veut |
+| **Un testeur** | Physiologie & Ressenti | Cycle féminin, récupération, ressenti avant chiffres |
 
 Un nouveau persona n'entre que s'il ouvre une **dimension** nouvelle.
 

@@ -40,8 +40,8 @@ Tu demandes explicitement : *« si ton audit démontre que certaines valeurs qui
 | 6 | 5,75 g/kg ✅ | 6,20 g/kg ✅ |
 
 **Toutes ces valeurs sont DANS la plage 4-7 g/kg** de Slater & Phillips 2011 (sports de force).
-Ton cas personnel sort à **7,61 g/kg** — soit **9 % au-dessus** de la borne haute. C'est
-**marginalement élevé, pas aberrant**, et cela s'explique par ton TDEE élevé (métier physique +
+Le cas mesuré sort à **7,61 g/kg** — soit **9 % au-dessus** de la borne haute. C'est
+**marginalement élevé, pas aberrant**, et cela s'explique par un TDEE élevé (métier physique +
 niveau « Actif »).
 
 👉 ***Le moteur actuel produit des glucides défendables pour le cœur de sa population.*** Ce qui

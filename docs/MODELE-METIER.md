@@ -7,7 +7,7 @@
 
 > **Le cap (Michel, 21/07/2026)** : arrêter de penser *uniquement* « fonctionnalités » et penser **« objets métier »**. Définir un **langage commun** que TOUS les modules parlent (VM · import PDF · générateur IA · mode coach · statistiques…). *« On n'ajoute plus des fonctions, on construit un langage capable de représenter la programmation sportive. »*
 >
-> **Statut** : 🟡 fondation v0.1 — **vivant**. On le distille des **vrais programmes** (Christophe, Emma, Tatiana), on le complète au fil des cas. **Aucun code de prod modifié** : ce document définit le *langage*, il n'impose pas une réécriture du stockage (l'alignement des modules se fait progressivement).
+> **Statut** : 🟡 fondation v0.1 — **vivant**. On le distille des **vrais programmes** (les testeurs), on le complète au fil des cas. **Aucun code de prod modifié** : ce document définit le *langage*, il n'impose pas une réécriture du stockage (l'alignement des modules se fait progressivement).
 >
 > **Pourquoi maintenant** : un modèle clair = tous les modules parlent pareil = le projet tient des années au lieu d'être rafistolé. Investir un peu ici évite de tout reconstruire plus tard.
 
@@ -15,7 +15,7 @@
 
 ## ⚖️ Éthique — à quoi servent (et ne servent PAS) les programmes de coach *(Constitution, Principe 16)*
 
-Les programmes de vrais coachs (Cyril, Emma, Tatiana…) servent **uniquement de validation métier** : comprendre leur **logique** pour savoir les **importer fidèlement · les représenter correctement · respecter leur travail · permettre au coach de suivre son athlète**.
+Les programmes de vrais coachs servent **uniquement de validation métier** : comprendre leur **logique** pour savoir les **importer fidèlement · les représenter correctement · respecter leur travail · permettre au coach de suivre son athlète**.
 
 - ✅ **Ce qu'on distille = le LANGAGE** (le vocabulaire générique : noms d'exercices, structures, principes) → ça, ça enrichit EXLIB/VM/ce modèle.
 - ⛔ **Jamais le CONTENU** (leur programme = leur œuvre) : pas de base de données de programmes, **pas d'entraînement du générateur IA** sur leurs plans.
@@ -149,7 +149,7 @@ Une technique appliquée à une série / un exercice / un bloc. *(partiel : `typ
 ### 📝 Consigne technique
 Une instruction de coach attachée à un exercice/série. *(partiel : champs `note`)*
 - « descente contrôlée 3 s » · « coudes serrés » · « dernière série à l'échec » · « amplitude complète ».
-- Souvent lue dans les programmes de coach → **matière première de Christophe/Emma**.
+- Souvent lue dans les programmes de coach → **matière première des programmes de testeurs**.
 
 ### 🧮 Notation / prescription
 La **façon d'écrire** le volume/l'intensité. *(partiel : `reps`, `kg`, `maxi`, `repsPerSet`)*
@@ -198,15 +198,15 @@ Série ── décrit ──▶ reps/temps · charge · type · repos
 
 ## Points ouverts — à trancher SUR DES CAS RÉELS
 
-*(remplis au fil des programmes de Christophe, Emma, Tatiana)*
+*(remplis au fil des programmes de testeurs)*
 
 | Question | Piste | Vu où ? |
 |---|---|---|
-| Une « méthode » (superset/dropset/tempo…) : structure de bloc, type de série, ou consigne ? | ranger par nature (les 3 existent) | Christophe (tempo, superset) |
-| Consigne technique : champ libre ou vocabulaire structuré ? | libre d'abord, structurer si récurrent | Christophe/Emma |
+| Une « méthode » (superset/dropset/tempo…) : structure de bloc, type de série, ou consigne ? | ranger par nature (les 3 existent) | un programme de testeur (tempo, superset) |
+| Consigne technique : champ libre ou vocabulaire structuré ? | libre d'abord, structurer si récurrent | des programmes de testeurs |
 | Cycle : toujours explicite, ou déduit (semaines + progression) ? | optionnel — un programme simple n'a pas de cycle | — |
 | Charge : kg / %1RM / RPE / « max » — un champ unifié ? | `valeur` + `unité` | Force (%1RM), Femme (max) |
-| Tempo (3-1-1) : notation dédiée ? | oui, champ `tempo` **structuré** (`{phase, durée, unité}`) — validable, lisible par Milo | Christophe (probable) · *Mistral* |
+| Tempo (3-1-1) : notation dédiée ? | oui, champ `tempo` **structuré** (`{phase, durée, unité}`) — validable, lisible par Milo | un programme de testeur (probable) · *Mistral* |
 | Variantes d'exercice : hiérarchie dans la biblio (Squat → bulgare/avant) ? | famille + parent/enfant ; les **synonymes marchent déjà** (VM) | *Mistral* |
 | **FUTUR (programmes dynamiques / Mode Coach — pas maintenant)** : blocs **conditionnels** (« si RPE<7 → +1 série »), **dépendances entre séances** (auto-régulation), moteur de **règles** Milo, **CRDT** (sync multi-écritures), **crowdsourcing** du lexique | pertinents surtout hors muscu classique → **différés** (une brique à la fois) | *Mistral* |
 | Boucle d'enrichissement VM+IA (un cas résolu par l'IA enrichit le lexique) | oui, **avec validation** (palier « confirm ») — **jamais d'ajout auto aveugle** (garde le déterminisme) | *Mistral* |
