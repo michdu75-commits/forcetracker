@@ -64,6 +64,11 @@ MUT = [
      [(AP, "el.textContent=_cardioSeul?_cardioResumeSeul():(oui?_cardioResume():'pendant la séance');", "el.textContent=_cardioResume();")], G('T15'), 'GARDE'),
     ('M24 la barre n\'affiche pas le cardio « avant » que le programme a deja pose',
      [(AP, "bar.innerHTML=un('avant','🔥','Avant',blk('cardioAvant'))+", "bar.innerHTML=un('avant','🔥','Avant',null)+")], G('T16'), 'GARDE'),
+    # ══ ajout du 22/12/2026 (lacune n°1 relevée par N1 ; GO de Michel) : la feuille ouverte puis l'abandon de la séance ══
+    ('M25 [lacune n°1] fermer la feuille ne remet plus le drapeau d\'ouverture a faux : apres « Annuler la seance » et une NOUVELLE seance, la feuille se rouvre d\'office',
+     [(AP, "  _cardioOpen=false; _cardioSeul=false; persist();\n  renderCardioBlock();\n  if(typeof renderLogFinish==='function')renderLogFinish();\n  return true;", "  _cardioSeul=false; persist();\n  renderCardioBlock();\n  if(typeof renderLogFinish==='function')renderLogFinish();\n  return true;")], G('T17'), 'CIBLE'),
+    ('M26 [lacune n°1] la feuille ouverte ne couvre plus l\'ecran (« ouverte » jamais posee) : les commandes de sortie de la seance redeviennent atteignables au doigt',
+     [(AP, "ov.classList.toggle('open',!!(_cardioOpen&&S.wkt));", "ov.classList.toggle('open',false);")], G('T17'), 'CIBLE'),
     ('M22 [negatif] un commentaire du lot est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 CARDIO — PROPOSITION A (GO de Michel, 20/12/2026) : UN SEUL MOTEUR, TROIS ENTRÉES.", "/* 🏃 CARDIO — PROPOSITION A (GO de Michel, 20/12/2026) : UN MOTEUR UNIQUE, TROIS ENTRÉES.")], [], 'NEGATIF'),
 ]

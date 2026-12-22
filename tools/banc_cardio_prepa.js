@@ -6,7 +6,10 @@ require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTI
        ⚠️ elles ne valent QUE si Michel retient A — avec B, les cibles T1/T2 changent de forme (une seule tuile « Cardio & activités ») et sont à réécrire AVANT le code (D-193, R15) ;
      · « GARDE » = vert avant ET après : ce que le chantier ne doit jamais défaire.
    Ce que ça NE COUVRE PAS : le doigt sur un vrai iPhone (clavier, défilement, zone sûre) — recette iPhone ; le calcul des calories (moteur gelé, C-KCAL) ; la durée totale (lot B6).
-   Usage : node tools/banc_cardio_prepa.js   · code de sortie 0 tant que SEULES les cibles sont rouges. */
+   Usage : node tools/banc_cardio_prepa.js   · code de sortie 0 tant que SEULES les cibles sont rouges.
+   ⛔ OBSOLÈTE depuis le lot cardio (proposition A, 20/12/2026) — documenté le 22/12/2026, GO de Michel, SANS refonte : c'est un banc de MESURE de la phase de préparation, jamais enregistré dans le runner ni dans le registre. Il appelle `toggleCardio()` (ligne ~53),
+   retirée du code applicatif par ce lot (R30 : la rangée « Cardio · optionnel » du bas n'existe plus) : REJOUÉ, il PLANTERAIT à cette ligne. Il est conservé tel quel comme TRACE de l'état d'avant (les mesures CARD-M2 « sous le pli » ont servi à décider).
+   Les témoins vivants du cardio sont `tests/parcours/cardio_autonome.js` (banc : tools/banc_cardio_autonome.js) et `tests/parcours/cardio_synchro.js`. */
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const ROOT = path.dirname(__dirname);

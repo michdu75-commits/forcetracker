@@ -137,6 +137,8 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-CAUT T4c ⭐⭐⭐ la séance mixte s\'enregistre UNE fois, avec ses 5 exercices ET ses deux blocs cardio ; la séance cardio de T2 est toujours là, INTACTE (même empreinte) : deux séances, aucune fusion — INDÉPENDANCE',
     mixte.n === 2 && mixte.exs === 5 && mixte.avant && mixte.avant.duration === 10 && mixte.cardio && mixte.cardio.duration === 15 && mixte.id !== idSeul, J({ mixte, idSeul }));
   const empreinteSeulApres = await pg.evaluate(`(() => { const s = S.sessions.find((x) => x.id === ${idSeul}); return s ? (${EMPREINTE})(s) : null; })()`);
+  /* ⚠️ LIMITE CONSIGNÉE (22/12/2026, contre-lecture de N°3 ; GO de Michel : consigner, ne rien ajouter) : T5 et T8 (« la séance autonome est intacte à l'octet ») n'ont AUCUN mutant du contrôle négatif qui les vise (mut_cardio_autonome.py : M01…M26, aucune mutation ne fait écraser une séance autonome par la suivante).
+     Ils sont donc un VERT NON ÉPROUVÉ par mutation : ils protègent l'invariant « autonome ≠ musculation » mais personne ne l'a vu rougir sur un code cassé. Une mutation dédiée est à écrire sur décision de Michel (lot séparé, +0 identité, +1 mutation). */
   t('B-CAUT T5 ⭐⭐⭐ CARDIO AUTONOME PUIS MUSCULATION LIBRE avec cardio : la séance autonome n\'a pas bougé d\'un octet (id, date, exercices, cardio, calories, détail de calories, durée) — aucun écrasement, aucune fuite de champ', empreinteSeul !== null && empreinteSeulApres === empreinteSeul, J({ avant: empreinteSeul, apres: empreinteSeulApres }));
   t('B-CAUT T6 ⭐⭐⭐ SYNCHRONISATION SHEETS : le cardio ne fabrique AUCUNE ligne (le classeur ne reçoit que les séries faites : autant de lignes que de séries validées) ; une séance cardio seule donne 0 ligne sans erreur ; chaque séance garde son id (pas de doublon)',
     mixte.rows === mixte.sets && mixte.sets === 12 && (await pg.evaluate(`(() => { const s = S.sessions.find((x) => x.id === ${idSeul}); return s ? _buildSyncRows(s).length : -1; })()`)) === 0 && (await pg.evaluate(`new Set(S.sessions.map((s) => s.id)).size === S.sessions.length`)) === true, J({ mixte }));
@@ -230,6 +232,24 @@ module.exports.ecran = async function ecran(t, b, PORT) {
     return { exs: (S.wkt && S.wkt.exs || []).length, avant: S.wkt && S.wkt.cardioAvant || null, bar, lab: S.wkt && S.wkt.progLabel || null, prog: cle() === p0 }; } catch (e) { return { err: String(e && e.message || e) }; } })()`);
   t('B-CAUT T16 ⭐⭐ UN VRAI JOUR DE PROGRAMME chargé par `loadProgDay` : le cardio « avant » prévu par le programme arrive POSÉ dans la barre (5 min), « ＋ Cardio après » reste à ajouter, le programme lui-même n\'est pas modifié',
     !rp.err && rp.exs === 1 && rp.avant && rp.avant.duration === 5 && rp.bar.length === 2 && /5/.test(rp.bar[0]) && /Cardio après/.test(rp.bar[1]) && rp.prog === true, J(rp));
+
+  /* ═══════════ ⑩ LACUNE n°1 relevée par N1 à la jonction (GO de Michel 22/12/2026) : UNE SÉANCE ABANDONNÉE PENDANT QUE LA FEUILLE CARDIO EST OUVERTE ═══════════
+     `renderCardioBlock` ouvre la feuille si `_cardioOpen && S.wkt` ; `_cardioOpen` n'est remis à faux que par `closeCardioSheet` et `validerCardioSheet`. Ce que ce témoin PROUVE (mesuré, au doigt) : (1) la feuille ouverte COUVRE les commandes de sortie de la séance (⋯ : « Annuler la séance », « Terminer ») —
+     elles ne sont pas atteignables tant qu'elle est ouverte, donc l'abandon ne peut pas survenir feuille ouverte par un geste ; (2) après la fermeture normale de la feuille, abandonner la séance puis en démarrer une NOUVELLE ne rouvre PAS la feuille d'office (R24) et le drapeau est retombé.
+     ⚠️ LIMITE ÉCRITE (R30, NON corrigée dans ce lot) : un appel DIRECT de `clearWkt()` + confirmation pendant que la feuille est ouverte (aucun geste n'y mène) laisse `_cardioOpen` levé, et `renderLog` recrée une séance vide : la feuille resterait ouverte. Mesuré à la sonde du 22/12/2026 ; correctif possible en une ligne dans `clearWkt` (log.js), proposé à Michel, non appliqué. */
+  await pg.evaluate(`(async () => { S.wkt = null; S.sessions = []; document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open')); _cardioOpen = false; _cardioSeul = false; })()`);
+  await pg.evaluate(MUSCU(false));
+  await pg.evaluate(`openCardioSheet('avant')`); await attendre(pg, 400);
+  const ab0 = await pg.evaluate(`(() => { const sortie = Array.from(document.querySelectorAll('#s-log button')).filter((e) => /⋯|Terminer/.test(e.textContent || '') && e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { t: (e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 14), atteignable: !!top && (top === e || e.contains(top)) }; });
+    return { ouverte: !!(document.getElementById('ov-cardio') && document.getElementById('ov-cardio').classList.contains('open')), drapeau: _cardioOpen, nSortie: sortie.length, atteignables: sortie.filter((x) => x.atteignable).length }; })()`);
+  await pg.evaluate(`closeCardioSheet()`); await attendre(pg, 300);
+  await pg.evaluate(`clearWkt()`); await attendre(pg, 300);
+  await pg.evaluate(`confirmOk()`); await attendre(pg, 500);   // « Abandonner » : le même chemin que le bouton de la confirmation
+  const ab1 = await pg.evaluate(`(() => ({ vide: (S.wkt && S.wkt.exs || []).length === 0, ouverte: !!(document.getElementById('ov-cardio') && document.getElementById('ov-cardio').classList.contains('open')), drapeau: _cardioOpen, seul: _cardioSeul }))()`);
+  await pg.evaluate(MUSCU(false)); await attendre(pg, 400);   // la séance SUIVANTE
+  const ab2 = await pg.evaluate(`(() => ({ exs: (S.wkt && S.wkt.exs || []).length, ouverte: !!(document.getElementById('ov-cardio') && document.getElementById('ov-cardio').classList.contains('open')), drapeau: _cardioOpen }))()`);
+  t('B-CAUT T17 ⭐⭐⭐ FEUILLE CARDIO ET ABANDON : feuille ouverte, les commandes de sortie de la séance (⋯, Terminer) ne sont PAS atteignables au doigt ; après sa fermeture, la séance est abandonnée puis une NOUVELLE démarre — la feuille ne se rouvre PAS d\'office et le drapeau est retombé (R24 : jamais en travers)',
+    ab0.ouverte === true && ab0.drapeau === true && ab0.nSortie > 0 && ab0.atteignables === 0 && ab1.vide === true && ab1.ouverte === false && ab1.drapeau === false && ab1.seul === false && ab2.exs > 0 && ab2.ouverte === false && ab2.drapeau === false, J({ ab0, ab1, ab2 }));
 
   t('B-CAUT E aucune erreur JavaScript pendant tout le parcours', X.erreurs.length === 0, J(X.erreurs));
   await X.cx.close();
