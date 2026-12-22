@@ -5488,7 +5488,11 @@ function _volTravail(sess){
    Mesuré : « 56 kcal » pour 3 séries et 2 minutes = environ 10 kcal pour les séries + le FORFAIT d'échauffement et de retour au calme (10 min à 3,5 MET, soit 47 kcal à 80 kg ; 5 min de moins pour chaque moment mesuré par un cardio) ; la ligne « 🔬 ~9 kcal » est un AUTRE calcul
    (temps effectivement passé sur les séries, sans forfait). Rien n'est faux, mais le total se lisait comme une MESURE. ⛔ `calcSessionCalories` n'est ni lu autrement ni modifié (moteur gelé, BUGS §110 point 5, D-114 / D-119 / D-122) : on lit seulement `calData.warmupMin`, que le moteur RANGE DÉJÀ dans la séance enregistrée.
    ⛔ Une séance qui ne porte pas cette durée (enregistrement ancien) ou dont le forfait vaut 0 ne reçoit AUCUNE mention : on n'invente pas un chiffre. Le montant est « environ » : il est recalculé au poids de corps COURANT (aucune donnée neuve n'est enregistrée). */
+/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026) — UN CARDIO SEUL À CALORIES FIGÉES OU SAISIES N'A PAS DE FORFAIT : ni dans le total (déjà le cas), ni dans les durées rangées, ni à l'écran. Mesuré : `warmupMin` 5 et `totalMin` 30 (pour 25 min) rangés, bilan et historique « dont environ 23 kcal de forfait » sur un total qui n'en contient pas.
+   UN SEUL prédicat (R2), lu par le calcul (`_calDataSeance`) et par l'affichage (`_forfaitCal`). ⛔ Aucune donnée déjà rangée n'est réécrite (l'affichage, lui, cesse de l'annoncer) ; la musculation et les très anciens cardios dont le total comprend le forfait gardent leur mention. */
+function _cardioSeulSansForfait(sess){ return !!sess&&!(sess.exs||sess.exercises||[]).length&&_kcalAvecSaisie(sess); }
 function _forfaitCal(sess){
+  if(_cardioSeulSansForfait(sess))return null;
   const w=sess&&sess.calData&&+sess.calData.warmupMin;
   if(!(w>0)||!(+sess.calories>0))return null;
   return {min:w, kcal:Math.round(3.5*(+S.bw||80)*(w/60))};
@@ -5507,7 +5511,11 @@ function _calDataSeance(sess){
      d'échauffement du moteur (≈ 24 kcal, mesuré — il n'appartient à aucune activité de la personne) n'y est pas ajouté. Sans cela, l'éditeur dirait
      « estimation 338 kcal » pendant que la carte dit 362, et une valeur de montre de 330 donnerait 354. Un enregistrement ANCIEN (blocs sans valeur figée)
      garde son total d'origine, forfait compris : c'est une valeur historique. Décision D-ACT-4 de `docs/AUTRE-ACTIVITE-CALORIES.md`, à confirmer. */
-  if(!(sess.exs||sess.exercises||[]).length && _kcalAvecSaisie(sess)) calData.total=cardioKcal;
+  if(_cardioSeulSansForfait(sess)){
+    calData.total=cardioKcal;
+    /* COR-07 : les 5 min de forfait du moteur ne sont pas rangées non plus (durée = celle du cardio). Le moteur gelé (`calcSessionCalories`) n'est pas touché : on retire ce qu'il a compté pour ce cas. */
+    if(calData.warmupMin>0){ if(+calData.totalMin>=0) calData.totalMin=Math.max(0,calData.totalMin-calData.warmupMin); calData.warmupMin=0; }
+  }
   return calData;
 }
 

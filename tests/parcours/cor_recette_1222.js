@@ -410,4 +410,41 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-06j la finalisation MANUELLE enregistre la séance avec ses 3 séries', u8.seances === 1 && u8.series === 3, J(u8));
   t('B-COR22 COR-06z aucune erreur JavaScript pendant ces parcours', U.erreurs.length === 0, J(U.erreurs));
   await U.cx.close();
+
+  /* ═══════════ COR-07 — D-151 : aucun forfait fictif sur un NOUVEAU cardio autonome (total, durées, affichage) ═══════════
+     D-151 (Michel, 08/11) : « plus de forfait d'échauffement fictif pour les NOUVEAUX cardios seuls ». Mesuré avant correctif : le total enregistré ne le compte pas, mais `calData.warmupMin` 5 et `totalMin` 30 (pour 25 min) sont rangés, et le bilan / l'historique annoncent « dont environ 23 kcal de forfait ».
+     ⛔ AUCUNE DONNÉE DÉJÀ RANGÉE N'EST MODIFIÉE. Une séance de musculation (et un très ancien cardio dont le total comprend le forfait) gardent leur mention : elle y est vraie. */
+  const T = await ouvrir(b, PORT, '__cor22g');
+  const pt = T.pg;
+  await pt.evaluate(`(async () => { S.wkt = null; S.sessions = []; goScreen('log'); try { renderLog(); } catch (e) {} await new Promise((r) => setTimeout(r, 350)); return true; })()`);
+  await pt.locator('#la-cardio').click({ timeout: 3000 }); await attendre(pt, 400);
+  await pt.locator('#log-cardio button', { hasText: /^Tapis$/ }).first().click(); await pt.locator('#log-cardio button', { hasText: /^Modéré$/ }).first().click();
+  await pt.locator('#log-cardio input[oninput*="duration"]').first().fill('25'); await attendre(pt, 250);
+  await pt.locator('#cardio-save-btn').click({ timeout: 2500 }); await attendre(pt, 1500);
+  const neuf = await pt.evaluate(`(() => { const s = S.sessions[0] || {}; const bilan = (document.getElementById('ov-session-end') || {}).innerText || ''; return { cal: s.calories, total: s.calData && s.calData.total, cardio: s.calData && s.calData.cardio, w: s.calData && s.calData.warmupMin, tm: s.calData && s.calData.totalMin, forfaitBilan: /forfait/i.test(bilan), bilan: bilan.replace(/\\s+/g, ' ').slice(0, 260), id: s.ts || s.id }; })()`);
+  const att = await pt.evaluate(`Math.round(CARDIO_MET.tapis.modere * (S.bw > 0 ? S.bw : 80) * 25 / 60)`);
+  t('B-COR22 COR-07a ⭐⭐⭐ NOUVEAU cardio autonome (tapis modéré 25 min) : calories = total = cardio seul ; AUCUN forfait rangé (`warmupMin` 0) et durée = les 25 min du cardio (`totalMin` 25, pas 30)',
+    neuf.cal === att && neuf.total === att && neuf.cardio === att && neuf.w === 0 && neuf.tm === 25, J({ neuf, att }));
+  t('B-COR22 COR-07b ⭐⭐⭐ le BILAN de fin de séance n\'annonce aucun forfait d\'échauffement', neuf.forfaitBilan === false && /kcal/i.test(neuf.bilan), J(neuf.bilan));
+  await pt.evaluate(`document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'))`);
+  const entete = async (id) => pt.evaluate(`(async () => { goScreen('progress'); await new Promise((r) => setTimeout(r, 300)); openSessDetail(${J(id)}); await new Promise((r) => setTimeout(r, 600)); const x = document.getElementById('sd-title').closest('.overlay, .modal, .screen').innerText.replace(/\\s+/g, ' '); document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open')); return x.slice(0, 500); })()`);   /* la feuille du détail de séance, pas tout le corps de page */
+  const d1 = await entete(neuf.id);
+  t('B-COR22 COR-07c ⭐⭐ le DÉTAIL D\'HISTORIQUE de cette séance n\'annonce aucun forfait', /kcal/i.test(d1) && !/échauffement et le retour au calme/i.test(d1) && !/forfait/i.test(d1), d1);
+  /* un enregistrement du candidat d'avant ce correctif (warmupMin 5 rangé, total SANS forfait) : la donnée reste intacte, l'affichage cesse de mentir */
+  const vieux = await pt.evaluate(`(() => { const s = { id: 111, ts: 111, date: today(), exs: [], cardio: { type: 'tapis', intensity: 'modere', duration: 25, kcalEst: ${att}, kcalPoids: 80 }, calories: ${att}, calData: { total: ${att}, cardio: ${att}, warmupMin: 5, totalMin: 30 }, volume: 0, synced: true };
+      S.sessions = [s]; persist(); return JSON.stringify(S.sessions); })()`);
+  const d2 = await entete(111);
+  const range2 = await pt.evaluate(`JSON.stringify(S.sessions)`);
+  t('B-COR22 COR-07d ⛔ AUCUNE RÉÉCRITURE : un cardio déjà rangé avec `warmupMin` 5 garde ses données À L\'OCTET, et son détail n\'annonce plus un forfait que son total ne contient pas',
+    vieux === range2 && !/forfait|échauffement et le retour au calme/i.test(d2), J({ d2: d2.slice(0, 200), egal: vieux === range2 }));
+  /* un TRÈS ancien cardio (sans estimation figée) dont le total COMPREND le forfait : la mention y est vraie, elle reste */
+  await pt.evaluate(`(() => { S.sessions = [{ id: 222, ts: 222, date: today(), exs: [], cardio: { type: 'tapis', intensity: 'modere', duration: 25 }, calories: 220, calData: { total: 220, cardio: 183, warmupMin: 5, totalMin: 30 }, volume: 0, synced: true }]; persist(); })()`);
+  const d3 = await entete(222);
+  t('B-COR22 COR-07e un très ancien cardio dont le total COMPREND le forfait (aucune estimation figée) garde sa mention : elle y est vraie', /échauffement et le retour au calme/i.test(d3), d3.slice(0, 200));
+  /* la musculation n'est pas concernée : sans cardio « avant », le forfait d'échauffement reste compté et dit */
+  await pt.evaluate(`(async () => { S.sessions = []; S.wkt = { date: today(), startHour: 10, startTs: Date.now() - 900000, exs: [{ name: 'Squat à la Barre', sets: [{ kg: 60, reps: 8, type: 'N', done: true, at: 90 }] }], cardio: { type: 'tapis', intensity: 'modere', duration: 10, kcalEst: 73, kcalPoids: 80 } }; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 300)); terminerSeance(); await new Promise((r) => setTimeout(r, 1500)); return true; })()`);
+  const muscu = await pt.evaluate(`(() => { const s = S.sessions[0] || {}; const bilan = (document.getElementById('ov-session-end') || {}).innerText || ''; return { w: s.calData && s.calData.warmupMin, forfait: /forfait/i.test(bilan) }; })()`);
+  t('B-COR22 COR-07f une séance de MUSCULATION (+ cardio « après » 10 min, pas de cardio « avant ») garde son forfait d\'échauffement de 5 min, dit comme tel au bilan (inchangé)', muscu.w === 5 && muscu.forfait === true, J(muscu));
+  t('B-COR22 COR-07z aucune erreur JavaScript pendant ces parcours', T.erreurs.length === 0, J(T.erreurs));
+  await T.cx.close();
 };

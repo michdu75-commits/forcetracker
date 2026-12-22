@@ -88,6 +88,17 @@ MUT = [
      [(LG, "  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';", "  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';\n  if(fini&&typeof finishWorkout==='function')finishWorkout();")], G('COR-06d'), 'CIBLE'),
     ('M32 [negatif] un commentaire du correctif COR-06 est reformule — rien ne doit rougir',
      [(LG, "/* 🏁 COR-06 (recette iPhone du 22/12/2026, T11)", "/* 🏁 COR-06 (recette iPhone du 22/12/2026, reformule, T11)")], [], 'NEGATIF'),
+    # ─── COR-07 : aucun forfait sur un nouveau cardio autonome (D-151) ───
+    ('M33 [COR-07] le forfait et ses 5 minutes restent ranges sur un nouveau cardio seul',
+     [(LG, "    if(calData.warmupMin>0){", "    if(false){")], G('COR-07a'), 'CIBLE'),
+    ('M34 [COR-07] l\'affichage annonce le forfait sur un cardio deja range dont le total ne le contient pas',
+     [(LG, "  if(_cardioSeulSansForfait(sess))return null;\n  const w=", "  const w=")], G('COR-07d'), 'CIBLE'),
+    ('M35 [COR-07, trop large] un tres ancien cardio (total forfait compris) perd sa mention, pourtant vraie',
+     [(LG, "return !!sess&&!(sess.exs||sess.exercises||[]).length&&_kcalAvecSaisie(sess);", "return !!sess&&!(sess.exs||sess.exercises||[]).length;")], G('COR-07e'), 'CIBLE'),
+    ('M36 [COR-07, trop large] la musculation perd son forfait d\'echauffement',
+     [(LG, "return !!sess&&!(sess.exs||sess.exercises||[]).length&&_kcalAvecSaisie(sess);", "return !!sess&&_kcalAvecSaisie(sess);")], G('COR-07f'), 'CIBLE'),
+    ('M37 [negatif] un commentaire du correctif COR-07 est reformule — rien ne doit rougir',
+     [(LG, "/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026)", "/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026, reformule)")], [], 'NEGATIF'),
     ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
 ]
