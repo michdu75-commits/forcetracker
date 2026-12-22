@@ -9,6 +9,7 @@ async function ouvrir(b, PORT, drapeau) {
   const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const erreurs = [];
   const pg = await cx.newPage();
+  pg.setDefaultTimeout(5000);   // un élément absent rend vite la main : c'est un témoin rouge, pas une attente
   pg.on('pageerror', (e) => erreurs.push(String(e && e.message || e).slice(0, 160)));
   pg.on('dialog', (d) => d.accept());
   await pg.addInitScript((d) => { if (sessionStorage.getItem(d)) return; sessionStorage.setItem(d, '1'); localStorage.clear();
@@ -29,7 +30,10 @@ const DEUX = J(['avant', 'apres']);
 
 module.exports.ecran = async function ecran(t, b, PORT) {
   console.log('\n-- B-COR22. Correctifs de la recette iPhone du 22/12/2026 (COR-01 à COR-07) --');
+  /* chaque COR est une section ISOLÉE : une section qui ne peut pas aller au bout devient un témoin ROUGE (jamais un plantage qui masquerait le verdict des autres — constaté au contrôle négatif du 22/12) */
+  const section = async (nom, fn) => { try { await fn(); } catch (e) { t('B-COR22 ' + nom + 'z0 ⛔ la section ' + nom + ' n\'a pas pu aller au bout', false, String(e && e.message || e).slice(0, 220)); } };
 
+  await section('COR-01', async () => {
   /* ═══════════ COR-01 — la barre cardio dès le 1er exercice (T1-A1 + T5) ═══════════ */
   const X = await ouvrir(b, PORT, '__cor22a');
   const { pg } = X;
@@ -105,7 +109,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
 
   t('B-COR22 COR-01z aucune erreur JavaScript pendant ces parcours', X.erreurs.length === 0, J(X.erreurs));
   await X.cx.close();
+  });
 
+  await section('COR-02', async () => {
   /* ═══════════ COR-02 — cohérence calorique de la feuille cardio (T1-A2) ═══════════
      Parcours de MICHEL (22/12) : tuile Cardio · Tapis · Modéré · 20 min · fermer · « Modifier » · 25 min → « 183 kcal » dans le résumé contre « 147 » dans l'estimation. Les ZONES lues sont toutes celles que la feuille montre : le résumé du titre, le badge du volet,
      « Estimation FT », « Retenu » ; puis la valeur ENREGISTRÉE et le détail d'historique. L'attendu est calculé ICI, à la main, d'après la table de MET (jamais en rappelant la fonction qui affiche). */
@@ -193,7 +199,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
 
   t('B-COR22 COR-02z aucune erreur JavaScript pendant ces parcours', Y.erreurs.length === 0, J(Y.erreurs));
   await Y.cx.close();
+  });
 
+  await section('COR-03', async () => {
   /* ═══════════ COR-03 — sélection complète au toucher des champs durée et calories de montre (T1-A3) ═══════════
      Le geste est celui des charges (`_peSel`, ft-v1278) : toucher le champ SÉLECTIONNE sa valeur, la frappe suivante la REMPLACE ; ⛔ puis les frappes suivantes S'AJOUTENT (A09 : la sélection ne se rejoue pas à chaque chiffre — « 4 » puis « 5 » = « 45 »).
      NE COUVRE PAS : le geste réel d'un iPhone (long appui, loupe, clavier) — Chromium ne prouve pas ce que WebKit fait de `select()` ; à vérifier à la recette sur le clone. */
@@ -232,7 +240,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-03d DEPUIS L\'HISTORIQUE : toucher la durée du cardio enregistré (45 min) sélectionne tout — taper « 30 » donne « 30 » dans le champ du détail (pas « 4530 »)', h30.champ === '30', J(h30));
   t('B-COR22 COR-03z aucune erreur JavaScript pendant ces parcours', Z.erreurs.length === 0, J(Z.erreurs));
   await Z.cx.close();
+  });
 
+  await section('COR-04', async () => {
   /* ═══════════ COR-04 — PDC, lest et assistance : le montant est INTÉGRALEMENT visible (T9) ═══════════
      Recette de Michel : « valeurs saisies mais masquées après fermeture du clavier » (la mention « PDC+ » sans le nombre). Mesuré : à 16 px (focus, B5-Z1) « PDC+10 » fait 61 px pour un champ de 50 px ; « PDC+12.5 » déborde DÉJÀ à 12 px en production.
      ⛔ CONTRAINTES : 16 px au focus CONSERVÉS (protection contre le zoom iOS) · aucune modification de la valeur STOCKÉE ni de sa précision · le bouton central « + » ne bouge pas (règle d'or n°9).
@@ -279,7 +289,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
     Math.abs(fabP.x - 144.8) < 1 && Math.abs(fabP.y - 792) < 1 && fabP.w === 44 && fabP.h === 44, J(fabP));
   t('B-COR22 COR-04z aucune erreur JavaScript pendant ces parcours', W.erreurs.length === 0, J(W.erreurs));
   await W.cx.close();
+  });
 
+  await section('COR-05', async () => {
   /* ═══════════ COR-05 — aucun échauffement imposé (D-205, T12) : séance libre, programmes, import, Milo, remplacement, types, saisies ═══════════
      Décision de Michel (22/12) : « aucun échauffement ajouté arbitrairement, mais conservation des échauffements explicitement prévus (utilisateur, programme importé, Milo) » ; exception : la montée en charge de sécurité de Milo. Aucune réécriture rétroactive.
      NE COUVRE PAS : ce que Milo DÉCIDE de prescrire (réponse du modèle) ; l'import PDF réel (la lecture du document) — le chemin testé ici est le CHARGEMENT d'un jour de programme qui porte des séries « É » écrites. */
@@ -357,7 +369,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-05k ⛔ AUCUNE RÉÉCRITURE RÉTROACTIVE : une séance en cours créée par une version d\'avant (1ʳᵉ série « É »), une séance enregistrée et un programme gardent leur « É » à l\'octet après affichage et navigation', retro.egal === true && retro.t === 'É', J(retro));
   t('B-COR22 COR-05z aucune erreur JavaScript pendant ces parcours', V.erreurs.length === 0, J(V.erreurs));
   await V.cx.close();
+  });
 
+  await section('COR-06', async () => {
   /* ═══════════ COR-06 — « PLUS DE SÉRIE PRÉVUE » dès le début du repos qui suit la dernière série (T11) ═══════════
      « Dernière série prévue » = plus aucune série à faire dans TOUTE la séance (`_nextSetInfo` null). Affichage seul : le chrono, le RIR, l'ajout d'une série et la finalisation MANUELLE ne changent pas ; rien n'est terminé tout seul.
      NE COUVRE PAS : le décompte plein écran des 10 dernières secondes (déjà éprouvé par `b5_ergonomie`) ; le rendu et les vibrations d'un vrai iPhone. */
@@ -410,7 +424,9 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-06j la finalisation MANUELLE enregistre la séance avec ses 3 séries', u8.seances === 1 && u8.series === 3, J(u8));
   t('B-COR22 COR-06z aucune erreur JavaScript pendant ces parcours', U.erreurs.length === 0, J(U.erreurs));
   await U.cx.close();
+  });
 
+  await section('COR-07', async () => {
   /* ═══════════ COR-07 — D-151 : aucun forfait fictif sur un NOUVEAU cardio autonome (total, durées, affichage) ═══════════
      D-151 (Michel, 08/11) : « plus de forfait d'échauffement fictif pour les NOUVEAUX cardios seuls ». Mesuré avant correctif : le total enregistré ne le compte pas, mais `calData.warmupMin` 5 et `totalMin` 30 (pour 25 min) sont rangés, et le bilan / l'historique annoncent « dont environ 23 kcal de forfait ».
      ⛔ AUCUNE DONNÉE DÉJÀ RANGÉE N'EST MODIFIÉE. Une séance de musculation (et un très ancien cardio dont le total comprend le forfait) gardent leur mention : elle y est vraie. */
@@ -447,4 +463,5 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-07f une séance de MUSCULATION (+ cardio « après » 10 min, pas de cardio « avant ») garde son forfait d\'échauffement de 5 min, dit comme tel au bilan (inchangé)', muscu.w === 5 && muscu.forfait === true, J(muscu));
   t('B-COR22 COR-07z aucune erreur JavaScript pendant ces parcours', T.erreurs.length === 0, J(T.erreurs));
   await T.cx.close();
+  });
 };
