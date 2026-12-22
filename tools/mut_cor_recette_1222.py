@@ -14,6 +14,7 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AP, LG, CSS, TR = 'app.js', 'log.js', 'style.css', 'tracking.js'
 G = lambda *c: ['B-COR22 ' + x + ' ' for x in c]
 
+CLASSE = "${(ex.sets||[]).some(s=>_pdcDe(s)!==null)||prevAl.some(p=>p&&_pdcDe(p)!==null)?' ex-pdc':''}"
 APPEL = "  if(typeof _renderBarreCardio==='function')_renderBarreCardio();\n  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){"
 VIDE = "  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){"
 
@@ -54,15 +55,29 @@ MUT = [
      [(AP, "placeholder=\"0\" onfocus=\"_peSel(this)\" oninput", "placeholder=\"0\" onfocus=\"_peSel(this);setCardioField('duration',0,'${moment}')\" oninput")], G('COR-03c'), 'CIBLE'),   # (COR-03a reste vert : la frappe qui suit retombe sur la bonne valeur — seul le temoin « rien n'est ecrit » voit ce defaut)
     # ─── COR-04 : le montant du poids du corps est integralement visible ───
     ('M17 [COR-04] le bloc d\'un exercice au poids du corps ne recoit plus la classe « ex-pdc » (retour du defaut : montant coupe)',
-     [(LG, "${(ex.sets||[]).some(s=>_pdcDe(s)!==null)?' ex-pdc':''}", "")], G('COR-04a', 'COR-04b'), 'CIBLE'),
+     [(LG, CLASSE, "")], G('COR-04a', 'COR-04b', 'COR-04g'), 'CIBLE'),
     ('M18 [COR-04] la colonne KG de ces blocs revient a 54 px (meme gabarit que les autres exercices)',
-     [(CSS, "grid-template-columns:14px 36px minmax(0,1fr) 50px 86px 38px 44px;}", "grid-template-columns:14px 36px minmax(0,1fr) 50px 54px 38px 44px;}")], G('COR-04a', 'COR-04b'), 'CIBLE'),
+     [(CSS, "grid-template-columns:14px 36px minmax(0,1fr) minmax(88px,1.4fr) 38px 44px;row-gap:2px;}", "grid-template-columns:14px 36px minmax(0,1fr) 54px 38px 44px;row-gap:2px;}")], G('COR-04a', 'COR-04b', 'COR-04i'), 'CIBLE'),
     ('M19 [COR-04, deguisee] le texte est reduit a 12 px AU FOCUS pour tenir (au lieu d\'elargir) : le 16 px qui protege du zoom iOS est perdu',
      [(CSS, ".sinp.sinp-pdc:focus{font-size:16px;}", ".sinp.sinp-pdc:focus{font-size:12px;}")], G('COR-04c'), 'CIBLE'),
     ('M20 [COR-04] seules les LIGNES sont elargies, pas l\'en-tete (colonnes KG desalignees)',
      [(CSS, "#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{", "#s-log .ex-pdc .set-row{")], G('COR-04e'), 'CIBLE'),
     ('M21 [COR-04, precision] l\'affichage du montant arrondit a une decimale (PDC+2.25 s\'affiche PDC+2.3)',
      [(LG, "const a=Math.abs(n), v=String(Math.round(a*100)/100);", "const a=Math.abs(n), v=String(Math.round(a*10)/10);")], G('COR-04d'), 'CIBLE'),
+    ('M39 [COR-04, contre-lecture] « Précédent » revient sur la 1re ligne (le defaut mesure par N3 : le texte passe sur le champ REPS)',
+     [(CSS, "#s-log .ex-pdc .set-row > .sprev,#s-log .ex-pdc .ds-lbl{", "#s-log .ex-pdc .ds-lbl{")], G('COR-04g', 'COR-04l'), 'CIBLE'),
+    ('M40 [COR-04] l\'en-tete « Précédent » reste sur la 1re ligne (tronqué aux petites largeurs)',
+     [(CSS, "#s-log .ex-pdc .sets-hdr > .sprev-hw,#s-log .ex-pdc .set-row > .sprev,", "#s-log .ex-pdc .set-row > .sprev,")], G('COR-04h'), 'CIBLE'),
+    ('M41 [COR-04, deguisee] la disposition ne regarde que les series du jour (un « Précédent » au poids du corps passe sur le champ REPS)',
+     [(LG, "||prevAl.some(p=>p&&_pdcDe(p)!==null)", "")], G('COR-04l'), 'CIBLE'),
+    ('M42 [COR-04, trop large] la disposition a deux lignes s\'applique a TOUS les exercices',
+     [(LG, CLASSE, "${' ex-pdc'}")], G('COR-04k'), 'CIBLE'),
+    ('M43 [COR-04] en dropset, les repetitions perdent leur colonne (REPS et KG ne sont plus sous leurs titres)',
+     [(CSS, "#s-log .ex-pdc .ds-lbl + *{grid-column:3;}", "")], G('COR-04m'), 'CIBLE'),
+    ('M44 [negatif] un commentaire du correctif COR-04 (contre-lecture) est reformule — rien ne doit rougir',
+     [(CSS, "↪️ 22/12, contre-lecture de N°3 (R30,", "↪️ 22/12, contre-lecture de N°3, reformule (R30,")], [], 'NEGATIF'),
+    ('M45 [COR-04, regle d\'or 9] la disposition du poids du corps deplace le bouton central « + »',
+     [(CSS, "/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9)", "#root:has(.ex-pdc) .nb-plus{transform:translateX(3px);}\n/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9)")], G('COR-04j'), 'CIBLE'),
     ('M22 [negatif] un commentaire du correctif COR-04 est reformule — rien ne doit rougir',
      [(CSS, "/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9)", "/* 🔎 COR-04 (recette iPhone du 22/12/2026, reformule, T9)")], [], 'NEGATIF'),
     # ─── COR-05 : aucun echauffement impose (D-205) ───

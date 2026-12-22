@@ -869,9 +869,12 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
    pas : « PDC+10 » mesure 61 px à 16 px pour 52 px de champ (46 px à 12 px). Pendant la saisie la valeur est sélectionnée puis REMPLACÉE par ce qu'on tape (court) : le texte long n'a plus à tenir. ⛔ Le zoom n'est jamais désactivé. */
 .sinp.sinp-pdc:focus{font-size:16px;}
 /* 🔎 COR-04 (recette iPhone du 22/12/2026, T9) — LE MONTANT DU POIDS DU CORPS EST INTÉGRALEMENT VISIBLE, PENDANT ET APRÈS LA SAISIE. Mesuré : à 16 px (focus), « PDC+10 » 61 px, « PDC−20 » 63 px, « PDC+12.5 » 74 px pour 50 px de champ : sur iPhone le clavier fermé laisse souvent le focus, donc
-   le 16 px, donc « PDC+ » sans le nombre ; « PDC+12.5 » débordait déjà à 12 px (56 px) en production. ⛔ On NE réduit PAS le texte (le 16 px au focus protège du zoom iOS, B5-Z1) : on ÉLARGIT la colonne KG, pour les seuls exercices qui portent une série au poids du corps (`.ex-pdc`, posé par
-   `renderEx`) — l'en-tête et les lignes du bloc partagent le même gabarit (alignés), les autres exercices gardent leur colonne de 54 px. La colonne « Précédent » (1fr) cède la place. Valeur stockée et texte : inchangés. */
-#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{grid-template-columns:14px 36px minmax(0,1fr) 50px 86px 38px 44px;}
+   le 16 px, donc « PDC+ » sans le nombre ; « PDC+12.5 » débordait déjà à 12 px (56 px) en production. ⛔ On NE réduit PAS le texte (le 16 px au focus protège du zoom iOS, B5-Z1) : on ÉLARGIT la colonne KG, pour les seuls exercices au poids du corps (`.ex-pdc`, posé par `renderEx`).
+   ↪️ 22/12, contre-lecture de N°3 (R30, la 1ʳᵉ version — tout sur une ligne, colonne KG de 86 px — écrasait « Précédent » SUR le champ REPS, 41 px à 390 px) : sur une seule ligne les trois exigences ne tiennent pas (à 320 px il reste 24 px à « Précédent » même SANS élargir). « Précédent » passe donc SUR UNE DEUXIÈME LIGNE, sous les champs
+   (les colonnes Type · REPS · KG · 1RM · ✓ restent, 1RM garde la sienne : D-085 G ; « Précédent » n'est jamais rogné : D-086 ②). Les autres exercices gardent leur ligne unique. Valeur stockée et texte : inchangés. */
+#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{grid-template-columns:14px 36px minmax(0,1fr) minmax(88px,1.4fr) 38px 44px;row-gap:2px;}
+#s-log .ex-pdc .sets-hdr > .sprev-hw,#s-log .ex-pdc .set-row > .sprev,#s-log .ex-pdc .ds-lbl{grid-row:2;grid-column:3 / -1;justify-self:start;text-align:left;min-width:64px;}
+#s-log .ex-pdc .ds-lbl + *{grid-column:3;}   /* dropset au poids du corps : le libellé du palier va sur la 2ᵉ ligne, les répétitions gardent leur colonne */
 .reps-nr-hint{font-size:11px;line-height:1.35;color:var(--gold);padding:4px 12px 2px;}
 input.reps-nr{border-style:dashed !important;border-color:var(--gold) !important;}
 input.reps-nr::placeholder{color:var(--t3);}

@@ -287,6 +287,65 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   const fabP = await pw.evaluate(`(() => { const r = document.querySelector('.nb-plus').getBoundingClientRect(); return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.width), h: Math.round(r.height) }; })()`);
   t('B-COR22 COR-04f ⭐⭐⭐ RÈGLE D\'OR n°9 — pendant une séance avec des séries au poids du corps, le bouton central « + » est EXACTEMENT à sa place (144,8 ; 792 ; 44 × 44) — mesuré, pas regardé',
     Math.abs(fabP.x - 144.8) < 1 && Math.abs(fabP.y - 792) < 1 && fabP.w === 44 && fabP.h === 44, J(fabP));
+  /* ↪️ CONTRE-LECTURE DE N°3 (22/12) : la 1ʳᵉ version du correctif (tout sur une ligne, colonne KG élargie) faisait passer « Précédent » PAR-DESSUS le champ REPS au poids du corps. Le témoin géométrique regarde le TEXTE de « Précédent » (pas la largeur de colonne), à 320 · 360 · 375 · 390 · 430 px,
+     avec un HISTORIQUE au poids du corps (le pire mesuré : « 12×PDC−112.5 ·1r », un marqueur X) — un banc sans historique ne voit rien (colonne « — »). */
+  const HISTO_PDC = `(() => { const d = new Date(Date.now() - 3 * 864e5); const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const sets = (l) => l.map((x) => Object.assign({ kg: 0, done: true }, x));
+    S.sessions = [{ id: 5, ts: Date.now() - 3 * 864e5, date: iso, synced: true, uniConv: 1, volume: 1, exs: [
+      { name: 'Tractions (Pull-up)', sets: sets([{ pdc: 12.5, reps: 10, type: 'É', rir: 2 }, { pdc: -20, reps: 12, type: 'X' }, { pdc: -112.5, reps: 12, type: 'N', rir: 1 }, { pdc: 0, reps: 15, type: 'N', rir: 3 }]) },
+      { name: 'Dips', sets: sets([{ pdc: 10, reps: 12, type: 'N' }, { pdc: -20, reps: 12, type: 'X' }]) },
+      { name: 'Développé Couché', sets: [{ kg: 142.5, reps: 10, type: 'N', done: true, rir: 2 }] }] }]; })()`;
+  const SEANCE_PDC = `(() => { const s = (l) => l.map((x) => Object.assign({ reps: 8, type: 'N', done: false }, x));
+    S.wkt = { date: today(), startHour: 10, startTs: Date.now() - 600000, exs: [
+      { name: 'Tractions (Pull-up)', sets: s([12.5, -20, -112.5, 0, 100, 2.25].map((p) => ({ kg: 0, pdc: p }))) },
+      { name: 'Dips', sets: s([{ kg: 10 }, { kg: 12.5 }]) },
+      { name: 'Développé Couché', sets: s([{ kg: 142.5 }]) },
+      { name: 'Traction', dropset: { pct: 20, direction: 'down', paliers: 2 }, sets: s([{ kg: 0, pdc: 10 }, { kg: 0, pdc: 12.5, type: 'D' }, { kg: 0, pdc: -20, type: 'D' }]) }] }; })()`;
+  /* dans la page : la pire intersection du TEXTE de « Précédent » avec une AUTRE cellule de sa ligne (et le débordement de ligne), l'en-tête, la disposition */
+  const GEO = `(bi) => { const bloc = document.getElementById('ex-block-' + bi); if (!bloc) return null; let chev = 0, deborde = false, memeLigne = null, repW = null;
+    const inter = (a, z) => { const ix = Math.min(a.right, z.right) - Math.max(a.left, z.left), iy = Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top); return (ix > 0.5 && iy > 1) ? ix : 0; };
+    const textes = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const dot = el.querySelector('.sprev-pt'); const dr = dot ? dot.getBoundingClientRect() : null;
+      return Array.from(rg.getClientRects()).filter((q) => q.width > 0.5 && q.height > 0.5 && !(dr && Math.abs(q.left - dr.left) < 1 && Math.abs(q.top - dr.top) < 1)); };
+    bloc.querySelectorAll('.set-row').forEach((row) => { const sp = row.querySelector('.sprev'), lab = row.querySelector('.ds-lbl');
+      const porteur = sp || lab; if (!porteur) return;
+      const autres = Array.from(row.children).filter((c) => c !== porteur).map((c) => c.getBoundingClientRect()).filter((q) => q.width > 0.5);
+      textes(porteur).forEach((a) => autres.forEach((z) => { chev = Math.max(chev, inter(a, z)); }));
+      const rr = row.getBoundingClientRect(); textes(porteur).forEach((a) => { chev = Math.max(chev, a.right - rr.right, rr.left - a.left); });
+      if (row.scrollWidth > row.clientWidth + 1) deborde = true;
+      if (sp && memeLigne === null) { const rep = row.children[3].getBoundingClientRect(), p = sp.getBoundingClientRect(); memeLigne = Math.abs((p.top + p.height / 2) - (rep.top + rep.height / 2)) < 12; repW = Math.round(rep.width); } });
+    const hdr = bloc.querySelector('.sets-hdr'), hb = hdr.querySelector('.sprev-h') || hdr.querySelector('.sprev-hw'); let entete = null;
+    if (hb) { const hr = hb.getBoundingClientRect(); entete = { coupe: hb.scrollWidth > hb.clientWidth + 1, sur: Math.max(0, ...Array.from(hdr.children).filter((c) => c !== hb && c !== hb.parentElement).map((c) => inter(hr, c.getBoundingClientRect()))) }; }
+    /* les colonnes REPS et KG des lignes restent sous leurs titres */
+    const titres = Array.from(hdr.querySelectorAll('span')).filter((x) => /^(Reps|KG)$/.test(x.textContent.trim())), cx = (e) => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }; let aligne = titres.length === 2;
+    bloc.querySelectorAll('.set-row').forEach((row) => { const k = row.querySelector('.ds-lbl') ? 2 : 3, rep = row.children[k], kgc = row.children[k + 1]; if (aligne && rep && kgc && (Math.abs(cx(rep) - cx(titres[0])) > 2 || Math.abs(cx(kgc) - cx(titres[1])) > 2)) aligne = false; });
+    const fab = document.querySelector('.nb-plus').getBoundingClientRect();
+    return { chev: Math.round(chev), deborde, memeLigne, repW, entete, aligne, classe: bloc.className.indexOf('ex-pdc') >= 0, fab: [Math.round(fab.x * 10) / 10, Math.round(fab.y * 10) / 10] }; }`;
+  const LARGEURS = [320, 360, 375, 390, 430];
+  const R = {};
+  for (const L of LARGEURS) {
+    await pw.setViewportSize({ width: L, height: 844 });
+    await pw.evaluate(`(async () => { ${HISTO_PDC}; S.wkt = null; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 250)); return true; })()`);
+    const fabVide = await pw.evaluate(`(() => { const f = document.querySelector('.nb-plus').getBoundingClientRect(); return [Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10]; })()`);
+    await pw.evaluate(`(async () => { ${SEANCE_PDC}; _expandedEx = 0; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 400)); if (document.fonts) await document.fonts.ready; return true; })()`);
+    const bloc = async (bi) => pw.evaluate(`(async () => { _expandedEx = ${bi}; renderExBlocks(); await new Promise((r) => setTimeout(r, 200)); return (${GEO})(${bi}); })()`);
+    const pdc = await bloc(0), histo = await bloc(1), kg = await bloc(2), drop = await bloc(3);
+    const amt = await pw.evaluate(`(async () => { _expandedEx = 0; renderExBlocks(); await new Promise((r) => setTimeout(r, 200)); const coupe = []; const tous = () => Array.from(document.querySelectorAll('#ex-block-0 input.sinp-pdc'));
+      tous().forEach((e) => { if (e.scrollWidth > e.clientWidth) coupe.push('repos ' + e.value); });
+      const n = tous().length; for (let i = 0; i < n; i++) { const e = tous()[i]; e.focus(); await new Promise((r) => setTimeout(r, 40)); if (getComputedStyle(e).fontSize !== '16px') coupe.push('police ' + e.value); if (e.scrollWidth > e.clientWidth) coupe.push('focus ' + e.value); e.blur(); }
+      return { n, coupe }; })()`);
+    R[L] = { pdc, histo, kg, drop, amt, fabVide };
+  }
+  await pw.setViewportSize({ width: 390, height: 844 });
+  const vues = LARGEURS.map((l) => R[l]);
+  const resume = (f) => J(Object.fromEntries(LARGEURS.map((l) => [l, f(R[l])])));
+  t('B-COR22 COR-04g ⭐⭐⭐ AU POIDS DU CORPS, à 320 · 360 · 375 · 390 · 430 px : le TEXTE de « Précédent » (historique « 12×PDC−112.5 ·1r », marqueur X) ne passe par-dessus AUCUN champ et aucune ligne ne déborde — avant : 50 à 122 px sur le champ REPS',
+    vues.every((v) => v.pdc && v.pdc.classe === true && v.pdc.chev <= 0 && v.pdc.deborde === false && v.pdc.aligne === true), resume((v) => v.pdc && [v.pdc.chev, v.pdc.deborde, v.pdc.classe, v.pdc.aligne]));
+  t('B-COR22 COR-04h ⭐⭐ à ces cinq largeurs, l\'en-tête « Précédent ▾ » n\'est ni tronqué ni posé sur une autre colonne', vues.every((v) => v.pdc && v.pdc.entete && v.pdc.entete.coupe === false && v.pdc.entete.sur === 0), resume((v) => v.pdc && v.pdc.entete));
+  t('B-COR22 COR-04i ⭐⭐⭐ à ces cinq largeurs, les 6 montants restent ENTIERS dans leur champ, au repos et au focus à 16 px (les trois exigences tiennent ensemble)', vues.every((v) => v.amt.n === 6 && v.amt.coupe.length === 0), resume((v) => v.amt.coupe.slice(0, 4)));
+  t('B-COR22 COR-04j ⭐⭐⭐ RÈGLE D\'OR n°9 — à chaque largeur, le bouton central « + » est au MÊME endroit avec la séance au poids du corps qu\'avec l\'écran vide', vues.every((v) => v.pdc && J(v.pdc.fab) === J(v.fabVide)), resume((v) => v.pdc && [v.fabVide, v.pdc.fab]));
+  t('B-COR22 COR-04k ⛔ un exercice en KILOS (historique « 10×142.5 ») garde sa ligne unique (Précédent à côté des champs, pas de gabarit du poids du corps) : la disposition ne s\'étend pas à toute la séance', vues.every((v) => v.kg && v.kg.classe === false && v.kg.memeLigne === true && v.kg.repW === 50), resume((v) => v.kg && [v.kg.classe, v.kg.memeLigne, v.kg.repW]));
+  t('B-COR22 COR-04l ⭐⭐ séries du jour en KILOS mais « Précédent » au poids du corps : la même disposition s\'applique, aucun chevauchement', vues.every((v) => v.histo && v.histo.classe === true && v.histo.chev <= 0 && v.histo.deborde === false), resume((v) => v.histo && [v.histo.classe, v.histo.chev]));
+  t('B-COR22 COR-04m DROPSET au poids du corps : ni le libellé du palier ni « Précédent » ne passent sur un champ, aucune ligne ne déborde, REPS et KG restent sous leurs titres', vues.every((v) => v.drop && v.drop.chev <= 0 && v.drop.deborde === false && v.drop.aligne === true), resume((v) => v.drop && [v.drop.chev, v.drop.deborde, v.drop.aligne]));
   t('B-COR22 COR-04z aucune erreur JavaScript pendant ces parcours', W.erreurs.length === 0, J(W.erreurs));
   await W.cx.close();
   });

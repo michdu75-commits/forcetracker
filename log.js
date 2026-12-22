@@ -1261,7 +1261,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   }else{
     /* 📋 D-093 — « Précédent ▾ » : un geste DISTINCT de la note de série (la case, elle, ouvre toujours la note). Seulement
        quand l'exercice a une dernière fois : sans historique, l'en-tête reste un simple titre. */
-    const _pH=prev.length?`<span class="sprev-hw"><button class="sprev-h" onclick="event.stopPropagation();openDernieresSeances(${ei})" aria-label="Précédent — comparer les 4 dernières séances de l'exercice">Précédent ▾</button></span>`:'<span>Précédent</span>';
+    const _pH=prev.length?`<span class="sprev-hw"><button class="sprev-h" onclick="event.stopPropagation();openDernieresSeances(${ei})" aria-label="Précédent — comparer les 4 dernières séances de l'exercice">Précédent ▾</button></span>`:'<span class="sprev-hw">Précédent</span>';   // COR-04 : même classe avec ou sans bouton (le gabarit du poids du corps la déplace sur la 2ᵉ ligne)
     useSetsHdr=`<div class="sets-hdr"><span>#</span><span>Type</span>${_pH}<span>Reps</span><span>KG</span><span>1RM</span><span>✓</span></div>`;
     useRows=rows;
   }
@@ -1279,7 +1279,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
      +`<span>${suiteText}</span>`
      +`</div>`:`` ;
 
-  return`<div class="ex-block${(!inGroup&&ei===_expandedEx)?' ex-actif':''}${inGroup?' ss-active':''}${(ex.sets||[]).some(s=>_pdcDe(s)!==null)?' ex-pdc':''}" id="ex-block-${ei}">`   /* COR-04 : un exercice qui porte une série au poids du corps reçoit une colonne KG plus large (style.css `.ex-pdc`) */
+  return`<div class="ex-block${(!inGroup&&ei===_expandedEx)?' ex-actif':''}${inGroup?' ss-active':''}${(ex.sets||[]).some(s=>_pdcDe(s)!==null)||prevAl.some(p=>p&&_pdcDe(p)!==null)?' ex-pdc':''}" id="ex-block-${ei}">`   /* COR-04 : un exercice au poids du corps (séance en cours OU « Précédent ») passe en disposition à DEUX LIGNES, « Précédent » sous les champs (style.css `.ex-pdc`) */
     +`<div class="ex-hdr">`
     +(hasLocalGif?`<img src="${_exImgSrc}" draggable="false" onclick="toggleExGif(${ei},'${_escAttrJs(ex.name)}');event.stopPropagation()" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;border:1px solid var(--sep);" loading="lazy">`:_vignetteSansIllu(48,ei,ex.name,''))
     +`<div style="flex:1;min-width:0;">`
