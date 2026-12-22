@@ -6462,6 +6462,13 @@ function _dockSuivreZoom(){
    a donné la raison : *« ça peut arriver qu'on démarre une série sans appuyer sur ce fameux
    chrono »*. Un système accroché au bouton serait à la merci de ça ; accroché à la série
    validée, il ne l'est pas. */
+/* 🏁 COR-06 (recette iPhone du 22/12/2026, T11) — « PLUS DE SÉRIE PRÉVUE » DÈS LE DÉBUT DU REPOS QUI SUIT LA DERNIÈRE SÉRIE, MÊME D'UN REPOS DE 10 s OU MOINS. Avant : le message n'était que sur le décompte plein écran, qui ne s'ouvre que dans les 10 dernières secondes d'un repos de plus de 10 s (`_restTick`).
+   « Dernière série prévue » = plus AUCUNE série à faire dans TOUTE la séance (`_nextSetInfo` rend null) : une série restante ailleurs, ou ajoutée pendant le repos, le retire. ⛔ Affichage seul : le chrono, la question du RIR, l'ajout d'une série et la finalisation (manuelle) ne changent pas ; rien n'est terminé tout seul. Un seul auteur de `#rest-fin`. */
+function _restFinMontrer(){
+  const z=document.getElementById('rest-fin'); if(!z)return;
+  const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length&&!_nextSetInfo());
+  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';
+}
 function updRest(){
   const bar=document.getElementById('rest-bar');
   const timeEl=document.getElementById('rest-time');
@@ -6486,6 +6493,7 @@ function updRest(){
      n'écrit pas dans celui d'un autre* (R2). */
   const overEl=document.getElementById('rest-over');
   if(overEl) overEl.textContent = dep ? 'au-delà de ton repos max' : '';
+  _restFinMontrer();   // COR-06 : à chaque rendu du repos (dès son départ) — suit une série ajoutée ou décochée sans autre chemin
   // La barre, elle, reste bornée à 0 : une largeur négative n'a pas de sens.
   const pct=Math.max(0,Math.min(100,reste/restTot*100));
   fillEl.style.width=pct+'%';
@@ -6535,6 +6543,7 @@ function _stopRestTimerOnly(){
   if(bar){bar.classList.remove('show');bar.style.borderColor='';}
   const lbl=document.getElementById('rest-label');if(lbl)lbl.textContent='';
   const ov=document.getElementById('rest-over');if(ov)ov.textContent='';
+  const rf=document.getElementById('rest-fin');if(rf)rf.textContent='';   // COR-06
   /* 💪 ft-v1038 : la question du RIR n'a plus d'objet une fois le repos fini — et surtout, la
      CIBLE doit disparaître, sinon le repos suivant (démarré autrement) rouvrirait la question
      sur une série déjà passée. */

@@ -77,6 +77,17 @@ MUT = [
      [(LG, "  _realignerCharges(ex,avant);\n  toast(SET_TYPE_LABELS[s.type],'info');", "  _realignerCharges(ex,avant);\n  { const r=_reprisesPour(ex,ex.sets)[si]; if(r&&_kgConnu(r.kg)){ s.kg=r.kg; s.reps=r.reps; } }\n  toast(SET_TYPE_LABELS[s.type],'info');")], G('COR-05g'), 'CIBLE'),
     ('M27 [negatif] un commentaire du correctif COR-05 est reformule — rien ne doit rougir',
      [(LG, "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, T12 ;", "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, reformule, T12 ;")], [], 'NEGATIF'),
+    # ─── COR-06 : « PLUS DE SERIE PREVUE » des le debut du repos ───
+    ('M28 [COR-06] le repos n\'appelle plus le message (retour du defaut : il n\'existe que sur le decompte plein ecran)',
+     [(LG, "  _restFinMontrer();   // COR-06 :", "  // _restFinMontrer();   // COR-06 :")], G('COR-06c', 'COR-06g'), 'CIBLE'),
+    ('M29 [COR-06] le message s\'affiche meme quand il reste des series a faire',
+     [(LG, "const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length&&!_nextSetInfo());", "const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length);")], G('COR-06a', 'COR-06b'), 'CIBLE'),
+    ('M30 [COR-06, deguisee] « dernière série » est lue sur l\'exercice OUVERT seulement, pas sur toute la seance',
+     [(LG, "const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length&&!_nextSetInfo());", "const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length&&S.wkt.exs[_expandedEx]&&S.wkt.exs[_expandedEx].sets.every(s=>s.done));")], G('COR-06f2'), 'CIBLE'),   # (COR-06b ne le voit pas : l'app avance d'elle-meme a l'exercice suivant avant le repos)
+    ('M31 [COR-06, ZERO PERTE] la derniere serie TERMINE la seance toute seule (finalisation automatique)',
+     [(LG, "  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';", "  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';\n  if(fini&&typeof finishWorkout==='function')finishWorkout();")], G('COR-06d'), 'CIBLE'),
+    ('M32 [negatif] un commentaire du correctif COR-06 est reformule — rien ne doit rougir',
+     [(LG, "/* 🏁 COR-06 (recette iPhone du 22/12/2026, T11)", "/* 🏁 COR-06 (recette iPhone du 22/12/2026, reformule, T11)")], [], 'NEGATIF'),
     ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
 ]

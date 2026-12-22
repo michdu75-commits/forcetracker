@@ -629,6 +629,8 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="rbtn rd-skip" onclick="skipRest()">Passer</button>
     </div>
     <div id="rest-label"></div>
+    <!-- 🏁 COR-06 (recette iPhone du 22/12/2026, T11) : « PLUS DE SÉRIE PRÉVUE » dès le début du repos qui suit la dernière série, quelle que soit sa durée. Un seul auteur : `_restFinMontrer` (log.js). Vide = masqué. ⛔ Affichage seul : rien n'est terminé tout seul. -->
+    <div id="rest-fin" aria-live="polite"></div>
     <!-- 🧭 S2 (ft-v1269) : quand le passage automatique a déjà ouvert le mouvement suivant, le dock dit de QUEL exercice est ce repos (« Repos · … », « ⏭️ Ensuite : … ») et offre
          « ＋ Série sur … ». Un seul auteur : `_restSuiteMontrer` / `_restSuiteEffacer` (log.js). Vide = masqué. -->
     <div id="rest-suite"></div>

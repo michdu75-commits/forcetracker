@@ -357,4 +357,57 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-COR22 COR-05k ⛔ AUCUNE RÉÉCRITURE RÉTROACTIVE : une séance en cours créée par une version d\'avant (1ʳᵉ série « É »), une séance enregistrée et un programme gardent leur « É » à l\'octet après affichage et navigation', retro.egal === true && retro.t === 'É', J(retro));
   t('B-COR22 COR-05z aucune erreur JavaScript pendant ces parcours', V.erreurs.length === 0, J(V.erreurs));
   await V.cx.close();
+
+  /* ═══════════ COR-06 — « PLUS DE SÉRIE PRÉVUE » dès le début du repos qui suit la dernière série (T11) ═══════════
+     « Dernière série prévue » = plus aucune série à faire dans TOUTE la séance (`_nextSetInfo` null). Affichage seul : le chrono, le RIR, l'ajout d'une série et la finalisation MANUELLE ne changent pas ; rien n'est terminé tout seul.
+     NE COUVRE PAS : le décompte plein écran des 10 dernières secondes (déjà éprouvé par `b5_ergonomie`) ; le rendu et les vibrations d'un vrai iPhone. */
+  const U = await ouvrir(b, PORT, '__cor22f');
+  const pu = U.pg;
+  const prep = (rest, exs) => pu.evaluate(`(async () => { stopRest(); S.sessions = []; S.defRest = ${rest}; S.exRestPref = {}; S.wkt = { date: today(), startHour: 10, startTs: Date.now() - 600000, exs: ${J(exs)} }; _expandedEx = 0; goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 400)); return true; })()`);
+  const EXS2 = [{ name: 'Développé Couché', sets: [{ kg: 60, reps: 8, type: 'N', done: false }, { kg: 60, reps: 8, type: 'N', done: false }] }, { name: 'Développé Militaire', sets: [{ kg: 30, reps: 8, type: 'N', done: false }] }];
+  const etat = () => pu.evaluate(`(() => { const z = document.getElementById('rest-fin'), bar = document.getElementById('rest-bar'); const r = z ? z.getBoundingClientRect() : null;
+    return { txt: z ? z.textContent : null, vu: !!(z && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && bar.classList.contains('show')), rest: typeof restTot === 'number' ? restTot : null, chrono: !!restIv, seances: S.sessions.length, ouverte: !!(S.wkt && S.wkt.exs && S.wkt.exs.length), rir: (document.getElementById('rest-rir').textContent || '').length > 0 }; })()`);
+  const valider = async (ei, si) => { await pu.evaluate(`toggleSet(${ei}, ${si})`); await attendre(pu, 120); return await etat(); };
+
+  await prep(5, EXS2);
+  const u1 = await valider(0, 0);
+  t('B-COR22 COR-06a après une série qui n\'est PAS la dernière (repos de 5 s), le message n\'apparaît pas et le chrono tourne', u1.txt === '' && u1.vu === false && u1.chrono === true, J(u1));
+  const u2 = await valider(0, 1);
+  t('B-COR22 COR-06b après la dernière série d\'UN exercice alors qu\'un autre reste à faire, le message n\'apparaît toujours pas (« dernière série prévue » = de toute la séance)', u2.txt === '', J(u2));
+  await pu.evaluate(`_expandedEx = 1; renderExBlocks()`); await attendre(pu, 150);
+  const u3 = await valider(1, 0);
+  t('B-COR22 COR-06c ⭐⭐⭐ après la TOUTE dernière série, « PLUS DE SÉRIE PRÉVUE » s\'affiche DÈS LE DÉBUT du repos, même d\'un repos de 5 s (≤ 10 s : le décompte plein écran ne s\'ouvrira jamais) — visible à l\'écran, avec le chrono qui tourne et la question du RIR',
+    u3.txt === 'PLUS DE SÉRIE PRÉVUE' && u3.vu === true && u3.rest === 5 && u3.chrono === true && u3.rir === true, J(u3));
+  t('B-COR22 COR-06d ⭐⭐⭐ RIEN n\'est terminé tout seul : la séance reste ouverte et rien n\'est enregistré (la finalisation est manuelle)', u3.seances === 0 && u3.ouverte === true, J(u3));
+  await pu.evaluate(`try { addSet(1); } catch (e) {}`); await attendre(pu, 450);
+  const u4 = await etat();
+  t('B-COR22 COR-06e la personne peut ajouter une série : le message disparaît dès qu\'il reste une série à faire', u4.txt === '' && u4.chrono === true, J(u4));
+  await pu.evaluate(`try { rmLastSet(1); } catch (e) {}`); await attendre(pu, 450);
+  const u5 = await etat();
+  t('B-COR22 COR-06f la série ajoutée retirée, le message revient (plus rien à faire)', u5.txt === 'PLUS DE SÉRIE PRÉVUE', J(u5));
+
+  /* le cas qu'une lecture « l'exercice ouvert est fini » manquerait : le DERNIER exercice terminé d'abord, un autre exercice reste à faire */
+  await prep(5, EXS2);
+  await pu.evaluate(`_expandedEx = 1; renderExBlocks()`); await attendre(pu, 150);
+  const u5b = await valider(1, 0);
+  t('B-COR22 COR-06f2 le dernier exercice de la liste terminé EN PREMIER (un autre exercice reste à faire) : pas de message — « dernière série » se lit sur toute la séance, pas sur l\'exercice ouvert', u5b.txt === '', J(u5b));
+
+  await prep(90, EXS2);
+  await valider(0, 0); await valider(0, 1); await pu.evaluate(`_expandedEx = 1; renderExBlocks()`); await attendre(pu, 150);
+  const u6 = await valider(1, 0);
+  t('B-COR22 COR-06g ⭐⭐ même chose avec un repos long (90 s) : le message est là tout de suite, 80 s avant le décompte plein écran', u6.txt === 'PLUS DE SÉRIE PRÉVUE' && u6.rest === 90 && u6.vu === true, J(u6));
+  /* la mise en page : le bouton « Terminer » du bas reste atteignable au-dessus du dock, le bouton central ne bouge pas */
+  const geo = await pu.evaluate(`(async () => { const sc = document.getElementById('s-log'); sc.scrollTop = sc.scrollHeight; await new Promise((r) => setTimeout(r, 250)); const bar = document.getElementById('rest-bar').getBoundingClientRect();
+    const fin = sc.querySelector('[onclick*="terminerSeance"]'); const f = fin ? fin.getBoundingClientRect() : null; const fab = document.querySelector('.nb-plus').getBoundingClientRect();
+    return { fin: !!fin, libre: f ? f.bottom <= bar.top + 1 : null, fab: [Math.round(fab.x * 10) / 10, Math.round(fab.y * 10) / 10, Math.round(fab.width), Math.round(fab.height)] }; })()`);
+  t('B-COR22 COR-06h ⭐⭐ le bouton « Terminer » du bas de la séance reste atteignable au-dessus du dock (rien ne le cache) et le bouton central « + » ne bouge pas (144,8 ; 792 ; 44 × 44) — règle d\'or n°9',
+    geo.fin === true && geo.libre === true && Math.abs(geo.fab[0] - 144.8) < 1 && Math.abs(geo.fab[1] - 792) < 1 && geo.fab[2] === 44 && geo.fab[3] === 44, J(geo));
+  await pu.evaluate(`(async () => { skipRest(); await new Promise((r) => setTimeout(r, 200)); return true; })()`);
+  const u7 = await etat();
+  t('B-COR22 COR-06i « Passer » efface le dock et le message avec lui', u7.txt === '' && u7.chrono === false, J(u7));
+  await pu.evaluate(`(async () => { terminerSeance(); await new Promise((r) => setTimeout(r, 900)); return true; })()`);
+  const u8 = await pu.evaluate(`({ seances: S.sessions.length, series: S.sessions[0] ? S.sessions[0].exs.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0) : null })`);
+  t('B-COR22 COR-06j la finalisation MANUELLE enregistre la séance avec ses 3 séries', u8.seances === 1 && u8.series === 3, J(u8));
+  t('B-COR22 COR-06z aucune erreur JavaScript pendant ces parcours', U.erreurs.length === 0, J(U.erreurs));
+  await U.cx.close();
 };

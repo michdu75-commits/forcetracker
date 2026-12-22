@@ -239,6 +239,8 @@ html #root.on-log.seance-on:not(.on-home) .screens{margin-top:0;}   /* ⚠️ `:
 #rest-suite .rs-l2{font-size:11px;line-height:1.3;color:var(--t3);}
 #rest-bar #rest-suite .rs-add{margin-top:5px;height:44px;min-width:0;padding:0 14px;font-size:13px;}   /* B5 · S3B (20/12/2026) : 44 px, le minimum tactile d'iOS (38 avant) — le dock grandit vers le HAUT (ancré en bas), le bouton central « + » ne bouge pas (règle d'or n°9, mesuré par `B-B5E FAB`) */
 #rest-label:empty{display:none;}          /* ligne label masquée quand vide → gagne ~15px de hauteur */
+#rest-fin{font-size:13px;font-weight:800;letter-spacing:.05em;color:var(--sea);text-align:center;margin-top:3px;}   /* COR-06 : « PLUS DE SÉRIE PRÉVUE » */
+#rest-fin:empty{display:none;}
 #rest-over{font-size:11px;color:var(--gold);line-height:1.3;}
 #rest-over:empty{display:none;}
 #rest-consigne{font-size:11px;color:var(--gold);line-height:1.3;display:none;}   /* IMPORT-IA-FIDELITE-01 : consigne de repos écrite (plage) */
