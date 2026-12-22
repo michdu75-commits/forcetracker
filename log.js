@@ -1719,6 +1719,10 @@ function _vueMemoriser(){
 }
 function renderExBlocks(){
   const c=document.getElementById('wkt-exs');
+  /* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5) — LA BARRE « ＋ Cardio avant / après » SE REDESSINE AVEC LA LISTE DES EXERCICES. Elle ne dépend que de la séance (≥ 1 exercice) : `addExercise`, le remplacement, le retrait
+     et le vidage rappellent `renderExBlocks` SANS passer par `renderLog`, donc la barre restait vide au 1ᵉʳ exercice d'une séance (libre, ou après une annulation) jusqu'à un détour par un autre écran. Un seul auteur de la barre
+     (`_renderBarreCardio`, app.js) : on le rappelle ici, on n'en écrit pas un second (R2). */
+  if(typeof _renderBarreCardio==='function')_renderBarreCardio();
   if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){
     /* ⚠️ CE MESSAGE DÉSIGNAIT UN BOUTON QUI NE S'APPELAIT PAS COMME ÇA (corrigé le 25/08) :
        il disait « + Ajouter un exercice » alors que le bouton portait « + Ajouter ». Michel :

@@ -118,6 +118,7 @@
     "banc:recherche_tolerante": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_recherche_tolerante.js", "controle_negatif": "python3 tools/mut_recherche_tolerante.py"},
     "banc:b5_ergonomie": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_b5_ergonomie.js", "controle_negatif": "python3 tools/mut_b5_ergonomie.py"},
     "banc:cardio_autonome": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_cardio_autonome.js", "controle_negatif": "python3 tools/mut_cardio_autonome.py"},
+    "banc:cor_recette_1222": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_cor_recette_1222.js", "controle_negatif": "python3 tools/mut_cor_recette_1222.py"},
     "banc:cardio_synchro": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_cardio_synchro.js", "controle_negatif": "python3 tools/mut_cardio_synchro.py"},
     "banc:seance_ce_x": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_ce_x.js", "controle_negatif": "python3 tools/mut_seance_ce_x.py"},
     "banc:seance_ce_m": {"niveau": "T1", "environnement": "PLAYWRIGHT", "commande": "node tools/banc_seance_ce_m.js", "controle_negatif": "python3 tools/mut_seance_ce_m.py"},

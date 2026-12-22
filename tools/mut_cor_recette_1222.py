@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""CONTROLE NEGATIF — CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (COR-01 a COR-07) : le banc `tools/banc_cor_recette_1222.js` sait-il ROUGIR, et au BON endroit ?
+
+[!!] SUR UNE COPIE JETABLE, JAMAIS SUR LE DEPOT (BUGS.md §60). Chaque mutation casse UN morceau d'un correctif dans un clone ; le depot n'est jamais ecrit.
+Point de depart : 0 rouge sur l'arbre sain. Une mutation est TUEE si le banc rougit (code 1) ET si CHACUN des temoins attendus fait partie des rouges.
+Un PLANTAGE (code 2) n'est jamais un verdict. Une ancre absente ou multiple arrete tout. L'extrait ORIGINAL et l'extrait MUTE sont imprimes.
+NB : ne pas definir TMPDIR vers un chemin long : les sockets de Chromium depassent 108 caracteres (constate le 19/12/2026).
+Usage : python3 tools/mut_cor_recette_1222.py [M01|M02,M05]
+"""
+import os, re, shutil, subprocess, sys, tempfile
+
+SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AP, LG, CSS, TR = 'app.js', 'log.js', 'style.css', 'tracking.js'
+G = lambda *c: ['B-COR22 ' + x + ' ' for x in c]
+
+APPEL = "  if(typeof _renderBarreCardio==='function')_renderBarreCardio();\n  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){"
+VIDE = "  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){"
+
+MUT = [
+    # ─── COR-01 : la barre cardio redessinee avec la liste des exercices ───
+    ('M01 [COR-01] renderExBlocks ne rappelle plus la barre cardio (retour du defaut T1-A1 / T5)',
+     [(LG, APPEL, VIDE)], G('COR-01b', 'COR-01c', 'COR-01d', 'COR-01f', 'COR-01g', 'COR-01h'), 'CIBLE'),
+    ('M02 [COR-01] la barre n\'est rappelee QUE quand il y a des exercices (une seance videe garde des boutons fantomes)',
+     [(LG, APPEL, VIDE), (LG, "  const exCount=S.wkt.exs.length;\n  /* 🧭 S2", "  if(typeof _renderBarreCardio==='function')_renderBarreCardio();\n  const exCount=S.wkt.exs.length;\n  /* 🧭 S2")],
+     G('COR-01e'), 'CIBLE'),   # (COR-01h ne le voit pas : « Vider » passe par `renderLog`, qui redessine deja la barre — mesure du 22/12)
+    ('M03 [COR-01] la barre s\'affiche des qu\'il y a une seance, meme sans exercice (R24 : en travers du choix de depart)',
+     [(AP, "function _cardioMusc(){ return !!(S.wkt&&S.wkt.exs&&S.wkt.exs.length); }", "function _cardioMusc(){ return !!S.wkt; }")], G('COR-01e', 'COR-01h'), 'CIBLE'),
+    ('M04 [negatif] un commentaire du correctif COR-01 est reformule — rien ne doit rougir',
+     [(LG, "/* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5) — LA BARRE", "/* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5, reformule) — LA BARRE")], [], 'NEGATIF'),
+]
+
+
+def banc(arbre):
+    r = subprocess.run(['node', 'tools/banc_cor_recette_1222.js'], cwd=arbre, capture_output=True, text=True, timeout=900)
+    out = r.stdout or ''
+    last = [l for l in out.split('\n') if ' OK / ' in l]
+    rouges = [l.split('rouge : ', 1)[1] for l in out.split('\n') if l.startswith('  rouge : ')]
+    res = (last[-1].strip() if last else '')
+    if r.returncode == 2: res += ' | PLANTAGE : ' + (r.stderr or '')[:700].replace('\n', ' ⏎ ')
+    return r.returncode, (res or (r.stderr or '')[-160:]), rouges
+
+
+def cloner():
+    tmp = tempfile.mkdtemp(prefix='mut_cor_')
+    a = os.path.join(tmp, 'a')
+    shutil.copytree(SRC, a, ignore=shutil.ignore_patterns('.git', '*.pdf', '__pycache__', 'audits', 'worktrees', 'clone'))
+    return tmp, a
+
+
+def main():
+    seul = sys.argv[1] if len(sys.argv) > 1 else None
+    tmp0, a0 = cloner()
+    rc, res, _ = banc(a0)
+    shutil.rmtree(tmp0, ignore_errors=True)
+    if rc != 0:
+        print('  !! ARBRE SAIN DEJA ROUGE OU PLANTE — controle refuse :', res); return 1
+    print('  arbre sain : %s (point de depart valide)\n' % res)
+    conformes, total = 0, 0
+    for nom, rempl, attendus, nature in MUT:
+        if seul and not any(nom.startswith(x + ' ') for x in seul.split(',')):
+            continue
+        total += 1
+        tmp, arbre = cloner()
+        print('--- %s' % nom)
+        for f, old, new in rempl:
+            p = os.path.join(arbre, f)
+            s = open(p, encoding='utf-8').read()
+            if s.count(old) != 1:
+                print('  !! ANCRE INTROUVABLE OU MULTIPLE (%d) : %s' % (s.count(old), nom)); shutil.rmtree(tmp, ignore_errors=True); return 1
+            open(p, 'w', encoding='utf-8').write(s.replace(old, new))
+            print('     [%s] ORIGINAL : %s' % (f, old.strip().replace('\n', ' ⏎ ')[:200]))
+            print('     [%s] MUTE     : %s' % (f, new.strip().replace('\n', ' ⏎ ')[:200]))
+        for f in sorted(set(x[0] for x in rempl)):
+            if not f.endswith('.js'):
+                continue
+            chk = subprocess.run(['node', '-e', "new Function(require('fs').readFileSync('%s','utf8'))" % f], cwd=arbre, capture_output=True)
+            if chk.returncode != 0:
+                print('  !! MUTATION QUI CASSE LA SYNTAXE (refusee) : %s' % nom); shutil.rmtree(tmp, ignore_errors=True); return 1
+        rc, res, rouges = banc(arbre)
+        shutil.rmtree(tmp, ignore_errors=True)
+        if nature == 'NEGATIF':
+            ok = rc == 0 and not rouges
+        else:
+            manquants = [w for w in attendus if not any(r.startswith(w) for r in rouges)]
+            ok = rc == 1 and not manquants
+        conformes += ok
+        print('  %s %s -> %s  [%s]' % ('TUEE      ' if ok and nature != 'NEGATIF' else ('CONFORME  ' if ok else 'SURVIVANTE'), nom[:60], res, 'code %d' % rc))
+        if nature != 'NEGATIF' and not ok:
+            print('       temoin(s) attendu(s) reste(s) VERT(S) : %s' % ' · '.join([w for w in attendus if not any(r.startswith(w) for r in rouges)]))
+        if rc == 2:
+            print('       PLANTAGE : ce n\'est pas un verdict')
+        print('       rouges : %s\n' % (' · '.join(re.sub(r' (⭐|—|:|\().*', '', x)[:24] for x in rouges) or 'aucun'))
+    print('\n%d/%d conformes' % (conformes, total))
+    return 0 if conformes == total and total > 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
