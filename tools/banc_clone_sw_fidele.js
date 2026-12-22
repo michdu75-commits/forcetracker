@@ -162,24 +162,26 @@ const arreter = (st) => new Promise(o => st.srv.close(o));
     t('P25 ÉCHEC FERMÉ : … et il ne contrôle pas la page', !(await pc.evaluate(() => !!navigator.serviceWorker.controller)));
     await c2.close(); await arreter(st2);
   }
-  /* ═════ C. FUSION ACCIDENTELLE (mode distincte) : la surcouche servie à la racine de la PRODUCTION ne masque RIEN ═════ */
+  /* ═════ C. FUSION ACCIDENTELLE (mode distincte) : la surcouche servie à la racine de la PRODUCTION ou de son miroir ne masque RIEN ═════ */
   if (MODE === 'distincte') {
-    const c3 = await b.newContext({ serviceWorkers: 'block' });
-    await c3.route('**/*', (route) => {
-      const u = new URL(route.request().url());
-      if (u.hostname !== 'michdu75-commits.github.io' || !u.pathname.startsWith('/forcetracker/')) return route.abort();
-      let p = decodeURIComponent(u.pathname.slice('/forcetracker'.length)); if (p.endsWith('/')) p += 'index.html';
-      const f = path.join(SITE, p);
-      if (!f.startsWith(SITE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '404' });
-      return route.fulfill({ status: 200, contentType: M[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
-    });
-    await c3.addInitScript(() => { if (!sessionStorage.getItem('_semis')) { sessionStorage.setItem('_semis', '1'); localStorage.setItem('ft4_name', 'REEL'); localStorage.setItem('ft4_ob2', '1'); localStorage.setItem('ft4_guide_shown', '1'); } });
-    const p3 = await c3.newPage();
-    await p3.goto('https://michdu75-commits.github.io/forcetracker/', { waitUntil: 'load' }).catch(() => {});
-    await p3.waitForFunction(() => typeof S !== 'undefined', null, { timeout: 20000 }).catch(() => {});
-    const v = await p3.evaluate(() => ({ nom: (typeof S !== 'undefined' && S.name) || '', cl: Object.keys(localStorage).filter(k => k.indexOf('cl_') === 0).length, bandeau: !!document.getElementById('clone-bandeau'), clone: window.__FT_CLONE__ === true })).catch(e => ({ err: String(e).slice(0, 80) }));
-    t('P26 FUSION ACCIDENTELLE : à la racine de la production, la surcouche ne cloisonne RIEN — l\'application voit les vraies données, sans bandeau ni clé « cl_ »', v.nom === 'REEL' && v.cl === 0 && !v.bandeau && !v.clone, JSON.stringify(v));
-    await c3.close();
+    for (const [num, hote, base] of [['P26', 'michdu75-commits.github.io', '/forcetracker/'], ['P27', 'forcetracker.pages.dev', '/']]) {
+      const c3 = await b.newContext({ serviceWorkers: 'block' });
+      await c3.route('**/*', (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname !== hote || !u.pathname.startsWith(base)) return route.abort();
+        let p = '/' + decodeURIComponent(u.pathname.slice(base.length)); if (p.endsWith('/')) p += 'index.html';
+        const f = path.join(SITE, p);
+        if (!f.startsWith(SITE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '404' });
+        return route.fulfill({ status: 200, contentType: M[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+      });
+      await c3.addInitScript(() => { if (!sessionStorage.getItem('_semis')) { sessionStorage.setItem('_semis', '1'); localStorage.setItem('ft4_name', 'REEL'); localStorage.setItem('ft4_ob2', '1'); localStorage.setItem('ft4_guide_shown', '1'); } });
+      const p3 = await c3.newPage();
+      await p3.goto('https://' + hote + base, { waitUntil: 'load' }).catch(() => {});
+      await p3.waitForFunction(() => typeof S !== 'undefined', null, { timeout: 20000 }).catch(() => {});
+      const v = await p3.evaluate(() => ({ nom: (typeof S !== 'undefined' && S.name) || '', cl: Object.keys(localStorage).filter(k => k.indexOf('cl_') === 0).length, bandeau: !!document.getElementById('clone-bandeau'), clone: window.__FT_CLONE__ === true })).catch(e => ({ err: String(e).slice(0, 80) }));
+      t(num + ' FUSION ACCIDENTELLE : à la racine de ' + hote + ', la surcouche ne cloisonne RIEN — vraies données visibles, sans bandeau ni clé « cl_ »', v.nom === 'REEL' && v.cl === 0 && !v.bandeau && !v.clone, JSON.stringify(v));
+      await c3.close();
+    }
   }
   await b.close();
   try { fs.rmSync(SITE, { recursive: true, force: true }); } catch (e) {}

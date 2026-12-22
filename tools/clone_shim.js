@@ -28,7 +28,7 @@
      PRODUCTION (fusion d'un commit de test sur master), elle ne doit RIEN cloisonner : sinon les données de l'utilisateur
      seraient lues sous « cl_ » et son application paraîtrait VIDE. On sort sans rien patcher, l'application tourne
      normalement. Le clone « partage » vit sous …/clone/ : il n'est pas concerné. */
-  if (location.hostname === __CLONE_HOTE_PROD__ && !/\/clone\/[^\/]*$/.test(location.pathname)) {
+  if (__CLONE_HOTES_PROD__.indexOf(location.hostname) !== -1 && !/\/clone\/[^\/]*$/.test(location.pathname)) {
     window.__FT_CLONE_ISOLE__ = true; window.__FT_CLONE_NEUTRALISE__ = true; return;
   }
   window.__FT_CLONE__ = true;

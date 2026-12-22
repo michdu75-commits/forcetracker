@@ -87,17 +87,19 @@ def main():
         print('référence distincte : %d rouge(s)' % len(rouges))
         if rc != 0:
             print(sortie[-1500:]); sys.exit('la référence distincte n\'est pas verte')
-        ancre = 'if (location.hostname === "michdu75-commits.github.io" && !'
-        idx = os.path.join(ov, 'index.html'); s = open(idx, encoding='utf-8').read()
-        if s.count(ancre) != 1:
-            print('✗ M16 : ANCRE introuvable (%d)' % s.count(ancre)); fautes += 1
-        else:
-            open(idx, 'w', encoding='utf-8').write(s.replace(ancre, 'if (false && !'))
+        idx = os.path.join(ov, 'index.html'); propre = open(idx, encoding='utf-8').read()
+        ancre = 'if (["michdu75-commits.github.io", "forcetracker.pages.dev"].indexOf(location.hostname) !== -1 && !'
+        for nom, remplace, attendu in (('M16 ceinture de production retirée (données masquées en cas de fusion accidentelle)', 'if (false && !', 'P26'),
+                                       ('M18 le miroir pages.dev retiré de la ceinture', 'if (["michdu75-commits.github.io"].indexOf(location.hostname) !== -1 && !', 'P27')):
+            if propre.count(ancre) != 1:
+                print('✗ %s : ANCRE introuvable (%d)' % (nom, propre.count(ancre))); fautes += 1; continue
+            open(idx, 'w', encoding='utf-8').write(propre.replace(ancre, remplace))
             rc, rouges, sortie = banc_dist(ov)
-            if rc != 0 and 'P26' in rouges:
-                print('✓ M16 ceinture de production retirée (données masquées en cas de fusion accidentelle) → rougit (%s)' % ', '.join(rouges))
+            if rc != 0 and attendu in rouges:
+                print('✓ %s → rougit (%s)' % (nom, ', '.join(rouges)))
             else:
-                print('✗ M16 ceinture de production retirée → NON ATTRAPÉ (%s)' % rouges); fautes += 1
+                print('✗ %s → NON ATTRAPÉ (%s)' % (nom, rouges)); fautes += 1
+            open(idx, 'w', encoding='utf-8').write(propre)
     finally:
         shutil.rmtree(ov, ignore_errors=True)
     for nom, raison in EQUIVALENTS:
