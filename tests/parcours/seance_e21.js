@@ -185,7 +185,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const ajout = await pg.evaluate(name => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); const w = JSON.parse(JSON.stringify(S.wkt)); return { w, precedent: getPrev(name).map(s => s.kg) }; }, N_SPOTO);
     const e = ajout.w.exs[0];
     t('E21-C01 ⭐⭐ C7 (D-a) — séance LIBRE : l\'ajout d\'un exercice reprend la DERNIÈRE FOIS de l\'exercice, où qu\'elle soit (65 kg, le jour de programme d\'il y a 3 jours) — exactement ce que montre « Précédent » — et NON la dernière séance LIBRE (50)',
-      e.sets.length >= 2 && e.sets[0].type === 'É' && e.sets[0].kg === null && String(e.sets[1].kg) === '65' && String(e.sets[2].kg) === '65' && String(ajout.precedent[0]) === '65', js({ ajoute: e.sets.map(s => [s.type, s.kg]), precedent: ajout.precedent }));
+      e.sets.length >= 3 && e.sets.every(s => s.type === 'N' && String(s.kg) === '65') && String(ajout.precedent[0]) === '65', js({ ajoute: e.sets.map(s => [s.type, s.kg]), precedent: ajout.precedent }));
     /* Sans aucune source : la charge reste INCONNUE (jamais un 0 inventé). */
     await raz([], []);
     const vide = await pg.evaluate(name => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); return JSON.parse(JSON.stringify(S.wkt.exs[0].sets.map(s => s.kg))); }, 'Zorglub Presse Quantique');
@@ -204,8 +204,8 @@ module.exports.ecran = async function (t, b, PORT) {
       H.charge(0, 0);   // un jour NEUF : les blocs ajoutés ci-dessus ne rendraient pas le nom ambigu (deux « Face Pull » dans la séance)
       return Object.assign(a, { remplaceFace: remplace(nFace), remplaceCurl: remplace(nCurl) });
     }, [N_CURL, N_FACE]);
-    t('E21-C03 ⭐⭐ exercice AJOUTÉ à la main dans un jour de programme : « Face Pull », absent du programme (ZÉRO jour), reprend la dernière fois (25) — l\'échauffement d\'en tête reste vide (aucun échauffement dans l\'historique) ; « Curl Biceps », présent dans DEUX jours du programme (B et C), ne la consulte JAMAIS (la garde lourd / léger : tout reste vide)',
-      egal(r.ajoutFace, [null, 25, 25]) && r.ajoutCurl.every(x => x === null), js({ ajoutFace: r.ajoutFace, ajoutCurl: r.ajoutCurl }));
+    t('E21-C03 ⭐⭐ exercice AJOUTÉ à la main dans un jour de programme : « Face Pull », absent du programme (ZÉRO jour), reprend la dernière fois (25) sur ses trois séries de TRAVAIL (D-205 : aucun échauffement d\'office) ; « Curl Biceps », présent dans DEUX jours du programme (B et C), ne la consulte JAMAIS (la garde lourd / léger : tout reste vide)',
+      egal(r.ajoutFace, [25, 25, 25]) && r.ajoutCurl.every(x => x === null), js({ ajoutFace: r.ajoutFace, ajoutCurl: r.ajoutCurl }));
     t('E21-C04 ⭐⭐ « Remplacer l\'exercice » dans un jour de programme : la même source (R2) — « Face Pull » (zéro jour) reprend la dernière fois (25 · 25) ; « Curl Biceps » (deux jours) reste vide ; jamais « la dernière fois de tous les programmes » sans la garde',
       egal(r.remplaceFace, [25, 25]) && r.remplaceCurl.every(x => x === null), js({ remplaceFace: r.remplaceFace, remplaceCurl: r.remplaceCurl }));
   });
@@ -250,11 +250,11 @@ module.exports.ecran = async function (t, b, PORT) {
     const prog = Object.assign(ANC(3, 'HAUT DU CORPS', [[N_SPOTO, [[65, 8], [65, 8], [65, 8]]]]), { progId: 'pZ', progDayId: 'jZ' });
     await raz([Object.assign(PROG('pZ', [JOUR_HAUT()], 'Mon programme importé'), {})], [prog]);
     const tx7 = await pg.evaluate((name) => { S.wkt = null; _exPickerMode = 'workout'; addExercise(name); _expandedEx = 0; goScreen('log', document.getElementById('nb-log')); renderExBlocks(); const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, N_SPOTO);
-    t('E21-D05 ⭐⭐ C7b — séance libre : « dernière fois : jj/mm (programme « Mon programme importé ») », la vraie source (la séance du programme), pas « séance libre »', /^Charges : dernière fois : \d\d\/\d\d \(programme « Mon programme importé »\) \(séries 2-3\)$/.test(tx7) && tx7.indexOf(d3) >= 0, tx7);
+    t('E21-D05 ⭐⭐ C7b — séance libre : « dernière fois : jj/mm (programme « Mon programme importé ») », la vraie source (la séance du programme), pas « séance libre »', /^Charges : dernière fois : \d\d\/\d\d \(programme « Mon programme importé »\) \(séries 1-3\)$/.test(tx7) && tx7.indexOf(d3) >= 0, tx7);
     /* La mention disparaît quand la personne CHANGE la valeur (jamais fausse) ; et la règle d'or #9 : le bouton central « + » ne bouge pas quand la ligne apparaît. */
     await pg.evaluate(() => { S.wkt.exs[0].sets[1].kg = 99; renderExBlocks(); });
     const txApres = await pg.evaluate(() => { const el = document.querySelector('#ex-block-0 .ex-prov'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
-    t('E21-D06 ⭐ une valeur que la personne a CHANGÉE n\'a plus de source : la mention de la série 2 disparaît (série 3 seule)', /\(série 3\)$/.test(txApres) && txApres.indexOf('2-3') < 0, txApres);
+    t('E21-D06 ⭐ une valeur que la personne a CHANGÉE n\'a plus de source : la mention de la série 2 disparaît (séries 1 et 3)', /\(séries 1, 3\)$/.test(txApres) && txApres.indexOf('1-3') < 0, txApres);
     /* LA TABLE DE PRIORITÉ (v3 §2.4 · C5b · C5c) — le plus RÉCENT gagne : retouche manuelle (`ed`), prescriptions du DOCUMENT (`prescritLe`), dernière séance de ce jour (l'adaptation). */
     const jourEd = (kg, edJours) => ({ id: 'j-haut', label: 'HAUT DU CORPS', exs: [EXO(N_SPOTO, [0, 1, 2].map(() => Object.assign(SE(kg, 8), edJours ? { ed: { kg: Date.now() - edJours * 864e5 } } : {})))] });
     const prio = async (kg, edJours, docJours, sessJours, valSession) => {

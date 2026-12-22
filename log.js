@@ -4240,9 +4240,12 @@ function addExercise(name){
   _dateSeanceReelle();                         // S-01 : une séance vide d'un autre jour prend la date du jour
   const prev=getPrev(name);
   // Pré-remplissage PAR SÉRIE depuis la séance précédente (série i → prev[i], repli dernière série).
-  const _mod=[0,1,2].map(i=>({type:i===0&&prev.length?'É':'N'}));
+  /* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, T12 ; décision de Michel du 22/12 : « aucun échauffement imposé », partout — séance libre, programmes, imports, Milo) — L'APP N'AJOUTE PLUS D'ÉCHAUFFEMENT D'OFFICE. Avant : dès qu'un exercice avait un historique (`prev.length`), sa 1ʳᵉ série était créée en « É » (5 répétitions, sans charge) — une série que personne n'avait demandée,
+     qui rendait la reprise des charges incohérente (au passage É → N la référence disait 10×60 et la série gardait 5 × « — »). Maintenant : trois séries de TRAVAIL (`N`) ; un échauffement n'existe que si la PERSONNE le crée (type de la série), s'il est ÉCRIT par un programme / un import, ou prescrit par Milo.
+     ⛔ Inchangé, par décision : la montée en charge de sécurité de Milo (`_completerMonteeEnCharge`, exception écrite à D-205) ; aucune séance ni aucun programme enregistrés ne sont réécrits. */
+  const _mod=[0,1,2].map(()=>({type:'N'}));
   /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main, comme ici : le nom seul) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1277),
-     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
+     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (↪️ 22/12/2026, COR-05 / D-205 : la phrase « un échauffement en tête quand l'exercice a déjà une histoire » est retirée — l'app ne crée plus d'échauffement d'office, voir au-dessus.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
   _noterProvAjout(name,sets,_pa);   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement) — le MÊME geste que le remplacement (R2)

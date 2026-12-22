@@ -279,4 +279,82 @@ module.exports.ecran = async function ecran(t, b, PORT) {
     Math.abs(fabP.x - 144.8) < 1 && Math.abs(fabP.y - 792) < 1 && fabP.w === 44 && fabP.h === 44, J(fabP));
   t('B-COR22 COR-04z aucune erreur JavaScript pendant ces parcours', W.erreurs.length === 0, J(W.erreurs));
   await W.cx.close();
+
+  /* ═══════════ COR-05 — aucun échauffement imposé (D-205, T12) : séance libre, programmes, import, Milo, remplacement, types, saisies ═══════════
+     Décision de Michel (22/12) : « aucun échauffement ajouté arbitrairement, mais conservation des échauffements explicitement prévus (utilisateur, programme importé, Milo) » ; exception : la montée en charge de sécurité de Milo. Aucune réécriture rétroactive.
+     NE COUVRE PAS : ce que Milo DÉCIDE de prescrire (réponse du modèle) ; l'import PDF réel (la lecture du document) — le chemin testé ici est le CHARGEMENT d'un jour de programme qui porte des séries « É » écrites. */
+  const V = await ouvrir(b, PORT, '__cor22e');
+  const pv = V.pg;
+  const DC = 'Développé Couché', SQ = 'Squat à la Barre', NEUF = 'Exercice fictif COR22';
+  const SEANCE = (id, jours, exs) => `({ id: ${id}, ts: Date.now() - ${jours} * 864e5, date: (() => { const d = new Date(Date.now() - ${jours} * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), exs: ${J(exs)}, volume: 1, synced: true, uniConv: 1 })`;
+  const S3 = (kg, reps, type) => [0, 1, 2].map(() => ({ kg, reps, type: type || 'N', done: true }));
+  const raz = (hist) => pv.evaluate(`(async () => { S.sessions = [${hist.join(',')}]; S.programmes = []; S.prs = {}; S.wkt = null; _expandedEx = null; _exPickerMode = 'workout'; persist(); goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 300)); return true; })()`);
+  const lu = (i) => pv.evaluate(`(() => { const e = S.wkt && S.wkt.exs[${i || 0}]; return e ? { t: e.sets.map((s) => s.type).join(','), kg: e.sets.map((s) => s.kg).join(','), reps: e.sets.map((s) => s.reps).join(',') } : null; })()`);
+  const ajouter = (nom) => pv.evaluate(AJOUTER(nom));
+  const appui = (ei, si) => pv.evaluate(`cycleType(${ei}, ${si})`);
+
+  await raz([SEANCE(1, 3, [{ name: DC, sets: S3(60, 10) }])]);
+  await ajouter(DC);
+  const a = await lu(0);
+  t('B-COR22 COR-05a ⭐⭐⭐ PARCOURS DE MICHEL — développé couché avec un précédent de 10 × 60 : l\'ajout donne TROIS séries de travail (N N N) qui reprennent 10 × 60 ; aucune série « É » ajoutée, aucune série à 5 répétitions sans charge',
+    a && a.t === 'N,N,N' && a.kg === '60,60,60' && a.reps === '10,10,10', J(a));
+
+  await raz([SEANCE(2, 3, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }].concat(S3(60, 10)) }])]);
+  await ajouter(DC);
+  const h = await lu(0);
+  t('B-COR22 COR-05b ⭐⭐ un échauffement de la DERNIÈRE FOIS n\'est pas rejoué d\'office : l\'ajout donne trois séries de travail à 10 × 60 (jamais le 40 × 8 de l\'échauffement comme série de travail)',
+    h && h.t === 'N,N,N' && h.kg === '60,60,60' && h.reps === '10,10,10', J(h));
+  await appui(0, 0);
+  const h1 = await lu(0);
+  await appui(0, 0); await appui(0, 0);
+  const h2 = await lu(0);
+  t('B-COR22 COR-05c ⭐⭐⭐ la personne passe la 1ʳᵉ série en ÉCHAUFFEMENT (N → É) : les valeurs suivent la référence d\'échauffement enregistrée (8 × 40) ; et retour à une série de travail (É → X → N) : 10 × 60 — les valeurs automatiques sont cohérentes avec le type dans les DEUX sens',
+    h1 && h1.t === 'É,N,N' && h1.kg === '40,60,60' && h1.reps === '8,10,10' && h2.t === 'N,N,N' && h2.kg === '60,60,60' && h2.reps === '10,10,10', J({ h1, h2 }));
+
+  await raz([]);
+  await ajouter(NEUF);
+  const n = await lu(0);
+  t('B-COR22 COR-05d un exercice jamais fait : trois séries de travail, 5 répétitions de départ et charge INCONNUE (`null`), jamais un nombre inventé ni un zéro', n && n.t === 'N,N,N' && n.kg === ',,' && n.reps === '5,5,5', J(n));
+  await appui(0, 0); await appui(0, 0); await appui(0, 0);
+  const n2 = await lu(0);
+  t('B-COR22 COR-05e sans aucune donnée admissible, les changements de type (N → É → X → N) n\'inventent rien : charges toujours inconnues, répétitions de départ', n2 && n2.t === 'N,N,N' && n2.kg === ',,' && n2.reps === '5,5,5', J(n2));
+  await pv.evaluate(`addSet(0)`); const n3 = await lu(0);
+  t('B-COR22 COR-05f « + série » ajoute une série de TRAVAIL (N), jamais un échauffement', n3 && n3.t === 'N,N,N,N', J(n3));
+
+  /* saisies manuelles (dont « 0 ») : jamais écrasées par un changement de type, dans les deux sens */
+  await raz([SEANCE(3, 3, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }].concat(S3(60, 10)) }])]);
+  await ajouter(DC);
+  await pv.evaluate(`(() => { upSet(0, 0, 'kg', '72.5'); upSet(0, 0, 'reps', '6'); upSet(0, 1, 'kg', '0'); })()`);
+  await appui(0, 0); const m1 = await lu(0); await appui(0, 0); await appui(0, 0); const m2 = await lu(0);
+  t('B-COR22 COR-05g ⭐⭐⭐ SAISIES MANUELLES : une charge tapée (72,5 · 6 reps) reste intacte en échauffement puis en travail ; un « 0 » tapé reste 0 (une valeur écrite) — aucun écrasement silencieux',
+    m1 && m1.kg.split(',')[0] === '72.5' && m1.reps.split(',')[0] === '6' && m1.kg.split(',')[1] === '0' && m2.kg.split(',')[0] === '72.5' && m2.reps.split(',')[0] === '6' && m2.kg.split(',')[1] === '0', J({ m1, m2 }));
+
+  /* programme (créé, importé ou de Milo : même chargement d'un jour) : un « É » ÉCRIT est conservé, un exercice sans « É » n'en reçoit pas, même avec un historique */
+  await raz([SEANCE(4, 3, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }].concat(S3(60, 10)) }, { name: SQ, sets: S3(80, 5) }])]);
+  await pv.evaluate(`(async () => { S.programmes = [{ id: 'pcor22', name: 'Prog COR22', prescrit: true, weeks: 0, startDate: '', days: [{ label: 'Jour A', exs: [
+      { name: ${J(DC)}, sets: [{ kg: 40, reps: 8, type: 'É' }, { kg: 60, reps: 10, type: 'N' }, { kg: 60, reps: 10, type: 'N' }] },
+      { name: ${J(SQ)}, sets: [{ kg: 80, reps: 5, type: 'N' }, { kg: 80, reps: 5, type: 'N' }] } ] }] }]; persist(); S.wkt = null; loadProgDay(0, 0); await new Promise((r) => setTimeout(r, 500)); return true; })()`);
+  const p0 = await lu(0), p1 = await lu(1);
+  t('B-COR22 COR-05h ⭐⭐⭐ un jour de PROGRAMME (créé, importé ou proposé par Milo) : l\'échauffement ÉCRIT est conservé (É N N, 40 × 8 puis 60 × 10) et l\'exercice écrit sans échauffement n\'en reçoit AUCUN (N N, 80 × 5) malgré un historique',
+    p0 && p0.t === 'É,N,N' && p0.kg === '40,60,60' && p1 && p1.t === 'N,N' && p1.kg === '80,80', J({ p0, p1 }));
+
+  /* remplacement : la structure de l'exercice remplacé (celle de la personne) reste ; aucune n'est inventée */
+  await raz([SEANCE(5, 3, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }].concat(S3(60, 10)) }])]);
+  const rp = await pv.evaluate(`(() => { S.wkt = { date: today(), exs: [{ name: ${J(SQ)}, sets: [{ kg: 50, reps: 8, type: 'É', done: false }, { kg: 80, reps: 5, type: 'N', done: false }] }, { name: ${J(SQ)}, sets: [{ kg: 80, reps: 5, type: 'N', done: false }, { kg: 80, reps: 5, type: 'N', done: false }] }] }; renderLog();
+      _replaceEi = 0; _replaceExInWorkout(${J(DC)}); _replaceEi = 1; _replaceExInWorkout(${J(DC)}); return S.wkt.exs.map((e) => e.sets.map((s) => s.type).join(',')); })()`);
+  t('B-COR22 COR-05i REMPLACEMENT : l\'échauffement posé sur l\'exercice remplacé suit le remplaçant (É N) ; un exercice remplacé sans échauffement n\'en reçoit aucun (N N), même si le remplaçant a une dernière fois avec échauffement',
+    J(rp) === J(['É,N', 'N,N']), J(rp));
+
+  /* Milo : la montée en charge de sécurité reste (exception écrite à D-205) ; un É prescrit par Milo reste */
+  const mo = await pv.evaluate(`(() => { const sess = { exs: [{ name: ${J(SQ)}, sets: [{ kg: 120, reps: 5, type: 'N' }, { kg: 120, reps: 5, type: 'N' }, { kg: 120, reps: 5, type: 'N' }] }] };
+      const r = _completerMonteeEnCharge(sess); const e = r.exs[0].sets; return { ajoutes: e.filter((s) => s.type === 'É').length, types: e.map((s) => s.type).join(','), travail: e.filter((s) => s.type === 'N').length }; })()`);
+  t('B-COR22 COR-05j ⭐⭐⭐ EXCEPTION ÉCRITE : la montée en charge de SÉCURITÉ que l\'app complète sur un exercice lourd d\'une séance de Milo (3 × 5 à 120 kg) reste en place (séries « É » ajoutées avant les 3 séries de travail) — fonctionnement inchangé',
+    mo.ajoutes >= 1 && mo.travail === 3, J(mo));
+
+  /* aucune réécriture rétroactive : une séance en cours, des séances et un programme enregistrés AVANT gardent leur « É » */
+  const retro = await pv.evaluate(`(async () => { const s = [${SEANCE(6, 9, [{ name: DC, sets: [{ kg: 40, reps: 8, type: 'É', done: true }] }])}]; S.sessions = s; S.programmes = [{ id: 'pv', name: 'Vieux', days: [{ label: 'A', exs: [{ name: ${J(DC)}, sets: [{ kg: null, reps: 5, type: 'É' }] }] }] }]; S.wkt = { date: today(), exs: [{ name: ${J(DC)}, sets: [{ kg: null, reps: 5, type: 'É', done: false }, { kg: 60, reps: 10, type: 'N', done: false }] }] }; persist();
+      const avant = JSON.stringify({ s: S.sessions, p: S.programmes, w: S.wkt }); goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 400)); goScreen('home'); goScreen('log'); await new Promise((r) => setTimeout(r, 300)); return { egal: avant === JSON.stringify({ s: S.sessions, p: S.programmes, w: S.wkt }), t: S.wkt.exs[0].sets[0].type }; })()`);
+  t('B-COR22 COR-05k ⛔ AUCUNE RÉÉCRITURE RÉTROACTIVE : une séance en cours créée par une version d\'avant (1ʳᵉ série « É »), une séance enregistrée et un programme gardent leur « É » à l\'octet après affichage et navigation', retro.egal === true && retro.t === 'É', J(retro));
+  t('B-COR22 COR-05z aucune erreur JavaScript pendant ces parcours', V.erreurs.length === 0, J(V.erreurs));
+  await V.cx.close();
 };

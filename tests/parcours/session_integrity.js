@@ -271,7 +271,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const n = await X.pg.evaluate(() => { addExercise('Shoulder Press'); const a = S.wkt.exs.length; moveExBlock(2, -1); const ordre = S.wkt.exs.map(e => e.name);
       S.wkt.exs.splice(0, 1); persist(); return { a, ordre, apres: S.wkt.exs.map(e => e.name), sp: S.wkt.exs.find(e => e.name === 'Shoulder Press').sets.map(s => s.kg).join(',') }; });
     t('R6b ajout · déplacement · suppression intacts, et l\'ajout pré-remplit toujours depuis l\'historique',
-      n.a === 3 && n.ordre[1] === 'Shoulder Press' && n.apres.length === 2 && n.sp === ',60,80', js(n));   // `addExercise` : É (sans source : inconnue, vide dans le `join`, plus « 0 » — 18/11/2026) + 2 séries de travail depuis l'historique
+      n.a === 3 && n.ordre[1] === 'Shoulder Press' && n.apres.length === 2 && n.sp === '60,80,90', js(n));   // `addExercise` : trois séries de TRAVAIL depuis l'historique — D-205 (22/12/2026) : plus d'échauffement d'office (avant : « É » vide + 2 séries de travail, `',60,80'`)
     await X.cx.close();
   }
 

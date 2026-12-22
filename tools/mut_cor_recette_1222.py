@@ -65,6 +65,18 @@ MUT = [
      [(LG, "const a=Math.abs(n), v=String(Math.round(a*100)/100);", "const a=Math.abs(n), v=String(Math.round(a*10)/10);")], G('COR-04d'), 'CIBLE'),
     ('M22 [negatif] un commentaire du correctif COR-04 est reformule — rien ne doit rougir',
      [(CSS, "/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9)", "/* 🔎 COR-04 (recette iPhone du 22/12/2026, reformule, T9)")], [], 'NEGATIF'),
+    # ─── COR-05 : aucun echauffement impose (D-205) ───
+    ('M23 [COR-05] retour de l\'echauffement d\'office des qu\'un historique existe (le defaut)',
+     [(LG, "const _mod=[0,1,2].map(()=>({type:'N'}));", "const _mod=[0,1,2].map((x,i)=>({type:i===0&&prev.length?'É':'N'}));")], G('COR-05a', 'COR-05b'), 'CIBLE'),
+    ('M24 [COR-05, deguisee] l\'echauffement d\'office revient UNIQUEMENT quand la derniere fois en portait un (« on reprend la structure »)',
+     [(LG, "const _mod=[0,1,2].map(()=>({type:'N'}));", "const _mod=[0,1,2].map((x,i)=>({type:i===0&&prev.some(s=>s.type==='É')?'É':'N'}));")], G('COR-05b'), 'CIBLE'),
+    ('M25 [COR-05, exception] la montee en charge de securite de Milo est retiree aussi (on a trop retire)',
+     [(LG, "function _completerMonteeEnCharge(sess){\n  try{", "function _completerMonteeEnCharge(sess){\n  return sess;\n  try{")], G('COR-05j'), 'CIBLE'),
+    ('M26 [COR-05, saisies] un changement de type RECOPIE la reference sur la serie, meme tapee a la main (ecrasement silencieux)',
+     # (retirer les seuls gardes de `_realignerCharges` ne suffit pas : la saisie est protegee trois fois — marque de la main, provenance, egalite avec l'ancien alignement ; la mutation reecrit donc APRES)
+     [(LG, "  _realignerCharges(ex,avant);\n  toast(SET_TYPE_LABELS[s.type],'info');", "  _realignerCharges(ex,avant);\n  { const r=_reprisesPour(ex,ex.sets)[si]; if(r&&_kgConnu(r.kg)){ s.kg=r.kg; s.reps=r.reps; } }\n  toast(SET_TYPE_LABELS[s.type],'info');")], G('COR-05g'), 'CIBLE'),
+    ('M27 [negatif] un commentaire du correctif COR-05 est reformule — rien ne doit rougir',
+     [(LG, "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, T12 ;", "/* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, reformule, T12 ;")], [], 'NEGATIF'),
     ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
 ]

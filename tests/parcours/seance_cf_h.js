@@ -283,23 +283,23 @@ module.exports.ecran = async function (t, b, PORT) {
     await hist(hLib); await seanceLibre();
     const av1 = JSON.stringify(await sess());
     const e1 = await ajoute(ZO);
-    t('SCFH-E01 ⭐⭐⭐ (E21 B1, D-a) ajouter un exercice à une séance LIBRE : la valeur est celle de la dernière fois, OÙ QU\'ELLE SOIT — la séance d\'un programme, plus récente (99), pas la séance libre plus ancienne (57) ; l\'historique n\'est pas modifié', egal(ks(e1), [null, 99, 99]) && av1 === JSON.stringify(await sess()), js(ks(e1)));
+    t('SCFH-E01 ⭐⭐⭐ (E21 B1, D-a) ajouter un exercice à une séance LIBRE : la valeur est celle de la dernière fois, OÙ QU\'ELLE SOIT — la séance d\'un programme, plus récente (99), pas la séance libre plus ancienne (57) ; l\'historique n\'est pas modifié', egal(ks(e1), [99, 99, 99]) && av1 === JSON.stringify(await sess()), js(ks(e1)));
     await hist([await autre([ZO], 99, 1)]); await seanceLibre();
     const e2 = await ajoute(ZO);
-    t('SCFH-E02 ⭐⭐⭐ (E21 B1, D-a) … et sans AUCUNE séance libre pour cet exercice (seulement la séance d\'un programme, 99) : la dernière fois (99) est reprise — l\'échauffement du haut reste vide (aucun échauffement dans l\'historique) et garde les répétitions par défaut du produit (5) ; les séries de travail reprennent aussi les répétitions de la série d\'avant (7)', egal(ks(e2), [null, 99, 99]) && e2[0].reps === 5 && e2.slice(1).every((s) => s.reps === 7), js(e2));
+    t('SCFH-E02 ⭐⭐⭐ (E21 B1, D-a) … et sans AUCUNE séance libre pour cet exercice (seulement la séance d\'un programme, 99) : la dernière fois (99) est reprise — D-205 : aucun échauffement d\'office, les trois séries sont des séries de TRAVAIL qui reprennent la charge et les répétitions de la dernière fois (7)', egal(ks(e2), [99, 99, 99]) && e2.every((s) => s.reps === 7 && s.type === 'N'), js(e2));
     await hist([await libre([ZO], 57, 4, { exs: [ex0(ZO, [SD(17, 7), SD(17, 7)]), ex0(ZO, [SD(34, 7), SD(34, 7)])] })]); await seanceLibre();
     const e3 = await ajoute(ZO);
     t('SCFH-E03 ⭐⭐ deux blocs HOMONYMES dans la dernière séance libre (17 et 34) : on ne sait pas lequel est « le même » — AUCUNE valeur (inconnue · inconnue · inconnue, plus des zéros inventés — lot Z), ni le 1ᵉʳ ni le dernier', egal(ks(e3), [null, null, null]), js(ks(e3)));
     await hist([await libre([ZO], 57, 4, { exs: [ex0(ZO, [SD(0, 7), SD(null, 7)])] })]); await seanceLibre();
     const e4 = await ajoute(ZO);
-    t('SCFH-E04 ⭐⭐ le ZÉRO ancien reste zéro (0) et la charge ANCIENNE inconnue reste inconnue (`null`), jamais un nombre inventé', egal(ks(e4), [null, 0, null]), js(ks(e4)));
+    t('SCFH-E04 ⭐⭐ le ZÉRO ancien reste zéro (0) et la charge ANCIENNE inconnue reste inconnue (`null`), jamais un nombre inventé', egal(ks(e4), [0, null, null]), js(ks(e4)));
     await hist([await autre([TR], 99, 1, { exs: [ex0(TR, [SD(0, 5, { pdc: -20 })])] }), await libre([TR], 57, 4, { exs: [ex0(TR, [SD(0, 5, { pdc: 12 }), SD(0, 5, { pdc: 12 })])] })]); await seanceLibre();
     const e5 = await ajoute(TR);
     t('SCFH-E05 ⭐⭐ (E21 B1, D-a) le poids du corps suit la dernière fois, OÙ QU\'ELLE SOIT : la plus récente (le programme) disait « PDC − 20 » → les séries ajoutées le redisent (−20, 0 kg) ; le « PDC + 12 » de la séance libre plus ancienne n\'est pas repris', e5.slice(1).every((s) => s.pdc === -20 && s.kg === 0) && e5.every((s) => s.pdc !== 12), js(e5));
     await hist([await libre(['Exo Perso Fictif 34'], 57, 4)]); await seanceLibre();
     const av6 = JSON.stringify(await sess());
     const e6 = await ajoute('Exo Perso Fictif 34');
-    t('SCFH-E06 un exercice PERSONNALISÉ (nom inventé, absent du catalogue) suit la même règle — 57 depuis la dernière séance libre ; l\'historique n\'est pas modifié (octet pour octet)', egal(ks(e6), [null, 57, 57]) && av6 === JSON.stringify(await sess()), js(ks(e6)));
+    t('SCFH-E06 un exercice PERSONNALISÉ (nom inventé, absent du catalogue) suit la même règle — 57 depuis la dernière séance libre ; l\'historique n\'est pas modifié (octet pour octet)', egal(ks(e6), [57, 57, 57]) && av6 === JSON.stringify(await sess()), js(ks(e6)));
 
     // ── 2. séance d'un JOUR DE PROGRAMME : l'ajout depuis le sélecteur ne reprend que CE jour de CE programme ──
     await raz([PROG1()], []); await charge(0, 0);
@@ -310,15 +310,15 @@ module.exports.ecran = async function (t, b, PORT) {
     /* ↪️ ORACLE RÉÉCRIT le 18/11/2026 (lot S, contre-sonde 3 + arbitrage « une seule logique de sélection ») — INVARIANT GARDÉ : la valeur de la séance LIBRE (99) n'est jamais reprise dans un jour de programme.
        L'ancien oracle exigeait « rien (0 · 0 · 0) » parce que l'ancien sélecteur lisait « la dernière fois du même nom, tous programmes confondus » PUIS testait si elle était admissible : une séance libre plus récente MASQUAIT la dernière séance de CE jour.
        Le sélecteur unique lit, comme le chargement du jour, la dernière séance terminée de CE jour de CE programme : la séance libre n'en fait pas partie, la séance de CE jour (57) est donc retrouvée. */
-    t('SCFH-E07 ⭐⭐⭐ `addExercise` depuis le sélecteur DANS un jour de programme : la séance libre plus récente (99) n\'est jamais reprise ; c\'est la dernière séance de CE jour (57) qui l\'est (inconnue · 57 · 57 : la série sans source reste INCONNUE, plus un zéro inventé — lot Z) — la séance libre ne la masque pas', egal(ks(f1), [null, 57, 57]), js(ks(f1)));
+    t('SCFH-E07 ⭐⭐⭐ `addExercise` depuis le sélecteur DANS un jour de programme : la séance libre plus récente (99) n\'est jamais reprise ; c\'est la dernière séance de CE jour (57) qui l\'est (57 · 57 · 57 — D-205 : trois séries de travail, plus d\'échauffement d\'office ; une série sans source reste INCONNUE, jamais un zéro inventé — lot Z, voir E03 · E04) — la séance libre ne la masque pas', egal(ks(f1), [57, 57, 57]), js(ks(f1)));
     await pg.evaluate(() => { S.wkt.exs.pop(); });
     await hist([await memeJour([ZO], 57, 5)]);
     const f2 = await ajoute(ZO);
-    t('SCFH-E08 ⭐⭐ … quand la dernière fois EST la séance de CE jour de CE programme (par identité), elle est reprise : 57', egal(ks(f2), [null, 57, 57]), js(ks(f2)));
+    t('SCFH-E08 ⭐⭐ … quand la dernière fois EST la séance de CE jour de CE programme (par identité), elle est reprise : 57', egal(ks(f2), [57, 57, 57]), js(ks(f2)));
     await pg.evaluate(() => { S.wkt.exs.pop(); });
     await hist([await autre([ZO], 63, 1)]);
     const f3 = await ajoute(ZO);
-    t('SCFH-E09 ⭐ (E21 B1) la dernière fois est celle d\'un AUTRE programme (63) : un exercice ajouté à la main — qui figure dans ZÉRO jour de ce programme — la reprend (l\'échauffement du haut reste vide) ; sans historique il resterait inconnu', egal(ks(f3), [null, 63, 63]), js(ks(f3)));
+    t('SCFH-E09 ⭐ (E21 B1) la dernière fois est celle d\'un AUTRE programme (63) : un exercice ajouté à la main — qui figure dans ZÉRO jour de ce programme — la reprend (sur ses trois séries de travail — D-205) ; sans historique il resterait inconnu', egal(ks(f3), [63, 63, 63]), js(ks(f3)));
 
     // ── 3. addSet : jamais la charge d'un autre programme ; la copie VOLONTAIRE de la série voisine de la séance en cours reste ──
     await raz([PROG1()], []); await charge(0, 0);
@@ -498,7 +498,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const a1 = await ajoute(CU);
     await pg.evaluate(() => { S.wkt.exs.pop(); H.charge(0, 0); });                                                            // le curl du programme est là : en ajouter un second est AMBIGU
     const a2 = await ajoute(CU);
-    t('SCFH-F11 ⭐⭐ un exercice AJOUTÉ à la main (sans identité) reprend la dernière séance de CE jour quand son nom est non ambigu (inconnue · 57 · 57) ; s\'il y a déjà un curl du programme dans la séance, lequel est « le même » ? on ne sait pas → rien (inconnue · inconnue · inconnue) — ORACLE ADAPTÉ À L\'ASSEMBLAGE (18/11/2026) : le lot S écrivait « 0 » pour une série sans source, le lot Z a établi que sans source la charge est INCONNUE (`null`), jamais un zéro inventé ; même invariant (la source reprise est la bonne, ou rien)', egal(ks(a1), [null, 57, 57]) && egal(ks(a2), [null, null, null]), js({ a1: ks(a1), a2: ks(a2) }));
+    t('SCFH-F11 ⭐⭐ un exercice AJOUTÉ à la main (sans identité) reprend la dernière séance de CE jour quand son nom est non ambigu (57 · 57 · 57 — D-205) ; s\'il y a déjà un curl du programme dans la séance, lequel est « le même » ? on ne sait pas → rien (inconnue · inconnue · inconnue) — ORACLE ADAPTÉ À L\'ASSEMBLAGE (18/11/2026) : le lot S écrivait « 0 » pour une série sans source, le lot Z a établi que sans source la charge est INCONNUE (`null`), jamais un zéro inventé ; même invariant (la source reprise est la bonne, ou rien)', egal(ks(a1), [57, 57, 57]) && egal(ks(a2), [null, null, null]), js({ a1: ks(a1), a2: ks(a2) }));
 
     // ── F12-F14 : Milo — « ajouter » respecte le jour de la séance en cours, « démarrer » reste libre ──
     const PROG12 = () => ({ id: 'p-scfh-s12', name: 'Fictif S12', days: [{ label: 'JOUR A', exs: [EXO(ZO, [SE(34, 8)]), EXO(CU, [SE(17, 10)])] }] });
