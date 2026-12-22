@@ -35,6 +35,7 @@ REF, MODE = args.ref, args.mode
 if MODE == 'distincte' and not args.sortie:
     ap.error('--mode distincte demande --sortie <dossier>')
 SORTIE = os.path.abspath(args.sortie) if args.sortie else os.path.join(RACINE, 'clone')   # défaut du mode « partage » : clone/ ; --sortie sert aux bancs (mise à jour)
+HOTE_PROD = 'michdu75-commits.github.io'      # à la racine de cet hôte, le shim ne cloisonne JAMAIS (fusion accidentelle sans effet)
 PREFIXE_CACHES = 'cl-' if MODE == 'partage' else ''      # UNE constante (R2) : écrite dans le shim ET dans le prologue du service worker
 
 
@@ -123,11 +124,13 @@ ia = None
 if not args.sans_ia_simulee:
     ia = json.load(open(os.path.join(RACINE, 'tools', 'clone_ia_fixture.json'), encoding='utf-8'))
 shim = open(os.path.join(RACINE, 'tools', 'clone_shim.js'), encoding='utf-8').read()
-shim = (shim.replace('__CLONE_PROPRES__', json.dumps(PROPRES)).replace('__CLONE_SOURCE__', json.dumps(SOURCE))
+shim = (shim.replace('__CLONE_HOTE_PROD__', json.dumps(HOTE_PROD)).replace('__CLONE_PROPRES__', json.dumps(PROPRES)).replace('__CLONE_SOURCE__', json.dumps(SOURCE))
             .replace('__CLONE_PREFIXE_CACHES__', json.dumps(PREFIXE_CACHES)).replace('__CLONE_IA_SIMULEE__', json.dumps(ia, ensure_ascii=False)))
 assert '__CLONE_' not in shim
 
 if os.path.exists(SORTIE):
+    if os.listdir(SORTIE) and not os.path.isfile(os.path.join(SORTIE, 'CLONE-SOURCE.json')):
+        sys.exit('REFUS : %s existe, n\'est pas vide et n\'est pas un clone (pas de CLONE-SOURCE.json) — rien n\'est effacé.' % SORTIE)
     shutil.rmtree(SORTIE)
 os.makedirs(SORTIE)
 

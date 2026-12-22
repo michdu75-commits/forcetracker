@@ -6,7 +6,10 @@ témoin attendu. Un plantage du banc (code 2, pas de ligne de total) n'est jamai
 Usage : python3 tools/mut_clone_isolation.py"""
 import os, re, shutil, subprocess, sys, tempfile
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CLONE = os.path.join(RACINE, 'clone')
+CLONE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(RACINE, 'clone')
+# Une mutation = (nom, fichier, avant, après, témoin attendu) ; `avant`/`après` peuvent être des LISTES de variantes (ancien service
+# worker du clone sans cache · service worker fidèle d'OUTIL-CLONE-01 : prologue + vrai sw.js) : la première dont toutes les ancres
+# sont trouvées exactement une fois est jouée.
 MUT = [
   ('MI1 cookie : le chemin /clone/ n\'est plus forcé (le cookie du clone tombe à la racine)', 'index.html',
    ".concat(['path=' + BASE]).join(';')", ".concat(['path=/']).join(';')", 'B-CLONE-12'),
@@ -22,12 +25,17 @@ MUT = [
   ('MI5 réseau : plus rien n\'est coupé', 'index.html',
    "var permis = function(u){ try {", "var permis = function(u){ return true; try {", 'B-CLONE-08'),
   ('MI6 service worker du clone qui fait le ménage dans TOUS les caches', 'sw.js',
-   "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));",
-   "self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())));", 'B-CLONE-15'),
+   [["self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));"],
+    ["keys: async () => (await RC.keys()).filter(k => k.indexOf(PFX) === 0).map(k => k.slice(PFX.length)),", "delete: (n) => RC['delete'](PFX + n),"]],
+   [["self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())));"],
+    ["keys: async () => await RC.keys(),", "delete: (n) => RC['delete'](n),"]], 'B-CLONE-15'),
   ('MI7 garde retirée : un script du clone s\'exécute dans un document sans isolement', 'state.js',
    "if(!window.__FT_CLONE_ISOLE__){", "if(false){", 'B-CLONE-20'),
   ('MI8 le clone ne filtre plus les événements « storage » de la prod', 'index.html',
    "if (this === window && type === 'storage' && typeof fn === 'function') {", "if (false) {", 'B-CLONE-22'),
+  ('MI9 la page du clone VOIT les tiroirs de la prod (liste non filtrée)', 'index.html',
+   "CP.keys = function(){ return miens(this).then(function(l){ return l.map(function(n){ return n.slice(PC.length); }); }); };",
+   "CP.keys = function(){ return ck.call(this).then(function(l){ return l.map(function(n){ return n.indexOf(PC) === 0 ? n.slice(PC.length) : n; }); }); };", 'B-CLONE-07'),
 ]
 
 def banc(dossier):
@@ -45,9 +53,13 @@ for nom, f, avant, apres, attendu in MUT:
     tmp = tempfile.mkdtemp(prefix='mutclone_')
     d = os.path.join(tmp, 'clone'); shutil.copytree(CLONE, d)
     chemin = os.path.join(d, f); t = open(chemin, encoding='utf-8').read()
-    if t.count(avant) != 1:
-        print('  INVALIDE %s — ancre trouvée %d fois' % (nom, t.count(avant))); shutil.rmtree(tmp); continue
-    open(chemin, 'w', encoding='utf-8').write(t.replace(avant, apres))
+    variantes = zip(avant, apres) if isinstance(avant, list) else [([avant], [apres])]
+    choisie = next((v for v in variantes if all(t.count(a) == 1 for a in v[0])), None)
+    if not choisie:
+        print('  INVALIDE %s — aucune ancre trouvée exactement une fois' % nom); shutil.rmtree(tmp); continue
+    for a, r in zip(*choisie):
+        t = t.replace(a, r)
+    open(chemin, 'w', encoding='utf-8').write(t)
     if f.endswith('.js') and subprocess.run(['node', '--check', chemin]).returncode != 0:
         print('  INVALIDE %s — syntaxe cassée' % nom); shutil.rmtree(tmp); continue
     code, total, rouges, s = banc(d)

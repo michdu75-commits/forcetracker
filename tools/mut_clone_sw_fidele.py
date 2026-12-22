@@ -3,7 +3,7 @@
 """🧬 CONTRÔLE NÉGATIF du banc « clone fidèle » (OUTIL-CLONE-01) : chaque protection du prologue et de la simulation IA est
 retirée à tour de rôle ; le banc DOIT rougir. Un vert qui ne sait pas rougir ne protège rien (règle d'or 17).
 
-    python3 tools/mut_clone_sw_fidele.py [<commit>]      # le clone/ courant (mode partage) sert de référence ; ~35 s par mutant
+    python3 tools/mut_clone_sw_fidele.py [<commit>]      # la référence est GÉNÉRÉE par le harnais (partage, puis distincte) ; ~35 s par mutant
 
 Les mutants qui exigent une mise à jour réelle (suppression de tiroirs d'une ancienne version) sont dans tools/mut_clone_maj.py.
 Un mutant « ÉQUIVALENT » est écrit AVEC sa raison : il ne peut pas être observé par ce banc (il l'est par le banc de mise à jour)."""
@@ -11,7 +11,8 @@ import os, re, shutil, subprocess, sys, tempfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = sys.argv[1] if len(sys.argv) > 1 else subprocess.run(['git', '-C', RACINE, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
-SRC = os.path.join(RACINE, 'clone')
+SRC = tempfile.mkdtemp(prefix='mutref-')   # référence GÉNÉRÉE ici (mode partage), jamais le clone/ du dépôt : il peut être d'un ancien générateur
+subprocess.run(['python3', os.path.join(RACINE, 'tools', 'clone_build.py'), REF, '--mode', 'partage', '--sortie', SRC, '--sans-banc'], check=True, capture_output=True)
 
 # (id, fichier, ancien, nouveau, témoin attendu rouge)
 MUTANTS = [
@@ -75,6 +76,30 @@ def main():
         print('✓ %s → rougit (%s)' % (nom, ', '.join(rouges)))
     else:
         print('✗ %s → NON ATTRAPÉ (%s)' % (nom, total)); fautes += 1
+    # Mutants du mode « distincte » : la ceinture contre une fusion accidentelle sur la production
+    ov = tempfile.mkdtemp(prefix='mutdist-')
+    try:
+        subprocess.run(['python3', os.path.join(RACINE, 'tools', 'clone_build.py'), REF, '--mode', 'distincte', '--sortie', ov, '--sans-banc'], check=True, capture_output=True)
+        def banc_dist(d):
+            p = subprocess.run(['node', os.path.join(RACINE, 'tools', 'banc_clone_sw_fidele.js'), '--mode', 'distincte', '--ref', REF, '--surcouche', d], capture_output=True, text=True, cwd=RACINE)
+            return p.returncode, re.findall(r'ROUGE (P\d+)', p.stdout), p.stdout
+        rc, rouges, sortie = banc_dist(ov)
+        print('référence distincte : %d rouge(s)' % len(rouges))
+        if rc != 0:
+            print(sortie[-1500:]); sys.exit('la référence distincte n\'est pas verte')
+        ancre = 'if (location.hostname === "michdu75-commits.github.io" && !'
+        idx = os.path.join(ov, 'index.html'); s = open(idx, encoding='utf-8').read()
+        if s.count(ancre) != 1:
+            print('✗ M16 : ANCRE introuvable (%d)' % s.count(ancre)); fautes += 1
+        else:
+            open(idx, 'w', encoding='utf-8').write(s.replace(ancre, 'if (false && !'))
+            rc, rouges, sortie = banc_dist(ov)
+            if rc != 0 and 'P26' in rouges:
+                print('✓ M16 ceinture de production retirée (données masquées en cas de fusion accidentelle) → rougit (%s)' % ', '.join(rouges))
+            else:
+                print('✗ M16 ceinture de production retirée → NON ATTRAPÉ (%s)' % rouges); fautes += 1
+    finally:
+        shutil.rmtree(ov, ignore_errors=True)
     for nom, raison in EQUIVALENTS:
         print('≈ %s → ÉQUIVALENT pour ce banc : %s' % (nom, raison))
     print('──── %d mutant(s) non attrapé(s) ────' % fautes)

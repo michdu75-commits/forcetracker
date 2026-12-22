@@ -24,6 +24,13 @@
    ============================================================================================ */
 (function(){
   'use strict';
+  /* ⛔ CEINTURE (OUTIL-CLONE-01, contre-lecture de N°3) : si cette surcouche se retrouvait par ERREUR à la racine de la
+     PRODUCTION (fusion d'un commit de test sur master), elle ne doit RIEN cloisonner : sinon les données de l'utilisateur
+     seraient lues sous « cl_ » et son application paraîtrait VIDE. On sort sans rien patcher, l'application tourne
+     normalement. Le clone « partage » vit sous …/clone/ : il n'est pas concerné. */
+  if (location.hostname === __CLONE_HOTE_PROD__ && !/\/clone\/[^\/]*$/.test(location.pathname)) {
+    window.__FT_CLONE_ISOLE__ = true; window.__FT_CLONE_NEUTRALISE__ = true; return;
+  }
   window.__FT_CLONE__ = true;
   var P = 'cl_', PC = __CLONE_PREFIXE_CACHES__;                    // UNE constante, écrite par le générateur : la même que celle du prologue du service worker (R2)
   var IA = __CLONE_IA_SIMULEE__;                                  // null, ou la réponse FIGÉE de l'import de programme (OUTIL-CLONE-01)
@@ -151,7 +158,7 @@
     if (RAWKEYS) RAWKEYS().then(function(l){
       var src = window.__FT_CLONE_SOURCE__ || {};
       var pfx = PC, mauvais = pfx ? l.filter(function(n){ return n.indexOf(pfx) !== 0 && src.sw_cache && n === src.sw_cache; }) : [];
-      d.textContent = 'tiroirs : ' + (l.join(' ') || 'aucun') + (src.mode === 'distincte' ? ' · origine distincte (tiroirs natifs)' : (mauvais.length ? ' · ⛔ NON PRÉFIXÉ : ' + mauvais.join(' ') : ' · isolation OK'));
+      d.textContent = 'tiroirs : ' + (l.join(' ') || 'aucun') + (src.mode === 'distincte' ? ' · origine distincte (tiroirs natifs)' : (mauvais.length ? ' · ⛔ NON PRÉFIXÉ : ' + mauvais.join(' ') : ' · tiroirs du clone préfixés'));
     }).catch(function(){ d.textContent = 'tiroirs : illisibles'; });
     b.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:rgba(255,159,10,.92);color:#111;font:700 10px/1.2 system-ui,sans-serif;padding:2px 8px;border-radius:0 0 8px 8px;letter-spacing:.02em;white-space:nowrap;';
     document.body.appendChild(b);
