@@ -1,0 +1,24 @@
+{
+  "name": "🧪 RÉPONSE SIMULÉE — programme de démonstration (le fichier choisi n'a PAS été lu)",
+  "weeks": 4,
+  "startDate": "",
+  "days": [
+    {
+      "label": "J1 · RÉPONSE SIMULÉE · Haut du corps",
+      "exercises": [
+        { "name": "Développé couché", "sets": 4, "reps": 6, "repsPerSet": [], "kg": 80, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "RIR 2", "rest": "3 mins" },
+        { "name": "Rowing barre", "sets": 4, "reps": 8, "repsPerSet": [], "kg": 70, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins" },
+        { "name": "Développé militaire", "sets": 3, "reps": 8, "repsPerSet": [], "kg": 40, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins" },
+        { "name": "Presse Zeta Prototype", "sets": 3, "reps": 10, "repsPerSet": [], "kg": 120, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "exercice volontairement inconnu du catalogue", "rest": "2 min" }
+      ]
+    },
+    {
+      "label": "J2 · RÉPONSE SIMULÉE · Bas du corps",
+      "exercises": [
+        { "name": "Squat à la barre", "sets": 4, "reps": 5, "repsPerSet": [], "kg": 100, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "3 mins" },
+        { "name": "Soulevé de terre roumain", "sets": 3, "reps": 8, "repsPerSet": [], "kg": 90, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins" },
+        { "name": "Fentes marchées", "sets": 3, "reps": 12, "repsPerSet": [], "kg": 20, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "90 s" }
+      ]
+    }
+  ]
+}
