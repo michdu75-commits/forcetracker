@@ -1,6 +1,7 @@
 /* CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (clone TEST 0864e157, candidat ft-v1279) — périmètre VALIDÉ par Michel le 22/12/2026 (relayé par N°1) : COR-01 à COR-07, un commit par correction, sur la base commune dc7b1066.
    Préfixe d'identité, jamais renommé : B-COR22. Chaque COR a sa section ; un témoin protège un INVARIANT (« la barre cardio est là dès le 1er exercice »), pas une implémentation, et doit ROUGIR sous mutation (tools/mut_cor_recette_1222.py).
    COR-01 = T1-A1 + T5 : la barre « ＋ Cardio avant / après » est redessinée dès le 1er exercice, sans changer d'écran.
+   COR-08 = choix A de Michel (22/12, ajouté ensuite, commit séparé) : charges préremplies et passage en échauffement, dans les deux sens (détail en tête de sa section).
    NE COUVRE PAS : le doigt, le clavier et le zoom d'un vrai iPhone (Chromium ne les prouve pas) — recette iPhone sur le clone TEST. */
 const J = (x) => JSON.stringify(x);
 const attendre = (pg, ms) => pg.waitForTimeout(ms || 250);
@@ -440,6 +441,199 @@ module.exports.ecran = async function ecran(t, b, PORT) {
     !/pr[ée]c[èe]de automatiquement|si tu as un historique/i.test(aide) && /jamais ajouté d.office/i.test(aide), aide.slice(0, 300));
   t('B-COR22 COR-05z aucune erreur JavaScript pendant ces parcours', V.erreurs.length === 0, J(V.erreurs));
   await V.cx.close();
+  });
+
+  await section('COR-08', async () => {
+  /* ═══════════ COR-08 — CHOIX A de Michel (22/12, relayé par N°1) : au passage en ÉCHAUFFEMENT, une charge préremplie AUTOMATIQUEMENT peut être effacée ; au retour, la référence de travail revient ; une saisie manuelle n'est JAMAIS écrasée ═══════════
+     Ses mots : « Une charge préremplie automatiquement peut être effacée lors du passage en échauffement, mais aucune saisie manuelle ne doit être écrasée. Au retour en série normale, reprendre la référence pertinente sans écraser une valeur personnelle. Vérifier également la cohérence des répétitions et des charges dans les deux sens. »
+     Remplace l'« option A » de REC-A (la série devenue échauffement gardait sa charge quand aucune référence d'échauffement n'existe). « Automatique » = provenance certaine (écrite par l'app depuis la dernière fois), valeur inchangée, série non faite, jamais touchée à la main.
+     NE COUVRE PAS : le doigt sur un vrai iPhone ; les charges prescrites (programme, Milo), la provenance perdue (app relancée) et la séance « avant la mise à jour » ne sont pas concernées (rien n'est fait, témoins 08i / 08j). */
+  const X = await ouvrir(b, PORT, '__cor22h');
+  const px = X.pg;
+  const DC = 'Développé Couché', TR = 'Tractions (Pull-up)';
+  const SEANCE = (exs, jours) => `({ id: ${jours || 3}, ts: Date.now() - ${jours || 3} * 864e5, date: (() => { const d = new Date(Date.now() - ${jours || 3} * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), exs: ${J(exs)}, volume: 1, synced: true, uniConv: 1 })`;
+  const NB = (n, o) => Array.from({ length: n }, () => Object.assign({ done: true, type: 'N' }, o));
+  const raz = (seance) => px.evaluate(`(async () => { S.sessions = [${seance}]; S.programmes = []; S.prs = {}; S.wkt = null; _expandedEx = null; _exPickerMode = 'workout'; persist(); goScreen('log'); renderLog(); await new Promise((r) => setTimeout(r, 300)); return true; })()`);
+  const ajouter = (nom) => px.evaluate(AJOUTER(nom));
+  const appui = (si, n) => px.evaluate(`(() => { for (let k = 0; k < ${n || 1}; k++) cycleType(0, ${si}); })()`);
+  /* toucher un champ puis LAISSER PASSER la sélection différée de `_peSel` (`setTimeout 0`) avant de taper : sans cela, sous charge, elle reprend la 1re touche et « 30 » devient « 0 » (course mesurée le 22/12, à la vitesse d'une machine, pas d'un doigt) */
+  const ouvrirChamp = async (sel) => { await px.focus(sel); await px.evaluate(() => new Promise((r) => setTimeout(r, 50))); };
+  /* « type:charge[/pdcN][/vide]xreps[!] » ; « nul » = inconnu (jamais 0, jamais PDC seul) ; « ! » = série faite */
+  const vue = () => px.evaluate(`S.wkt.exs[0].sets.map((s) => s.type + ':' + (s.kg === null ? 'nul' : s.kg) + (s.pdc !== undefined ? '/pdc' + s.pdc : '') + (s.vide ? '/vide' : '') + 'x' + (s.reps === null ? 'nul' : s.reps) + (s.done ? '!' : '')).join(' ')`);
+  const champs = (si) => px.evaluate(`(() => { _expandedEx = 0; renderExBlocks(); const r = document.getElementById('sr-0-${si}'); const i = r.querySelectorAll('.sinp'); return { reps: i[0].value, repsPh: i[0].placeholder, kg: i[1].value, kgPh: i[1].placeholder }; })()`);
+  const carte = () => px.evaluate(`(() => { _expandedEx = 0; renderExBlocks(); const b = document.getElementById('ex-block-0'); return { prov: ((b.querySelector('.ex-prov') || {}).textContent || ''), bandeau: ((b.querySelector('.reps-nr-hint') || {}).textContent || '') }; })()`);
+
+  /* a, b : le parcours de Michel, sans référence d'échauffement, dans les deux sens */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await appui(0);
+  const a = await vue(), ac = await champs(0), at = await carte();
+  t('B-COR22 COR-08a ⭐⭐⭐ N → É sans référence d\'échauffement : la charge et les répétitions préremplies automatiquement sont VIDÉES (inconnues, jamais 0, jamais « à vide » ni PDC), les champs sont vides (« ? » en répétitions), les autres séries gardent 10 × 60',
+    a === 'É:nulxnul N:60x10 N:60x10' && ac.reps === '' && ac.repsPh === '?' && ac.kg === '' && ac.kgPh === '', J({ a, ac }));
+  t('B-COR22 COR-08k la ligne « Charges : … » ne cite plus la série vidée, et aucun bandeau n\'accuse le « programme » (séance libre)', /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 2-3\)$/.test(at.prov) && at.bandeau === '', J(at));
+  await appui(0); const b1 = await vue(); await appui(0); const b2 = await vue();
+  t('B-COR22 COR-08b ⭐⭐⭐ RETOUR (É → X, puis X → N) : la référence de travail revient dans les champs vidés (10 × 60), et un tour complet rend l\'état de départ', b1 === 'X:60x10 N:60x10 N:60x10' && b2 === 'N:60x10 N:60x10 N:60x10', J({ b1, b2 }));
+
+  /* c : références progressives — le retour reprend la référence PERTINENTE (par rang de série de travail) */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: 80, reps: 10, type: 'N', done: true }, { kg: 85, reps: 8, type: 'N', done: true }, { kg: 90, reps: 6, type: 'N', done: true }] }]));
+  await ajouter(DC);
+  const c0 = await vue(); await appui(0); const c1 = await vue(); await appui(0); const c2 = await vue();
+  t('B-COR22 COR-08c ⭐⭐ références 10×80 · 8×85 · 6×90 : en échauffement, la 1ʳᵉ est vidée et les suivantes prennent leur nouveau rang (10×80 · 8×85) ; au retour chaque série retrouve SA référence (10×80 · 8×85 · 6×90)',
+    c0 === 'N:80x10 N:85x8 N:90x6' && c1 === 'É:nulxnul N:80x10 N:85x8' && c2 === 'X:80x10 N:85x8 N:90x6', J({ c0, c1, c2 }));
+
+  /* d, e : les saisies personnelles */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await px.evaluate(`(() => { upSet(0, 0, 'kg', '72.5'); upSet(0, 1, 'kg', '60'); })()`);
+  await appui(0); await appui(1); const d1 = await vue(); await appui(0, 2); await appui(1, 2); const d2 = await vue();
+  t('B-COR22 COR-08d ⭐⭐⭐ SAISIES PERSONNELLES : une charge tapée (72,5) et une charge tapée IDENTIQUE à l\'automatique (60) restent intactes en échauffement puis en travail (aucun effacement, aucun écrasement)',
+    d1 === 'É:72.5x10 É:60x10 N:60x10' && d2 === 'N:72.5x10 N:60x10 N:60x10', J({ d1, d2 }));
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await appui(0); await px.evaluate(`upSet(0, 0, 'reps', '12')`); await appui(0); const e1 = await vue();
+  await appui(1); await px.evaluate(`upSet(0, 1, 'kg', '30')`); await appui(1); const e2 = await vue();
+  await raz(SEANCE([{ name: DC, sets: [{ kg: null, reps: 8, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0); await px.evaluate(`upSet(0, 0, 'reps', '8')`); await appui(0); const e3 = await vue();
+  t('B-COR22 COR-08e ⭐⭐⭐ une valeur tapée APRÈS l\'effacement (répétitions 12, ou charge 30, ou le MÊME chiffre 8) reste au retour ; seul le champ resté tel que l\'app l\'a laissé reprend sa référence (60 kg, ou 10 répétitions)',
+    e1 === 'X:60x12 N:60x10 N:60x10' && e2.split(' ')[1] === 'X:30x10' && e3.startsWith('X:60x8 '), J({ e1, e2, e3 }));
+
+  /* f : série faite, et validation d'une série vidée */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await appui(0); await px.evaluate(`(() => { toggleSet(0, 0); })()`); const f0 = await vue();
+  await px.evaluate(`(() => { upSet(0, 0, 'reps', '8'); toggleSet(0, 0); })()`); const f1 = await vue(); await appui(0); const f2 = await vue();
+  t('B-COR22 COR-08f ⭐⭐ une série vidée ne se valide pas sans répétitions ; validée avec 8 répétitions elle garde une charge INCONNUE (jamais 0) ; une série FAITE n\'est plus modifiée par un changement de type',
+    f0.startsWith('É:nulxnul ') && f1.startsWith('É:nulx8! ') && f2.startsWith('X:nulx8! '), J({ f0, f1, f2 }));
+
+  /* g : références d'échauffement enregistrées */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: null, reps: 8, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0); const g1 = await vue(); await appui(0); const g2 = await vue();
+  await raz(SEANCE([{ name: DC, sets: [{ kg: 60, reps: 5, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0); const g3 = await vue(); await appui(0); const g4 = await vue();
+  await raz(SEANCE([{ name: DC, sets: [{ kg: 0, reps: 8, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0); const g5 = await vue(), g5c = await champs(0);
+  await px.evaluate(`(() => { toggleSet(0, 0); })()`); const g6 = await vue();
+  t('B-COR22 COR-08g ⭐⭐ avec une référence d\'échauffement : sans charge → charge vidée et répétitions de la référence (8) ; un « 0 » sans marqueur ne devient pas une charge (ni écrit, ni en gris, ni par ✓ : jamais 0) ; même charge que le travail → les répétitions suivent quand même (5) ; retour à 10 × 60',
+    g1.startsWith('É:nulx8 ') && g2.startsWith('X:60x10 ') && g3.startsWith('É:60x5 ') && g4.startsWith('X:60x10 ') && g5.startsWith('É:nulx8 ') && g5c.kg === '' && g5c.kgPh === '' && g6.startsWith('É:nulx8! '), J({ g1, g2, g3, g4, g5, g5c, g6 }));
+
+  /* u : une référence d'échauffement sans charge NI répétitions (historique importé) — après la saisie d'une charge, aucun gris « null » ne s'installe dans les répétitions */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: null, reps: null, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0); const u1 = await vue(); await px.evaluate(`upSet(0, 0, 'kg', '20')`); const u2c = await champs(0);
+  t('B-COR22 COR-08u ⭐⭐ référence d\'échauffement sans charge ni répétitions : les deux sont vidées ; une charge tapée ensuite (20) ne fait pas apparaître de gris dans les répétitions (« ? » reste)',
+    u1.startsWith('É:nulxnul ') && u2c.kg === '20' && u2c.repsPh === '?', J({ u1, u2c }));
+
+  /* h : lest / assistance au poids du corps et « à vide » préremplis */
+  await raz(SEANCE([{ name: TR, sets: NB(3, { kg: 0, pdc: 10, reps: 8 }) }]));
+  await ajouter(TR);
+  const h0 = await vue(); await appui(0); const h1 = await vue(), h1c = await champs(0); await appui(0); const h2 = await vue();
+  await raz(SEANCE([{ name: TR, sets: NB(3, { kg: 0, pdc: -20, reps: 8 }) }]));
+  await ajouter(TR); await appui(0); const h3 = await vue();
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 0, vide: true, reps: 10 }) }]));
+  await ajouter(DC);
+  const h4 = await vue(); await appui(0); const h5 = await vue(); await appui(0); const h6 = await vue();
+  t('B-COR22 COR-08h ⭐⭐⭐ un LEST (PDC+10), une ASSISTANCE (PDC−20) ou « à vide » préremplis : vidés en échauffement (ni PDC seul, ni 0, ni « à vide »), rendus au retour',
+    h0 === 'N:0/pdc10x8 N:0/pdc10x8 N:0/pdc10x8' && h1.startsWith('É:nulxnul ') && h1c.kg === '' && h2.startsWith('X:0/pdc10x8 ') && h3.startsWith('É:nulxnul ') && h4.startsWith('N:0/videx10 ') && h5.startsWith('É:nulxnul ') && h6.startsWith('X:0/videx10 '), J({ h0, h1, h1c, h2, h3, h4, h5, h6 }));
+  /* h bis : un choix PDC fait à la main, même identique à l'automatique, reste à la personne */
+  await raz(SEANCE([{ name: TR, sets: NB(3, { kg: 0, pdc: 0, reps: 8 }) }]));
+  await ajouter(TR);
+  await px.evaluate(`(() => { setPdcMode(0, 0, '0'); setPdcMode(0, 0, '0'); })()`);
+  await appui(0); await appui(1); const h7 = await vue();
+  t('B-COR22 COR-08l ⭐⭐ un « PDC » choisi à la main (même identique à la reprise) n\'est pas effacé ; un « PDC » seul repris automatiquement l\'est (champ inconnu)',
+    h7 === 'É:0/pdc0x8 É:nulxnul N:0/pdc0x8', h7);
+
+  /* i : charges prescrites par un programme */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 80, reps: 8 }) }]));
+  await px.evaluate(`(async () => { S.programmes = [{ id: 'pcor8', name: 'Prog COR8', prescrit: true, weeks: 0, startDate: '', days: [{ label: 'Jour A', exs: [{ name: ${J(DC)}, sets: [{ kg: 60, reps: 10, type: 'N' }, { kg: 60, reps: 10, type: 'N' }] }] }] }]; persist(); S.wkt = null; loadProgDay(0, 0); await new Promise((r) => setTimeout(r, 500)); return true; })()`);
+  await appui(0); const i1 = await vue();
+  t('B-COR22 COR-08i ⛔ une charge PRESCRITE par le programme (60 × 10) n\'est ni vidée ni réécrite par un changement de type', i1 === 'É:60x10 N:60x10', i1);
+
+  /* j : provenance perdue (app relancée) */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await px.evaluate(`(() => { persist(); })()`);
+  await px.reload(); await px.waitForTimeout(1800);
+  await px.evaluate(`(() => { goScreen('log', document.getElementById('nb-log')); })()`);
+  await appui(0); const j1 = await vue();
+  t('B-COR22 COR-08j ⛔ après une RELANCE de l\'app (la provenance, en mémoire seulement, a disparu) le changement de type ne vide ni ne réécrit rien', j1 === 'É:60x10 N:60x10 N:60x10', j1);
+
+  /* m : au CLAVIER, le même chiffre retapé sur une valeur écrite par l'app (aucun « change » n'est émis) reste à la personne */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: null, reps: 8, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(0);
+  await px.evaluate(`(() => { _expandedEx = 0; renderExBlocks(); })()`);
+  await ouvrirChamp('#sr-0-0 .sinp >> nth=0');
+  await px.keyboard.type('8');
+  await appui(0); const m3 = await vue();
+  t('B-COR22 COR-08m ⭐⭐ au CLAVIER, le chiffre IDENTIQUE retapé sur les répétitions mises par l\'app (8) reste à la personne au retour (8, pas 10) ; la charge vidée, elle, revient (60)', m3.startsWith('X:60x8 '), m3);
+
+  /* n : une valeur tapée mais pas encore validée n'est pas perdue au changement de type */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await appui(0);
+  await px.evaluate(`(() => { _expandedEx = 0; renderExBlocks(); })()`);
+  await ouvrirChamp('#sr-0-0 .sinp >> nth=1');
+  await px.keyboard.type('30');
+  /* le navigateur de test émet « change » quand le redessin retire le champ encore actif, ce qui enregistrerait la frappe tout seul : on le coupe PENDANT le redessin (un navigateur qui ne l'émet pas la perdrait) — la frappe doit être enregistrée AVANT */
+  await px.evaluate(`(() => { const r = window.renderExBlocks; window.__ftRendu = false; window.renderExBlocks = function () { window.__ftRendu = true; try { return r.apply(this, arguments); } finally { window.__ftRendu = false; } }; window.addEventListener('change', (e) => { if (window.__ftRendu) e.stopImmediatePropagation(); }, true); })()`);
+  await appui(0); const n1 = await vue();
+  t('B-COR22 COR-08n ⭐⭐ une charge tapée (30) dans le champ encore actif survit au changement de type (jamais remplacée par la référence), même si le navigateur n\'émet rien au retrait du champ', n1.startsWith('X:30x10 '), n1);
+
+  /* o : en séance de programme, la série change de rôle mais garde son identité : sa dernière fois est une série de TRAVAIL, pas une référence d'échauffement */
+  await raz('');
+  await px.evaluate(`(async () => { const d = new Date(Date.now() - 3 * 864e5), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    S.programmes = [{ id: 'pid8', name: 'Prog sid', prescrit: true, weeks: 0, startDate: '', days: [{ id: 'j8', label: 'Jour A', exs: [{ exId: 'e8', name: ${J(DC)}, sets: [{ sid: 's81', kg: null, reps: 10, type: 'N' }, { sid: 's82', kg: null, reps: 10, type: 'N' }] }] }] }];
+    S.sessions = [{ id: 81, ts: d.getTime(), date: iso, progId: 'pid8', progDayId: 'j8', progLabel: 'Jour A', volume: 1, synced: true, uniConv: 1, exs: [{ exId: 'e8', name: ${J(DC)}, sets: [{ sid: 's81', kg: 60, reps: 10, type: 'N', done: true }, { sid: 's82', kg: 62.5, reps: 10, type: 'N', done: true }] }] }];
+    persist(); S.wkt = null; loadProgDay(0, 0); await new Promise((r) => setTimeout(r, 500)); return true; })()`);
+  const o0 = await vue(); await appui(0); const o1 = await vue(), o1c = await champs(0), o1k = await carte();
+  await px.evaluate(`(() => { toggleSet(0, 0); })()`); const o2 = await vue();
+  t('B-COR22 COR-08o ⭐⭐⭐ séance de PROGRAMME, historique du même jour : au passage en échauffement, la charge reprise est vidée (les répétitions PRESCRITES restent), aucune suggestion grise de travail n\'est posée, ✓ la valide sans charge (jamais 60) ; au retour elle revient',
+    o0.startsWith('N:60x10 ') && o1.startsWith('É:nulx10 ') && o1c.kg === '' && o1c.kgPh === '' && o2.startsWith('É:nulx10! '), J({ o0, o1, o1c, o1k, o2 }));
+  await px.evaluate(`(() => { toggleSet(0, 0); })()`); await appui(0); const o3 = await vue();
+  t('B-COR22 COR-08p au retour en série de travail (après décocher) la charge de référence revient (60)', o3.startsWith('X:60x10 '), o3);
+
+  /* o2 : même chose, mais le programme n'écrit PAS les répétitions (elles viennent de l'historique, donc « automatiques ») : elles sont vidées elles aussi, et une charge tapée ensuite ne les fait pas revenir en gris */
+  await raz('');
+  await px.evaluate(`(async () => { const d = new Date(Date.now() - 3 * 864e5), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    S.programmes = [{ id: 'pid9', name: 'Prog sid sans reps', prescrit: true, weeks: 0, startDate: '', days: [{ id: 'j9', label: 'Jour A', exs: [{ exId: 'e9', name: ${J(DC)}, sets: [{ sid: 's91', kg: null, reps: null, type: 'N' }, { sid: 's92', kg: null, reps: null, type: 'N' }] }] }] }];
+    S.sessions = [{ id: 91, ts: d.getTime(), date: iso, progId: 'pid9', progDayId: 'j9', progLabel: 'Jour A', volume: 1, synced: true, uniConv: 1, exs: [{ exId: 'e9', name: ${J(DC)}, sets: [{ sid: 's91', kg: 60, reps: 10, type: 'N', done: true }, { sid: 's92', kg: 62.5, reps: 10, type: 'N', done: true }] }] }];
+    persist(); S.wkt = null; loadProgDay(0, 0); await new Promise((r) => setTimeout(r, 500)); return true; })()`);
+  const s0 = await vue(); await appui(0); const s1 = await vue(), s1c = await champs(0);
+  await px.evaluate(`upSet(0, 0, 'kg', '20')`); const s2c = await champs(0);
+  await px.evaluate(`(() => { toggleSet(0, 0); })()`); const s3 = await vue();
+  t('B-COR22 COR-08r ⭐⭐⭐ programme SANS répétitions écrites : charge et répétitions reprises sont vidées au passage en échauffement ; une charge tapée ensuite (20) ne ramène pas les répétitions de travail en gris, et ✓ n\'en prend aucune (la série n\'est pas validée)',
+    s0.startsWith('N:60x10 ') && s1.startsWith('É:nulxnul ') && s1c.repsPh === '?' && s2c.kg === '20' && s2c.repsPh === '?' && s3.startsWith('É:20xnul '), J({ s0, s1, s1c, s2c, s3 }));
+
+  /* t : un échauffement DÉJÀ prérempli ne perd pas sa charge quand le changement d'une AUTRE série décale l'alignement (« au passage » seulement) */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: 20, reps: 12, type: 'É', done: true }, { kg: 60, reps: 10, type: 'N', done: true }, { kg: 62.5, reps: 10, type: 'N', done: true }, { kg: 65, reps: 10, type: 'N', done: true }] }]));
+  await ajouter(DC);
+  await appui(2); const w1 = await vue(); await appui(0); const w2 = await vue();
+  /* le décalage donne à l'échauffement déjà en place la 2ᵉ référence d'échauffement, SANS charge : elle ne doit pas le vider */
+  await raz(SEANCE([{ name: DC, sets: [{ kg: 20, reps: 12, type: 'É', done: true }, { kg: null, reps: 8, type: 'É', done: true }].concat(NB(3, { kg: 60, reps: 10 })) }]));
+  await ajouter(DC);
+  await appui(2); const w3 = await vue(); await appui(0); const w4 = await vue();
+  t('B-COR22 COR-08t ⭐⭐⭐ un échauffement DÉJÀ prérempli (20 × 12) n\'est pas vidé quand on passe une AUTRE série en échauffement : seule la série qui passe est concernée, même quand le décalage lui donne une référence d\'échauffement sans charge ; les séries de travail suivent leur référence',
+    w1 === 'N:60x10 N:62.5x10 É:20x12' && w2 === 'É:20x12 N:60x10 É:20x12' && w3 === 'N:60x10 N:60x10 É:20x12' && w4 === 'É:20x12 N:60x10 É:20x12', J({ w1, w2, w3, w4 }));
+
+  /* s : l'aide « Tags de série » dit ce que la charge va faire (elle disparaît à l'écran : sans explication, on la croirait perdue) */
+  const aide = await px.evaluate(`(document.getElementById('ov-type-help') || {}).textContent || ''`);
+  t('B-COR22 COR-08s l\'aide « Tags de série » dit que les valeurs reprises s\'adaptent (ou s\'effacent) au passage en échauffement, reviennent en série normale et que la saisie reste', /effacées/.test(aide) && /reviennent en série normale/.test(aide) && /ce que tu as saisi reste/.test(aide), aide.slice(0, 500));
+
+  /* q : provenance perdue en séance libre, le bandeau ne parle pas d'un « programme » */
+  await raz(SEANCE([{ name: DC, sets: NB(3, { kg: 60, reps: 10 }) }]));
+  await ajouter(DC);
+  await appui(0);
+  await px.evaluate(`(() => { persist(); })()`);
+  await px.reload(); await px.waitForTimeout(1800);
+  await px.evaluate(`(() => { goScreen('log', document.getElementById('nb-log')); })()`);
+  const q = await carte(), q1 = await vue();
+  t('B-COR22 COR-08q après une relance, la série vidée le reste (aucune valeur inventée) et le bandeau invite à saisir sans accuser un « programme »', q1.startsWith('É:nulxnul ') && /^Non renseign/.test(q.bandeau) && !/programme/.test(q.bandeau), J({ q, q1 }));
+  t('B-COR22 COR-08z aucune erreur JavaScript pendant ces parcours', X.erreurs.length === 0, J(X.erreurs));
+  await X.cx.close();
   });
 
   await section('COR-06', async () => {

@@ -1192,7 +1192,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   const _noteExPrev=_noteExPrecedente(ex);           // D-087 : la note générale de l'exercice la dernière fois (ou null)
   const _rowsHtml=ex.sets.map((set,si)=>{
     const p=prevAl[si], pv=(prevDet[si]&&prevDet[si].exact)?p:null;   // pv : ce qu'on AFFICHE ; p : la suggestion grise
-    const _pk=_sugDet[si]?_sugDet[si].p:null;                         // la suggestion de CHARGE : seulement d'une source admissible (D-164, voir `_reprise`)
+    const _pk=_sugDet[si]&&!_videeParApp(set)?_sugDet[si].p:null;     // la suggestion de CHARGE : seulement d'une source admissible (D-164, voir `_reprise`) ; choix A : jamais sur un champ que l'app vient de vider
     const liveRM=set.kg&&set.reps?fmt(bz(set.kg,set.reps)):null;
     const _tt=set.type||'N', _tl=SET_TYPE_LABELS[set.type]||'Normal', _pn=_notesPrev[si];
     return`<div id="sr-wrap-${ei}-${si}">`
@@ -2108,8 +2108,9 @@ function _kgTxtSerie(x){ const n=_pdcDe(x); if(n!==null)return _pdcTxt(n,true).r
 /* La série de la dernière fois dit PDC → la nouvelle série le dit aussi (« reprise telle quelle », comme `kg`) ; sinon rien. */
 function _pdcRepris(pp){ const n=_pdcDe(pp); return n===null?{}:{pdc:n}; }
 function _repsNrBandeau(ex){
-  const n=((ex&&ex.sets)||[]).filter(s=>s&&!s.done&&s.reps===null).length;
-  return n?`<div class="reps-nr-hint">${REPS_NON_RENSEIGNE} dans le programme : saisis les répétitions${n>1?' de chaque série':''} pour valider.</div>`:'';
+  const n=((ex&&ex.sets)||[]).filter(s=>s&&!s.done&&s.reps===null&&!((_provCh.get(s)||{}).reps||{}).nat).length;   // choix A : des répétitions que l'app a vidées (échauffement) ne sont pas « non renseignées par le programme »
+  const ou=(S.wkt&&S.wkt.progId)?' dans le programme':'';
+  return n?`<div class="reps-nr-hint">${REPS_NON_RENSEIGNE}${ou} : saisis les répétitions${n>1?' de chaque série':''} pour valider.</div>`:'';
 }
 /* ⚖️ D-164 — LE PAVÉ DE CHARGE : trois choix MANUELS (« PDC » · « PDC + lest » · « PDC − assistance »), posés SEULEMENT par un appui. Le montant (lest ou
    assistance) se tape dans le même champ de charge. `_pdcAtt` = le sens choisi quand le montant n'est pas encore tapé : de la mémoire de l'écran, jamais enregistrée. */
@@ -2140,6 +2141,7 @@ function _pdcMajChamp(ei,si){
 function _pdcFin(ei,si){ if(_pdcAttendu(ei,si)){ _pdcAtt=null; _pdcMajChamp(ei,si); } }   // le champ est quitté sans montant : le sens attendu est oublié, la série reste « PDC »
 function setPdcMode(ei,si,m){
   const set=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si]; if(!set)return;
+  _aSaisi(set);                                                       // choix A : un choix PDC / lest / assistance fait à la main est personnel, jamais effacé ni réécrit
   const courant=_pdcModeDe(ei,si,set), cur=_pdcDe(set);
   if(courant===m){ delete set.pdc; _pdcAtt=null; }                  // le même choix une 2ᵉ fois = retour à une charge en kilos (aucun 4ᵉ bouton)
   else{
@@ -2164,6 +2166,7 @@ function _pdcSaisie(ei,si,v){
 }
 function upSet(ei,si,f,v){
   _aSaisi(S.wkt.exs[ei].sets[si]);                                   // REC-A : une valeur TAPÉE est celle de la personne, même si elle tombe sur le chiffre que l'app avait proposé — le réalignement (`cycleType`) n'y touche jamais
+  _persoChamp(S.wkt.exs[ei].sets[si],f);
   if(f==='kg'&&(_pdcDe(S.wkt.exs[ei].sets[si])!==null||_pdcAttendu(ei,si))){ _pdcSaisie(ei,si,v); return; }   // D-164 : le montant d'une charge au poids du corps ne passe jamais pour des kilos
   const s=S.wkt.exs[ei].sets[si], n=numFR(v)||0;
   s[f]=(f==='reps'&&s.reps===null&&!(n>0))?null:n;      // « Non renseigné » le reste tant qu'aucun nombre n'est saisi (effacer un champ vide ne l'invente pas à 0)
@@ -2494,32 +2497,59 @@ function toggleSet(ei,si){
    travail décalait donc les références (80 · 85 · 90) sans toucher aux charges (80 · 80 · 85). ⛔ Le cycle de type est N → É → X → N : de É à N il faut deux appuis, et X compte déjà comme série de travail — le décalage commence au 1ᵉʳ appui.
    ⭐ LA RÈGLE (accord de principe de ChatGPT, 08/12) : on réécrit une charge SEULEMENT quand sa provenance automatique est CERTAINE — (1) la mémoire de provenance dit qu'elle a été écrite par l'app (source « dernière fois »), (2) elle n'a pas bougé depuis (la valeur notée = la valeur
    courante), (3) l'alignement d'AVANT le changement reproduit EXACTEMENT cette valeur, (4) la série n'est pas faite et la personne n'a jamais touché ses champs (`_saisiMain`, y compris une frappe tombée sur le même chiffre). ⛔ Une charge PRESCRITE par un programme, une retouche, une valeur reprise d'un document, un « à vide », un PDC, une série
-   faite, une saisie, une valeur dont la provenance a disparu (relance de l'app : la mémoire est vidée) ne sont JAMAIS touchées. Défaut = ne rien faire. Les répétitions suivent seulement si elles valaient encore celles de l'ancien alignement. Lecture seule de l'historique. */
-function _realignerCharges(ex,avant){
+   faite, une saisie, une valeur dont la provenance a disparu (relance de l'app : la mémoire est vidée) ne sont JAMAIS touchées. Défaut = ne rien faire. Les répétitions suivent seulement si elles valaient encore celles de l'ancien alignement. Lecture seule de l'historique.
+   🧽 CHOIX A de Michel (22/12/2026, relayé par Claude N°1) — remplace, pour l'ÉCHAUFFEMENT seul, l'« option A » du 10/12 (la série devenue échauffement gardait sa charge quand aucune référence d'échauffement n'existe). Ses mots : « Une charge préremplie automatiquement peut être effacée
+   lors du passage en échauffement, mais aucune saisie manuelle ne doit être écrasée. Au retour en série normale, reprendre la référence pertinente sans écraser une valeur personnelle. Vérifier également la cohérence des répétitions et des charges dans les deux sens. »
+   · passage en É sans référence d'ÉCHAUFFEMENT utilisable (aucune, ou de charge inconnue / 0 sans « à vide » ni PDC, ou une série de TRAVAIL retrouvée par identité) : charge (et PDC / « à vide ») redevient INCONNUE (`null`, jamais 0) ; les répétitions automatiques = celles de la référence d'échauffement, sinon inconnues. Ces champs sont MARQUÉS `efface` (mémoire de la page, jamais enregistrée).
+   · retour en série de travail (X, N) : chaque champ resté tel que l'app l'a laissé reprend la référence de travail ; ce qui a été tapé depuis reste à la personne (`_persoChamp`). Les gardes d'avant sont inchangés (prescriptions, retouches, documents, provenance perdue : rien). */
+function _realignerCharges(ex,avant,si){
   if(!ex||!Array.isArray(ex.sets)||!Array.isArray(avant))return;
   let apres=null, rr=null;
+  const lire=i=>{ if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); } return apres[i]; };
+  const noterKg=(s,nat)=>_noterProv(s,'kg',rr?rr.nature:nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
+  const aReps=n=>!!n&&n.reps!==null&&n.reps!==undefined&&n.reps!=='';
+  const aCharge=n=>!!n&&(_kgConnu(n.kg)||_pdcDe(n)!==null||!!n.vide);
+  const poser=(s,n)=>{ s.kg=_kgConnu(n.kg)?n.kg:null; delete s.pdc; delete s.vide; Object.assign(s,_pdcVideDe(n)); };
   ex.sets.forEach((s,i)=>{
+    const ech=!!s&&(s.type==='É'||s.type==='W'), r=(s&&_provCh.get(s))||{};
+    /* RETOUR : un champ que l'app avait vidé et que personne n'a retouché reprend la référence de travail */
+    const rendKg=!!s&&!s.done&&!ech&&!!r.kg&&r.kg.nat==='efface'&&s.kg===null&&_pdcDe(s)===null&&!s.vide;
+    const rendReps=!!s&&!s.done&&!ech&&!!r.reps&&r.reps.nat==='efface'&&!r.reps.main&&r.reps.val===s.reps;
+    if(rendKg||rendReps){
+      const n=lire(i);
+      if(rendKg&&aCharge(n)){ poser(s,n); delete r.kg; noterKg(s,'derniere'); }
+      if(rendReps&&aReps(n)){ s.reps=n.reps; delete r.reps; }
+      return;
+    }
     if(!s||s.done||_saisiMain.has(s))return;
     const p=(_provCh.get(s)||{}).kg;
     if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;
     const o=avant[i];
-    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;
-    if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); }
-    const n=apres[i];
-    if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;
-    const pr=(_provCh.get(s)||{}).reps;
+    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==_pdcDe(s)||!!o.vide!==!!s.vide)return;
+    const n=lire(i), pr=r.reps;
     const repsAuto=(o.reps===s.reps)&&!(pr&&(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps);   // 11/12/2026 : des répétitions PRESCRITES par Milo — et, depuis le 13/12, par un PROGRAMME — ne suivent jamais, même si elles coïncident avec celles de l'ancien alignement
-    s.kg=n.kg;
-    if(repsAuto&&n.reps!==null&&n.reps!==undefined&&n.reps!=='')s.reps=n.reps;
-    _noterProv(s,'kg',rr?rr.nature:p.nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
+    const refEch=!!n&&(_pdcDe(n)!==null||!!n.vide||(_kgConnu(n.kg)&&+n.kg>0));   // pour une série en É, `n` est une série d'échauffement ou rien : le rapprochement se fait par rôle (`_prevAligneDetail`)
+    if(ech&&i===si&&!refEch){                                            // « au passage » : seule la série qui VIENT de passer en échauffement ; une série déjà en É garde sa charge quand le changement d'une AUTRE série décale l'alignement
+      s.kg=null; delete s.pdc; delete s.vide; s.rm1=0; _noterProv(s,'kg','efface');
+      if(repsAuto){ s.reps=aReps(n)?n.reps:null; _noterProv(s,'reps','efface'); }
+      return;
+    }
+    if(!aCharge(n))return;
+    const memeCharge=n.kg===s.kg&&_pdcDe(n)===_pdcDe(s)&&!!n.vide===!!s.vide;
+    const changeReps=repsAuto&&aReps(n)&&n.reps!==s.reps;                // les répétitions suivent la référence même quand la charge est la même (cohérence dans les deux sens)
+    if(memeCharge&&!changeReps)return;
+    if(!memeCharge)poser(s,n);
+    if(changeReps)s.reps=n.reps;
+    noterKg(s,p.nat);
   });
 }
 function cycleType(ei,si){
+  const _ch=document.activeElement; if(_ch&&_ch.classList&&_ch.classList.contains('sinp'))_ch.blur();   // une valeur tapée et pas encore enregistrée l'est AVANT le changement (jamais perdue au redessin)
   const ex=S.wkt.exs[ei], s=ex.sets[si];
   const avant=_reprisesPour(ex,ex.sets);                                // REC-A : l'alignement d'AVANT le changement de type
   const cur=SET_TYPES.indexOf(s.type);
   s.type=SET_TYPES[(cur===-1?0:cur+1)%SET_TYPES.length];
-  _realignerCharges(ex,avant);
+  _realignerCharges(ex,avant,si);
   toast(SET_TYPE_LABELS[s.type],'info');persist();renderExBlocks();
 }
 function openTypeHelp(){document.getElementById('ov-type-help').classList.add('open');}
@@ -6659,6 +6689,7 @@ function updateRMLive(ei,si){
   if(!row)return;
   const _s=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si];
   if(_s)_aSaisi(_s);                                                  // REC-A : chaque frappe dans la charge ou les répétitions (`oninput`) est une saisie de la personne — avant même que « change » ne parte
+  if(_s){ const _i=row.querySelectorAll('.sinp'), _a=document.activeElement; _persoChamp(_s,_a===_i[0]?'reps':(_a===_i[1]?'kg':'')); }
   if(_s&&(_pdcDe(_s)!==null||_pdcAttendu(ei,si))){ const _t=document.getElementById(`trm-${ei}-${si}`); if(_t)_t.textContent=''; return; }   // D-164 : le montant d'un lest / d'une assistance n'est pas une charge en kilos : aucun 1RM
   const inps=row.querySelectorAll('.sinp');
   const reps=parseInt(inps[0]&&(inps[0].value||inps[0].placeholder))||0;
@@ -11378,6 +11409,10 @@ const _provCh=new WeakMap();
 /* 🖐️ REC-A — LES SÉRIES QUE LA MAIN DE LA PERSONNE A TOUCHÉES (mémoire de LA PAGE, comme `_provCh` : ni `S`, ni l'historique, ni l'export, ni la synchronisation). Une série y entre dès que la personne tape dans sa charge ou ses répétitions (`upSet`, `updateRMLive`) ; `_realignerCharges` n'y touche jamais. */
 const _saisiMain=new WeakSet();
 function _aSaisi(s){ if(s&&typeof s==='object')_saisiMain.add(s); }
+/* choix A (22/12) : quel CHAMP la personne a tapé, pas seulement quelle série — un champ que l'app a vidé et que la personne retape reste à elle, même si le chiffre est identique. */
+function _persoChamp(s,champ){ const r=s&&_provCh.get(s); if(r&&r[champ])r[champ].main=true; }
+/* choix A : une charge ou des répétitions que l'app a vidées (passage en échauffement sans référence) et qui le sont toujours — aucune suggestion grise ne les remplit à nouveau, par exemple le « 0 » sans marqueur d'une référence d'échauffement (ni à l'écran, ni au ✓, qui la lit dans le champ). */
+function _videeParApp(s){ const r=s&&_provCh.get(s); return !!r&&((!!r.kg&&r.kg.nat==='efface'&&s.kg===null)||(!!r.reps&&r.reps.nat==='efface'&&s.reps===null)); }
 function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
 /* 🏷️ D3 (21/12/2026 ; source : message de Michel du 21/12/2026 retenant le candidat minimal P1 + D3 + A09 — la consigne : aucune étiquette de provenance trompeuse pour une charge à zéro dont le sens reste indéterminé, « document du… » compris ; pas encore de numéro D-xxx, à attribuer par le propriétaire de DECISIONS.md) — UN SEUL PROPRIÉTAIRE (R2) : toute source de charge passe ici.
    Un 0 SANS marqueur (ni « à vide », ni PDC) ne reçoit AUCUNE étiquette (« prescrites », « document du… », « comme le … », « séance du …, avant la mise à jour », « dernière fois ») : personne n'a prescrit « 0 kg » à une machine, la mention mentait (mesuré sur l'export réel de Michel).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CONTROLE NEGATIF — CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (COR-01 a COR-07) : le banc `tools/banc_cor_recette_1222.js` sait-il ROUGIR, et au BON endroit ?
+"""CONTROLE NEGATIF — CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (COR-01 a COR-07, puis COR-08 = choix A de Michel) : le banc `tools/banc_cor_recette_1222.js` sait-il ROUGIR, et au BON endroit ?
 
 [!!] SUR UNE COPIE JETABLE, JAMAIS SUR LE DEPOT (BUGS.md §60). Chaque mutation casse UN morceau d'un correctif dans un clone ; le depot n'est jamais ecrit.
 Point de depart : 0 rouge sur l'arbre sain. Une mutation est TUEE si le banc rougit (code 1) ET si CHACUN des temoins attendus fait partie des rouges.
@@ -93,7 +93,7 @@ MUT = [
      [(LG, "function _completerMonteeEnCharge(sess){\n  try{", "function _completerMonteeEnCharge(sess){\n  return sess;\n  try{")], G('COR-05j'), 'CIBLE'),
     ('M26 [COR-05, saisies] un changement de type RECOPIE la reference sur la serie, meme tapee a la main (ecrasement silencieux)',
      # (retirer les seuls gardes de `_realignerCharges` ne suffit pas : la saisie est protegee trois fois — marque de la main, provenance, egalite avec l'ancien alignement ; la mutation reecrit donc APRES)
-     [(LG, "  _realignerCharges(ex,avant);\n  toast(SET_TYPE_LABELS[s.type],'info');", "  _realignerCharges(ex,avant);\n  { const r=_reprisesPour(ex,ex.sets)[si]; if(r&&_kgConnu(r.kg)){ s.kg=r.kg; s.reps=r.reps; } }\n  toast(SET_TYPE_LABELS[s.type],'info');")], G('COR-05g'), 'CIBLE'),
+     [(LG, "  _realignerCharges(ex,avant,si);\n  toast(SET_TYPE_LABELS[s.type],'info');", "  _realignerCharges(ex,avant,si);\n  { const r=_reprisesPour(ex,ex.sets)[si]; if(r&&_kgConnu(r.kg)){ s.kg=r.kg; s.reps=r.reps; } }\n  toast(SET_TYPE_LABELS[s.type],'info');")], G('COR-05g'), 'CIBLE'),
     ('M38 [COR-05] l\'aide « Tags de serie » promet de nouveau l\'echauffement automatique',
      [('index.html', "Jamais ajouté d'office : il vient de toi (touche la pastille), de ton programme ou de Milo.", "Précède automatiquement la 1ère série si tu as un historique.")], G('COR-05l'), 'CIBLE'),
     ('M27 [negatif] un commentaire du correctif COR-05 est reformule — rien ne doit rougir',
@@ -122,6 +122,51 @@ MUT = [
      [(LG, "/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026)", "/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026, reformule)")], [], 'NEGATIF'),
     ('M16 [negatif] un commentaire du correctif COR-03 est reformule — rien ne doit rougir',
      [(AP, "/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3)", "/* 🏃 COR-03 (recette iPhone du 22/12/2026, reformule, T1-A3)")], [], 'NEGATIF'),
+    # ─── COR-08 : choix A de Michel (22/12) — charges préremplies effacees au passage en echauffement, rendues au retour, saisies preservees ───
+    ('M48 [COR-08] plus aucun effacement (retour a l\'option A du 10/12 : l\'echauffement garde la charge de travail)',
+     [(LG, "    if(ech&&i===si&&!refEch){", "    if(false){")], G('COR-08a', 'COR-08c', 'COR-08h'), 'CIBLE'),
+    ('M49 [COR-08] la charge videe devient un 0 (un nombre invente a la place de « inconnu »)',
+     [(LG, "      s.kg=null; delete s.pdc; delete s.vide; s.rm1=0;", "      s.kg=0; delete s.pdc; delete s.vide; s.rm1=0;")], G('COR-08a'), 'CIBLE'),
+    ('M50 [COR-08] les repetitions reprises restent quand la charge est videe (incoherence reps / charge)',
+     [(LG, "      if(repsAuto){ s.reps=aReps(n)?n.reps:null; _noterProv(s,'reps','efface'); }", "      if(false){ }")], G('COR-08a'), 'CIBLE'),
+    ('M51 [COR-08, trop large] les repetitions PRESCRITES sont videes aussi',
+     [(LG, "      if(repsAuto){ s.reps=aReps", "      if(true){ s.reps=aReps")], G('COR-08o'), 'CIBLE'),
+    ('M52 [COR-08] le retour en serie de travail ne rend plus la charge videe',
+     [(LG, "      if(rendKg&&aCharge(n)){ poser(s,n);", "      if(false){ poser(s,n);")], G('COR-08b', 'COR-08c'), 'CIBLE'),
+    ('M53 [COR-08] le retour ecrase les repetitions retapees depuis (la main n\'est plus lue)',
+     [(LG, "&&!r.reps.main&&r.reps.val===s.reps;", ";")], G('COR-08e', 'COR-08m'), 'CIBLE'),
+    ('M54 [COR-08] la frappe au clavier ne marque plus le champ (le meme chiffre retape serait ecrase)',
+     [(LG, "  if(_s){ const _i=row.querySelectorAll('.sinp'), _a=document.activeElement;", "  if(false){ const _i=row.querySelectorAll('.sinp'), _a=document.activeElement;")], G('COR-08m'), 'CIBLE'),
+    ('M55 [COR-08] « change » (upSet) ne marque plus le champ (le meme chiffre ecrit est ecrase au retour)',
+     [(LG, "  _persoChamp(S.wkt.exs[ei].sets[si],f);\n", "")], G('COR-08e'), 'CIBLE'),
+    ('M56 [COR-08] une valeur tapee et pas encore validee n\'est plus enregistree avant le changement de type',
+     [(LG, "if(_ch&&_ch.classList&&_ch.classList.contains('sinp'))_ch.blur();", "")], G('COR-08n'), 'CIBLE'),
+    ('M57 [COR-08] un choix PDC fait a la main n\'est plus marque comme personnel',
+     [(LG, "  _aSaisi(set);                                                       // choix A", "                                                                     // choix A")], G('COR-08l'), 'CIBLE'),
+    ('M58 [COR-08] les repetitions de la reference d\'echauffement ne sont plus reprises quand la charge est videe',
+     [(LG, "s.reps=aReps(n)?n.reps:null", "s.reps=null")], G('COR-08g'), 'CIBLE'),
+    ('M59 [COR-08] une suggestion grise revient sur le champ vide (le « 0 » d\'une reference, que ✓ ecrirait)',
+     [(LG, "const _pk=_sugDet[si]&&!_videeParApp(set)?_sugDet[si].p:null;", "const _pk=_sugDet[si]?_sugDet[si].p:null;")], G('COR-08g'), 'CIBLE'),
+    ('M60 [COR-08] le bandeau « Non renseigne » apparait pour des repetitions que l\'app a videes',
+     [(LG, "&&!((_provCh.get(s)||{}).reps||{}).nat).length;", ").length;")], G('COR-08k'), 'CIBLE'),
+    ('M61 [COR-08] le bandeau accuse de nouveau un « programme » en seance libre',
+     [(LG, "const ou=(S.wkt&&S.wkt.progId)?' dans le programme':'';", "const ou=' dans le programme';")], G('COR-08q'), 'CIBLE'),
+    ('M62 [COR-08] les repetitions ne suivent plus quand la charge est la meme (reference d\'echauffement 60 x 5)',
+     [(LG, "const changeReps=repsAuto&&aReps(n)&&n.reps!==s.reps;", "const changeReps=repsAuto&&aReps(n)&&n.reps!==s.reps&&!memeCharge;")], G('COR-08g'), 'CIBLE'),
+    ('M63 [COR-08] un « 0 » sans marqueur devient une charge d\'echauffement',
+     [(LG, "(_kgConnu(n.kg)&&+n.kg>0));", "(_kgConnu(n.kg)));")], G('COR-08g'), 'CIBLE'),
+    ('M64 [COR-08] les charges au poids du corps / « a vide » ne sont plus recalees (ancienne garde)',
+     [(LG, "||_pdcDe(o)!==_pdcDe(s)||!!o.vide!==!!s.vide)return;", "||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;")], G('COR-08h', 'COR-08l'), 'CIBLE'),
+    ('M65 [COR-08] une serie FAITE est modifiee par un changement de type',
+     [(LG, "const rendKg=!!s&&!s.done&&!ech", "const rendKg=!!s&&!ech"), (LG, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||_saisiMain.has(s))return;")], G('COR-08f'), 'CIBLE'),
+    ('M67 [COR-08] des repetitions videes par l\'app reviennent en gris quand une charge a ete tapee',
+     [(LG, "||(!!r.reps&&r.reps.nat==='efface'&&s.reps===null));", ");")], G('COR-08u'), 'CIBLE'),
+    ('M68 [COR-08] l\'aide « Tags de serie » ne dit plus ce qui arrive aux valeurs reprises',
+     [('index.html', " Les valeurs reprises de ton historique s'adaptent au passage en échauffement (effacées s'il n'y a pas de référence) et reviennent en série normale ; ce que tu as saisi reste.", "")], G('COR-08s'), 'CIBLE'),
+    ('M69 [COR-08] un echauffement deja prerempli est vide quand on change le type d\'une AUTRE serie (plus seulement « au passage »)',
+     [(LG, "    if(ech&&i===si&&!refEch){", "    if(ech&&!refEch){")], G('COR-08t'), 'CIBLE'),
+    ('M66 [negatif] un commentaire du choix A est reformule — rien ne doit rougir',
+     [(LG, "🧽 CHOIX A de Michel (22/12/2026, relayé par Claude N°1)", "🧽 CHOIX A de Michel (22/12/2026, reformulé, relayé par Claude N°1)")], [], 'NEGATIF'),
 ]
 
 
