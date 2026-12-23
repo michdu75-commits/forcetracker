@@ -40414,6 +40414,6 @@ require('./seance_cf_d.js').pur(t, ROOT, fs, path);       // SCFD (lot D de ferm
 require('./picker_vignettes.js').source(t, ROOT, fs, path);
 require('./zoom_ios.js').pur(t, ROOT);                    // B-ZOOM C : la taille de TOUS les champs, lue dans le code (iPhone zoome sous 16 px) — même ceux d'un écran qu'aucun robot n'ouvre
 
-console.log('\n════ TOTAL CROISÉ :'+ok+' ✅ · '+ko+' ❌ ════');
+console.log('\n════ TOTAL CROISÉ : '+ok+' ✅ · '+ko+' ❌ ════');
 process.exit(ko?1:0);
 })().catch(e=>{console.error(e);process.exit(2);});

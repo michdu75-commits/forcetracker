@@ -1559,7 +1559,7 @@ function _sdEntete(sess){
     const _I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{}, _prov=_cardioProvenance(sess);
     _debut=_escNote([sess.cardioAvant,sess.cardio].filter(c=>c&&+c.duration>0).map(c=>_cardioNom(c)+(c.intensity?' ('+(_I[c.intensity]||c.intensity)+')':'')).join(' + '));
     _dur=duree.replace(_cardioTxt,'');   // « dont 20 min de cardio » n'a pas de sens quand il n'y a que ça
-    _cal=(sess.calories||_prov!=='estimation')?` · 🔥 ${sess.calories||0} kcal (${_prov})${_fc?` <i>dont environ ${_fc.kcal} kcal d'échauffement et de retour au calme</i>`:''}`:'';
+    _cal=(sess.calories||_prov!=='estimation')?` · 🔥 ${sess.calories||0} kcal (${_prov})${_fc?` <i>dont environ ${_fc.kcal} kcal pour l'échauffement et le retour au calme</i>`:''}`:'';
   }
   document.getElementById('sd-sub').innerHTML=`${_debut}${_dur}${_cal}${eff}${estim}`;
 }
