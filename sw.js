@@ -152,7 +152,7 @@ const PRECACHE = [
   './lancement-milo-noel.webp',   // 🎄 Noël (14/12/2026) : 2ᵉ image de l'écran de lancement, du 14 au 26 décembre — même tiroir STABLE `ft-images` (nom en `lancement-milo-<repère>.webp`, reconnu par IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne
   './lancement-milo.webp',   // E23 : l'écran de lancement — une IMAGE, donc rangée dans le tiroir STABLE `ft-images` (voir IMG_RE) : téléchargée UNE fois, jamais re-téléchargée par une mise à jour, présente hors ligne
   // Captures d'écran du guide-film (Menu → Guide de l'application)
-  './guide/home.jpg','./guide/etat-du-jour.jpg','./guide/profil.jpg','./guide/seance.jpg',
+  './guide/home.jpg','./guide/etat-du-jour.jpg','./guide/profil.jpg','./guide/seance-v2.jpg',
   './guide/recup-moniteur.jpg','./guide/calendrier.jpg','./guide/programmes.jpg','./guide/progres.jpg','./guide/bilan.jpg','./guide/coach.jpg','./guide/milo-direct.jpg','./guide/milo-seance.jpg','./guide/milo-completer.jpg','./guide/milo-frequence.jpg','./guide/milo-apprend.jpg','./guide/milo-memoire.jpg',
   // Photos accessoires (Guide de la muscu → Matériel) — les fichiers absents ne sont PAS listés ici (sinon l'install du SW échoue)
   './accessoires/ceinture-souple.jpg','./accessoires/ceinture-cuir-levier.jpg','./accessoires/ceinture-cuir-ardillon.jpg',
