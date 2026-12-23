@@ -83,7 +83,8 @@ async function ouvrirApp(cx, url) {
 (async () => {
   await new Promise(r => srv.listen(0, r));
   const U = 'http://localhost:' + srv.address().port + '/forcetracker';
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const CHROME_DATE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';                     // chemin historique ; sinon le navigateur installé par défaut
+  const b = await chromium.launch(fs.existsSync(CHROME_DATE) ? { executablePath: CHROME_DATE } : {});
   const cx = await b.newContext({ serviceWorkers: 'allow', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris' });
 
   console.log('\n═══ B-CLONE ①② — la prod est remplie, puis photographiée brute ═══');
@@ -99,6 +100,9 @@ async function ouvrirApp(cx, url) {
   await attendre(1500);
   await prod.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
   await attendre(1500);
+  /* Sentinelle : un tiroir que SEULE la prod possède (nom natif). Un clone qui le voit ou le supprime n'est pas isolé, même quand les
+     autres tiroirs de la prod portent les mêmes noms que ceux du clone (OUTIL-CLONE-01). */
+  await prod.evaluate(async () => { await (await caches.open('ft-sentinelle-prod')).put('/sentinelle', new Response('prod')); });
   await prod.close();
   const P0 = await instantane(cx, U);
   t('B-CLONE-01 la prod a bien des données à protéger (stockage, cookie, IndexedDB, cache, service worker)',
@@ -133,6 +137,9 @@ async function ouvrirApp(cx, url) {
   const C2 = await clone.evaluate(() => ({ sessions: S.sessions.length, cl: !!localStorage.getItem('ft4_sessions') }));
   t('B-CLONE-06 le clone FONCTIONNE avec son propre stockage : séance enregistrée chez lui', C2.sessions === 1 && C2.cl, JSON.stringify(C2));
 
+  // Liste NATIVE des tiroirs de l'origine juste avant l'usage agressif (lue depuis une page neutre, sans aucun script).
+  const PAvant = await instantane(cx, U);
+  const miensNatifs = PAvant.caches.filter(n => n.startsWith('cl-')).map(n => n.slice(3)).sort();
   // Usage agressif : tout ce qui, dans le code, sait écrire ou effacer à l'échelle de l'origine.
   const C3 = await clone.evaluate(async () => {
     const r = {};
@@ -160,7 +167,8 @@ async function ouvrirApp(cx, url) {
     return r;
   });
   await attendre(3000);
-  t('B-CLONE-07 « Vider le cache » dans le clone ne VOIT aucun cache de la prod', !(C3.cachesVus || []).some(k => /^ft-v|^ft-img|ocr/i.test(k)), JSON.stringify(C3.cachesVus));
+  const vus = (C3.cachesVus || []).slice().sort();
+  t('B-CLONE-07 « Vider le cache » dans le clone ne VOIT que SES tiroirs (= les tiroirs natifs « cl- »), jamais ceux de la prod', JSON.stringify(vus) === JSON.stringify(miensNatifs) && !vus.includes('ft-sentinelle-prod'), JSON.stringify({ vus, miensNatifs }));
   t('B-CLONE-08 serveur, Milo, Supabase : tout appel est COUPÉ (fetch, XHR, beacon)', C3.fetch.every(x => x === 'coupé') && C3.xhr === 'erreur' && C3.beacon === false, JSON.stringify(C3));
   /* Seule exception, et elle est nommée : l'image du QR code de l'adresse PUBLIQUE de l'app (index.html, déjà en prod) —
      elle ne porte aucune donnée de la personne. Toute autre requête sortante est un rouge. */

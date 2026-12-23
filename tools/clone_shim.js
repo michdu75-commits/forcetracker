@@ -24,8 +24,17 @@
    ============================================================================================ */
 (function(){
   'use strict';
+  /* ⛔ CEINTURE (OUTIL-CLONE-01, contre-lecture de N°3) : si cette surcouche se retrouvait par ERREUR à la racine de la
+     PRODUCTION (fusion d'un commit de test sur master), elle ne doit RIEN cloisonner : sinon les données de l'utilisateur
+     seraient lues sous « cl_ » et son application paraîtrait VIDE. On sort sans rien patcher, l'application tourne
+     normalement. Le clone « partage » vit sous …/clone/ : il n'est pas concerné. */
+  if (__CLONE_HOTES_PROD__.indexOf(location.hostname) !== -1 && !/\/clone\/[^\/]*$/.test(location.pathname)) {
+    window.__FT_CLONE_ISOLE__ = true; window.__FT_CLONE_NEUTRALISE__ = true; return;
+  }
   window.__FT_CLONE__ = true;
-  var P = 'cl_', PC = 'cl-';
+  var P = 'cl_', PC = __CLONE_PREFIXE_CACHES__;                    // UNE constante, écrite par le générateur : la même que celle du prologue du service worker (R2)
+  var IA = __CLONE_IA_SIMULEE__;                                  // null, ou la réponse FIGÉE de l'import de programme (OUTIL-CLONE-01)
+  var RAWKEYS = (window.caches && CacheStorage.prototype.keys) ? CacheStorage.prototype.keys.bind(window.caches) : null;  // liste NATIVE des tiroirs, prise AVANT le cloisonnement (diagnostic visible)
   var BASE = location.pathname.replace(/[^\/]*$/, '');            // ex. /forcetracker/clone/
   var PARENT = BASE.replace(/[^\/]+\/$/, '');                     // ex. /forcetracker/
   var PROPRES = __CLONE_PROPRES__;                                // fichiers servis PAR le clone
@@ -116,6 +125,13 @@
     var F = window.fetch;
     window.fetch = function(input, init){
       var u = (input && typeof input === 'object' && input.url) ? input.url : String(input);
+      /* 🧪 RÉPONSE IA SIMULÉE (OUTIL-CLONE-01) : ne répond QU'À l'action « importProgram », par la réponse FIGÉE de la
+         fabrication du clone (aucune donnée personnelle, aucun réseau). Le fichier lu et envoyé par la page est RÉEL ;
+         la réponse, elle, ignore le fichier : l'aperçu porte « RÉPONSE SIMULÉE ». Absent de tout fichier hors clone. */
+      if (IA && !permis(u) && init && typeof init.body === 'string') {
+        var corps = null; try { corps = JSON.parse(init.body); } catch(e){}
+        if (corps && corps.action === 'importProgram') return Promise.resolve(new Response(JSON.stringify({ status: 'ok', data: JSON.parse(JSON.stringify(IA)) }), { status: 200, headers: { 'Content-Type': 'application/json', 'X-FT-Simule': '1' } }));
+      }
       if (!permis(u)) return Promise.reject(new TypeError('Clone de test : réseau coupé vers ' + String(u).split('?')[0]));
       var p = versProd(u); if (p) return F.call(this, p, init);
       return F.apply(this, arguments);
@@ -136,7 +152,14 @@
   document.addEventListener('DOMContentLoaded', function(){
     var b = document.createElement('div');
     b.id = 'clone-bandeau';
-    b.textContent = '🧪 CLONE DE TEST · ' + String(window.__FT_CLONE_SOURCE__.sha || '').slice(0, 8) + ' · données de test';
+    b.textContent = '🧪 CLONE DE TEST · ' + String(window.__FT_CLONE_SOURCE__.sha || '').slice(0, 8) + ' · données de test' + (IA ? ' · IA simulée' : '');
+    var d = document.createElement('div'); d.id = 'clone-tiroirs'; d.style.cssText = 'font:600 8px/1.2 system-ui,sans-serif;opacity:.85;margin-top:1px;';
+    b.appendChild(d);
+    if (RAWKEYS) RAWKEYS().then(function(l){
+      var src = window.__FT_CLONE_SOURCE__ || {};
+      var pfx = PC, mauvais = pfx ? l.filter(function(n){ return n.indexOf(pfx) !== 0 && src.sw_cache && n === src.sw_cache; }) : [];
+      d.textContent = 'tiroirs : ' + (l.join(' ') || 'aucun') + (src.mode === 'distincte' ? ' · origine distincte (tiroirs natifs)' : (mauvais.length ? ' · ⛔ NON PRÉFIXÉ : ' + mauvais.join(' ') : ' · tiroirs du clone préfixés'));
+    }).catch(function(){ d.textContent = 'tiroirs : illisibles'; });
     b.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:rgba(255,159,10,.92);color:#111;font:700 10px/1.2 system-ui,sans-serif;padding:2px 8px;border-radius:0 0 8px 8px;letter-spacing:.02em;white-space:nowrap;';
     document.body.appendChild(b);
   });
