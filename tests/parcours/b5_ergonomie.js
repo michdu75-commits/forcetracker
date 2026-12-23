@@ -4,12 +4,12 @@
    CE QUI EXISTAIT DÉJÀ (R13, rien n'est refait) : le clavier numérique (`inputmode`), la barre du bas masquée pendant la frappe (`kbd-serie`, D-085), la ligne ramenée au-dessus du clavier (`_garderLigneVisible`),
    le dock qui suit le pinch-zoom (`_dockSuivreZoom`, D-174), la sélection de la valeur au toucher dans l'éditeur de programme (`_peSel`, ft-v1278). Ce lot ne comble que ce qui manquait, mesuré :
      B5E-S3B   le bouton « ＋ Série » du dock fait 44 px (38 avant) ;
-     B5E-Z1    le champ « poids du corps » (PDC) est à 16 px QUAND IL A LE FOCUS (12 px avant) — c'est à ce moment que l'iPhone agrandit la page sous 16 px ; AU REPOS il reste petit, car « PDC+10 » ne tiendrait pas à 16 px
-               dans 52 px (mesuré : 61 px) : B5E-Z1b fige que le texte tient ; B5E-Z1c que le zoom n'est JAMAIS désactivé (D-174) ;
+     B5E-Z1    le champ « poids du corps » (PDC) est à 16 px QUAND IL A LE FOCUS — c'est à ce moment que l'iPhone agrandit la page sous 16 px. Depuis le 23/12 (GO de Michel : minimum 16 px partout) il l'est aussi AU REPOS,
+               et la colonne KG s'élargit dans un exercice au poids du corps pour que « PDC+10 » tienne : B5E-Z1b fige les deux ; B5E-Z1c que le zoom n'est JAMAIS désactivé (D-174) ;
      B5E-S11   « SÉRIE SUIVANTE » ne s'affiche plus quand il n'y en a aucune (« PLUS DE SÉRIE PRÉVUE ») — sans AUCUNE clôture automatique ;
      B5E-SEL   la valeur d'une charge ou de répétitions d'une série se sélectionne au toucher comme dans l'éditeur (le MÊME geste `_peSel`), sans rien écrire ;
      B5E-FAB   règle d'or n°9 : le bouton central « + » ne bouge pas (Accueil, Séance, dock affiché).
-   NE COUVRE PAS : le comportement RÉEL du clavier, du zoom et de la sélection sur iPhone (Safari ≠ Chromium) — recette iPhone obligatoire ; les 32 autres champs de l'application sous 16 px (hors séance) : consignés, non touchés. */
+   NE COUVRE PAS : le comportement RÉEL du clavier, du zoom et de la sélection sur iPhone (Safari ≠ Chromium) — recette iPhone obligatoire ; les autres champs de l'application sont couverts depuis le 23/12 par le contrôle permanent `zoom_ios.js` (B-ZOOM). */
 const J = (x) => JSON.stringify(x);
 
 async function ouvrir(b, PORT) {
@@ -45,15 +45,15 @@ module.exports.ecran = async function ecran(t, b, PORT) {
   t('B-B5E S3B ⭐⭐ la cible tactile du bouton « ＋ Série » du dock fait au moins 44 px (mesuré avant le lot : 38 px) — le minimum tactile d\'iOS ; D-175 : aucune cible déjà à 40 px ou plus n\'est diminuée',
     rsAdd >= 44, J({ rsAdd }));
 
-  /* Z1 — le champ PDC a 16 px quand il a le FOCUS ; au repos il garde sa petite taille et son texte TIENT */
+  /* Z1 — le champ PDC a 16 px, au repos comme au focus, et son texte TIENT (GO de Michel du 23/12 : minimum 16 px partout ; la colonne KG s'élargit dans un exercice au poids du corps) */
   const z1 = await pg.evaluate(`(async () => { const champs = Array.from(document.querySelectorAll('#s-log .sinp.sinp-pdc')); const el = champs[0]; if (!el) return { err: 'pas de champ PDC', n: champs.length };
     const repos = parseFloat(getComputedStyle(el).fontSize); const vals = champs.map((c) => ({ v: c.value, cl: c.clientWidth, sw: c.scrollWidth }));
     el.focus(); await new Promise((r) => setTimeout(r, 60)); const focus = parseFloat(getComputedStyle(el).fontSize); el.blur(); await new Promise((r) => setTimeout(r, 120));
     return { n: champs.length, repos, focus, vals }; })()`);
   t('B-B5E Z1 ⭐⭐ le champ « poids du corps » est à 16 px au moins QUAND IL A LE FOCUS (mesuré avant le lot : 12 px) — sous 16 px, l\'iPhone agrandit la page à l\'ouverture du clavier (hypothèse documentée D-174, à confirmer à la recette iPhone)',
     z1.focus >= 16, J(z1));
-  t('B-B5E Z1b ⭐ AU REPOS le champ PDC reste petit (≤ 14 px) et « PDC+10 » TIENT sans être rogné (sinon le 16 px permanent cacherait la charge) — garde, verte avant et après',
-    z1.repos <= 14 && Array.isArray(z1.vals) && z1.vals.filter((v) => /PDC\+10/.test(v.v)).every((v) => v.sw <= v.cl), J(z1));
+  t('B-B5E Z1b ⭐ AU REPOS aussi le champ PDC est à 16 px (aucun zoom iPhone) et « PDC+10 » TIENT sans être rogné',
+    z1.repos >= 16 && Array.isArray(z1.vals) && z1.vals.some((v) => /PDC\+10/.test(v.v)) && z1.vals.filter((v) => /PDC\+10/.test(v.v)).every((v) => v.sw <= v.cl), J(z1));
   const meta = await pg.evaluate(`(document.querySelector('meta[name=viewport]') || {}).content || ''`);
   t('B-B5E Z1c ⭐ D-174 : le zoom n\'est JAMAIS désactivé (viewport sans `user-scalable=no` ni `maximum-scale=1`) — garde',
     !/user-scalable\s*=\s*no/i.test(meta) && !/maximum-scale\s*=\s*1(\.0)?\b/i.test(meta), J({ meta }));

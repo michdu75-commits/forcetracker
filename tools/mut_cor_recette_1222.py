@@ -59,7 +59,7 @@ MUT = [
     ('M18 [COR-04] la colonne KG de ces blocs revient a 54 px (meme gabarit que les autres exercices)',
      [(CSS, "grid-template-columns:14px 36px minmax(0,1fr) minmax(88px,1.4fr) 38px 44px;row-gap:2px;}", "grid-template-columns:14px 36px minmax(0,1fr) 54px 38px 44px;row-gap:2px;}")], G('COR-04a', 'COR-04b', 'COR-04i'), 'CIBLE'),
     ('M19 [COR-04, deguisee] le texte est reduit a 12 px AU FOCUS pour tenir (au lieu d\'elargir) : le 16 px qui protege du zoom iOS est perdu',
-     [(CSS, ".sinp.sinp-pdc:focus{font-size:16px;}", ".sinp.sinp-pdc:focus{font-size:12px;}")], G('COR-04c'), 'CIBLE'),
+     [(CSS, ".sinp.sinp-pdc{border-style:dashed;border-color:var(--sea);padding-left:1px;padding-right:1px;}", ".sinp.sinp-pdc{border-style:dashed;border-color:var(--sea);padding-left:1px;padding-right:1px;}\n.sinp.sinp-pdc:focus{font-size:12px;}")], G('COR-04c'), 'CIBLE'),
     ('M20 [COR-04] seules les LIGNES sont elargies, pas l\'en-tete (colonnes KG desalignees)',
      [(CSS, "#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{", "#s-log .ex-pdc .set-row{")], G('COR-04e'), 'CIBLE'),
     ('M21 [COR-04, precision] l\'affichage du montant arrondit a une decimale (PDC+2.25 s\'affiche PDC+2.3)',

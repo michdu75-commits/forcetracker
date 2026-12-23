@@ -8308,7 +8308,7 @@ function openVmBenchCustom(){
       +'<div style="font-size:12px;color:var(--t2);margin-bottom:8px">Colle une liste d\'exercices (un par ligne) <b>ou</b> importe un PDF. Les séries/reps/repos et en-têtes sont ignorés automatiquement.</div>'
       +'<input type="file" id="vm-custom-pdf" accept="application/pdf,.pdf" style="display:none" onchange="_vmCustomPdf(this)">'
       +'<button class="btn btn-bg2" style="width:100%;margin-bottom:8px" onclick="document.getElementById(\'vm-custom-pdf\').click()">📄 Importer un PDF</button>'
-      +'<textarea id="vm-custom-ta" rows="9" style="width:100%;background:var(--bg3);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:inherit;font-size:13px;line-height:1.5" placeholder="Développé Couché 4x8&#10;Peck deck machine 3x12&#10;Rowing barre 4x10&#10;..."></textarea>'
+      +'<textarea id="vm-custom-ta" rows="9" style="width:100%;background:var(--bg3);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:inherit;font-size:16px;line-height:1.5" placeholder="Développé Couché 4x8&#10;Peck deck machine 3x12&#10;Rowing barre 4x10&#10;..."></textarea>'
       +'<div style="display:flex;gap:8px;margin-top:10px">'
       +'<button class="btn btn-bg2" style="flex:1" onclick="document.getElementById(\'ov-vm-custom\').classList.remove(\'open\')">Fermer</button>'
       +'<button class="btn btn-red" style="flex:1" onclick="_vmBenchCustomRun()">Lancer le test</button></div></div>';

@@ -871,7 +871,7 @@ function _bfNavy(neck,waist,hip,ht,gender){
 }
 function _bfMeasInput(id,label,val){
   return '<div style="flex:1;"><div style="font-size:10px;color:var(--t3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em;">'+label+'</div>'
-    +'<input type="text" id="'+id+'" value="'+(val||'')+'" placeholder="cm" step="0.5" inputmode="decimal" oninput="_recalcNavyBf()" style="width:100%;padding:8px 6px;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-size:15px;font-family:var(--font);text-align:center;box-sizing:border-box;"></div>';
+    +'<input type="text" id="'+id+'" value="'+(val||'')+'" placeholder="cm" step="0.5" inputmode="decimal" oninput="_recalcNavyBf()" style="width:100%;padding:8px 6px;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-size:16px;font-family:var(--font);text-align:center;box-sizing:border-box;"></div>';
 }
 function _navyBfHtml(){
   const navy=_bfNavy(S.neck,S.waist,S.hip,S.height,S.gender);
@@ -3527,7 +3527,7 @@ function renderLogSleep(){
       +'<span style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);">Sommeil — '+_fmtSleepDay(dateStr)+'</span></div>'
       +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">'
       +'<span style="font-size:12px;color:var(--t2);white-space:nowrap;">Jour :</span>'
-      +'<input type="date" id="sleep-date" max="'+todayStr+'" value="'+dateStr+'" onchange="_sleepEditDate=(this.value&&this.value!==\''+todayStr+'\')?this.value:null;renderLogSleep()" style="flex:1;padding:9px 10px;border-radius:10px;border:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:15px;">'
+      +'<input type="date" id="sleep-date" max="'+todayStr+'" value="'+dateStr+'" onchange="_sleepEditDate=(this.value&&this.value!==\''+todayStr+'\')?this.value:null;renderLogSleep()" style="flex:1;padding:9px 10px;border-radius:10px;border:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:16px;">'
       +'</div>'
       +'<div style="display:flex;gap:6px;margin-bottom:12px;">'
       +'<button class="slq-btn" id="sq-1" onclick="setSleepQual(1)">'+bars(1)+'Mauvais</button>'

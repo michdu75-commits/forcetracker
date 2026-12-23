@@ -821,7 +821,7 @@ function openProgExoEditor(){
       +`<div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Emplacement ${i+1}</div>`
       +`<button id="progslot-btn-${i}" onclick="_toggleProgSlot(${i})" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-size:14px;font-family:var(--font);cursor:pointer;text-align:left;touch-action:manipulation;"><span>${_escNote(n)}</span><span style="color:var(--t3);margin-left:8px;">▾</span></button>`
       +`<div id="progslot-box-${i}" style="display:none;margin-top:6px;">`
-        +`<input id="progslot-inp-${i}" type="text" autocomplete="off" oninput="_filterProgSlot(${i},this.value)" placeholder="🔍 Rechercher un exercice…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-family:var(--font);">`
+        +`<input id="progslot-inp-${i}" type="text" autocomplete="off" oninput="_filterProgSlot(${i},this.value)" placeholder="🔍 Rechercher un exercice…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">`
         +`<div id="progslot-res-${i}" style="max-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;margin-top:4px;"></div>`
       +`</div>`
       +`</div>`).join('')
@@ -1521,10 +1521,9 @@ function _sdEntete(sess){
      qu'à la 1ʳᵉ série de muscu, elle arrivait ici avec `duration = 0` et affichait « ajouter la
      durée » alors que la personne venait de faire 30 minutes de vélo. */
   let _dtot=_dm, _cardioTxt='';
-  if(typeof _dureeTotaleMin==='function'){
-    let _ns=0;(sess.exs||[]).forEach(e=>(e.sets||[]).forEach(x=>{if(x&&x.done)_ns++;}));
-    const _t=_dureeTotaleMin(sess,_ns,0);
-    if(_t&&_t.cardioMin>0){ _dtot=Math.max(1,Math.round(_t.min)); _cardioTxt=` <i>(dont ${_t.cardioMin} min de cardio)</i>`; }
+  if(typeof _dureeAffichee==='function'){
+    const _t=_dureeAffichee(sess);   // LE même calcul que la carte de l'historique et l'écran de fin (app.js)
+    _dtot=_t.min; if(_t.cardioMin>0) _cardioTxt=` <i>(dont ${_t.cardioMin} min de cardio)</i>`;
   }
   const duree=_dtot
     ? ` · <span class="sd-dur${_dout?' douteuse':''}" onclick="editSessDuree()" title="${_dout?'Durée douteuse — appuie pour la corriger':'Modifier la durée'}">⏱️ ${_fmtD(_dtot)}${sess.durationDite?' <i>(saisie)</i>':(_dout?' ⚠️':'')}${_cardioTxt}</span>`
@@ -1555,7 +1554,14 @@ function _sdEntete(sess){
      moitié sur des séances unilatérales éditées — le détail disait alors 300 kg là où les séries en faisaient 600. */
   const _vTrav=_volTravail(sess), _vEch=(typeof _workVol==='function')?Math.max(0,Math.round(_workVol(sess,true)-_workVol(sess))):0;
   const _kgfr=n=>n.toLocaleString('fr-FR');
-  document.getElementById('sd-sub').innerHTML=`${_kgfr(_vTrav+_vEch)} kg total${_vEch>0?' · dont '+_kgfr(_vTrav)+' kg de travail':''}${duree}${cals}${eff}${estim}`;
+  let _debut=`${_kgfr(_vTrav+_vEch)} kg total${_vEch>0?' · dont '+_kgfr(_vTrav)+' kg de travail':''}`, _dur=duree, _cal=cals;
+  if(typeof _estCardioSeul==='function'&&_estCardioSeul(sess)){   // 🏃 l'activité et son intensité à la place d'un volume de 0 kg (Michel, 23/12)
+    const _I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{}, _prov=_cardioProvenance(sess);
+    _debut=_escNote([sess.cardioAvant,sess.cardio].filter(c=>c&&+c.duration>0).map(c=>_cardioNom(c)+(c.intensity?' ('+(_I[c.intensity]||c.intensity)+')':'')).join(' + '));
+    _dur=duree.replace(_cardioTxt,'');   // « dont 20 min de cardio » n'a pas de sens quand il n'y a que ça
+    _cal=(sess.calories||_prov!=='estimation')?` · 🔥 ${sess.calories||0} kcal (${_prov})${_fc?` <i>dont environ ${_fc.kcal} kcal d'échauffement et de retour au calme</i>`:''}`:'';
+  }
+  document.getElementById('sd-sub').innerHTML=`${_debut}${_dur}${_cal}${eff}${estim}`;
 }
 
 function openSessDetail(id){
@@ -1782,9 +1788,9 @@ function _renderSessDetailContent(){
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${ex.note?'4':'8'}px">
         <div style="font-weight:700;font-size:14px">${_escNote(ex.name)}</div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--gold)" onclick="openExHistory('${_escNote(ex.name).replace(/'/g,"\\'")}')" title="Voir mes perfs sur cet exercice">📊</button>
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--blue)" onclick="replaceSessEx(${ei})" title="Remplacer l'exercice">🔄</button>
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--red)" onclick="deleteSessEx(${ei})">✕</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--gold)" onclick="openExHistory('${_escNote(ex.name).replace(/'/g,"\\'")}')" title="Voir mes perfs sur cet exercice">📊</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--blue)" onclick="replaceSessEx(${ei})" title="Remplacer l'exercice">🔄</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--red)" onclick="deleteSessEx(${ei})">✕</button>
         </div>
       </div>
       ${ex.note?`<div style="font-size:12px;color:var(--gold);font-style:italic;line-height:1.4;margin-bottom:8px;">💬 ${ex.note}</div>`:''}
@@ -1799,15 +1805,15 @@ function _renderSessDetailContent(){
         <span class="sd-num" style="font-size:11px;color:var(--t3);min-width:14px">${_n}</span>
         <span class="sd-type" style="font-size:11px;background:var(--bg3);padding:2px 5px;border-radius:4px;color:var(--t2);min-width:22px;text-align:center">${s.type||'N'}</span>
         <input type="number" min="1" inputmode="numeric" value="${_champNum(s.reps)}"
-               style="width:46px;padding:6px 4px;font-size:14px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
+               style="width:46px;padding:6px 4px;font-size:16px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
                onchange="updateSessSet(${ei},${si},'reps',this.value)">
         <span style="color:var(--t2);font-size:12px">reps ×</span>
         <input type="text" step="0.5" min="0" inputmode="decimal" value="${_pdcDe(s)!==null?'':_champNum(s.kg)}"${_pdcDe(s)!==null?` placeholder="${_pdcTxt(s.pdc)}" title="Charge au poids du corps : taper des kilos la remplace"`:''}
-               style="width:58px;padding:6px 4px;font-size:14px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
+               style="width:${_pdcDe(s)!==null?86:58}px;padding:6px 4px;font-size:16px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
                onchange="updateSessSet(${ei},${si},'kg',this.value)">
         <span style="color:var(--t2);font-size:12px">kg</span>
         ${s.kg&&s.reps?`<span style="font-size:12px;color:var(--t1);font-weight:600;margin-left:2px" title="1RM potentiel estimé de cette série">~${fmt(s.rm1||bz(s.kg,s.reps))}kg</span>`:''}
-        <button class="btn btn-bg2" style="padding:3px 7px;font-size:11px;color:var(--red);margin-left:auto" onclick="deleteSessSet(${ei},${si})">✕</button>
+        <button class="btn btn-bg2" style="width:auto;flex-shrink:0;padding:3px 7px;font-size:11px;color:var(--red);margin-left:auto" onclick="deleteSessSet(${ei},${si})">✕</button>
       </div>${_rt?`<div class="sd-rir"${_rt.indexOf('ou échec')>=0?' title="Noté avant la mise à jour du 19/10 : l\'ancien bouton « échec » enregistrait un 0"':''}>${_rt}</div>`:''}</div>`; }).join(''); })()}
       ${done.length===0?'<div style="font-size:12px;color:var(--t3);text-align:center;padding:4px 0">Aucune série — ajoutes-en une</div>':''}
       <button class="btn btn-bg2" style="width:100%;margin-top:4px;padding:6px;font-size:12px;color:var(--t2)" onclick="addSessSet(${ei})">+ Ajouter une série</button>
@@ -1822,7 +1828,7 @@ function _renderSessDetailContent(){
      d'affichage que `docs/AUTRE-ACTIVITE-CALORIES.md` F3 décrit) — ou l'estimation figée / la valeur saisie pour un bloc récent. */
   const _aff=kcalCardioAffichage(_sessEdits,(S.sessions||[]).find(x=>(x.ts||x.id)===_sessId));
   const ckTot=_aff.total;
-  const selSty='padding:6px 8px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:13px;font-family:var(--font)';
+  const selSty='padding:6px 8px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font)';
   const voletSess=(moment,titre)=>{
     const c=(moment==='avant'?_sessEdits.cardioAvant:_sessEdits.cardio)||null;
     const kb=(c&&c.duration)?(moment==='avant'?_aff.avant:_aff.apres):null;
@@ -1837,7 +1843,7 @@ function _renderSessDetailContent(){
         <select onchange="setSessCardio('intensity',this.value,'${moment}')" style="${selSty}">
           ${[['leger','Léger'],['modere','Modéré'],['intense','Intense']].map(([v,l])=>`<option value="${v}" ${(c?c.intensity:'modere')===v?'selected':''}>${l}</option>`).join('')}
         </select>
-        <input type="number" min="0" max="300" inputmode="numeric" value="${c&&c.duration?c.duration:''}" placeholder="min" onfocus="_peSel(this)" onchange="setSessCardio('duration',this.value,'${moment}')" style="width:56px;padding:6px 4px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:14px;text-align:center;font-family:var(--font)">
+        <input type="number" min="0" max="300" inputmode="numeric" value="${c&&c.duration?c.duration:''}" placeholder="min" onfocus="_peSel(this)" onchange="setSessCardio('duration',this.value,'${moment}')" style="width:56px;padding:6px 4px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:16px;text-align:center;font-family:var(--font)">
         <span style="font-size:12px;color:var(--t3)">min</span>
         ${c&&c.duration?`<button class="btn btn-bg2" style="padding:3px 9px;font-size:11px;color:var(--red)" onclick="setSessCardio('duration',0,'${moment}')">Retirer</button>`:''}
       </div>
@@ -2358,9 +2364,8 @@ function _sessCarteHtml(s){
        Une figurine vide, un muscle imaginaire, un volume de zéro et un tiret : ***ça ressemble
        à une séance ratée, pas à 45 minutes de tapis.*** 👉 Il n'y a aucun muscle à nommer, donc
        le titre nomme ce qu'elle EST, et la ligne d'exercices porte le cardio en clair. */
-    const _nEx=(s.exs||s.exercises||[]).length;
     const _cardioTxt=(typeof _cardioSeanceTxt==='function')?_cardioSeanceTxt(s):'';
-    const _cardioSeul=(_nEx===0&&!!_cardioTxt);
+    const _cardioSeul=(typeof _estCardioSeul==='function')&&_estCardioSeul(s);
     const _tag=s.progLabel?('🗂️ '+s.progLabel):(_topLbl?('💪 '+_topLbl):(_cardioSeul?'🏃 Cardio':''));
     const headline=_tag||('💪 '+fmtD(s.date));
     // Ligne info : date (si le titre = muscle) · volume (rouge) · calories (discret)
@@ -2372,10 +2377,12 @@ function _sessCarteHtml(s){
     // ⏱️ La durée était stockée depuis toujours et n'apparaissait NULLE PART (voir le
     //    commentaire du détail de séance plus haut). Ici on la met dans la liste : c'est
     //    là qu'on compare plusieurs séances d'un coup d'œil.
-    if(s.duration){const _m=Math.max(1,Math.round(s.duration/60));
+    const _m=(typeof _dureeAffichee==='function')?_dureeAffichee(s).min:(s.duration?Math.max(1,Math.round(s.duration/60)):0);   // cardio compris, comme le détail et l'écran de fin
+    if(_m){
       const _d=(typeof _dureeDouteuse==='function')&&_dureeDouteuse(s);
       parts.push('<span class="sess-dur2'+(_d?' douteuse':'')+'">⏱️'+(_m>=60?Math.floor(_m/60)+'h'+String(_m%60).padStart(2,'0'):_m+' min')+(_d?' ⚠️':'')+'</span>');}
-    if(s.calories)parts.push('<span class="sess-cal2">🔥'+s.calories+' kcal</span>');
+    const _prov=_cardioSeul?_cardioProvenance(s):'';   // 🏃 un cardio seul dit d'où viennent ses calories — 0 kcal de la montre reste une valeur
+    if(s.calories||(_cardioSeul&&_prov!=='estimation'))parts.push('<span class="sess-cal2">🔥'+(s.calories||0)+' kcal'+(_prov?' ('+_prov+')':'')+'</span>');
     const metaHtml=parts.join('<span style="opacity:.4">·</span>')+sync;
     // Liste d'exos repliable (retour GPT, ft-v570) : clampée à 2 lignes, dépliable inline si beaucoup d'exos.
     const _exsArr=(s.exs||s.exercises||[]).map(e=>e.name);
@@ -2403,7 +2410,8 @@ function _sessCarteHtml(s){
       : _dbfEnVol(_dbfId) ? '<button class="sess-dbf-go" disabled>⏳ Milo analyse…</button>'
       : _dbfInterrompue(_dbfId) ? '<button class="sess-dbf-go" onclick="analyserSeanceMilo('+_dbfArg+',event)">⏸️ Analyse interrompue — relancer</button>'
       : '<button class="sess-dbf-go" onclick="analyserSeanceMilo('+_dbfArg+',event)">✨ Analyser avec Milo</button>';
-    return _sessCarteEnveloppe(s,false,`<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="sess-title">${_escNote(headline)}</div><div class="sess-meta">${metaHtml}</div>${_exsHtml}${_dbfBtn}</div><div onclick="showSessMuscleMap(${i},event)" style="cursor:zoom-in;flex-shrink:0">${mini}</div></div>`);
+    const _fig=_cardioSeul?'':'<div onclick="showSessMuscleMap('+i+',event)" style="cursor:zoom-in;flex-shrink:0">'+mini+'</div>';   // 🏃 pas de figurine vide sur un cardio seul (Michel, 23/12)
+    return _sessCarteEnveloppe(s,false,`<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="sess-title">${_escNote(headline)}</div><div class="sess-meta">${metaHtml}</div>${_exsHtml}${_dbfBtn}</div>${_fig}</div>`);
 }
 /* 💬 LA LECTURE D'UN DÉBRIEF — LOCALE, SANS APPEL, SANS TOUCHER À LA SÉANCE (D-043).
    ⛔ Elle ne relit aucune conversation et n'ouvre pas le Coach : elle lit le magasin canonique
@@ -2585,10 +2593,10 @@ function _applyA11y(){
   if(!btn)return;
   if(S.a11y){
     btn.textContent='Activé ✓';
-    btn.style.cssText='padding:8px 16px;border-radius:20px;border:2px solid var(--purp);background:rgba(170,0,255,.12);color:var(--purp);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
+    btn.style.cssText='flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--purp);background:rgba(170,0,255,.12);color:var(--purp);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
   }else{
     btn.textContent='Désactivé';
-    btn.style.cssText='padding:8px 16px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
+    btn.style.cssText='flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
   }
 }
 function toggleA11y(){
@@ -2650,10 +2658,10 @@ function _renderHealthSection(){
   }).join(''):'<div style="font-size:12px;color:var(--t3);padding:4px 0;">Aucune blessure renseignée</div>';
 
   const addFormHtml=_addingInjury?`<div style="background:var(--bg3);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-    <select id="hi-zone-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:13px;">
+    <select id="hi-zone-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;">
       ${_HIZ.map(z=>`<option value="${z.id}">${z.label}</option>`).join('')}
     </select>
-    <select id="hi-status-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:13px;">
+    <select id="hi-status-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;">
       ${_HIS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('')}
     </select>
     <div style="display:flex;gap:8px;">
@@ -2677,7 +2685,7 @@ function _renderHealthSection(){
     <div style="display:flex;flex-direction:column;gap:6px;">${injHtml}</div>
     <div style="margin-top:8px;">${addFormHtml}</div>
     <div style="font-size:13px;font-weight:700;color:var(--t2);margin-top:14px;margin-bottom:4px;">Notes santé libres</div>
-    <textarea id="health-notes-ta" rows="2" style="width:100%;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:8px 10px;font-size:13px;resize:none;box-sizing:border-box;" placeholder="Ex: allergie au lactose, prise de statines, glycémie à surveiller..." oninput="saveHN()">${hp.notes||''}</textarea>
+    <textarea id="health-notes-ta" rows="2" style="width:100%;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:8px 10px;font-size:16px;resize:none;box-sizing:border-box;" placeholder="Ex: allergie au lactose, prise de statines, glycémie à surveiller..." oninput="saveHN()">${hp.notes||''}</textarea>
   `;
 }
 
@@ -2714,7 +2722,7 @@ function _renderMorphoSection(){
   if(!mtEl||!moEl)return;
   // Morphotype buttons
   mtEl.innerHTML=Object.entries(_MORPHOTYPE_DATA).map(([k,d])=>`
-    <button onclick="setMorphotype('${k}')" id="mt-btn-${k}" style="padding:10px 6px;border-radius:10px;border:2px solid ${S.morphotype===k?'var(--red)':'var(--sep)'};background:${S.morphotype===k?'rgba(255,45,85,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
+    <button onclick="setMorphotype('${k}')" id="mt-btn-${k}" style="padding:10px 1px;border-radius:10px;border:2px solid ${S.morphotype===k?'var(--red)':'var(--sep)'};background:${S.morphotype===k?'rgba(255,45,85,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
       <span style="font-size:20px;">${d.icon}</span>${d.label}
     </button>`).join('');
   const mtDesc=document.getElementById('morphotype-desc');
@@ -2727,7 +2735,7 @@ function _renderMorphoSection(){
   // Morphology buttons (gender-aware)
   const morphoData=S.gender==='F'?_MORPHO_DATA_F:_MORPHO_DATA_H;
   const keys=Object.keys(morphoData);
-  moEl.style.gridTemplateColumns=`repeat(${keys.length},1fr)`;
+  moEl.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';   // 3 colonnes : « Rectangle », « Triangle inversé » en entier (5 colonnes les coupaient dès 390 px)
   moEl.innerHTML=keys.map(k=>`
     <button onclick="setMorpho('${k}')" id="mo-btn-${k}" style="padding:10px 6px;border-radius:10px;border:2px solid ${S.morpho===k?'var(--orange)':'var(--sep)'};background:${S.morpho===k?'rgba(255,149,0,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
       <span style="font-size:18px;">${morphoData[k].icon}</span>${morphoData[k].label}
@@ -4432,7 +4440,7 @@ async function doRestoreAccount(){
       st.style.color='var(--orange)';
       st.innerHTML='⚠️ Prénom non trouvé dans le cloud. Saisis-le&nbsp;:'
         +'<input type="text" id="restore-name-inp2" placeholder="Ton prénom" autocomplete="given-name" '
-        +'style="margin-top:8px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--red);border-radius:10px;background:var(--bg2);color:var(--t1);font-size:15px;">';
+        +'style="margin-top:8px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--red);border-radius:10px;background:var(--bg2);color:var(--t1);font-size:16px;">';
       const ni=document.getElementById('restore-name-inp2');
       if(ni){
         setTimeout(()=>ni.focus(),100);

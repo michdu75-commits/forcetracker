@@ -780,7 +780,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="sec">Progression</div>
     <div id="big4-chips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     <div id="prog-search-wrap" style="position:relative;">
-      <input id="prog-search" type="text" placeholder="🔍 Rechercher un exercice…" autocomplete="off" oninput="_filterProgSearch(this.value)" onfocus="_filterProgSearch(this.value)" onblur="_blurProgSearch()" style="width:100%;box-sizing:border-box;font-size:14px;padding:10px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);">
+      <input id="prog-search" type="text" placeholder="🔍 Rechercher un exercice…" autocomplete="off" oninput="_filterProgSearch(this.value)" onfocus="_filterProgSearch(this.value)" onblur="_blurProgSearch()" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);">
       <div id="prog-search-results" style="display:none;max-height:240px;overflow-y:auto;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;margin-top:4px;-webkit-overflow-scrolling:touch;"></div>
     </div>
     <div class="chart-box" id="chart-box"><div class="empty">Sélectionne un exercice</div></div>
@@ -1123,7 +1123,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="sec">Un autre complément ?</div>
     <div class="card cp" style="display:flex;flex-direction:column;gap:8px;">
       <input id="compl-desc" type="text" placeholder="Tape un nom : magnésium, ZMA, BCAA…" oninput="_complSuggInput()"
-        style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);">
+        style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);">
       <div id="compl-sugg"></div>
       <div class="txt-just" style="font-size:11px;color:var(--t3);line-height:1.4;">Identification officielle uniquement (nom, marque, usage déclaré) — aucune dose ni mise en garde ici. Pour la créatine et la whey, vois les cartes au-dessus.</div>
     </div>
@@ -1256,7 +1256,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="btn btn-bg2" onclick="creerJetonBanc()" style="padding:11px;font-size:14px;">🔑 Fabriquer le jeton du banc</button>
       <div id="admin-banc-jeton" style="margin-top:4px;"></div>
       <div style="font-size:12.5px;color:var(--t2);line-height:1.5;border-top:1px solid var(--bd);padding-top:9px;">Pour <strong>retirer</strong> l'accès du banc : colle ici le jeton et révoque-le. Le prochain lancement échouera proprement, <strong>sans rien dépenser</strong>.</div>
-      <input id="banc-jeton-revoke" class="inp" placeholder="jeton à révoquer" autocomplete="off" style="font-size:13px;">
+      <input id="banc-jeton-revoke" class="inp" placeholder="jeton à révoquer" autocomplete="off" style="font-size:16px;">
       <button class="btn btn-bg2" onclick="revoquerJetonBanc()" style="padding:11px;font-size:14px;">🚫 Révoquer ce jeton</button>
     </div>
     <div class="card cp" style="display:flex;flex-direction:column;gap:10px;">
@@ -1639,11 +1639,11 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       </div></details>
       <details class="acc" id="adn-acc"><summary class="acc-h"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M12 10a2 2 0 0 0-2 2c0 1.02.1 2.51.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>Mon ADN sportif</summary><div class="acc-inner">
       <div style="font-size:12.5px;color:var(--t3);line-height:1.5;margin-bottom:6px;">🧬 Ce qui te caractérise <b>durablement</b> — ce qui fait que tu t'entraînes comme <i>toi</i>. Tout est optionnel et privé. Plus tu remplis, plus <b>Milo</b> te connaît et personnalise ses conseils.</div>
-      <div class="fg"><label>💪 Ta motivation profonde</label><textarea id="adn-motivation" rows="1" oninput="saveAdn('motivation',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Pourquoi tu t'entraînes vraiment : santé, physique, performance, bien-être mental, te défouler…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
-      <div class="fg"><label>🗓️ Ton mode de vie</label><textarea id="adn-lifestyle" rows="1" oninput="saveAdn('lifestyle',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce qui cadre tes séances : temps dispo, salle ou maison, matériel, rythme de vie (travail de nuit, astreintes…)." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
-      <div class="fg"><label>❤️ Tes préférences & ton style</label><textarea id="adn-preferences" rows="1" oninput="saveAdn('preferences',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce que tu aimes / détestes : exos préférés, exos que tu fuis, pousser lourd ou séries longues, séances courtes ou longues, machines ou poids libres…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>💪 Ta motivation profonde</label><textarea id="adn-motivation" rows="1" oninput="saveAdn('motivation',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Pourquoi tu t'entraînes vraiment : santé, physique, performance, bien-être mental, te défouler…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>🗓️ Ton mode de vie</label><textarea id="adn-lifestyle" rows="1" oninput="saveAdn('lifestyle',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce qui cadre tes séances : temps dispo, salle ou maison, matériel, rythme de vie (travail de nuit, astreintes…)." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>❤️ Tes préférences & ton style</label><textarea id="adn-preferences" rows="1" oninput="saveAdn('preferences',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce que tu aimes / détestes : exos préférés, exos que tu fuis, pousser lourd ou séries longues, séances courtes ou longues, machines ou poids libres…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
       <div id="ex-swaps-box" style="display:none;margin:2px 0 10px;"><label style="display:block;margin-bottom:5px;">🔁 Les exercices que tu remplaces</label><div id="ex-swaps-list" style="display:flex;flex-direction:column;gap:6px;"></div><div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:5px;">Tu l'as dit toi-même en changeant d'exercice. Milo évite de te les reproposer — touche ✕ pour retirer la ligne.</div></div>
-      <div class="fg"><label>🎖️ Ton expérience sportive</label><textarea id="adn-experience" rows="1" oninput="saveAdn('experience',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Depuis quand tu t'entraînes, ton passé sportif (autre sport avant), ton niveau ressenti." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>🎖️ Ton expérience sportive</label><textarea id="adn-experience" rows="1" oninput="saveAdn('experience',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Depuis quand tu t'entraînes, ton passé sportif (autre sport avant), ton niveau ressenti." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
       <div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:4px;">🩹 <b>Zones fragiles, vieilles blessures, arthrose…</b> → à renseigner dans la section <b>Santé</b> ci-dessous : c'est de là que Milo (le Gardien) veille sur ta sécurité.</div>
       <div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:4px;">🔒 Ces infos restent privées (sur ton téléphone et dans ta sauvegarde perso liée à ton email). Elles servent uniquement à améliorer ton accompagnement.</div>
       </div></details>
@@ -1675,7 +1675,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
         <div class="two-col">
           <div class="fg">
             <label>Contraception</label>
-            <select id="contra-sel" onchange="setContraception(this.value)" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:14px;width:100%;">
+            <select id="contra-sel" onchange="setContraception(this.value)" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:16px;width:100%;">
               <option value="">Aucune</option>
               <option value="pill-combo">Pilule combinée</option>
               <option value="pill-prog">Pilule progestative</option>
@@ -1698,7 +1698,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <div style="font-size:15px;font-weight:700;color:var(--t1);">Affichage agrandi</div>
           <div style="font-size:12px;color:var(--t3);margin-top:3px;">Gros texte · Contraste renforcé</div>
         </div>
-        <button id="a11y-btn" onclick="toggleA11y()" style="padding:8px 16px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;">Désactivé</button>
+        <button id="a11y-btn" onclick="toggleA11y()" style="flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;">Désactivé</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg3);border-radius:12px;border:1px solid var(--sep);">
         <div>
@@ -2405,7 +2405,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <span id="cex-rattacher-txt" style="flex:1;min-width:150px;font-size:12.5px;color:var(--t2);font-weight:600;line-height:1.35;"></span>
           <button class="btn btn-bg2" id="cex-rattacher-btn" style="display:none;padding:7px 12px;font-size:12.5px;font-weight:800;flex:0 0 auto;" onclick="_cexRattacherMaintenant()">🔗 Rattacher</button>
         </div>
-        <select id="custom-ex-grp" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:14px;">
+        <select id="custom-ex-grp" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:16px;">
           <option value="Pectoraux">Pectoraux</option>
           <option value="Dos">Dos</option>
           <option value="Trapèzes">Trapèzes</option>
@@ -2612,7 +2612,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div id="sd-muscles" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--sep)"></div>
       <div id="sd-content"></div>
       <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn" id="sd-del-btn" style="flex:1;padding:12px;background:var(--bg3);color:var(--red);border:none" onclick="deleteSessOrConfirm()">🗑️ Supprimer</button>
+        <button class="btn" id="sd-del-btn" style="flex:1;padding:12px 4px;background:var(--bg3);color:var(--red);border:none" onclick="deleteSessOrConfirm()">🗑️ Supprimer</button>
         <button class="btn btn-red" style="flex:2;padding:12px" onclick="saveSessEdits()">💾 Enregistrer</button>
       </div>
     </div>
@@ -2634,25 +2634,25 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div style="font-size:12px;font-weight:700;color:var(--t2);margin-bottom:6px;">Quelle activité ?</div>
       <div id="au-types" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
       <div id="au-libelle-wrap" style="display:none;margin-top:8px;">
-        <input type="text" id="au-libelle" maxlength="40" placeholder="Nom de l'activité (facultatif) — ex. Football" aria-label="Nom de l'activité" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input type="text" id="au-libelle" maxlength="40" placeholder="Nom de l'activité (facultatif) — ex. Football" aria-label="Nom de l'activité" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;">
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Date
-          <input type="date" id="au-date" aria-label="Date de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="date" id="au-date" aria-label="Date de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Heure <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-          <input type="time" id="au-heure" aria-label="Heure de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="time" id="au-heure" aria-label="Heure de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;">
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Durée (min)
-          <input type="number" inputmode="numeric" min="1" max="1440" step="1" autocomplete="off" id="au-duree" placeholder="60" oninput="_auSurDuree(this.value)" aria-label="Durée en minutes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-weight:700;font-family:var(--font);"></label>
+          <input type="number" inputmode="numeric" min="1" max="1440" step="1" autocomplete="off" id="au-duree" placeholder="60" oninput="_auSurDuree(this.value)" aria-label="Durée en minutes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);"></label>
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Distance (km) <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-          <input type="text" inputmode="decimal" autocomplete="off" id="au-dist" placeholder="5,2" aria-label="Distance en kilomètres" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="text" inputmode="decimal" autocomplete="off" id="au-dist" placeholder="5,2" aria-label="Distance en kilomètres" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
       </div>
       <div style="font-size:12px;font-weight:700;color:var(--t2);margin:12px 0 6px;">Intensité <span style="font-weight:500;color:var(--t3);">(facultatif — « modérée » sinon)</span></div>
       <div id="au-int" style="display:flex;gap:6px;"></div>
       <div id="au-kcal"></div>
       <label style="display:block;font-size:12px;font-weight:700;color:var(--t2);margin-top:12px;">Notes <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-        <textarea id="au-notes" rows="3" maxlength="500" placeholder="Parcours, sensations, météo…" aria-label="Notes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-family:var(--font);resize:vertical;"></textarea></label>
+        <textarea id="au-notes" rows="3" maxlength="500" placeholder="Parcours, sensations, météo…" aria-label="Notes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;"></textarea></label>
       <div id="au-err" role="alert" aria-live="polite" style="display:none;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--red);line-height:1.4;"></div>
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="btn" id="au-del-btn" style="flex:1;padding:12px;background:var(--bg3);color:var(--red);border:none;display:none" onclick="autreSupprimerOuConfirmer()">🗑️ Supprimer</button>
@@ -2735,7 +2735,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <button id="imp-mode-new" class="btn btn-red" style="flex:1;padding:10px;font-size:13px;" onclick="_setImpMode('new')">➕ Nouveau</button>
           <button id="imp-mode-replace" class="btn btn-bg2" style="flex:1;padding:10px;font-size:13px;" onclick="_setImpMode('replace')">🔄 Remplacer</button>
         </div>
-        <select id="imp-replace-sel" style="display:none;width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:14px;font-family:var(--font);"></select>
+        <select id="imp-replace-sel" style="display:none;width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></select>
       </div>
       <button class="btn btn-red" onclick="finalImportProg()">✅ Importer ce programme</button>
       <button class="btn btn-bg2" onclick="impGoStep(2)">← Modifier les photos</button>
@@ -2880,7 +2880,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="btn" onclick="scanBarcode()" style="width:100%;margin-bottom:10px;background:var(--red);color:#fff;font-weight:700;">📷 Scanner le code-barres</button>
       <div style="font-size:12px;color:var(--t3);margin-bottom:6px;">🔢 Ou tape les chiffres écrits sous le code :</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="af-bc-manual" type="text" inputmode="numeric" placeholder="ex : 3017620422003" onkeydown="if(event.key==='Enter')_manualBarcode()" style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input id="af-bc-manual" type="text" inputmode="numeric" placeholder="ex : 3017620422003" onkeydown="if(event.key==='Enter')_manualBarcode()" style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">
         <button onclick="_manualBarcode()" style="flex:0 0 auto;width:auto;padding:0 20px;border-radius:10px;border:none;background:var(--red);color:#fff;font-weight:700;font-size:15px;font-family:var(--font);cursor:pointer;">OK</button>
       </div>
       <!-- ⛔ SECOURS, ET LE LIBELLÉ LE DIT. Il ne disparaît pas : quand la lecture locale
@@ -2896,7 +2896,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <input type="file" id="af-label-input" accept="image/*" capture="environment" style="display:none" onchange="onFoodLabelFile(this)">
     <div id="af-health-card" style="margin-bottom:14px;"></div>
     <div style="font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:8px;">Ce que tu as mangé</div>
-    <textarea id="af-desc" placeholder="Tape un aliment : banane, riz, poulet…" rows="2" oninput="_afSuggInput()" onchange="_afMajAncre()" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);resize:vertical;margin-bottom:10px;"></textarea>
+    <textarea id="af-desc" placeholder="Tape un aliment : banane, riz, poulet…" rows="2" oninput="_afSuggInput()" onchange="_afMajAncre()" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;margin-bottom:10px;"></textarea>
     <!-- 🔎 Propositions : ce que tu as DÉJÀ noté (instantané, hors ligne) puis Open Food
          Facts (gratuit, sans quota). Vide tant qu'on n'a pas tapé 2 lettres — voir
          `_afSuggInput` (app.js). Aucun appel IA n'est consommé par ce chemin. -->
@@ -2921,7 +2921,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div id="af-bc-name" style="font-size:12px;color:var(--t2);margin-bottom:8px;font-weight:600;"></div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:13px;color:var(--t3);">Quantité</span>
-        <input id="af-bc-grams" type="text" inputmode="decimal" step="any" value="100" oninput="_bcQtyPose=true;_bcQtyOrigine='tapee';_bcApplyGrams()" style="flex:1;box-sizing:border-box;padding:9px;border-radius:8px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input id="af-bc-grams" type="text" inputmode="decimal" step="any" value="100" oninput="_bcQtyPose=true;_bcQtyOrigine='tapee';_bcApplyGrams()" style="flex:1;box-sizing:border-box;padding:9px;border-radius:8px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);">
         <span id="af-bc-unite" style="font-size:13px;color:var(--t3);">g</span>
       </div>
       <!-- ⚖️⛔⛔ D'OÙ VIENT LE NOMBRE PRÉ-REMPLI (ft-v1105) — Michel, étiquette à l'appui :
@@ -2976,10 +2976,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
          un réglage qui commande des chiffres doit se voir en même temps qu'eux. -->
     <div id="af-prop-row" style="display:none;background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:14px;"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Calories (kcal)</div><input id="af-kcal" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines (g)</div><input id="af-prot" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides (g)</div><input id="af-carbs" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides (g)</div><input id="af-fat" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Calories (kcal)</div><input id="af-kcal" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines (g)</div><input id="af-prot" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides (g)</div><input id="af-carbs" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides (g)</div><input id="af-fat" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
     </div>
     <!-- ⛔⛔ LES CALORIES QUI NE COLLENT PAS À LEURS PROPRES MACROS — EN DIRECT (ft-v972).
          Michel : « et en direct, pas au moment de l'enregistrer ». Il avait noté « 30g de
@@ -3016,10 +3016,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div style="font-size:12px;color:var(--t2);margin-bottom:4px;font-weight:600;">Recopie le tableau de ton étiquette — <b>pour 100 g</b></div>
       <div style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:9px;">C'est la colonne « pour 100 g », pas ta dose. Une fois saisie, tu n'auras plus qu'à taper ta quantité : l'app calculera toute seule, cette fois-ci et les suivantes.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">kcal / 100 g</div><input id="af-cal-kcal" type="text" inputmode="decimal" step="any" placeholder="375" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines / 100 g</div><input id="af-cal-prot" type="text" inputmode="decimal" step="any" placeholder="88" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides / 100 g</div><input id="af-cal-carbs" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides / 100 g</div><input id="af-cal-fat" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">kcal / 100 g</div><input id="af-cal-kcal" type="text" inputmode="decimal" step="any" placeholder="375" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines / 100 g</div><input id="af-cal-prot" type="text" inputmode="decimal" step="any" placeholder="88" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides / 100 g</div><input id="af-cal-carbs" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides / 100 g</div><input id="af-cal-fat" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
       </div>
       <div id="af-cal-err" style="display:none;font-size:12px;line-height:1.45;color:var(--orange);margin-bottom:9px;"></div>
       <button class="btn btn-red" onclick="_calAppliquer()" style="width:100%;">Calibrer ce produit</button>
@@ -3964,7 +3964,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div style="font-size:52px;margin-bottom:6px;">🔑</div>
     <div style="font-size:20px;font-weight:800;color:var(--t1);margin-bottom:8px;">Reconnecte-toi</div>
     <div style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:20px;">Tes données sont sauvegardées dans le cloud.<br>Entre ton email pour les retrouver instantanément.</div>
-    <input id="reconnect-email-inp" type="email" placeholder="ton@email.com" inputmode="email" autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg2);color:var(--t1);font-size:15px;margin-bottom:12px;" onkeydown="if(event.key==='Enter')doReconnect()">
+    <input id="reconnect-email-inp" type="email" placeholder="ton@email.com" inputmode="email" autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg2);color:var(--t1);font-size:16px;margin-bottom:12px;" onkeydown="if(event.key==='Enter')doReconnect()">
     <button id="reconnect-btn" class="btn btn-red" style="width:100%;font-size:15px;padding:15px;margin-bottom:10px;" onclick="doReconnect()">🔄 Retrouver mes données</button>
     <div style="font-size:12px;color:var(--t3);">Pas encore de compte ? <a href="#" onclick="closeReconnect();return false;" style="color:var(--red);">Commencer sans compte</a></div>
     <div id="reconnect-status" style="margin-top:12px;font-size:13px;color:var(--t2);display:none;"></div>
@@ -3999,7 +3999,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
         <span id="milo-rate-choisi" style="font-weight:700;"></span> — c'est noté 👍
       </div>
       <div style="font-size:12px;color:var(--t3);margin-bottom:7px;">Tu veux en dire un mot à Michel ? (facultatif)</div>
-      <textarea id="milo-rate-txt" placeholder="Ce que tu attendais, en une phrase…" style="width:100%;box-sizing:border-box;min-height:64px;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:14px;font-family:var(--font);resize:vertical;"></textarea>
+      <textarea id="milo-rate-txt" placeholder="Ce que tu attendais, en une phrase…" style="width:100%;box-sizing:border-box;min-height:64px;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;"></textarea>
       <label style="display:flex;align-items:flex-start;gap:9px;margin-top:10px;font-size:12.5px;color:var(--t2);line-height:1.4;cursor:pointer;">
         <input type="checkbox" id="milo-rate-joindre" style="margin-top:2px;flex:none;width:17px;height:17px;accent-color:var(--red);">
         <span>Joindre <b>ta question et la réponse de Milo</b> — sans ça, Michel saura qu'une réponse a raté, mais pas laquelle.</span>
