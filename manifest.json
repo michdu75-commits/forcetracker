@@ -1,10 +1,12 @@
 {
-  "name": "Force Tracker",
-  "short_name": "Force Tracker",
+  "name": "Force Tracker — CLONE DE TEST",
+  "short_name": "FT clone",
   "description": "Ton coach de force personnel",
   "start_url": "./",
   "display": "standalone",
-  "display_override": ["fullscreen"],
+  "display_override": [
+    "fullscreen"
+  ],
   "background_color": "#0C0C0E",
   "theme_color": "#FF2D55",
   "orientation": "portrait-primary",
@@ -21,5 +23,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "./"
 }

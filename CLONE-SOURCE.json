@@ -1,0 +1,41 @@
+{
+  "ref": "316c02bc",
+  "sha": "316c02bc97fafde88c159a831c7306651fd6abdf",
+  "mode": "distincte",
+  "genere_le": "2026-12-23 02:52 UTC",
+  "sw_cache": "ft-v1278",
+  "sw_sha256": "fcee62e3477852e9b20e450a8ab9cae297d49f322218fec4f1dd027d95cfd111",
+  "prefixe_caches": "",
+  "racine_code": [
+    "confidentialite.html",
+    "fonts/manrope-variable.woff2",
+    "fonts/pacifico-400.woff2",
+    "fonts/spacegrotesk-variable.woff2",
+    "lib/jspdf.plugin.autotable.min.js",
+    "lib/jspdf.umd.min.js",
+    "lib/xlsx.full.min.js",
+    "lib/zxing.min.js"
+  ],
+  "ia_simulee": true,
+  "fichiers": [
+    "index.html",
+    "style.css",
+    "manifest.json",
+    "sw.js",
+    "capacites-ia.js",
+    "nutrition-v2.js",
+    "constants.js",
+    "state.js",
+    "supabase.js",
+    "screens.js",
+    "log.js",
+    "setup.js",
+    "tracking.js",
+    "coach.js",
+    "food-health.js",
+    "app.js"
+  ],
+  "banc_isolation": "sans objet (origine distincte)",
+  "banc_sw_fidele": "20 OK / 0 rouge",
+  "empreinte": "cbc6fdecd97ad4233731bee8513696fd6a1dc1a37364a288dac370b854322a52"
+}
