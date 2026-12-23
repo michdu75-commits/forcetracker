@@ -39288,6 +39288,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
   /* 🛠️ CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (Claude N°2, périmètre validé par Michel, relayé par N°1) : COR-01 à COR-07, un commit par correction, sur la base commune dc7b1066. Banc : tools/banc_cor_recette_1222.js · contrôle
      négatif : tools/mut_cor_recette_1222.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-COR22. */
   await require('./cor_recette_1222.js').ecran(t, b, PORT);
+  /* 📥 IMPORTS DE PROGRAMME (Claude N°1, 20/12/2026) — création fiable des exercices (B-IMPFIAB, ids IMPF-*) et fenêtre de décision (IMPD-*, spec N°3). Branchés le 23/12 pour la qualification du candidat ft-v1279.
+     Bancs : tools/banc_import_fiabilite.js · tools/banc_import_decision.js ; contrôles négatifs : tools/mut_import_fiabilite.py · tools/mut_import_decision.py. Hors répartition : joués par le processus 0. Identités NON calibrées. */
+  await require('./import_fiabilite.js').ecran(t, b, PORT);
+  await require('./import_decision.js').ecran(t, b, PORT);
   /* 🏋️ UX SÉANCE (session-B, 16/10/2026, cadrage validé par Michel) — l'écran Séance en deux états : avant (« Séance libre »,
      « Programme », contexte, types, autres options), pendant (en-tête « Séance en cours » dans la barre haute : chrono,
      séries de TRAVAIL faites / prévues, ⋯, « Terminer » qui demande s'il reste des séries) ; menu ⋯ ; bouton central (même
