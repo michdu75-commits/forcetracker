@@ -2,7 +2,7 @@
 require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTION (D-031-SÉCURITÉ-01 : tout nouveau banc se garde lui-même)
 /* PRÉPARATION DU CHANTIER CARDIO (GO de Michel du 20/12/2026 : « préparer le chantier cardio : visibilité du cardio pendant la séance, parcours des séances exclusivement cardio ou autres activités ») — TÉMOINS ÉCRITS AVANT TOUT CODE.
    ⛔ AUCUN correctif ici et AUCUN changement de comportement : ce banc MESURE l'état actuel (mesures réelles, 390 × 844) :
-     · « CIBLE » = rouge ATTENDU avant le code. Les cibles décrivent la PROPOSITION A de N°1 (maquette Drive Drive privé : une tuile « Cardio » + des repères toujours visibles) ;
+     · « CIBLE » = rouge ATTENDU avant le code. Les cibles décrivent la PROPOSITION A de N°1 (maquette Drive privé : une tuile « Cardio » + des repères toujours visibles) ;
        ⚠️ elles ne valent QUE si Michel retient A — avec B, les cibles T1/T2 changent de forme (une seule tuile « Cardio & activités ») et sont à réécrire AVANT le code (D-193, R15) ;
      · « GARDE » = vert avant ET après : ce que le chantier ne doit jamais défaire.
    Ce que ça NE COUVRE PAS : le doigt sur un vrai iPhone (clavier, défilement, zone sûre) — recette iPhone ; le calcul des calories (moteur gelé, C-KCAL) ; la durée totale (lot B6).
