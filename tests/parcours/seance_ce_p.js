@@ -379,7 +379,7 @@ async function ecran(t, b, PORT) {
     const prog = (...ex) => ({ name: 'Programme fictif D167', weeks: 4, startDate: '', days: [{ label: 'SÉANCE A', exercises: ex }] });
     const importer = async p => { Y.prog(p); return Y.pg.evaluate(async () => { S.premium = true; S.programmes = []; S.customExercises = []; S.exRestPref = {}; S.defRest = 130; S.sessions = []; persist();
       _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new'; await analyzeImportPhotos(); document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); document.getElementById('ov-import-prog').classList.add('open'); const el = document.getElementById('imp-preview'); return { texte: el ? el.innerText.replace(/\s+/g, ' ') : '', html: el ? el.innerHTML : '' }; }); };
-    const finir = () => Y.pg.evaluate(() => { finalImportProg(); const p = S.programmes[S.programmes.length - 1]; return JSON.parse(JSON.stringify(p)); });
+    const finir = () => Y.pg.evaluate(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); const p = S.programmes[S.programmes.length - 1]; return JSON.parse(JSON.stringify(p)); });
     const E01 = () => EXI('Échauffement - Zeta Fictif Pivotant', [8], [], '10 min tranquille', { setType: 'W' });
     const TRAV = () => EXI('Zeta Travail Fictif', [5, 5], [50, 50], 'RIR 2');
     // 1) sans réponse : exercice gardé, série gardée, rien en cardio
@@ -418,7 +418,7 @@ async function ecran(t, b, PORT) {
     const Y = await ouvrir();
     const EXI = (name, repsPerSet, kgPerSet, note, extra) => Object.assign({ name, sets: repsPerSet.length, reps: repsPerSet[0] || 0, repsPerSet: repsPerSet.slice(), specialSets: [], kg: 0, kgPerSet: kgPerSet.slice(), supersetGroup: '', setType: '', note: note || '' }, extra || {});
     const importer = async (p, custom) => { Y.prog(p); return Y.pg.evaluate(async (c) => { S.premium = true; S.programmes = []; S.customExercises = c || []; S.exRestPref = {}; S.defRest = 130; S.sessions = []; persist();
-      _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new'; await analyzeImportPhotos(); finalImportProg(); return JSON.parse(JSON.stringify(S.programmes[S.programmes.length - 1])); }, custom); };
+      _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new'; await analyzeImportPhotos(); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); return JSON.parse(JSON.stringify(S.programmes[S.programmes.length - 1])); }, custom); };
     for (const [nom, fam] of FAMILLES) {
       const ECH = EXI(nom + ' - échauffement', [12, 7, 4], [17, 34, null], 'Montée progressive', { setType: 'W', restPerSet: ['25 s', '50 s', '70 s'] });
       const TRV = EXI(nom, [6, 6], [57, 57], 'RIR 2. Contrôler la descente.', { restPerSet: ['170 s', '170 s'] });

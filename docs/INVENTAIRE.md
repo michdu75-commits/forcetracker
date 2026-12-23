@@ -1,7 +1,7 @@
 # 📒 Inventaire — ce qui existe dans Force Tracker
 
 > ⚙️ **FICHIER GÉNÉRÉ — ne pas éditer à la main.** Régénérer avec `python3 tools/inventaire.py`.
-> Généré depuis **le code** (version `ft-v1278`, dernier commit 2026-12-18).
+> Généré depuis **le code** (version `ft-v1279`, dernier commit 2026-12-21).
 >
 > **À quoi il sert** : répondre à *« est-ce que c'est déjà construit ? »*. Le journal des versions
 > (`CLAUDE.md`, `docs/JOURNAL-ARCHIVE.md`) répond à *« que s'est-il passé, quand, pourquoi ? »* —
@@ -18,10 +18,10 @@
 |---|---|---|
 | Écrans | 7 | 0 |
 | Lignes de menu | 17 | 3 |
-| Fenêtres (modales) | 67 | 16 |
+| Fenêtres (modales) | 69 | 18 |
 | Actions du serveur | 57 | 4 |
-| Fonctions JS | 681 | — |
-| Nouveautés annoncées | 75 | — |
+| Fonctions JS | 691 | — |
+| Nouveautés annoncées | 76 | — |
 
 ## 🖥️ Écrans
 
@@ -159,7 +159,9 @@ Chaque action = une capacité côté serveur (IA, sauvegarde, import, premium…
 | `ov-uni-help` | ❓ |
 | `ov-sess-detail` | ✅ |
 | `ov-autre` | ❓ |
+| `ov-cardio` | ❓ |
 | `ov-import-prog` | ✅ |
+| `ov-imp-inconnus` | ❓ |
 | `ov-import-meal` | ✅ |
 | `ov-add-food` | ✅ |
 | `ov-food-wall` | ✅ |
@@ -199,6 +201,7 @@ Ce qui a été **annoncé dans la pop-up « Quoi de neuf »** — donc censé ex
 
 | # | | Nouveauté |
 |---|---|---|
+| 82 | 🏃 | Cardio : une tuile, et deux accès en haut |
 | 81 | 🔄 | Les mises à jour te sont proposées |
 | 80 | ⚖️ | Nutrition : les grammes d’abord |
 | 79 | 💪 | « Échec » et « 0 », enfin séparés |

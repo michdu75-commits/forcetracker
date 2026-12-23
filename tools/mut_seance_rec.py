@@ -23,7 +23,7 @@ LO = 'log.js'
 MUT = [
     # ══ A — les charges suivent un changement de type, jamais une saisie ══
     ('M83 A le realignement n\'est plus APPELE par le changement de type (les charges restent decalees : 80 · 80 · 85)',
-     [(LO, "  _realignerCharges(ex,avant);\n  toast(", "  toast(")], 'GARDE'),
+     [(LO, "  _realignerCharges(ex,avant,si);\n  toast(", "  toast(")], 'GARDE'),
     ('M84 A une charge TAPEE qui tombe sur la meme valeur que l\'automatique n\'est plus protegee (la main de la personne n\'est plus lue)',
      [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||s.done)return;")], 'GARDE'),
     ('M85 A une serie deja FAITE est reecrite par le realignement',
@@ -78,11 +78,12 @@ MUT = [
      [(LO, "  _noterProvAjout(name,sets,pa);      // 10/12/2026 : la provenance, comme à l'ajout — le changement de type réaligne alors ces charges, et la carte dit d'où elles viennent\n", "")], 'GARDE'),
     ('M108 H le geste commun de provenance n\'ecrit plus rien (ni a l\'ajout, ni au remplacement)',
      [(LO, "  sets.forEach((s,i)=>{ if(pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,", "  sets.forEach((s,i)=>{ if(false&&pa[i]&&_kgConnu(s.kg)) _noterProv(s,'kg',rr.nature,")], 'GARDE'),
-    ('M109 H option B : une charge sans reference pour son nouveau role est EFFACEE par le recalage (la serie devenue echauffement perd son 14)',
-     [(LO, "    if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;", "    if(!n||!_kgConnu(n.kg)){ s.kg=null; return; } if(n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;")], 'GARDE'),
+    # 22/12 : le choix A de Michel a remplace l'option A du 10/12 (la charge automatique d'un echauffement sans reference est desormais VIDEE) : la mutation joue le sens inverse
+    ('M109 H choix A : le recalage ne VIDE plus la charge automatique d\'un echauffement sans reference (retour a l\'option A du 10/12 : la serie devenue echauffement garde son 14)',
+     [(LO, "    if(ech&&i===si&&!refEch){", "    if(false){")], 'GARDE'),
     ('M110 H la prescription du programme (40) peut etre reecrite par le recalage : la porte de nature ET la certitude de l\'alignement sont retirees ensemble (ex-M87, restee verte faute de scenario : H11 en est un)',
      [(LO, "    if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;", "    if(!p||p.val!==s.kg)return;"),
-      (LO, "    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;", "    if(!o||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;")], 'GARDE'),
+      (LO, "    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==_pdcDe(s)||!!o.vide!==!!s.vide)return;", "    if(!o||_pdcDe(o)!==_pdcDe(s)||!!o.vide!==!!s.vide)return;")], 'GARDE'),
     ('M111 H une charge TAPEE sur un exercice REMPLACE est reecrite (la main n\'est plus lue) — meme garde que M84, verifiee sur le chemin du remplacement',
      [(LO, "    if(!s||s.done||_saisiMain.has(s))return;", "    if(!s||s.done)return;")], 'GARDE'),
     # ══ I / J (11/12/2026) — « + serie » et les seances de Milo notent la provenance des charges que l'HISTORIQUE fournit (jamais celles de Milo) ══

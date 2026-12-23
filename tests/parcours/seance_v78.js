@@ -72,6 +72,12 @@ module.exports.ecran = async function (t, b, PORT) {
   const CARD = (di, ei) => `.prog-ex-card[data-di="${di}"][data-ei="${ei}"]`;
   const BTN = (di, ei, ch) => `${CARD(di, ei)} [data-ch="${ch}"]`;
   const nb = sel => pg.locator(sel).count();
+  /* ⭐ LOT T1 (21/12/2026, GO de Michel ; contre-lecture N°3) — A09 ÉTAIT FRAGILE, PAS L'APP. `_peSel` sélectionne tout de suite PUIS re-sélectionne au tour suivant (`setTimeout(0)`, pour l'iPhone qui replace le curseur à la levée du doigt) : une frappe
+     AUTOMATISÉE arrivée dans les ~0-2 ms du focus était sélectionnée puis écrasée (« 9 » puis « 0 » → « 0 ») ; mesuré en Chromium (40 essais par case : 3/40 à 0 ms, 7/40 à 1 ms, 4/40 à 2 ms, 0/40 dès 5 ms, 0/40 thread occupé) ; un doigt ou un clavier met bien plus longtemps.
+     On attend donc, après chaque focus, que la re-sélection différée ait EU LIEU : deux minuteries chaînées dans la page (l'ordre des minuteries, jamais un sommeil en ms). ⛔ Aucun libellé de témoin n'est modifié (l'identité d'un témoin est son libellé).
+     ⚠️ LIMITE ÉCRITE (défaut latent, non un défaut démontré) : « une automatisation qui tape < ~2 ms après le focus écrase la sélection ; non atteignable par un humain en Chromium ; WebKit non mesuré » — la couverture de la re-sélection différée est la ligne de RECETTE iPhone R-A09, pas ce banc :
+     retirer cette re-sélection survit à ce banc (survivant NON OBSERVABLE par le harnais, pas un mutant équivalent : le comportement change sur iPhone). Le témoin déterministe « focus puis frappe synchrone dans le même tour » (rouge sur le code actuel, donc NON activé) est décrit dans BUGS.md. */
+  const apresFocus = () => pg.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r, 0), 0)));
 
   // ═══ A. LA VALEUR SE SÉLECTIONNE TOUTE SEULE AU TOUCHER D'UN CHAMP — charge, répétitions, repos ═══
   await section('A', async () => {
@@ -81,7 +87,7 @@ module.exports.ecran = async function (t, b, PORT) {
     for (const ch of ['kg', 'reps', 'rest']) {
       await ouvrir(PROG());
       const v0 = await pg.inputValue(champ(ch));
-      await pg.focus(champ(ch)); await pg.keyboard.type('9');
+      await pg.focus(champ(ch)); await apresFocus(); await pg.keyboard.type('9');
       const v1 = await pg.inputValue(champ(ch));
       t('N2V78-A0' + ({ kg: 1, reps: 2, rest: 3 })[ch] + ' ⭐⭐ ' + ({ kg: 'la charge', reps: 'les répétitions', rest: 'le repos' })[ch] + ' : au toucher du champ (« ' + v0 + ' »), la valeur est SÉLECTIONNÉE — la frappe suivante la REMPLACE (« 9 », pas « ' + v0 + '9 » ni « 9' + v0 + ' »)',
         v0 === attendu[ch] && v1 === '9', js({ v0, v1 }));
@@ -89,25 +95,25 @@ module.exports.ecran = async function (t, b, PORT) {
     // le même geste fait par un VRAI toucher (souris : la levée du bouton ne doit pas défaire la sélection)
     for (const ch of ['kg', 'reps', 'rest']) {
       await ouvrir(PROG());
-      await pg.click(champ(ch)); await pg.keyboard.type('7');
+      await pg.click(champ(ch)); await apresFocus(); await pg.keyboard.type('7');
       const v = await pg.inputValue(champ(ch));
       t('N2V78-A0' + ({ kg: 4, reps: 5, rest: 6 })[ch] + ' ⭐ ' + ({ kg: 'charge', reps: 'répétitions', rest: 'repos' })[ch] + ' : un vrai toucher (appui puis levée) garde la sélection — la frappe donne « 7 »', v === '7', js({ v }));
     }
     // sélectionner n'écrit RIEN : tant qu'on n'a pas tapé, le programme est tel qu'avant
     await ouvrir(PROG()); const avant = await copie();
-    for (const ch of ['kg', 'reps', 'rest']) await pg.focus(champ(ch));
+    for (const ch of ['kg', 'reps', 'rest']) { await pg.focus(champ(ch)); await apresFocus(); }
     const apres = await copie();
     t('N2V78-A07 ⛔ le simple toucher des trois champs n\'écrit RIEN (le programme en cours d\'édition est identique, clé par clé : pas de retouche `ed` posée)', canon(avant) === canon(apres), '');
     // un champ vide se touche sans erreur, et la saisie y entre
     await ouvrir(PROG());
     await pg.evaluate(() => { const e = document.querySelector('.prog-ex-card[data-di="0"][data-ei="1"] .pe-row[data-si="0"] [data-ch="rest"]'); e.value = ''; });
-    await pg.focus(`${CARD(0, 1)} .pe-row[data-si="0"] [data-ch="rest"]`); await pg.keyboard.type('45');
+    await pg.focus(`${CARD(0, 1)} .pe-row[data-si="0"] [data-ch="rest"]`); await apresFocus(); await pg.keyboard.type('45');
     t('N2V78-A08 un champ VIDE se touche sans erreur et la saisie y entre (« 45 »)', (await pg.inputValue(`${CARD(0, 1)} .pe-row[data-si="0"] [data-ch="rest"]`)) === '45', '');
     // une valeur saisie après la sélection s'ENREGISTRE comme une saisie normale (les setters existants sont inchangés)
     await ouvrir(PROG());
-    await pg.focus(champ('kg')); await pg.keyboard.type('62.5'); await pg.keyboard.press('Tab');
-    await pg.focus(champ('reps')); await pg.keyboard.type('6'); await pg.keyboard.press('Tab');
-    await pg.focus(champ('rest')); await pg.keyboard.type('90'); await pg.keyboard.press('Tab');
+    await pg.focus(champ('kg')); await apresFocus(); await pg.keyboard.type('62.5'); await pg.keyboard.press('Tab');
+    await pg.focus(champ('reps')); await apresFocus(); await pg.keyboard.type('6'); await pg.keyboard.press('Tab');
+    await pg.focus(champ('rest')); await apresFocus(); await pg.keyboard.type('90'); await pg.keyboard.press('Tab');
     await enregistrer(); const p = await prog(); const s = exs(p)[0].sets[1];
     t('N2V78-A09 ⭐ ce qui est tapé après la sélection s\'ENREGISTRE (62,5 kg · 6 reps · 90 s) et les identités de la série restent (`sid` s12)', s.kg === 62.5 && s.reps === 6 && s.rest === 90 && s.sid === 's12', js(s));
     t('N2V78-A10 0 erreur de page pendant toute la section', errs.length === 0, errs.join(' | ').slice(0, 300));

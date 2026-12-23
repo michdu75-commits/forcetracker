@@ -237,8 +237,10 @@ html #root.on-log.seance-on:not(.on-home) .screens{margin-top:0;}   /* ⚠️ `:
 #rest-suite .rs-l1{font-size:12px;line-height:1.3;color:var(--t2);}
 #rest-suite .rs-l1 b{color:var(--t1);}
 #rest-suite .rs-l2{font-size:11px;line-height:1.3;color:var(--t3);}
-#rest-bar #rest-suite .rs-add{margin-top:5px;height:38px;min-width:0;padding:0 14px;font-size:13px;}
+#rest-bar #rest-suite .rs-add{margin-top:5px;height:44px;min-width:0;padding:0 14px;font-size:13px;}   /* B5 · S3B (20/12/2026) : 44 px, le minimum tactile d'iOS (38 avant) — le dock grandit vers le HAUT (ancré en bas), le bouton central « + » ne bouge pas (règle d'or n°9, mesuré par `B-B5E FAB`) */
 #rest-label:empty{display:none;}          /* ligne label masquée quand vide → gagne ~15px de hauteur */
+#rest-fin{font-size:13px;font-weight:800;letter-spacing:.05em;color:var(--sea);text-align:center;margin-top:3px;}   /* COR-06 : « PLUS DE SÉRIE PRÉVUE » */
+#rest-fin:empty{display:none;}
 #rest-over{font-size:11px;color:var(--gold);line-height:1.3;}
 #rest-over:empty{display:none;}
 #rest-consigne{font-size:11px;color:var(--gold);line-height:1.3;display:none;}   /* IMPORT-IA-FIDELITE-01 : consigne de repos écrite (plage) */
@@ -312,6 +314,25 @@ html #root.on-log.seance-on:not(.on-home) .screens{margin-top:0;}   /* ⚠️ `:
 .rbtn.rp-active{background:var(--red);color:#fff;border-color:var(--red);}
 .imp-dot{width:8px;height:8px;border-radius:4px;background:var(--sep);transition:all .3s;}
 .imp-dot.active{width:24px;background:var(--red);}
+/* 🪟 Fenêtre de décision des exercices non reconnus (import de programme) */
+.imp-fen-ex{background:var(--bg3);border:1.5px solid var(--sep);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.imp-fen-ex.ok{border-color:rgba(52,199,89,.55);}
+.imp-fen-nm{font-weight:800;font-size:15px;color:var(--t1);}
+.imp-fen-ln{font-size:12px;color:var(--t2);line-height:1.4;}
+.imp-fen-res{font-size:13px;font-weight:700;color:var(--t1);}
+.imp-fen-opt{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;padding:10px 12px;color:var(--t1);font-family:var(--font);font-size:13px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.imp-fen-opt b{display:block;font-size:13.5px;}
+.imp-fen-opt small{display:block;font-size:11.5px;color:var(--t2);margin-top:2px;line-height:1.35;}
+.imp-fen-dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:2px solid var(--t3);margin-top:2px;}
+.imp-fen-chg{justify-content:center;font-weight:700;}
+.imp-fen-sug{background:transparent;border:1px dashed var(--sep);border-radius:10px;padding:8px 10px;color:var(--t1);font-family:var(--font);font-size:12.5px;cursor:pointer;text-align:left;touch-action:manipulation;}
+.imp-fen-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.imp-fen-chip{border:1px solid var(--sep);background:var(--bg2);color:var(--t2);border-radius:14px;padding:6px 10px;font-size:12px;font-family:var(--font);cursor:pointer;touch-action:manipulation;}
+.imp-fen-chip.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;}
+.imp-fen-chip.s{border-color:var(--red);color:var(--t1);font-weight:700;}
+.imp-fen-prog{height:4px;border-radius:2px;background:var(--sep);margin-bottom:6px;overflow:hidden;}
+.imp-fen-prog i{display:block;height:100%;background:var(--red);}
+.a-completer-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:700;background:rgba(255,149,0,.18);color:var(--gold,#ff9500);vertical-align:middle;}
 /* ANIMATIONS + INTERACTIONS */
 @keyframes ftRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .ft-rise{animation:ftRise .6s cubic-bezier(.22,.61,.36,1) both}
@@ -844,6 +865,19 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
 .kgm-b{flex:1;min-width:0;height:36px;padding:0 4px;border:1px solid var(--sep);border-radius:9px;background:var(--bg3);color:var(--t2);font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .kgm-b.on{border-color:var(--sea);color:var(--t1);background:var(--sea-a);}
 .sinp.sinp-pdc{border-style:dashed;border-color:var(--sea);font-size:12px;padding-left:1px;padding-right:1px;}
+/* 🔎 B5 · Z1 (20/12/2026) — 16 px QUAND LE CHAMP A LE FOCUS, 12 px AU REPOS. Sous 16 px, iOS agrandit la page à l'ouverture du clavier (hypothèse documentée D-174 : à confirmer à la recette iPhone). Un 16 px PERMANENT ne tient
+   pas : « PDC+10 » mesure 61 px à 16 px pour 52 px de champ (46 px à 12 px). Pendant la saisie la valeur est sélectionnée puis REMPLACÉE par ce qu'on tape (court) : le texte long n'a plus à tenir. ⛔ Le zoom n'est jamais désactivé. */
+.sinp.sinp-pdc:focus{font-size:16px;}
+/* 🔎 COR-04 (recette iPhone du 22/12/2026, T9) — LE MONTANT DU POIDS DU CORPS EST INTÉGRALEMENT VISIBLE, PENDANT ET APRÈS LA SAISIE. Mesuré : à 16 px (focus), « PDC+10 » 61 px, « PDC−20 » 63 px, « PDC+12.5 » 74 px pour 50 px de champ : sur iPhone le clavier fermé laisse souvent le focus, donc
+   le 16 px, donc « PDC+ » sans le nombre ; « PDC+12.5 » débordait déjà à 12 px (56 px) en production. ⛔ On NE réduit PAS le texte (le 16 px au focus protège du zoom iOS, B5-Z1) : on ÉLARGIT la colonne KG, pour les seuls exercices au poids du corps (`.ex-pdc`, posé par `renderEx`).
+   ↪️ 22/12, contre-lecture de N°3 (R30, la 1ʳᵉ version — tout sur une ligne, colonne KG de 86 px — écrasait « Précédent » SUR le champ REPS, 41 px à 390 px) : sur une seule ligne les trois exigences ne tiennent pas (à 320 px il reste 24 px à « Précédent » même SANS élargir). « Précédent » passe donc SUR UNE DEUXIÈME LIGNE, sous les champs
+   (les colonnes Type · REPS · KG · 1RM · ✓ restent, 1RM garde la sienne : D-085 G ; « Précédent » n'est jamais rogné : D-086 ②). Les autres exercices gardent leur ligne unique. Valeur stockée et texte : inchangés. */
+#s-log .ex-pdc .sets-hdr,#s-log .ex-pdc .set-row{grid-template-columns:14px 36px minmax(0,1fr) minmax(88px,1.4fr) 38px 44px;row-gap:2px;}
+#s-log .ex-pdc .sets-hdr > .sprev-hw,#s-log .ex-pdc .set-row > .sprev,#s-log .ex-pdc .ds-lbl{grid-row:2;grid-column:3 / -1;justify-self:start;text-align:left;min-width:64px;}
+#s-log .ex-pdc .ds-lbl + *{grid-column:3;}   /* dropset au poids du corps : le libellé du palier va sur la 2ᵉ ligne, les répétitions gardent leur colonne */
+/* 🔎 COR-04 « GRANDS CARACTÈRES » (champs à 19 px, contre-lecture de N°3) : à 320-360 px « PDC+12.5 » demande 88 px et « PDC−112.5 » 96 px pour 82 disponibles. La colonne KG s'élargit (102 px) et les gouttières se resserrent, pour les exercices au poids du corps de ce mode SEULEMENT (les champs gardent leurs 19 px). */
+#root.a11y-lv #s-log .ex-pdc .sets-hdr,#root.a11y-lv #s-log .ex-pdc .set-row{grid-template-columns:14px 36px minmax(0,1fr) minmax(102px,1.4fr) 38px 44px;column-gap:2px;padding-left:2px;padding-right:2px;}
+#root.a11y-lv #s-log .ex-pdc .set-row .sinp{padding-left:1px;padding-right:1px;}   /* « 100 » répétitions à 19 px tient dans la colonne REPS (~42 px à 320) */
 .reps-nr-hint{font-size:11px;line-height:1.35;color:var(--gold);padding:4px 12px 2px;}
 input.reps-nr{border-style:dashed !important;border-color:var(--gold) !important;}
 input.reps-nr::placeholder{color:var(--t3);}
@@ -906,6 +940,15 @@ input.reps-nr::placeholder{color:var(--t3);}
 .log-chip-date .log-chip-chev{width:14px;height:14px;stroke:var(--t3);}
 #root.light-mode #log-hdr{background:rgba(231,232,236,.96)!important;}
 .log-avant{display:flex;flex-direction:column;gap:12px;}
+/* 🏃 LA BARRE « CARDIO AVANT / APRÈS » (GO 20/12/2026, maquette A ajustée) : collée sous l'en-tête de séance (celui-ci est dans la barre haute, hors du défilement : le haut de `#s-log` est SOUS lui).
+   Cibles tactiles ≥ 44 px. Vide = `display:none` : avant la séance elle ne prend aucune place (R24). Aucune donnée, aucune clé : un affichage. */
+#log-cardio-bar{display:none;}
+#log-cardio-bar.on{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:0;z-index:25;padding:6px 2px 8px;background:var(--bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}
+#log-cardio-bar.on.solo{grid-template-columns:1fr;}
+.cb-btn{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 8px;border-radius:12px;border:1px dashed rgba(91,168,255,.6);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:13px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.cb-btn small{font-size:11px;font-weight:600;color:var(--t2);}
+.cb-btn.f{border-style:solid;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1);color:var(--green);}
+.cb-btn.f small{color:var(--t2);}
 .la-go{position:relative;display:flex;flex-direction:column;gap:10px;}
 .la-glow{position:absolute;left:-14px;right:-14px;top:-46px;height:170px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,106,115,.16),rgba(255,106,115,0));pointer-events:none;}
 .la-cta1{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:12px 18px 12px 12px;border:none;border-radius:18px;background:linear-gradient(135deg,#FF6A73 0%,#EF3E57 100%);color:#fff;font-family:var(--font);text-align:left;cursor:pointer;box-shadow:0 14px 30px -12px rgba(239,62,87,.8),inset 0 1px 0 rgba(255,255,255,.25);touch-action:manipulation;-webkit-tap-highlight-color:transparent;}

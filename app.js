@@ -191,6 +191,8 @@ function _kcalAvecSaisie(s){
 }
 /* L'éditeur de calories, UN SEUL pour les trois endroits (séance en cours, détail d'une séance, formulaire d'activité) — R2.
    o.k = `kcalBloc(...)` ou son équivalent d'affichage ; o.onSaisie = code d'un champ (`this.value`) ; o.onRetour = code du bouton « revenir ». */
+/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3) — la durée du cardio (feuille, détail d'historique) et la valeur de la montre (ce champ, partagé par la feuille, le détail d'historique et « Autre activité ») se SÉLECTIONNENT au toucher, comme les charges :
+   le même geste, `_peSel` (log.js), jamais une seconde copie (R2). Il n'ÉCRIT rien (seuls les `oninput` / `onchange` existants écrivent) et ne se rejoue pas à chaque chiffre (« 4 » puis « 5 » = « 45 », A09). */
 function _kcalEditeurHtml(o){
   const k=o&&o.k; if(!k||!(k.estimee>0||k.remplacee))return '';
   const man=(k.manuelle!=null)?k.manuelle:'';
@@ -201,7 +203,7 @@ function _kcalEditeurHtml(o){
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
       <span style="font-size:11.5px;color:var(--t2);flex:1;line-height:1.3;">Calories de ta montre <span style="color:var(--t3);">(activité seule, sans le repos)</span></span>
-      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onfocus="_peSel(this)" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
       <span style="font-size:11.5px;color:var(--t3);">kcal</span>
     </div>
     ${k.remplacee?`<button type="button" class="btn btn-bg2" style="margin-top:6px;padding:5px 10px;font-size:11.5px;" onclick="${o.onRetour}">↩︎ Revenir à l'estimation</button>`:''}
@@ -466,6 +468,12 @@ function _cardioResume(){
   if(!bout.length)return 'optionnel';
   return bout.join(' · ')+` · ~${calcCardioKcalTotal()}kcal`;
 }
+/* Le résumé d'un cardio SEUL (feuille de la tuile « Cardio ») : sans les mots « avant / après » — il n'y a pas de musculation, ces mots seraient faux ici (R14). `_cardioResume` garde les deux moments pour une séance de musculation. */
+function _cardioResumeSeul(){
+  const c=S.wkt&&((S.wkt.cardio&&S.wkt.cardio.duration)?S.wkt.cardio:S.wkt.cardioAvant);
+  if(!c||!c.duration)return 'séance cardio seule';
+  return c.duration+' min · ~'+calcCardioKcalTotal()+' kcal';
+}
 // « Y a-t-il un cardio saisi ? » — UNE seule définition, lue par le rendu ET par la mise à jour
 // en direct (R2 : deux endroits qui répondent à la même question finissent par diverger).
 // ⚠️ Couvre les DEUX moments (avant + après) : le total suffit, ne pas regarder un seul objet.
@@ -477,36 +485,100 @@ function _updateCardioSummary(){
   const el=document.getElementById('cardio-summary');
   const oui=_aUnCardio();
   if(el){
-    el.textContent=_cardioResume();
+    el.textContent=_cardioSeul?_cardioResumeSeul():(oui?_cardioResume():'pendant la séance');
     el.style.color=oui?'var(--green)':'var(--t3)';
   }
-  // Bouton « Enregistrer le cardio » : visible dès qu'une durée est saisie (sans re-render → focus gardé)
-  // ⚠️ ft-v785 — ici on lisait `c.duration`, une variable qui n'existe PAS dans cette fonction
-  // (reste d'un remaniement, ft-v670). Chaque chiffre tapé dans la durée levait donc une erreur,
-  // qui interrompait la suite de setCardioField() : `renderLogFinish()` n'était jamais appelé, et
-  // le bouton « terminer la séance » n'apparaissait pas alors que le cardio seul suffit à valider.
-  // Silencieux à l'écran, visible seulement dans le journal d'erreurs de l'Admin.
+  _cardioMajKcal();   // COR-02 : le badge et « Estimation FT / Retenu » suivent la durée tapée (zones hors du champ de durée : son focus est gardé)
+  _renderBarreCardio();   // la barre (hors de la feuille : aucun risque pour le focus de la durée) montre la durée saisie en direct
+  // Le bouton de la feuille est TOUJOURS visible (jamais sous le pli) ; en cardio seul il s'éteint (opacité) tant qu'aucune durée n'est saisie — sans re-render → focus gardé.
+  // ⚠️ ft-v785 — ici on lisait `c.duration`, une variable qui n'existe PAS dans cette fonction : chaque chiffre tapé levait une erreur qui interrompait la suite de setCardioField()
+  // (`renderLogFinish()` jamais appelé). Ne rien lire ici qui ne soit pas défini dans la fonction.
   const btn=document.getElementById('cardio-save-btn');
-  if(btn)btn.style.display=oui?'block':'none';
+  if(btn)btn.style.opacity=(_cardioSeul&&!oui)?'.5':'1';
 }
-let _cardioOpen=false;
-function toggleCardio(){_cardioOpen=!_cardioOpen;renderCardioBlock();}
+/* 🏃 CARDIO — PROPOSITION A (GO de Michel, 20/12/2026) : UN SEUL MOTEUR, TROIS ENTRÉES.
+   La tuile « Cardio » (une séance exclusivement cardio), « ＋ Cardio avant » et « ＋ Cardio après » (la barre collée en haut d'une séance de musculation) ouvrent la MÊME feuille (`#ov-cardio`), rendue par la
+   MÊME fonction (`renderCardioBlock`) et écrite par les MÊMES fonctions (`setCardioField`, `setCardioKcalMan`) ; la séance s'enregistre par LA porte de fin (`terminerSeance` → `finishWorkout`). Rien n'est dupliqué.
+   ⛔ L'ÉTAT D'AFFICHAGE (`_cardioOpen`, `_cardioMoment`, `_cardioSeul`) N'EST JAMAIS STOCKÉ : après une fermeture de l'app la feuille ne rouvre pas d'office (R24) — le cardio saisi, lui, est dans `S.wkt` (zéro perte, règle d'or n°3).
+   ⛔ RETRAITS VOULUS (R30, décisions de Michel du 20/12) : la rangée « Cardio · optionnel » du bas de l'écran (un seul accès par moment) et « ✓ C'est noté » (il ne faisait que replier : « un seul bouton d'enregistrement »).
+   ⛔ LE CALCUL DES DURÉES TOTALES N'EST PAS TOUCHÉ (arbitrage B6 en attente) : ce lot ne lit ni n'écrit `_dureeTotaleMin`. */
+let _cardioOpen=false, _cardioMoment='apres', _cardioSeul=false;
+function _cardioMusc(){ return !!(S.wkt&&S.wkt.exs&&S.wkt.exs.length); }
+function openCardioSheet(moment,seul){
+  if(!S.wkt)S.wkt={date:today(),exs:[]};
+  _cardioMoment=(moment==='avant')?'avant':'apres'; _cardioSeul=!!seul; _cardioOpen=true;
+  renderCardioBlock();
+}
+function openCardioSeul(){ openCardioSheet('apres',true); }   // la tuile « Cardio » : un cardio SEUL s'écrit dans le champ historique `cardio` (= « après »), sans le mot « avant / après » à l'écran
+/* Fermer n'écrit RIEN (R15 : tous les chemins de fermeture passent ici — fond, ✕, bouton). Une valeur de montre tapée à l'instant est lue d'abord ; invalide → la feuille reste ouverte et le dit. */
+function closeCardioSheet(){
+  if(_cardioOpen&&typeof kcalValiderChampsEnAttente==='function'&&!kcalValiderChampsEnAttente('#log-cardio'))return false;
+  _cardioOpen=false; _cardioSeul=false; persist();
+  renderCardioBlock();
+  if(typeof renderLogFinish==='function')renderLogFinish();
+  return true;
+}
+/* LE bouton de la feuille. Cardio seul : il ENREGISTRE (même porte que le « Terminer » du haut). Dans une séance de musculation : il range le cardio dans la séance (« Valider ») — il ne la termine pas. */
+function validerCardioSheet(){
+  if(!kcalValiderChampsEnAttente('#log-cardio'))return;
+  const seul=_cardioSeul;
+  if(seul&&!_aUnCardio()){toast('Entre une durée de cardio','info');return;}
+  _cardioOpen=false; _cardioSeul=false; persist();
+  renderCardioBlock();
+  if(typeof renderLogFinish==='function')renderLogFinish();
+  if(seul&&typeof terminerSeance==='function')terminerSeance();
+}
+/* La barre « avant / après » : un seul auteur. Visible seulement pendant une séance de MUSCULATION (≥ 1 exercice) ; pour un cardio seul déjà noté, UNE carte qui rouvre la feuille ; sinon vide (R24). */
+function _renderBarreCardio(){
+  const bar=document.getElementById('log-cardio-bar'); if(!bar)return;
+  const note=(typeof _cardioNoteMin==='function')?_cardioNoteMin():0;
+  if(!S.wkt||(!_cardioMusc()&&!(note>0))){ bar.className=''; bar.innerHTML=''; return; }
+  const txt=c=>(CARDIO_LABELS[c.type||'elliptique']||c.type)+' '+c.duration+' min';
+  const blk=k=>{ const c=S.wkt[k]; return (c&&+c.duration>0)?c:null; };
+  if(!_cardioMusc()){
+    const m=blk('cardio')?'apres':'avant', c=blk('cardio')||blk('cardioAvant');
+    bar.className='on solo';
+    bar.innerHTML=`<button type="button" class="cb-btn f" data-cardio-m="seul" onclick="openCardioSheet('${m}',true)">🏃 Cardio · ${txt(c)}<small>Modifier</small></button>`;
+    return;
+  }
+  const un=(m,emo,nom,c)=>`<button type="button" class="cb-btn${c?' f':''}" data-cardio-m="${m}" onclick="openCardioSheet('${m}')">${c?emo+' '+nom+'<small>'+txt(c)+'</small>':'＋ Cardio '+(m==='avant'?'avant':'après')}</button>`;
+  bar.className='on';
+  bar.innerHTML=un('avant','🔥','Avant',blk('cardioAvant'))+un('apres','🧊','Après',blk('cardio'));
+}
+/* 🏃 COR-02 (recette iPhone du 22/12/2026, T1-A2 — parcours de Michel : tapis, modéré, 20 min, « Modifier », 25 min → 183 kcal dans le résumé, 147 dans « Estimation FT / Retenu ») — LES DEUX ZONES DE CALORIES DE LA FEUILLE (le badge « ~N kcal » du titre et l'éditeur
+   « Estimation FT · Retenu · calories de la montre ») ont UN SEUL AUTEUR, `_cardioKcalVues`, appelé par le rendu complet ET par la mise à jour en direct de la durée. Avant : la durée tapée ne rafraîchissait que le résumé (pour garder le focus de son champ, qui est DANS la
+   feuille), donc l'estimation figée à 20 min restait affichée à côté d'un résumé à 25 min. Ces deux zones sont hors du champ de durée : les remplacer ne détruit pas son focus. ⛔ Rien n'est recalculé ici : on LIT `kcalBloc`, le même moteur que le résumé et l'enregistrement. */
+function _cardioKcalVues(c,moment){
+  const kb=kcalBloc(c&&+c.duration>0?c:null), k=kb.retenue;
+  return{
+    badge:(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:'',
+    editeur:(c&&+c.duration>0)?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''
+  };
+}
+function _cardioMajKcal(){
+  const b=document.getElementById('cardio-kcal-badge'), e=document.getElementById('cardio-kcal-ed');
+  if(!b||!e||!S.wkt)return;
+  const v=_cardioKcalVues(_cardioObj(_cardioMoment,false),_cardioMoment);
+  b.innerHTML=v.badge; e.innerHTML=v.editeur;
+}
 function renderCardioBlock(){
-  const el=document.getElementById('log-cardio');if(!el)return;
-  if(!S.wkt){el.innerHTML='';return;}
+  _renderBarreCardio();
+  const ov=document.getElementById('ov-cardio'), el=document.getElementById('log-cardio');
+  if(ov)ov.classList.toggle('open',!!(_cardioOpen&&S.wkt));
+  if(!el)return;
+  if(!S.wkt||!_cardioOpen){el.innerHTML='';return;}
   const types=Object.keys(CARDIO_LABELS);
   // Un sous-bloc par MOMENT. L'échauffement est présenté en premier parce que c'est l'ordre
   // dans lequel ça se passe — et son libellé dit à quoi il sert, pour ne pas le confondre
   // avec le cardio de fin de séance.
   const volet=(moment,titre,aide)=>{
     const c=_cardioObj(moment,false)||{type:'elliptique',intensity:'modere',duration:0};
-    const kb=kcalBloc(c.duration?c:null);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation
-    const k=kb.retenue;
+    const vues=_cardioKcalVues(c,moment);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation (COR-02 : un seul auteur de ces deux zones, rendu ET mise à jour en direct)
     return `<div style="margin-top:10px;">
       <div style="display:flex;align-items:baseline;gap:7px;margin-bottom:6px;">
         <span style="font-size:12.5px;font-weight:700;color:var(--t1);">${titre}</span>
         <span style="font-size:11px;color:var(--t3);flex:1;">${aide}</span>
-        ${(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:''}
+        <span id="cardio-kcal-badge" style="display:contents;">${vues.badge}</span>
       </div>
       <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
         ${types.map(t=>`<button onclick="setCardioField('type','${t}','${moment}')" style="flex-shrink:0;padding:5px 11px;border-radius:20px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.type===t?'var(--red)':'var(--bg2)'};color:${c.type===t?'#fff':'var(--t2)'};">${CARDIO_LABELS[t]}</button>`).join('')}
@@ -515,27 +587,25 @@ function renderCardioBlock(){
         ${['leger','modere','intense'].map(iv=>{const lbl=CARDIO_INTENSITES[iv];return`<button onclick="setCardioField('intensity','${iv}','${moment}')" style="flex:1;padding:6px 0;border-radius:8px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.intensity===iv?'var(--red)':'var(--bg2)'};color:${c.intensity===iv?'#fff':'var(--t2)'};">${lbl}</button>`;}).join('')}
         <div style="display:flex;align-items:center;gap:6px;margin-left:6px;">
           <label style="font-size:12px;color:var(--t2);white-space:nowrap;">Durée</label>
-          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" onfocus="_peSel(this)" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
           <span style="font-size:12px;color:var(--t3);">min</span>
         </div>
       </div>
-      ${c.duration?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''}
+      <div id="cardio-kcal-ed">${vues.editeur}</div>
     </div>`;
   };
-  const aUnCardio=_aUnCardio();   // même définition que la mise à jour en direct (R2)
-  el.innerHTML=`<div style="background:var(--bg2);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);">
-  <div onclick="toggleCardio()" style="display:flex;align-items:center;gap:13px;padding:12px 16px;cursor:pointer;touch-action:manipulation;">
-    <div class="home-row-ic" style="background:rgba(255,138,114,.12);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M10 12L8 20"/><path d="M10 12L13 17L16 12"/><path d="M6 12L8 10L12 12L16 10L18 12"/></svg></div>
-    <span class="home-row-ttl" style="flex:1;">Cardio</span>
-    <span id="cardio-summary" style="font-size:12px;color:${aUnCardio?'var(--green)':'var(--t3)'};">${_cardioResume()}</span>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--t3);transition:transform .2s;transform:rotate(${_cardioOpen?-90:0}deg);flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
+  const m=_cardioMoment, seul=_cardioSeul;
+  const titre=seul?'🏃 Cardio':(m==='avant'?'🔥 Cardio avant':'🧊 Cardio après'), aide=seul?'séance cardio seule':'pendant la séance';
+  const oui=_aUnCardio();   // même définition que la mise à jour en direct (R2)
+  const label=seul?((typeof _labelFinSeance==='function')?_labelFinSeance():'🏁 Enregistrer le cardio'):'Valider';
+  /* UN SEUL moment à l'écran (celui de l'accès touché), UN SEUL bouton. Cardio seul : le mot « avant / après » ne s'affiche pas (il n'y a pas de musculation). */
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;">
+    <b style="font-size:17px;flex:1;">${titre}</b>
+    <span id="cardio-summary" style="font-size:11.5px;color:${oui?'var(--green)':'var(--t3)'};">${seul?_cardioResumeSeul():(oui?_cardioResume():aide)}</span>
+    <button type="button" onclick="closeCardioSheet()" aria-label="Fermer sans enregistrer" style="width:44px;height:44px;border-radius:12px;border:none;background:var(--bg3);color:var(--t2);font-size:18px;cursor:pointer;touch-action:manipulation;">✕</button>
   </div>
-  ${_cardioOpen?`<div style="padding:0 12px 12px;border-top:1px solid var(--sep);padding-top:4px;">
-    ${volet('avant','🔥 Avant la séance','échauffement')}
-    ${volet('apres','🧊 Après la séance','cardio de fin')}
-    <button id="cardio-save-btn" class="btn ft-press" onclick="saveCardioEntry()" style="width:100%;margin-top:12px;padding:10px;font-size:14px;background:var(--bg3);color:var(--t1);border:1px solid var(--sep);display:${aUnCardio?'block':'none'};">✓ C'est noté</button>
-  </div>`:''}
-</div>`;
+  ${volet(m,'','')}
+  <button id="cardio-save-btn" class="btn btn-red ft-press" onclick="validerCardioSheet()" style="width:100%;margin-top:14px;padding:13px;font-size:15px;font-weight:700;opacity:${(seul&&!oui)?'.5':'1'};">${label}</button>`;
 }
 /* ⛔⛔ CE BOUTON DISAIT « ENREGISTRER » ET N'ENREGISTRAIT RIEN (corrigé le 04/09/2026).
    Michel, deux retours le même jour : *« j'ai fait 45 min de tapis et ma récup n'a pas bougé »*
@@ -546,14 +616,9 @@ function renderCardioBlock(){
    un seul enregistre.* Rien dans l'app ne permettait de les distinguer.
    👉 Celui-ci dit maintenant ce qu'il fait (**noter**) et NOMME le geste qui reste — en lisant le
    vrai libellé du bouton du bas (`_labelFinSeance`, R2) plutôt qu'en le recopiant. */
-function saveCardioEntry(){
-  if(!kcalValiderChampsEnAttente('#log-cardio'))return;   // une valeur de montre tapée à l'instant est lue avant de replier le bloc
-  if(!S.wkt||!_aUnCardio()){toast('Entre une durée de cardio','info');return;}
-  _cardioOpen=false;persist();renderCardioBlock();
-  if(typeof renderLogFinish==='function')renderLogFinish();
-  const btn=(typeof _labelFinSeance==='function')?_labelFinSeance():'🏁 Enregistrer le cardio';
-  toast('Cardio noté — appuie sur « '+btn+' » en bas pour l\'enregistrer','info');
-}
+/* ↪️ CARDIO A (20/12/2026, R30) : `saveCardioEntry` est RETIRÉ, exprès. Le geste « ✓ C'est noté » (replier + un message qui renvoyait vers un autre bouton, tout en bas) n'existe plus : la feuille porte
+   UN bouton, `validerCardioSheet` (ci-dessus), qui enregistre pour de vrai (cardio seul) ou range le cardio dans la séance (musculation). Les deux retours de Michel du 04/09 (« ma récup n'a pas bougé ») ne
+   peuvent plus se produire : il n'y a plus de bouton qui dise « enregistrer » sans enregistrer. */
 
 // ─── CALORIES BRÛLÉES ─────────────────────────────────────────
 const MET_LOWER = 6.5;  // Squat, Deadlift, Hip Thrust, Leg Press
@@ -10340,7 +10405,8 @@ const APP_GUIDE_SLIDES=[
      non. *Montrer l'un des deux ferait chercher un bouton qui ne s'appelle pas comme ça.*
      ⛔ Elle ne répète pas la pop-up : celle-ci ANNONCE que le bouton a changé ; la diapo dit
      ce qu'une séance de cardio seul VAUT dans l'app, ce qu'aucune autre surface ne dit (R25). */
-  {icon:'🏃', t:'Un cardio seul est une vraie séance', cap:'Tu peux ouvrir une séance et ne faire <b>que</b> du cardio — 45 min de tapis, rien d\'autre. Elle compte : elle a sa <b>durée</b>, ses <b>calories</b>, elle apparaît dans ton <b>calendrier</b> et <b>Milo la voit</b>.<br><br>⭐ <b>Deux boutons, un seul enregistre.</b> Dans le bloc Cardio, « ✓ C\'est noté » range ta saisie et replie le bloc. C\'est le <b>gros bouton bleu du bas</b> (le même que « Terminer » en haut) qui inscrit la séance dans ton historique — un seul bouton enregistre, et c\'est toujours celui-là.<br><br>💡 Tant qu\'une séance attend d\'être enregistrée, l\'Accueil te le dit : le bouton affiche <b>« ↩ Reprendre la séance »</b> au lieu de « Commencer une séance ».'},
+  /* ↪️ 20/12/2026 (proposition A, R30) : le « bloc Cardio » du bas et « ✓ C'est noté » n'existent plus ; la diapo décrit la tuile « Cardio » et la barre collée en haut. */
+  {icon:'🏃', t:'Un cardio seul est une vraie séance', cap:'Tu peux ne faire <b>que</b> du cardio — 45 min de tapis, rien d\'autre : touche la tuile <b>« Cardio »</b> de l\'écran Séance, choisis l\'activité, tape la durée, puis <b>« 🏁 Enregistrer le cardio »</b>. Elle compte : elle a sa <b>durée</b>, ses <b>calories</b>, elle apparaît dans ton <b>calendrier</b> et <b>Milo la voit</b>.<br><br>⭐ <b>Pendant une séance de muscu</b>, <b>« ＋ Cardio avant »</b> et <b>« ＋ Cardio après »</b> restent collés <b>en haut</b> de l\'écran, même quand tu défiles. Un toucher, on remplit, « Valider » : le cardio est rangé dans ta séance, que « Terminer » inscrit ensuite dans ton historique.<br><br>💡 Tant qu\'une séance attend d\'être enregistrée, l\'Accueil te le dit : le bouton affiche <b>« ↩ Reprendre la séance »</b> au lieu de « Commencer une séance ».'},
   /* 📉 DIAPO DU GUIDE (règle d'or #11, point 5), et **SANS IMAGE exprès** — pour deux raisons
      distinctes, et les deux comptent :
      ① une capture de la carte du jour montrerait des **grammes qui ne sont pas ceux du
@@ -10376,7 +10442,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/profil.jpg',     tap:[.5,.60],   t:'Remplis bien ton profil ⭐', cap:'<b>Le plus important !</b> Plus ton profil est complet, plus <b>Milo, ton coach IA</b>, est précis et personnalisé (récup et calories aussi). Un <b>% de remplissage</b> t\'aide à ne rien oublier.'},
   /* 🏋️ UX SÉANCE (16/10/2026) — capture refaite : l'en-tête « Séance en cours » remplace la barre du logo pendant la séance,
      et le doigt montre la coche de la série EN COURS (celle que l'écran met en avant). Profil de démonstration fictif. */
-  {img:'guide/seance.jpg',     tap:[.895,.48],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
+  {img:'guide/seance.jpg',     tap:[.895,.56],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
   {icon:'⏳', t:'Ton repos est un MAXIMUM ⏳', cap:'Le temps de repos n\'est pas un compte à rebours qu\'il faut attendre : c\'est une <b>borne à ne pas dépasser</b>. <b>Tu peux repartir avant, c\'est permis</b> — c\'est ainsi que les coachs écrivent leurs programmes (« repos maximum : 1 à 2 min »). Le chrono ne s\'arrête donc plus à zéro : il continue en <b>+0:12</b>, <b>+0:45</b>… ⚠️ Ce n\'est <b>pas un reproche</b> — un repos plus long est parfois exactement ce qu\'il faut. C\'est simplement une information que tu n\'avais pas : sur de vraies séances, le repos pris vaut <b>2 à 3 fois</b> le repos réglé. Et si l\'app se ferme pendant un repos, il <b>t\'attend</b> : tu le retrouves à l\'heure réelle (15 min après la fin, il s\'arrête seul). Ton <b>repos par défaut</b> se règle pendant la séance : <b>⋯ → « Repos par défaut »</b>.'},
   // ⚠️ Diapo SANS image (format `icon:`, comme les 3 premières) : il n'existe pas de capture
   // du bloc cardio, et une diapo utile vaut mieux qu'une diapo repoussée en attendant la photo.
@@ -11481,7 +11547,7 @@ function _brouillonDejaEnregistre(draft){
    Safari de ft-v144 → v153 (docs/GALERES-ET-LECONS.md).
    Ce que dit le CACHE, lui, se dit À PART : la version plus récente qu'un service worker neuf a installée (`.app-maj`, voir `_majRefresh`).
    `.app-ver` ne porte JAMAIS que le numéro du code qui tourne : l'export (`_ecrireExport`) et le banc de Milo le recopient tel quel. */
-const APP_BUILD='ft-v1278';
+const APP_BUILD='ft-v1279';
 // Remplit les libellés de version : `.app-ver` = le code qui TOURNE (APP_BUILD) ; `.app-maj` = « mise à jour ft-vNNNN prête » quand un service worker neuf l'attend (vide sinon).
 // `data-pre` : le séparateur propre à chaque endroit (le pied du Menu écrit « ft-v1266 · mise à jour ft-v1267 prête », le badge d'« À propos » l'écrit seul sur sa ligne).
 function _setAppVersionEls(){

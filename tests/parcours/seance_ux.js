@@ -92,14 +92,15 @@ async function ecran(t, b, PORT) {
       'boutons « Séance libre » visibles : ' + await parTexte(X, 'Séance libre'));
     const cta = await X.pg.evaluate(([VIS]) => { const vis = eval(VIS); const bs = [...document.querySelectorAll('#s-log button')].filter(vis);
       const lib = bs.find(e => /Séance libre/.test(e.textContent)); const pro = bs.find(e => /^\s*Programme/.test(e.textContent) || /openProgModal\(/.test(e.getAttribute('onclick') || ''));
-      const r = e => e ? e.getBoundingClientRect() : null; const c = document.getElementById('log-cardio'), ty = document.getElementById('log-types');
+      const r = e => e ? e.getBoundingClientRect() : null; const c = document.getElementById('la-cardio'), ty = document.getElementById('log-types');   // ↪️ 20/12/2026 : le cardio est une TUILE (`#la-cardio`), plus une rangée `#log-cardio` (proposition A)
       const rc = c && vis(c) ? c.getBoundingClientRect() : null, rt = ty && vis(ty) && ty.children.length ? ty.getBoundingClientRect() : null;
       return { lib: r(lib) && Math.round(r(lib).bottom), pro: r(pro) && Math.round(r(pro).bottom), proTop: r(pro) && Math.round(r(pro).top), proOnclick: pro && pro.getAttribute('onclick'),
-        cardio: rc && Math.round(rc.top), types: rt && Math.round(rt.top), H: innerHeight, nav: Math.round(document.querySelector('.nav').getBoundingClientRect().top) }; }, [VIS]);
+        cardio: rc && Math.round(rc.top), cardioOrdinaire: !!(c && c.classList.contains('la-cta2') && !c.classList.contains('la-cta1')), types: rt && Math.round(rt.top), H: innerHeight, nav: Math.round(document.querySelector('.nav').getBoundingClientRect().top) }; }, [VIS]);
     t('B-UXS-A2 ⭐ « Programme » est la 2ᵉ action, juste sous « Séance libre » (avant les types et le cardio) et ouvre « Mes programmes »',
       cta.lib !== null && cta.pro !== null && cta.proTop >= cta.lib - 2 && /openProgModal\(/.test(cta.proOnclick || '') && (cta.types === null || cta.pro <= cta.types) && (cta.cardio === null || cta.pro <= cta.cardio), _det(cta));
     t('B-UXS-A3 avant séance : aucun « Ajouter un exercice » (le geste d\'une séance déjà ouverte)', (await parTexte(X, 'Ajouter un exercice')) === 0, '');
-    t('B-UXS-A4 ⭐ le cardio n\'est pas dominant : il vient APRÈS Séance libre, Programme et les types de séance', cta.cardio !== null && cta.cardio > cta.pro && (cta.types === null || cta.cardio > cta.types), _det(cta));
+    /* ⛔ R30 — « le cardio vient APRÈS les types de séance » est REMPLACÉ (proposition A, 20/12/2026) : le cardio est la 3ᵉ TUILE, sous « Programme » et AVANT les types. Ce qui reste vrai, et que le témoin garde : il n'est pas DOMINANT — une tuile ordinaire (`la-cta2`, comme Programme), après « Séance libre » et « Programme ». */
+    t('B-UXS-A4 ⭐ le cardio n\'est pas dominant : une tuile ordinaire (gabarit `la-cta2`), APRÈS Séance libre et Programme (R30 : plus après les types de séance, c\'est une tuile)', cta.cardio !== null && cta.cardio > cta.pro - 2 && cta.cardioOrdinaire === true, _det(cta));
     /* RÉÉCRIT le 16/11/2026 (CE lot M, D-176 de Michel : l'en-tête GLOBAL n'existe que sur l'Accueil). AVANT : « avant séance, la barre de marque reste (logo visible) et l'en-tête de séance est absent » — la 1ʳᵉ moitié approuvait
        l'ancien comportement (logo sur l'écran Séance), que la décision retire. L'INVARIANT GARDÉ : avant séance, l'en-tête de SÉANCE est absent (aucun « Séance en cours », aucune commande « Terminer » dans la barre haute) — et la marque
        ne le remplace pas non plus. AJOUTÉ : le logo n'est plus visible sur l'écran Séance (l'écran porte son propre titre « Séance »), et il l'est toujours sur l'Accueil (le test rougit si l'en-tête disparaît partout). */

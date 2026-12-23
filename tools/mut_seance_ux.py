@@ -46,8 +46,8 @@ MUT = [
     ('M5 la confirmation « Il reste N series » est retiree (Terminer enregistre toujours)',
      [(LO, "  if(n<=0) return finishWorkout();", "  return finishWorkout();")], 'GARDE', 'B-UXS-D2'),
     ('M6 [deguisee] une seance ouverte dont le chrono n\'a pas demarre s\'affiche VIDE',
-     [(LO, "function renderExBlocks(){\n  const c=document.getElementById('wkt-exs');\n  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){",
-           "function renderExBlocks(){\n  const c=document.getElementById('wkt-exs');\n  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length||!S.wkt.startTs){")], 'GARDE', 'B-UXS-B14'),
+     [(LO, "  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){\n    /* ⚠️ CE MESSAGE DÉSIGNAIT",
+           "  if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length||!S.wkt.startTs){\n    /* ⚠️ CE MESSAGE DÉSIGNAIT")], 'GARDE', 'B-UXS-B14'),   # (ancre ré-écrite le 22/12 : COR-01 a ajouté une ligne entre la tête de `renderExBlocks` et ce test — même mutation)
     ('M7 [deguisee] l\'en-tete ne reconnait une seance que si son chrono tourne (seance preparee = ecran « avant »)',
      [(LO, "function _renderEnteteSeance(){\n  const ouverte=_seanceOuverte();",
            "function _renderEnteteSeance(){\n  const ouverte=!!(S.wkt&&S.wkt.startTs);")], 'GARDE', 'B-UXS-D7'),

@@ -101,7 +101,7 @@ module.exports.ecran = async function (t, b, PORT) {
     });
   };
   const enregistrer = () => pg.evaluate(() => {
-    finalImportProg();
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const prog = S.programmes[S.programmes.length - 1];
     return JSON.parse(JSON.stringify(prog));
   });
@@ -392,7 +392,7 @@ module.exports.ecran = async function (t, b, PORT) {
     cDC.ech === 2 && cDC.trav === 3 && /Échauffement/.test(cDC.texte) && /50 kg × 5/.test(cDC.texte) && /65 kg × 3/.test(cDC.texte) && /Travail/.test(cDC.texte) && /90 kg/.test(cDC.texte) && /3-4 min/.test(cDC.texte) && /1 min/.test(cDC.texte), js(cDC));
   t('IIF-F02 ⭐ un exercice RECONNU affiche son statut et sa VRAIE illustration (image du catalogue)', cDC.statut === 'ok' && /Reconnu/.test(cDC.lib) && cDC.img && !cDC.sans, js(cDC));
   t('IIF-F03 ⭐⭐ un exercice INCONNU est annoncé « sera créé », avec l\'aveu « aucune illustration » — JAMAIS une silhouette de muscle qui ferait croire à une reconnaissance',
-    cZ.statut === 'new' && /Sera créé/.test(cZ.lib) && cZ.sans && !cZ.img && !cZ.silhouette, js(cZ));
+    cZ.statut === 'new' && /À décider avant l'import/.test(cZ.lib) && cZ.sans && !cZ.img && !cZ.silhouette, js(cZ));
   t('IIF-F04 ⛔ AUCUN exercice perso n\'est créé par l\'aperçu : la création n\'a lieu qu\'à « Importer » (0 créé avant)', aperc.creesAvant === 0, 'créés=' + aperc.creesAvant);
   const vmDe = motif => aperc.vm.find(v => motif.test(v.from) || motif.test(v.n)) || {};
   const sqM = vmDe(/squat machine/i), elP = vmDe(/lat[ée]rales.*(poulie|c[âa]ble)/i), smi = vmDe(/couch[ée].*smith|smith.*couch[ée]/i);
@@ -496,7 +496,7 @@ module.exports.ecran = async function (t, b, PORT) {
     _setImpMode('replace');
     const sel = document.getElementById('imp-replace-sel'); const opts = [...sel.options].filter(o => o.value !== '').map(o => o.textContent);   // IMPORT PDF 15/11 : la 1ʳᵉ option est « Choisir le programme à remplacer » (aucune présélection)
     sel.value = '1';
-    finalImportProg();                                                // AVANT la confirmation : rien ne doit bouger
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());                                                // AVANT la confirmation : rien ne doit bouger
     const dlg = document.getElementById('ov-confirm'), msg = document.getElementById('confirm-msg').textContent;
     const avant = { ouvert: dlg.classList.contains('open'), msg, ids: S.programmes.map(p => p.id), crees: (S.customExercises || []).length };
     closeConfirm();                                                   // la personne ANNULE
@@ -509,7 +509,7 @@ module.exports.ecran = async function (t, b, PORT) {
   t('IIF-H04 ⛔ ANNULER ne remplace rien et ne crée AUCUN exercice perso (les deux programmes, leurs contenus et le catalogue intacts)', rep.annule.ids.join() === 'p1700000000001,p1700000000002' && rep.annule.noms.join() === 'Squat à la Barre,Squat à la Barre' && rep.annule.crees === 0, js(rep.annule));
   const ok2 = await pg.evaluate(() => {
     _impMode = 'replace'; _setImpMode('replace'); const sel = document.getElementById('imp-replace-sel'); sel.value = '1';
-    finalImportProg(); confirmOk();                                    // la personne CONFIRME
+    (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); confirmOk();                                    // la personne CONFIRME
     return { ids: S.programmes.map(p => p.id), noms: S.programmes.map(p => p.name), ex0: S.programmes[0].days[0].exs[0].name, ex1: S.programmes[1].days[0].exs.map(e => e.name) };
   });
   t('IIF-H05 ⭐ confirmé : SEULE la cible (n°…02) est remplacée ; son homonyme (n°…01) reste intact, à la même place',
@@ -530,7 +530,7 @@ module.exports.ecran = async function (t, b, PORT) {
     const etat = () => JSON.stringify({ s: S.sessions, p: S.prs, e: S.exRestPref, d: S.defRest, w: S.weightLog, c: (S.customExercises || []).filter(x => x.n === 'Mon exo perso'), pr: S.programmes.filter(x => x.id === 'pExistant') });
     const avant = etat();
     _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new';
-    await analyzeImportPhotos(); finalImportProg();
+    await analyzeImportPhotos(); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     return { egal: avant === etat(), nProg: S.programmes.length, neuf: S.programmes.some(x => x.id !== 'pExistant') };
   });
   t('IIF-I10 ⛔⛔ DONNÉES PROTÉGÉES — importer puis enregistrer un programme ne touche NI aux séances passées, NI aux records, NI aux préférences de repos, NI au réglage global, NI aux pesées, NI à un exercice perso, NI à un programme existant ; il AJOUTE le nouveau',
@@ -561,7 +561,7 @@ module.exports.ecran = async function (t, b, PORT) {
   t('IIF-I07 ⛔ la simple CONSERVATION (plages gardées dans la note, charges « à calibrer ») n\'est pas annoncée comme une perte', p2 === '', js(p2));
   const p3 = await pertes(undefined);
   t('IIF-I08 ⛔ l\'ancien serveur (Apps Script) ne compte rien : on ne dit RIEN plutôt qu\'un « tout va bien » inventé', p3 === '', js(p3));
-  const p4 = await pg.evaluate(() => { finalImportProg(); const pr = S.programmes[S.programmes.length - 1]; return JSON.stringify(pr).indexOf('normalisation') >= 0; });
+  const p4 = await pg.evaluate(() => { (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg()); const pr = S.programmes[S.programmes.length - 1]; return JSON.stringify(pr).indexOf('normalisation') >= 0; });
   t('IIF-I09 ⛔ les compteurs du serveur ne sont jamais ENREGISTRÉS dans le programme (aucune donnée persistée en plus)', p4 === false, 'normalisation présente dans le programme enregistré');
   });
   await section('J', async () => {
@@ -987,7 +987,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const reg = () => { const w = lire().find(x => x.prop === 'travail'); if (w) impGrouperEch(0, w.i); };
       const sep = () => { const w = lire().find(x => x.prop === 'travail'); if (w) impGarderSepares(0, w.i); };
       if (ordre === 'oui-puis-regrouper') { oui(); reg(); } else if (ordre === 'regrouper-puis-oui') { reg(); oui(); } else { oui(); sep(); }
-      finalImportProg();
+      (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
       const p = S.programmes[S.programmes.length - 1];
       return { avant, enr: (p.days[0].exs || []).map(e => ({ nom: e.name, n: (e.sets || []).length, types: (e.sets || []).map(s => s.type || 'N').join(''),
         kg: (e.sets || []).map(s => s.kg).join(','), reps: (e.sets || []).map(s => s.reps).join(',') })) };
@@ -1064,7 +1064,7 @@ module.exports.ecran = async function (t, b, PORT) {
         const exs = (((_impExtracted || {}).days || [{}])[0] || {}).exercises || [];
         o.nom = exs[0] && exs[0].name;
         const pv = document.getElementById('imp-preview'); o.apercu = !!(pv && pv.innerText.trim().length > 20);
-        finalImportProg();
+        (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
         const p = S.programmes[S.programmes.length - 1];
         o.enregistre = p ? ((p.days || [{}])[0].exs || []).map(e => e.name) : null;
       } catch (e) { o.exception = String(e && e.message || e).slice(0, 160); }

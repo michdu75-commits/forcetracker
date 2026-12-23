@@ -115,7 +115,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const statuts = []; (_impExtracted.days || []).forEach((d, di) => (d.exercises || []).forEach((e, ei) => {
         let s = { k: '?' }; try { s = _impStatut(e, connus); } catch (x) {}            // sur un code d'AVANT l'aperçu, la fonction n'existe pas : le statut est inconnu, le banc rougit au lieu de planter
         statuts.push({ di, ei, doc: e._vmFrom || e.name, k: s.k, sugg: e._vmSuggest || '', nom: e.name }); }));
-      finalImportProg();
+      (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
       const prog = JSON.parse(JSON.stringify(S.programmes[S.programmes.length - 1] || null));
       return { apercu, statuts, prog, crees: (S.customExercises || []).map(c => c.n) };
     });
@@ -204,9 +204,9 @@ module.exports.ecran = async function (t, b, PORT) {
       if (rattache && naz(se.name) !== naz(ea.catalogueAttendu)) {          // rattaché à AUTRE chose que prévu = faux
         if (RATTACHEMENTS_FAUX_CONNUS[cle] === se.name) fauxTrouves.push(cle); else N.push('« ' + ea.nom + ' » rattaché à « ' + se.name + ' » (attendu : ' + (ea.catalogueAttendu || 'rien') + ')');
       }
-      if (ea.statutAttendu && s.k !== ea.statutAttendu) N.push('« ' + ea.nom + ' » : statut de l\'aperçu « ' + s.k + ' » au lieu de « ' + ea.statutAttendu + ' » (ok = reconnu d\'office · conf = À CONFIRMER, jamais appliqué sans la personne · new = « sera créé »)');
+      if (ea.statutAttendu && s.k !== ea.statutAttendu) N.push('« ' + ea.nom + ' » : statut de l\'aperçu « ' + s.k + ' » au lieu de « ' + ea.statutAttendu + ' » (ok = reconnu d\'office · conf = À CONFIRMER, jamais appliqué sans la personne · new = « À décider avant l\'import »)');
       if (s.k === 'conf' && rattache) N.push('« ' + ea.nom + ' » est à confirmer mais déjà renommé « ' + se.name + ' »');
-      if (s.k === 'new' && !r.crees.some(c => naz(c) === naz(ea.nom)) && naz(se.name) === naz(ea.nom)) N.push('« ' + ea.nom + ' » annoncé « sera créé » mais non créé');
+      if (s.k === 'new' && !r.crees.some(c => naz(c) === naz(ea.nom)) && naz(se.name) === naz(ea.nom)) N.push('« ' + ea.nom + ' » annoncé « À décider avant l\'import » (décidé « créer ») mais non créé');
       if (s.k === 'ok' && r.crees.some(c => naz(c) === naz(se.name))) N.push('« ' + ea.nom + ' » sera créé comme exercice perso mais l\'aperçu le dit « Reconnu »');
     }));
     t('IIC-' + fx.id + ' ⛔⛔ RECONNAISSANCE : aucun exercice n\'est rattaché à un AUTRE que prévu, aucune proposition n\'est appliquée d\'office, tout inconnu annoncé « sera créé » l\'est vraiment', N.length === 0, N.slice(0, 4).join(' | '));

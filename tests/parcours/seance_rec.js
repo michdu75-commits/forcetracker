@@ -7,8 +7,9 @@
    Préfixes : N2REC-A (charges qui suivent un changement échauffement / normale, SANS écraser une saisie) · N2REC-B (l'éditeur de programme garde nom, durée et date) ·
               N2REC-C (la reprise rouvre le PREMIER exercice) · N2REC-D (calories : moteur inchangé, libellé dynamique « estimé ») · N2REC-E (le « + » dit où il en est) ·
               N2REC-F (clavier numérique) · N2REC-G (champs à 16 px, zoom manuel préservé) ·
-              N2REC-H (10/12 : un exercice REMPLACÉ note la provenance de ses charges — le recalage au changement de type et la mention « Charges : dernière fois » — option A de Michel) ·
+              N2REC-H (10/12 : un exercice REMPLACÉ note la provenance de ses charges — le recalage au changement de type et la mention « Charges : dernière fois » — option A de Michel ; ⚠️ 22/12 : pour l'échauffement, REMPLACÉE par le choix A, voir ci-dessous) ·
               N2REC-I (11/12 : « + série » note, elle aussi, la provenance de sa charge) · N2REC-J (11/12 : une séance de MILO — démarrer, ajouter, remplacer — note la provenance des charges que l'HISTORIQUE lui fournit, jamais de celles que Milo a écrites ni de ses répétitions)
+   ⚠️ CHOIX A de Michel (22/12, relayé par N°1) : la charge AUTOMATIQUE d'une série devenue échauffement SANS référence d'échauffement n'est plus conservée (ancienne option A du 10/12) : elle redevient INCONNUE (et ses répétitions reprises avec elle). Les témoins H / I / J / K ci-dessous ont été réécrits sur ce seul point ; les gardes (saisie, série faite, prescription) sont inchangées. Détail : `cor_recette_1222.js`, COR-08.
    ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -60,13 +61,18 @@ module.exports.ecran = async function (t, b, PORT) {
   /* L'historique de Michel (recette du 07/12) : un échauffement à 80 puis trois séries de travail à 80, 85 et 90. */
   const HIST_A = () => [ANC(7, [[N_DC, [[80, 8, 'É'], [80, 8], [85, 8], [90, 8]]]])];
 
+  /* ↪️ D-205 (décision de Michel du 22/12/2026, recette iPhone) : l'app n'ajoute PLUS d'échauffement d'office. Le point de départ « échauffement en tête » des témoins A se crée donc PAR LE GESTE DE LA PERSONNE (un appui sur le type, N → É) — qui déclenche d'ailleurs le même réalignement (R30 : témoins adaptés, jamais assouplis). */
+  const ajoutE = async nom => { await ajout(nom); await cycle(0, 0); };
+
   // ═══ A. LES CHARGES SUIVENT UN CHANGEMENT DE TYPE — mais jamais une saisie, jamais une série faite ═══
   await section('A', async () => {
     await raz([], HIST_A());
     await ajout(N_DC);
+    const depart = await ex();
+    await cycle(0, 0);
     let e = await ex(), r = await refs();
-    t('N2REC-A01 le point de départ de la recette : un exercice AJOUTÉ avec un échauffement en tête reprend la dernière fois PAR RÔLE (types É N N, charges 80 · 80 · 85)',
-      e.types === 'É,N,N' && e.kg === '80,80,85', js(e));
+    t('N2REC-A01 le point de départ de la recette : un exercice AJOUTÉ (trois séries de TRAVAIL, D-205 : aucun échauffement d\'office) dont la 1ʳᵉ série est passée en échauffement par la personne reprend la dernière fois PAR RÔLE (types É N N, charges 80 · 80 · 85)',
+      depart.types === 'N,N,N' && depart.kg === '80,85,90' && e.types === 'É,N,N' && e.kg === '80,80,85', js({ depart, e }));
     await cycle(0, 0);
     e = await ex(); r = await refs();
     t('N2REC-A02 ⭐⭐ la 1ʳᵉ série passe d\'échauffement à une série de TRAVAIL : les charges préremplies suivent les références — 80 · 85 · 90, et ce sont EXACTEMENT les références affichées (« Précédent »)',
@@ -77,7 +83,7 @@ module.exports.ecran = async function (t, b, PORT) {
       e.kg === '80,85,90' && e.kg === r, js({ e, r }));
 
     // une charge TAPÉE à la main ne bouge jamais ; les autres suivent
-    await raz([], HIST_A()); await ajout(N_DC);
+    await raz([], HIST_A()); await ajoutE(N_DC);
     await pg.evaluate(() => { upSet(0, 1, 'kg', '82.5'); });
     await cycle(0, 0);
     e = await ex();
@@ -85,7 +91,7 @@ module.exports.ecran = async function (t, b, PORT) {
       e.kg === '80,82.5,90', js(e));
 
     // une charge tapée qui se trouve ÉGALE à la valeur automatique reste une saisie (aucun événement « change » ne signale rien : l'événement « input » suffit)
-    await raz([], HIST_A()); await ajout(N_DC);
+    await raz([], HIST_A()); await ajoutE(N_DC);
     await pg.evaluate(() => { const i = document.querySelectorAll('#sr-0-1 input.sinp')[1]; i.focus(); i.value = '80'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await cycle(0, 0);
     e = await ex();
@@ -93,7 +99,7 @@ module.exports.ecran = async function (t, b, PORT) {
       e.kg === '80,80,90', js(e));
 
     // une série FAITE ne bouge jamais
-    await raz([], HIST_A()); await ajout(N_DC);
+    await raz([], HIST_A()); await ajoutE(N_DC);
     await pg.evaluate(() => { S.wkt.exs[0].sets[1].done = true; });
     await cycle(0, 0);
     e = await ex();
@@ -101,7 +107,7 @@ module.exports.ecran = async function (t, b, PORT) {
       e.kg === '80,80,90' && e.done === 'false,true,false', js(e));
 
     // après une relance de l'app, la provenance (en mémoire) a disparu : on ne sait plus d'où vient la valeur → on ne touche à rien
-    await raz([], HIST_A()); await ajout(N_DC);
+    await raz([], HIST_A()); await ajoutE(N_DC);
     await pg.evaluate(() => { persist(); });
     await pg.reload(); await pg.waitForTimeout(2500);
     await pg.evaluate(() => { goScreen('log', document.getElementById('nb-log')); });
@@ -321,9 +327,9 @@ module.exports.ecran = async function (t, b, PORT) {
     t('N2REC-D05 ⭐ la tuile de l\'écran de fin parle de calories ESTIMÉES (jamais « brûlées » comme une mesure exacte) et dit la part de forfait (≈ 47)', /estim/i.test(tuile) && !/brûlées/.test(tuile) && /47/.test(tuile), js(tuile));
   });
 
-  // ═══ H. UN EXERCICE REMPLACÉ NOTE LA PROVENANCE DE SES CHARGES, COMME UN EXERCICE AJOUTÉ (retour de recette iPhone du 10/12/2026, écart n°8 — GO de Michel : option A, « conserver la charge quand le nouveau type n'a aucune référence ») ═══
+  // ═══ H. UN EXERCICE REMPLACÉ NOTE LA PROVENANCE DE SES CHARGES, COMME UN EXERCICE AJOUTÉ (retour de recette iPhone du 10/12/2026, écart n°8 — GO de Michel : option A, « conserver la charge quand le nouveau type n'a aucune référence » — REMPLACÉE le 22/12 pour l'échauffement par le choix A) ═══
   /* Le cas de Michel, à l'identique : une séance de PROGRAMME dont aucun jour ne contient l'exercice cible, un historique LIBRE (14 · 18 · 24), « Remplacer l'exercice », puis le type de la 1ʳᵉ série change (N → É) SANS aucune saisie.
-     Attendu (règle de la recette du 07/12, A) : les charges que l'app avait elle-même proposées suivent les références ; une charge tapée, une prescription du programme et une série faite ne bougent JAMAIS ; sans référence pour le nouveau rôle, la charge est CONSERVÉE (option A). */
+     Attendu (règle de la recette du 07/12, A) : les charges que l'app avait elle-même proposées suivent les références ; une charge tapée, une prescription du programme et une série faite ne bougent JAMAIS ; sans référence pour le nouveau rôle, la charge était CONSERVÉE (option A, 10/12) ; depuis le choix A (22/12), la charge AUTOMATIQUE d'une série devenue échauffement sans référence d'échauffement est VIDÉE. */
   await section('H', async () => {
     const N_INC = 'Développé Incliné Haltères', N_FP = 'Face Pull', N_NEUF = 'Zorglub Presse Quantique';
     const PROG = (kgDC, kgFP) => ({ id: 'p-n2rec-h', name: 'Test remplacement', prescrit: true, weeks: 0, startDate: '', exs: [EXO(N_DC, [SE(kgDC, 8), SE(kgDC, 8), SE(kgDC, 8)]), EXO(N_FP, [SE(kgFP, 12), SE(kgFP, 12), SE(kgFP, 12)])] });
@@ -345,8 +351,8 @@ module.exports.ecran = async function (t, b, PORT) {
     await cycle(1, 0);
     e = await ex(1);
     let r = await refsDe(1);
-    t('N2REC-H03 ⭐⭐ après « Remplacer », la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), et la série devenue échauffement CONSERVE sa charge (option A : aucune référence d\'échauffement, aucune charge effacée) → 14 · 14 · 18',
-      e.types === 'É,N,N' && e.kg === '14,14,18', js({ e, r }));
+    t('N2REC-H03 ⭐⭐ après « Remplacer », la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), et la série devenue échauffement, sans aucune référence d\'échauffement, voit sa charge automatique VIDÉE (choix A du 22/12) → ∅ · 14 · 18',
+      e.types === 'É,N,N' && e.kg === ',14,18', js({ e, r }));
     t('N2REC-H04 ⭐ … et les charges des séries de TRAVAIL sont EXACTEMENT les références affichées (« Précédent »)', r === ',14,18' && e.kg.split(',').slice(1).join(',') === r.split(',').slice(1).join(','), js({ e, r }));
 
     // — jamais une saisie —
@@ -354,21 +360,21 @@ module.exports.ecran = async function (t, b, PORT) {
     await pg.evaluate(() => { upSet(1, 1, 'kg', '15'); });
     await cycle(1, 0);
     e = await ex(1);
-    t('N2REC-H05 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur l\'exercice remplacé (15) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (14 · 15 · 18)', e.kg === '14,15,18', js(e));
+    t('N2REC-H05 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur l\'exercice remplacé (15) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (∅ · 15 · 18)', e.kg === ',15,18', js(e));
 
     // — jamais une série faite —
     await raz([PROG(null, null)], HIST()); await charger(); await remplacer(1, N_INC);
     await pg.evaluate(() => { S.wkt.exs[1].sets[2].done = true; });
     await cycle(1, 0);
     e = await ex(1);
-    t('N2REC-H06 ⭐ ⛔ une série déjà FAITE sur l\'exercice remplacé (24) ne bouge jamais ; la série 2 suit la référence (14 · 14 · 24)', e.kg === '14,14,24' && e.done === 'false,false,true', js(e));
+    t('N2REC-H06 ⭐ ⛔ une série déjà FAITE sur l\'exercice remplacé (24) ne bouge jamais ; la série 2 suit la référence (∅ · 14 · 24)', e.kg === ',14,24' && e.done === 'false,false,true', js(e));
 
     // — l'état de la séance ne change rien : séance DÉMARRÉE (chrono lancé, une série faite ailleurs) —
     await raz([PROG(null, null)], HIST()); await charger(); await demarrer(); await remplacer(1, N_INC);
     m = await mention(1); await cycle(1, 0);
     e = await ex(1);
-    t('N2REC-H07 ⭐ séance DÉMARRÉE (chrono lancé, une série faite sur un autre exercice) : la mention est là et les charges suivent comme en séance prête (14 · 14 · 18)',
-      /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-3\)$/.test(m) && e.kg === '14,14,18', js({ m, e }));
+    t('N2REC-H07 ⭐ séance DÉMARRÉE (chrono lancé, une série faite sur un autre exercice) : la mention est là et les charges suivent comme en séance prête (∅ · 14 · 18)',
+      /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-3\)$/.test(m) && e.kg === ',14,18', js({ m, e }));
 
     // — les prescriptions du programme ne bougent jamais, ni l'exercice voisin, ni la valeur de l'ancien exercice n'est héritée —
     await raz([PROG(40, 25)], HIST()); await charger();
@@ -378,8 +384,8 @@ module.exports.ecran = async function (t, b, PORT) {
     t('N2REC-H08 ⭐⭐ ⛔ une charge PRESCRITE par le programme (40) n\'est ni touchée par le remplacement d\'un exercice voisin, et le nouvel exercice n\'hérite RIEN de l\'ancien (le 25 prescrit au Face Pull ne passe pas) : 14 · 18 · 24',
       avant.kg === '40,40,40' && (await ex(0)).kg === '40,40,40' && e.kg === '14,18,24', js({ avant, apres: await ex(0), e }));
     await cycle(1, 0); await cycle(0, 0);
-    t('N2REC-H09 ⭐⭐ ⛔ changer le type d\'une série d\'un exercice PRESCRIT (40 · 40 · 40, malgré une dernière fois à 60) ne réécrit jamais la prescription ; l\'exercice remplacé suit (14 · 14 · 18)',
-      (await ex(0)).kg === '40,40,40' && (await ex(1)).kg === '14,14,18', js({ prescrit: await ex(0), remplace: await ex(1) }));
+    t('N2REC-H09 ⭐⭐ ⛔ changer le type d\'une série d\'un exercice PRESCRIT (40 · 40 · 40, malgré une dernière fois à 60) ne réécrit jamais la prescription ; l\'exercice remplacé suit (∅ · 14 · 18)',
+      (await ex(0)).kg === '40,40,40' && (await ex(1)).kg === ',14,18', js({ prescrit: await ex(0), remplace: await ex(1) }));
 
     // — une prescription du DOCUMENT, plus récente que la dernière séance du jour (qui, elle, avait fait 60) : le recalage ne la touche jamais (c'est le scénario où l'historique PROPOSERAIT une autre valeur : sans les deux ceintures de `_realignerCharges`, elle serait réécrite) —
     const SEANCE_JOUR = () => Object.assign(ANC(3, [[N_DC, [[60, 8], [60, 8], [60, 8]]]]), { progId: 'p-n2rec-h', progLabel: 'Test remplacement' });
@@ -399,9 +405,9 @@ module.exports.ecran = async function (t, b, PORT) {
       e.kg === ',,' && m === '' && e2.kg === ',,', js({ e, m, e2 }));
   });
 
-  // ═══ I. « + SÉRIE » NOTE LA PROVENANCE DE SA CHARGE, COMME UN AJOUT ET UN REMPLACEMENT (GO de Michel du 11/12/2026 — même règle, option A, mêmes protections) ═══
+  // ═══ I. « + SÉRIE » NOTE LA PROVENANCE DE SA CHARGE, COMME UN AJOUT ET UN REMPLACEMENT (GO de Michel du 11/12/2026 — même règle, mêmes protections ; choix A du 22/12 pour l'échauffement) ═══
   /* Le défaut (reproduit avant correction) : une série AJOUTÉE reçoit sa charge de l'historique (la 3ᵉ référence de travail, 24) SANS que l'app note d'où elle vient. Au changement de type d'une AUTRE série, les charges voisines suivent les références (18 · 24) mais la série ajoutée reste à 24 alors que sa référence est devenue 28 : une charge incohérente avec ses voisines, et absente de la mention « Charges : dernière fois… ».
-     Attendu : exactement les règles de l'ajout et du remplacement — l'app ne réécrit que ce qu'elle a elle-même proposé ; une charge tapée, une série faite, une prescription du programme ne bougent JAMAIS ; sans référence, la charge est CONSERVÉE (option A). */
+     Attendu : exactement les règles de l'ajout et du remplacement — l'app ne réécrit que ce qu'elle a elle-même proposé ; une charge tapée, une série faite, une prescription du programme ne bougent JAMAIS ; sans référence pour une série de TRAVAIL, la charge est conservée ; pour un échauffement, choix A (vidée). */
   await section('I', async () => {
     const N_INC = 'Développé Incliné Haltères', N_NEUF = 'Zorglub Presse Quantique';
     const HIST4 = () => [ANC(3, [[N_INC, [[14, 5], [18, 5], [24, 5], [28, 5]]]])];
@@ -412,19 +418,19 @@ module.exports.ecran = async function (t, b, PORT) {
 
     await preparer();
     let e = await ex(0), m = await mention(0);
-    t('N2REC-I01 le point de départ : l\'exercice ajouté (échauffement + 2 séries de travail) reçoit, par « + série », une 4ᵉ série de travail qui reprend la 3ᵉ référence de travail (types É N N N, charges · 14 · 18 · 24)', e.types === 'É,N,N,N' && e.kg === ',14,18,24', js(e));
-    t('N2REC-I02 ⭐⭐ la série AJOUTÉE dit d\'où vient sa charge, comme les autres : « Charges : dernière fois : jj/mm (séance libre) (séries 2-4) »', /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 2-4\)$/.test(m), js(m));
+    t('N2REC-I01 le point de départ : l\'exercice ajouté (trois séries de travail — D-205 : aucun échauffement d\'office) reçoit, par « + série », une 4ᵉ série de travail qui reprend la 4ᵉ référence de travail (types N N N N, charges 14 · 18 · 24 · 28)', e.types === 'N,N,N,N' && e.kg === '14,18,24,28', js(e));
+    t('N2REC-I02 ⭐⭐ la série AJOUTÉE dit d\'où vient sa charge, comme les autres : « Charges : dernière fois : jj/mm (séance libre) (séries 1-4) »', /^Charges : dernière fois : \d\d\/\d\d \(séance libre\) \(séries 1-4\)$/.test(m), js(m));
     await cycle(0, 0);
     e = await ex(0); const r = await refsDe(0);
-    t('N2REC-I03 ⭐⭐ au changement de type de la 1ʳᵉ série (aucune saisie), les charges AUTOMATIQUES suivent les références — la série ajoutée comprise (18 · 24 · 28), et la série restée vide reste vide (rien d\'inventé)', e.kg === ',18,24,28' && r === '14,18,24,28', js({ e, r }));
+    t('N2REC-I03 ⭐⭐ au passage de la 1ʳᵉ série en échauffement (aucune saisie), les charges AUTOMATIQUES suivent les références — la série ajoutée comprise (14 · 18 · 24) ; sans référence d\'échauffement, la 1ʳᵉ est VIDÉE (choix A), jamais inventée', e.kg === ',14,18,24' && r === ',14,18,24', js({ e, r }));
 
     await preparer(); await pg.evaluate(() => { upSet(0, 3, 'kg', '20'); }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-I04 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur la série ajoutée (20) n\'est JAMAIS réécrite ; les charges automatiques voisines suivent (18 · 24)', e.kg === ',18,24,20', js(e));
+    t('N2REC-I04 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur la série ajoutée (20) n\'est JAMAIS réécrite ; les charges automatiques voisines suivent (14 · 18)', e.kg === ',14,18,20', js(e));
 
     await preparer(); await pg.evaluate(() => { S.wkt.exs[0].sets[3].done = true; }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-I05 ⭐ ⛔ une série ajoutée DÉJÀ FAITE (24) ne bouge jamais ; les autres suivent (18 · 24)', e.kg === ',18,24,24' && e.done === 'false,false,false,true', js(e));
+    t('N2REC-I05 ⭐ ⛔ une série ajoutée DÉJÀ FAITE (28) ne bouge jamais ; les autres suivent (14 · 18)', e.kg === ',14,18,28' && e.done === 'false,false,false,true', js(e));
 
     // — option A : sans aucune référence pour la nouvelle série, la charge est la COPIE de la série d'avant, jamais inventée, jamais réécrite —
     await raz([], []); await ajout(N_NEUF);
@@ -464,8 +470,8 @@ module.exports.ecran = async function (t, b, PORT) {
     t('N2REC-J02 ⭐⭐ la séance de Milo dit d\'où viennent ces charges : « Charges : dernière fois : jj/mm (séance libre) (séries 1-3) »', LIBRE.test(m), js(m));
     await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-J03 ⭐⭐ la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), la série devenue échauffement CONSERVE sa charge (option A), les répétitions de Milo ne bougent pas → 14 · 14 · 18, 8 · 8 · 8',
-      e.types === 'É,N,N' && e.kg === '14,14,18' && e.reps === '8,8,8', js(e));
+    t('N2REC-J03 ⭐⭐ la 1ʳᵉ série passe de normale à ÉCHAUFFEMENT sans aucune saisie : les séries de travail suivent les références (14 · 18), la série devenue échauffement voit sa charge reprise VIDÉE (choix A), ses répétitions de Milo ne bougent pas → ∅ · 14 · 18, 8 · 8 · 8',
+      e.types === 'É,N,N' && e.kg === ',14,18' && e.reps === '8,8,8', js(e));
 
     // — ce que Milo ÉCRIT ne se réécrit jamais —
     await raz([], HIST()); await milo('start', N_INC, [MS(50, 5), MS(52, 5), MS(0, 5)]);
@@ -481,17 +487,17 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([], HIST_R()); await milo('start', N_INC, [MS(0, 5), MS(0, 5), MS(0, 3)]);
     await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-J06 ⭐⭐ ⛔ Milo prescrit 5 · 5 · 3 répétitions, l\'historique en avait 5 · 5 · 3 : au changement de type, la charge de la 3ᵉ série suit sa référence (18) mais SES RÉPÉTITIONS RESTENT celles de Milo (3, pas les 5 de la référence)', e.kg === '14,14,18' && e.reps === '5,5,3', js(e));
+    t('N2REC-J06 ⭐⭐ ⛔ Milo prescrit 5 · 5 · 3 répétitions, l\'historique en avait 5 · 5 · 3 : au changement de type, la charge de la 3ᵉ série suit sa référence (18) mais SES RÉPÉTITIONS RESTENT celles de Milo (3, pas les 5 de la référence)', e.kg === ',14,18' && e.reps === '5,5,3', js(e));
 
     // — jamais une saisie, jamais une série faite —
     await raz([], HIST()); await milo('start', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
     await pg.evaluate(() => { upSet(0, 1, 'kg', '16'); }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-J07 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur une série de Milo (16) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (14 · 16 · 18)', e.kg === '14,16,18', js(e));
+    t('N2REC-J07 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur une série de Milo (16) n\'est JAMAIS réécrite ; les charges automatiques, elles, suivent (∅ · 16 · 18)', e.kg === ',16,18', js(e));
     await raz([], HIST()); await milo('start', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
     await pg.evaluate(() => { S.wkt.exs[0].sets[2].done = true; }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-J08 ⭐ ⛔ une série de Milo déjà FAITE (24) ne bouge jamais ; la série 2 suit la référence (14 · 14 · 24)', e.kg === '14,14,24' && e.done === 'false,false,true', js(e));
+    t('N2REC-J08 ⭐ ⛔ une série de Milo déjà FAITE (24) ne bouge jamais ; la série 2 suit la référence (∅ · 14 · 24)', e.kg === ',14,24' && e.done === 'false,false,true', js(e));
 
     // — « à vide » écrit par Milo : jamais remplacé, jamais noté comme venant de l'historique —
     await raz([], HIST()); await milo('start', N_INC, [MS(0, 8, { vide: true, ecrit: true }), MS(0, 8), MS(0, 8)]);
@@ -512,11 +518,11 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([], HIST()); await ajout(N_DC); await milo('add', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
     e = await ex(1); m = await mention(1); await cycle(1, 0);
     const ea = await ex(1);
-    t('N2REC-J11 ⭐⭐ Milo qui AJOUTE à une séance en cours (porte « ajouter ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis 14 · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && ea.kg === '14,14,18', js({ e, m, ea }));
+    t('N2REC-J11 ⭐⭐ Milo qui AJOUTE à une séance en cours (porte « ajouter ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis ∅ · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && ea.kg === ',14,18', js({ e, m, ea }));
     await raz([], HIST()); await ajout(N_DC); await milo('replace', N_INC, [MS(0, 8), MS(0, 8), MS(0, 8)]);
     e = await ex(0); m = await mention(0); await cycle(0, 0);
     const er = await ex(0);
-    t('N2REC-J12 ⭐⭐ Milo qui REMPLACE les exercices (porte « remplacer ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis 14 · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && er.kg === '14,14,18', js({ e, m, er }));
+    t('N2REC-J12 ⭐⭐ Milo qui REMPLACE les exercices (porte « remplacer ») : mention de la source, et les charges suivent un changement de type (14 · 18 · 24 puis ∅ · 14 · 18)', e.kg === '14,18,24' && LIBRE.test(m) && er.kg === ',14,18', js({ e, m, er }));
   });
 
   // ═══ K. DES RÉPÉTITIONS PRESCRITES PAR UN PROGRAMME NE SONT JAMAIS ÉCRASÉES PAR LE RECALAGE HISTORIQUE (GO de Michel du 13/12/2026) ═══
@@ -539,23 +545,23 @@ module.exports.ecran = async function (t, b, PORT) {
     // — le défaut : un changement de type ne réécrit pas une répétition PRESCRITE, même quand elle coïncide avec celle de l'historique —
     await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-K02 ⭐⭐ ⛔ passer la 1ʳᵉ série en échauffement recale les CHARGES (60 · 60 · 65) mais JAMAIS les répétitions prescrites par le programme (3 · 5 · 5) — la série 2 garde ses 5 répétitions prescrites, même si l\'ancien alignement en avait 5', e.types === 'É,N,N' && e.kg === '60,60,65' && e.reps === '3,5,5', js(e));
+    t('N2REC-K02 ⭐⭐ ⛔ passer la 1ʳᵉ série en échauffement recale les CHARGES (∅ · 60 · 65 : choix A) mais JAMAIS les répétitions prescrites par le programme (les séries 2-3 gardent 5 · 5, même si l\'ancien alignement en avait 5) ; les répétitions REPRISES de la 1ʳᵉ (3) sont vidées avec sa charge', e.types === 'É,N,N' && e.kg === ',60,65' && e.reps === ',5,5', js(e));
 
     // — pas de sur-protection : des répétitions que la dernière séance a CHANGÉES (≠ prescription) restent des reprises de l'historique et suivent la charge —
     await raz([PROG(8, null)], [SEANCE([[60, 3], [65, 5], [70, 6]])]); await charger();
     e = await ex(0); await cycle(0, 0);
     const e3 = await ex(0);
-    t('N2REC-K03 ⭐ des répétitions REPRISES de l\'historique (3 · 5 · 6, la prescription était 8) suivent encore la charge au changement de type : 60 · 60 · 65 kg avec 3 · 3 · 5 répétitions — la protection ne couvre que ce que le programme a ÉCRIT', e.reps === '3,5,6' && e3.kg === '60,60,65' && e3.reps === '3,3,5', js({ e, e3 }));
+    t('N2REC-K03 ⭐ des répétitions REPRISES de l\'historique (3 · 5 · 6, la prescription était 8) suivent encore la charge au changement de type : ∅ · 60 · 65 kg avec ∅ · 3 · 5 répétitions — la protection ne couvre que ce que le programme a ÉCRIT', e.reps === '3,5,6' && e3.kg === ',60,65' && e3.reps === ',3,5', js({ e, e3 }));
 
     // — jamais une saisie, jamais une série faite —
     await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger();
     await pg.evaluate(() => { upSet(0, 1, 'reps', '7'); }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-K04 ⭐ ⛔ une répétition TAPÉE À LA MAIN (7) n\'est jamais réécrite ; la charge et les répétitions de la série 3 suivent leur règle (60 · 65 · 65 kg, 3 · 7 · 5 répétitions)', e.reps === '3,7,5' && e.kg.split(',')[1] === '65', js(e));
+    t('N2REC-K04 ⭐ ⛔ une répétition TAPÉE À LA MAIN (7) n\'est jamais réécrite ; la charge et les répétitions de la série 3 suivent leur règle (∅ · 65 · 65 kg, ∅ · 7 · 5 répétitions)', e.reps === ',7,5' && e.kg.split(',')[1] === '65', js(e));
     await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger();
     await pg.evaluate(() => { S.wkt.exs[0].sets[1].done = true; }); await cycle(0, 0);
     e = await ex(0);
-    t('N2REC-K05 ⭐ ⛔ une série FAITE (65 × 5) ne bouge jamais ; la série 3 suit la charge et garde sa prescription (60 · 65 · 65 kg, 3 · 5 · 5 répétitions)', e.kg === '60,65,65' && e.reps === '3,5,5' && e.done === 'false,true,false', js(e));
+    t('N2REC-K05 ⭐ ⛔ une série FAITE (65 × 5) ne bouge jamais ; la série 3 suit la charge et garde sa prescription (∅ · 65 · 65 kg, ∅ · 5 · 5 répétitions)', e.kg === ',65,65' && e.reps === ',5,5' && e.done === 'false,true,false', js(e));
 
     // — la prescription du DOCUMENT (charge ET répétitions, plus récents que la dernière séance) reste intacte —
     await raz([PROG(5, 40, { prescritLe: Date.now() })], [SEANCE(DERNIERE)]); await charger();
@@ -567,12 +573,12 @@ module.exports.ecran = async function (t, b, PORT) {
     await raz([PROGJ(5)], [SEANCE(DERNIERE, true)]); await chargerJour();
     const j0 = await ex(0); await cycle(0, 0);
     const j1 = await ex(0);
-    t('N2REC-K07 ⭐⭐ ⛔ un jour de programme à plusieurs jours : mêmes règles — charges recalées (60 · 60 · 65), répétitions prescrites intactes (3 · 5 · 5)', j0.kg === '60,65,70' && j0.reps === '3,5,5' && j1.kg === '60,60,65' && j1.reps === '3,5,5', js({ j0, j1 }));
+    t('N2REC-K07 ⭐⭐ ⛔ un jour de programme à plusieurs jours : mêmes règles — charges recalées (∅ · 60 · 65), répétitions prescrites intactes (séries 2-3 : 5 · 5)', j0.kg === '60,65,70' && j0.reps === '3,5,5' && j1.kg === ',60,65' && j1.reps === ',5,5', js({ j0, j1 }));
 
-    // — l'option A est intacte : sans référence pour le nouveau rôle, la charge n'est jamais effacée —
+    // — choix A (22/12) : sans référence d'échauffement, la charge AUTOMATIQUE est vidée ; la prescription (répétitions) reste —
     await raz([PROG(5, null)], [SEANCE(DERNIERE)]); await charger(); await cycle(0, 2);
     e = await ex(0);
-    t('N2REC-K08 ⛔ option A : la DERNIÈRE série passée à « échauffement » (aucune référence d\'échauffement) garde sa charge (70) et ses répétitions (5) — rien n\'est effacé ni inventé ; les deux séries de travail restent sur leurs références (60 · 65)', e.types === 'N,N,É' && e.kg === '60,65,70' && e.reps === '3,5,5', js(e));
+    t('N2REC-K08 ⛔ choix A : la DERNIÈRE série passée à « échauffement » (aucune référence d\'échauffement) voit sa charge automatique VIDÉE et garde ses répétitions PRESCRITES (5) — rien n\'est inventé ; les deux séries de travail restent sur leurs références (60 · 65)', e.types === 'N,N,É' && e.kg === '60,65,' && e.reps === '3,5,5', js(e));
   });
 
   t('N2REC-Z aucune erreur de page pendant tout le banc', errs.length === 0, js(errs));

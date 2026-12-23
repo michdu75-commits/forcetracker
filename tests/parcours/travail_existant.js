@@ -103,11 +103,17 @@ module.exports.ecran = async function (t, b, PORT) {
       sessions: (S.sessions || []).length }; });
   const cardioUI = async (pg, moment, min) => {
     await clic(pg, '#nb-log'); await pg.waitForTimeout(300);
-    if (!await pg.$(`#log-cardio input[oninput*="'${moment}')"]`)) await clic(pg, '#log-cardio [onclick="toggleCardio()"]');
-    await pg.waitForTimeout(200);
+    /* ↪️ R30 (20/12/2026, proposition A) : la rangée « Cardio » du bas et « ✓ C'est noté » n'existent plus. Le cardio s'ouvre par la BARRE du haut (séance avec exercices) ou par la TUILE « Cardio » (aucun exercice) ;
+       le geste « noter sans enregistrer » devient « Valider » (avec exercices) ou « ✕ » (cardio seul : le bouton de la feuille ENREGISTRE la séance, ce qui n'est pas le sujet de ces témoins). */
+    const avecExs = await pg.evaluate(() => !!(S.wkt && S.wkt.exs && S.wkt.exs.length));
+    /* un échauffement « avant » SANS aucun exercice n'a plus de chemin à l'écran (un cardio seul n'a pas d'« avant / après » : la tuile « Cardio » écrit le champ « après ») ; cet état ne vient plus que d'un programme ou de Milo.
+       Le témoin garde l'INVARIANT (une telle séance est classée TRAVAIL, protégée, identique après rechargement) : on pose l'état par la fonction du moteur, la même que celle de la feuille. */
+    if (!avecExs && moment === 'avant') { await pg.evaluate(m => { setCardioField('type', 'tapis', 'avant'); setCardioField('duration', m, 'avant'); }, min); await pg.waitForTimeout(200); return true; }
+    await clic(pg, avecExs ? `#log-cardio-bar [data-cardio-m="${moment}"]` : '#la-cardio');
+    await pg.waitForTimeout(250);
     const inp = await pg.$(`#log-cardio input[oninput*="'${moment}')"]`); if (!inp) return false;
-    await inp.scrollIntoViewIfNeeded(); await inp.fill(String(min)); await inp.dispatchEvent('input'); await pg.waitForTimeout(150);
-    await clic(pg, '#cardio-save-btn'); await pg.waitForTimeout(200); return true;
+    await inp.fill(String(min)); await inp.dispatchEvent('input'); await pg.waitForTimeout(150);
+    await clic(pg, avecExs ? '#cardio-save-btn' : '#ov-cardio button[aria-label^="Fermer"]'); await pg.waitForTimeout(200); return true;
   };
   const milo = async X => {
     await clic(X.pg, '#nb-coach'); await X.pg.waitForTimeout(400);

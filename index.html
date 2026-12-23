@@ -629,6 +629,8 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="rbtn rd-skip" onclick="skipRest()">Passer</button>
     </div>
     <div id="rest-label"></div>
+    <!-- 🏁 COR-06 (recette iPhone du 22/12/2026, T11) : « PLUS DE SÉRIE PRÉVUE » dès le début du repos qui suit la dernière série, quelle que soit sa durée. Un seul auteur : `_restFinMontrer` (log.js). Vide = masqué. ⛔ Affichage seul : rien n'est terminé tout seul. -->
+    <div id="rest-fin" aria-live="polite"></div>
     <!-- 🧭 S2 (ft-v1269) : quand le passage automatique a déjà ouvert le mouvement suivant, le dock dit de QUEL exercice est ce repos (« Repos · … », « ⏭️ Ensuite : … ») et offre
          « ＋ Série sur … ». Un seul auteur : `_restSuiteMontrer` / `_restSuiteEffacer` (log.js). Vide = masqué. -->
     <div id="rest-suite"></div>
@@ -646,6 +648,9 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
          pas (repos hors série, échauffement) — et un RIR non répondu reste `null`, jamais 0. -->
     <div id="rest-rir"></div>
   </div>
+  <!-- 🏃 LA BARRE « CARDIO AVANT / APRÈS » (GO du 20/12/2026, maquette A ajustée) — COLLÉE sous l'en-tête de séance, donc toujours accessible quand on défile. Un seul auteur : `_renderBarreCardio` (app.js).
+       Vide = masquée : avant toute séance, ou pour une séance sans exercice ni cardio, elle ne se met pas en travers (R24). -->
+  <div id="log-cardio-bar"></div>
   <!-- ⑤ AVANT LA SÉANCE — décision ④ de Michel (16/10/2026) : « Séance libre » avant, « Ajouter un exercice » pendant ;
        « + Créer ma séance » disparaît (il remplaçait le libellé du 25/08). Même propriétaire : `openExPicker()`. -->
   <div id="log-avant" class="log-avant">
@@ -653,6 +658,9 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div class="la-glow" aria-hidden="true"></div>
       <button class="la-cta1 ft-press" onclick="openExPicker()"><span class="la-cta1-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span class="la-cta-t"><b>Séance libre</b><small>Ajoute tes exercices un à un</small></span><svg class="la-arr" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
       <button class="la-cta2 ft-press" onclick="openProgModal()"><span class="la-cta2-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span><span class="la-cta-t"><b>Programme</b><small id="la-prog-sub"></small></span><svg class="la-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
+      <!-- 🏃 CARDIO (GO du 20/12/2026, proposition A) — la 4ᵉ tuile, AVANT « Autre activité » : une séance exclusivement cardio, sans exercice de musculation. Un toucher ouvre la feuille de saisie (`#ov-cardio`) ;
+           le bouton de la feuille ENREGISTRE (même porte de fin que partout : `terminerSeance`). « Autre activité » ne change pas : elle ne compte jamais comme une séance. -->
+      <button class="la-cta2 ft-press" id="la-cardio" onclick="openCardioSeul()"><span class="la-cta2-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M10 12L8 20"/><path d="M10 12L13 17L16 12"/><path d="M6 12L8 10L12 12L16 10L18 12"/></svg></span><span class="la-cta-t"><b>Cardio</b><small>Tapis, vélo, rameur… compte comme une séance</small></span><svg class="la-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
       <!-- 🚶 AUTRE ACTIVITÉ (05/11/2026, mission de Michel) — JUSTE SOUS « Programme », même gabarit (`.la-cta2`) : distincte de « Séance libre » et du cardio d'une séance.
            Marche, vélo, randonnée, course… : aucune série, aucun volume. docs/AUTRE-ACTIVITE-CALORIES.md -->
       <button class="la-cta2 ft-press" id="la-autre" onclick="openAutreActivite()"><span class="la-cta2-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></span><span class="la-cta-t"><b>Autre activité</b><small>Marche, vélo, randonnée, course…</small></span><svg class="la-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
@@ -667,7 +675,6 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
        mettent jamais en travers de quelqu'un qui s'entraîne (règle d'or #4). -->
   <div id="log-types" style="padding-top:6px;"></div>
   <div class="la-sec" id="la-autres">Autres options</div>
-  <div id="log-cardio"></div>
   <div id="log-import-wrap" style="display:flex;flex-direction:column;gap:8px;">
     <!-- ⑤ RANGÉS, PAS RETIRÉS (ft-v1024) — `docs/SEANCE-DESSAI.md` §8.
          MESURÉ : ces deux actions servent UNE FOIS dans une vie, et elles prenaient 200 px
@@ -2492,7 +2499,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
              autres surfaces qui décrivent ce chrono avaient été corrigées le 31/08 ; celle-ci,
              non — et `coach.js` porte même un commentaire qui dit qu'elle est devenue fausse.
              Un correctif posé sur 5 endroits sur 6 laisse la 6ᵉ contredire l'écran. -->
-        <div><div style="font-weight:700;font-size:14px">Échauffement</div><div style="font-size:13px;color:var(--t2);margin-top:2px">Série légère de préparation. <strong>Exclue du volume et des PRs.</strong> Timer <strong>selon la charge du palier suivant</strong> : 45 s tant que c'est léger, 90 s à partir de 75 % de ta charge de travail, 2 min à partir de 85 % — jamais plus que ton propre repos. Précède automatiquement la 1ère série si tu as un historique.</div></div>
+        <div><div style="font-weight:700;font-size:14px">Échauffement</div><div style="font-size:13px;color:var(--t2);margin-top:2px">Série légère de préparation. <strong>Exclue du volume et des PRs.</strong> Timer <strong>selon la charge du palier suivant</strong> : 45 s tant que c'est léger, 90 s à partir de 75 % de ta charge de travail, 2 min à partir de 85 % — jamais plus que ton propre repos. Jamais ajouté d'office : il vient de toi (touche la pastille), de ton programme ou de Milo. Les valeurs reprises de ton historique s'adaptent au passage en échauffement (effacées s'il n'y a pas de référence) et reviennent en série normale ; ce que tu as saisi reste.</div></div>
       </div>
       <div style="display:flex;align-items:flex-start;gap:12px">
         <span style="font-size:13px;font-weight:800;background:var(--bg3);border:1px solid rgba(240,240,255,.15);color:var(--t3);border-radius:6px;padding:5px 10px;min-width:36px;text-align:center">N</span>
@@ -2655,6 +2662,14 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
   </div>
 </div>
 
+<!-- 🏃 OVERLAY: FEUILLE CARDIO (GO du 20/12/2026, proposition A). Le corps `#log-cardio` est rendu par `renderCardioBlock` (app.js) — le MÊME rendu pour les trois entrées : la tuile « Cardio » (cardio seul),
+     « ＋ Cardio avant » et « ＋ Cardio après » de la barre. UN seul bouton (`#cardio-save-btn`) : « Valider » dans une séance de musculation, « 🏁 Enregistrer le cardio » pour un cardio seul. Fermer n'ENREGISTRE pas la séance (R15 : `closeCardioSheet`) : le cardio saisi reste noté dans la séance ouverte. -->
+<div class="overlay" id="ov-cardio" onclick="if(event.target===this)closeCardioSheet()">
+  <div class="modal" style="max-width:420px;max-height:92dvh;padding:16px 16px 22px;">
+    <div id="log-cardio"></div>
+  </div>
+</div>
+
 <!-- OVERLAY: Import programme par photo -->
 <div class="overlay" id="ov-import-prog" onclick="if(event.target===this)closeImportProg()">
   <div class="modal" style="max-width:420px;max-height:92dvh;overflow-y:auto;padding:16px 16px 24px;">
@@ -2725,6 +2740,17 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="btn btn-red" onclick="finalImportProg()">✅ Importer ce programme</button>
       <button class="btn btn-bg2" onclick="impGoStep(2)">← Modifier les photos</button>
     </div>
+  </div>
+</div>
+
+<!-- OVERLAY: Import de programme — décision de chaque exercice non reconnu (GO Michel 20/12/2026). Placé APRÈS #ov-import-prog (même z-index 200 → au-dessus) et SOUS #mod-ex (300, le sélecteur « Rattacher »). Les décisions vivent en mémoire (`_impDec`), rien n'est créé tant que « Importer le programme » n'a pas été touché. -->
+<div class="overlay" id="ov-imp-inconnus" onclick="if(event.target===this)impFenFermer()">
+  <div class="modal" style="max-width:420px;max-height:92dvh;display:flex;flex-direction:column;padding:16px 16px 16px;">
+    <div class="modal-handle"></div>
+    <div style="font-weight:800;font-size:17px;" id="imp-fen-titre">Exercices non reconnus</div>
+    <div style="font-size:13px;color:var(--t2);margin:6px 0 10px;">Choisis ce que devient chacun. Rien n'est créé avant « Importer le programme ». Connaître les muscles n'est jamais obligatoire.</div>
+    <div id="imp-fen-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;"></div>
+    <div id="imp-fen-foot" style="flex:0 0 auto;padding-top:12px;"></div>
   </div>
 </div>
 
