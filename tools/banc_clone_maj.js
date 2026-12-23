@@ -4,9 +4,10 @@
    Rejoue, sur un clone, la VRAIE mise à jour d'une version à la suivante (production ft-v1278 → candidat ft-v1279) :
    le clone « A » (construit sur la commit de production) est installé et ouvert ; le serveur sert ensuite le clone « B »
    (construit sur la commit du candidat) ; le navigateur détecte le nouveau service worker, l'installe, l'active.
-   CE QU'IL OBSERVE : nouveau code précaché et ancien tiroir de code PURGÉ ; tiroir d'images CONSERVÉ et 0 image
-   retéléchargée ; données de la page conservées ; tiroirs de « production » sentinelles intacts (mode partage) ; l'app qui
-   tourne est bien celle de B (APP_BUILD) ; l'app s'ouvre hors ligne APRÈS la mise à jour.
+   CE QU'IL OBSERVE : nouveau code précaché et ancien tiroir de code PURGÉ ; tiroir d'images CONSERVÉ, AUCUNE image déjà
+   présente retéléchargée (une image NOUVELLE l'est une seule fois et reste dans le tiroir) ; données de la page conservées ;
+   tiroirs de « production » sentinelles intacts (mode partage) ; l'app qui tourne est bien celle de B (APP_BUILD) ; l'app
+   s'ouvre hors ligne APRÈS la mise à jour.
    CE QU'IL NE COUVRE PAS : WebKit/iPhone, éviction iOS ; la mise à jour de la production RÉELLE à la portée racine du site
    de production (en mode distincte, le service worker est à la portée racine d'une AUTRE origine : c'est le plus fidèle possible).
    Lancer : node tools/banc_clone_maj.js --mode partage|distincte --refA <commit prod> --refB <commit candidat> [--surcoucheB <dossier>]
@@ -41,11 +42,11 @@ console.log('A = ' + REFA.slice(0, 8) + ' (' + CA + ') → B = ' + REFB.slice(0,
 const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-milo[^/]*\.webp$/;
 
 (async () => {
-  let courant = SA.dir; const compte = { imgs: 0, tous: 0, figer: false };
+  let courant = SA.dir; const compte = { imgs: [], tous: 0, figer: false };
   const srv = http.createServer((q, r) => {
     compte.tous++;
     let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-    if (IMG_RE.test(p)) compte.imgs++;
+    if (IMG_RE.test(p)) compte.imgs.push(p);
     const f = path.join(courant, p);
     if (!f.startsWith(courant) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end('404'); return; }
     r.writeHead(200, { 'Content-Type': M[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(fs.readFileSync(f));
@@ -63,7 +64,9 @@ const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-mi
   t('U0 (départ) A tourne : version ' + CA + ', tiroir de code et tiroir d\'images installés', appA === CA && kA.includes(PFX + CA) && nImgA > 20, appA + ' ' + JSON.stringify(kA) + ' ' + nImgA);
 
   /* ── la mise à jour : le serveur sert B ; le navigateur vérifie le service worker ── */
-  courant = SB.dir; const imgsAvant = compte.imgs;
+  const listerImg = () => nat.evaluate(async (n) => (await (await caches.open(n)).keys()).map(r => decodeURIComponent(new URL(r.url).pathname)), PFX + 'ft-images');
+  const tiroirA = await listerImg();
+  courant = SB.dir; const debutMaj = compte.imgs.length;
   await cl.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   await cl.waitForTimeout(9000);                              // installation, activation, SW_UPDATED, rechargement de l'app
   const kB = await nat.evaluate(async () => await caches.keys());
@@ -74,7 +77,10 @@ const IMG_RE = /\/(exercises|anatomy|guide|accessoires|muscles)\/|\/lancement-mi
   const appB = await cl.evaluate(() => typeof APP_BUILD !== 'undefined' ? APP_BUILD : '?').catch(() => '?');
   t('U1 le nouveau code est précaché (' + PFX + CB + ') et l\'ANCIEN tiroir de code est PURGÉ (' + PFX + CA + ')', kB.includes(PFX + CB) && !kB.includes(PFX + CA), JSON.stringify(kB));
   t('U2 le tiroir d\'images est CONSERVÉ', kB.includes(PFX + 'ft-images') && (await nat.evaluate(async (n) => (await (await caches.open(n)).keys()).length, PFX + 'ft-images')) >= nImgA);
-  t('U3 AUCUNE image retéléchargée pendant la mise à jour', compte.imgs - imgsAvant === 0, String(compte.imgs - imgsAvant));
+  const demandees = compte.imgs.slice(debutMaj), dejaLa = demandees.filter(p => tiroirA.includes(p));
+  t('U3 AUCUNE image déjà présente n\'est retéléchargée pendant la mise à jour, et aucune n\'est demandée deux fois', dejaLa.length === 0 && new Set(demandees).size === demandees.length, demandees.length + ' demandée(s), ' + dejaLa.length + ' déjà là : ' + demandees.slice(0, 4).join(' '));
+  const tiroirB = await listerImg();
+  t('U3b chaque image NOUVELLE demandée pendant la mise à jour est dans le tiroir (disponible hors ligne)', demandees.every(p => tiroirB.includes(p)), demandees.filter(p => !tiroirB.includes(p)).slice(0, 4).join(' '));
   t('U4 après « Mettre à jour », l\'application qui tourne est celle de B (APP_BUILD = ' + CB + ')', appB === CB, appB);
   t('U5 les données de la page sont conservées', (await cl.evaluate(() => localStorage.getItem('ft4_marqueur_maj')).catch(() => null)) === 'avant-la-mise-a-jour');
   if (MODE === 'partage') {

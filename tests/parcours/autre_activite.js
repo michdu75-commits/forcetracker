@@ -1038,6 +1038,16 @@ async function blocF(c) {
     shaCartes === CARTES_PUBLIE && cartesSeance.length === 5 && cartesSeance.every(c => !/sess-card-autre|data-genre/.test(c)), J({ sha: shaCartes, attendu: CARTES_PUBLIE, n: cartesSeance.length }));
   t(P + '12b ⭐ la carte d\'un CARDIO SEUL dit l\'activité et la provenance des calories, sans figurine vide (GO de Michel 23/12)',
     /Tapis 45 min \(Modéré\)/.test(cardio) && /379 kcal \(estimation\)/.test(cardio) && !/<svg|showSessMuscleMap/.test(cardio), J({ cardio: cardio.slice(-260) }));
+  // ⛔ une séance MIXTE (exercices + cardio) : la provenance ne concerne QUE le cardio seul — son total contient aussi la musculation (« ta montre » y serait faux) ; elle garde sa figurine
+  const mixte = await pg.evaluate(() => {
+    const sauve = S.sessions, ts = Date.parse('2026-11-03T18:00:00+01:00');
+    try {
+      S.sessions = [{ id: ts, ts, date: '2026-11-03', startHour: 18, exs: [{ name: 'Squat', sets: [{ kg: 100, reps: 5, type: 'N', done: true, rm1: 117 }] }], volume: 500, uniConv: 1, synced: false, duration: 3600, progLabel: '',
+        cardio: { type: 'velo', intensity: 'modere', duration: 20 }, calories: 420, calData: { total: 420, cardio: 150 } }];
+      return _sessCarteHtml(S.sessions[0]);
+    } finally { S.sessions = sauve; }
+  });
+  t(P + '12c ⛔ une séance MIXTE (exercices + cardio) n\'annonce aucune provenance des calories et garde sa figurine', /420 kcal</.test(mixte) && !/kcal \(/.test(mixte) && /showSessMuscleMap/.test(mixte), J({ mixte: mixte.slice(-320) }));
   t(P + '11 aucune erreur de page pendant tout le bloc', X.errs.length === 0, J(X.errs));
   await fermer(X);
 }

@@ -164,7 +164,7 @@ MUT = [
      [(SE, 'if(cardio>0||kcA.remplacee||kcB.remplacee) calData.cardio=cardio; else delete calData.cardio;', 'if(cardio>0) calData.cardio=cardio; else delete calData.cardio;')], 'GARDE', 'C-ACT-B18', 'B'),
     # ── F12 / F12b (23/12, recette iPhone) : la carte d'un cardio seul change EXPRES, les cartes avec exercices restent celles publiees ──
     ('M65 [deguisee] la carte d\'une seance AVEC exercices annonce aussi la provenance des calories',
-     [(SE, "const _prov=_cardioSeul?_cardioProvenance(s):'';", "const _prov=_cardioProvenance(s);")], 'GARDE', 'C-ACT-F12 ⛔', 'F'),
+     [(SE, "const _prov=_cardioSeul?_cardioProvenance(s):'';", "const _prov=_cardioProvenance(s);")], 'GARDE', 'C-ACT-F12c', 'F'),
     ('M66 [deguisee] un cardio seul reprend la figurine musculaire vide sur sa carte d\'historique',
      [(SE, "const _fig=_cardioSeul?'':'<div onclick=\"showSessMuscleMap(", "const _fig=false?'':'<div onclick=\"showSessMuscleMap(")], 'GARDE', 'C-ACT-F12b', 'F'),
     # ── equivalente ────────────────────────────────────────────────────────────────────────────────────────────────
