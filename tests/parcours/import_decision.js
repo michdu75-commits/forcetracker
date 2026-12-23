@@ -122,6 +122,15 @@ module.exports.ecran = async function (t, b, PORT) {
     t('IMPD-D05 ⭐⭐ W3 — aucune décision pré-cochée à l\'ouverture (0 carte « ok », `_impDec` vide) ; la suggestion du catalogue est présentée mais NON appliquée',
       f && f.ok === 0 && e5.dec === 0 && sug, js({ f, dec: e5.dec, sug }));
 
+    // D05b — W3 : le bouton « ≈ … — rattacher en un geste » (impFenSug) prend la suggestion sur UN toucher, et rien d'autre.
+    await pg.evaluate(() => { document.querySelector('#imp-fen-body .imp-fen-sug').click(); });
+    const s1 = await pg.evaluate(() => JSON.parse(JSON.stringify(Object.values(_impDec))));
+    f = await fen();
+    await pg.evaluate(() => { impFenValider(); });
+    const e5b = await etat();
+    t('IMPD-D05b ⭐⭐ W3 — un toucher sur « rattacher en un geste » : une seule décision « rattaché » vers le nom suggéré, puis le programme porte ce nom et AUCUNE fiche perso n\'est créée',
+      s1.length === 1 && s1[0].m === 'rat' && s1[0].t === CONNU && f && f.ok === 1 && e5b.progs.length === 1 && e5b.progs[0].noms.join('|') === CONNU && e5b.perso.length === 0, js({ s1, f, noms: e5b.progs[0] && e5b.progs[0].noms, perso: e5b.perso }));
+
     // D12 — W4 : une décision se change à tout moment avant l'import.
     await reset(); await charger([[A]]); await porte();
     await pg.evaluate(() => { impFenInconnu(0); });

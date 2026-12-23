@@ -106,6 +106,7 @@ M = [
   "TEXTE : le statut d'un inconnu retombe sur l'ancien libellé « Sera créé · exercice perso »"),
  ('X28', LO, "  const L=_impInconnusProg();\n  if(!L.length)return false;", "  const L=_impInconnusProg();\n  if(!L.length)return false;\n  L.forEach(it=>{ if(it.sug&&!_impDec[it.cle])_impDec[it.cle]={m:'rat',t:it.sug}; });",
   "W3 : la suggestion « confirm » du catalogue est appliquée SEULE (pré-décision silencieuse)"),
+  ('X44', LO, "function impFenSug(i){ const it=_impFenListe[i]; if(it&&it.sug){", "function impFenSug(i){ const it=_impFenListe[i]; if(false){", 'le bouton « rattacher en un geste » ne fait rien (IMPD-D05b)'),
 ]
 
 
