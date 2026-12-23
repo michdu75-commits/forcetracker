@@ -1013,8 +1013,10 @@ async function blocF(c) {
   }
   /* F12 — la carte d'historique d'une SÉANCE (musculation, cardio seul, programme + cloud, longue durée) est IDENTIQUE À L'OCTET à celle de la version publiée.
      Les cinq cartes ci-dessous ont été rendues par `_sessCarteHtml` sur ft-v1263 (master e2b942f3), horloge figée, puis hachées (SHA-256 de leur tableau JSON).
-     Elle protège l'enveloppe commune `_sessCarteEnveloppe` (un seul producteur de carte : PS-S3) : pour tout ce qui n'est pas une activité, rien ne bouge (invariant I13). */
-  const CARTES_PUBLIE = 'd5595888187707ffea130d85ecf841e39e7ab4a5fc115c7cc0630a805dd0d9b6';
+     Elle protège l'enveloppe commune `_sessCarteEnveloppe` (un seul producteur de carte : PS-S3) : pour tout ce qui n'est pas une activité, rien ne bouge (invariant I13).
+     ↪️ 23/12 (GO de Michel, recette iPhone, point 4) : la carte d'un CARDIO SEUL change EXPRÈS (provenance des calories, plus de figurine vide). Le témoin est scindé : les 4 cartes avec exercices restent
+     à l'octet celles de la version publiée (empreinte recalculée sur les mêmes 4 cartes, avant tout correctif, l'empreinte à 5 cartes y valait encore `d5595888…`) ; la carte cardio a son propre témoin F12b. */
+  const CARTES_PUBLIE = '9f9d373322feb30e086a69e2c8bf56bb26d5a08731ed9daf9477d50d71bce4e5';
   const cartesSeance = await pg.evaluate(() => {
     const sauve = S.sessions, T = (d, hh) => Date.parse(d + 'T' + hh + ':00:00+01:00');
     const mk = (d, hh, exs, extra) => Object.assign({ id: T(d, hh), ts: T(d, hh), date: d, startHour: +hh, exs, volume: 0, uniConv: 1, synced: false, duration: 3600, progLabel: '', calories: 300, calData: { total: 300 } }, extra || {});
@@ -1030,9 +1032,12 @@ async function blocF(c) {
       return S.sessions.map(s => _sessCarteHtml(s));
     } finally { S.sessions = sauve; }
   });
-  const shaCartes = require('crypto').createHash('sha256').update(J(cartesSeance), 'utf8').digest('hex');
-  t(P + '12 ⛔ I13 : la carte d\'historique d\'une SÉANCE (5 cas : musculation, cardio seul, programme + cloud, longue durée) est IDENTIQUE à l\'octet à celle de la version publiée ft-v1263 (SHA-256 mesuré)',
+  const avecExos = [0, 2, 3, 4].map(i => cartesSeance[i]), cardio = cartesSeance[1] || '';
+  const shaCartes = require('crypto').createHash('sha256').update(J(avecExos), 'utf8').digest('hex');
+  t(P + '12 ⛔ I13 : les cartes d\'historique des SÉANCES AVEC EXERCICES (4 cas : musculation, programme + cloud, longue liste, longue durée) sont IDENTIQUES à l\'octet à celles de la version publiée ft-v1263 (SHA-256 mesuré)',
     shaCartes === CARTES_PUBLIE && cartesSeance.length === 5 && cartesSeance.every(c => !/sess-card-autre|data-genre/.test(c)), J({ sha: shaCartes, attendu: CARTES_PUBLIE, n: cartesSeance.length }));
+  t(P + '12b ⭐ la carte d\'un CARDIO SEUL dit l\'activité et la provenance des calories, sans figurine vide (GO de Michel 23/12)',
+    /Tapis 45 min \(Modéré\)/.test(cardio) && /379 kcal \(estimation\)/.test(cardio) && !/<svg|showSessMuscleMap/.test(cardio), J({ cardio: cardio.slice(-260) }));
   t(P + '11 aucune erreur de page pendant tout le bloc', X.errs.length === 0, J(X.errs));
   await fermer(X);
 }

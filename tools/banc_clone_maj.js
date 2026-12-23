@@ -11,6 +11,7 @@
    de production (en mode distincte, le service worker est à la portée racine d'une AUTRE origine : c'est le plus fidèle possible).
    Lancer : node tools/banc_clone_maj.js --mode partage|distincte --refA <commit prod> --refB <commit candidat> [--surcoucheB <dossier>]
    ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU AVANT Playwright (D-031-SÉCURITÉ-01, témoin D031S-VII ①)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const A = process.argv.slice(2); const opt = (n, d) => { const i = A.indexOf('--' + n); return i >= 0 ? A[i + 1] : d; };

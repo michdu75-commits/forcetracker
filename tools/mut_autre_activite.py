@@ -162,6 +162,11 @@ MUT = [
      [(LO, 'if(cardioKcal||kA.remplacee||kB.remplacee){calData.total+=cardioKcal;calData.cardio=cardioKcal;}', 'if(cardioKcal){calData.total+=cardioKcal;calData.cardio=cardioKcal;}')], 'GARDE', 'C-ACT-B16', 'B'),
     ('M64 [deguisee] meme regle en MODIFIANT une seance passee : le 0 saisi retire la part cardio rangee (`delete calData.cardio`)',
      [(SE, 'if(cardio>0||kcA.remplacee||kcB.remplacee) calData.cardio=cardio; else delete calData.cardio;', 'if(cardio>0) calData.cardio=cardio; else delete calData.cardio;')], 'GARDE', 'C-ACT-B18', 'B'),
+    # ── F12 / F12b (23/12, recette iPhone) : la carte d'un cardio seul change EXPRES, les cartes avec exercices restent celles publiees ──
+    ('M65 [deguisee] la carte d\'une seance AVEC exercices annonce aussi la provenance des calories',
+     [(SE, "const _prov=_cardioSeul?_cardioProvenance(s):'';", "const _prov=_cardioProvenance(s);")], 'GARDE', 'C-ACT-F12 ⛔', 'F'),
+    ('M66 [deguisee] un cardio seul reprend la figurine musculaire vide sur sa carte d\'historique',
+     [(SE, "const _fig=_cardioSeul?'':'<div onclick=\"showSessMuscleMap(", "const _fig=false?'':'<div onclick=\"showSessMuscleMap(")], 'GARDE', 'C-ACT-F12b', 'F'),
     # ── equivalente ────────────────────────────────────────────────────────────────────────────────────────────────
     ('M37 [equivalente] l\'ordre de trois affectations independantes est inverse (meme resultat)',
      [(AP, 'a.kcalEst=_au.kcalEst; a.kcalPoids=_au.kcalPoids; a.kcalMode=_au.kcalMode;', 'a.kcalMode=_au.kcalMode; a.kcalPoids=_au.kcalPoids; a.kcalEst=_au.kcalEst;')], 'OK', None, 'A'),
