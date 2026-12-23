@@ -34,7 +34,7 @@ MUT = [
     ('M05 « Revenir a l\'estimation » laisse une valeur saisie de 0 (au lieu de la retirer)',
      [(AP, "_au.kcalMan=(r.etat==='ok')?r.valeur:undefined;", "_au.kcalMan=(r.etat==='ok')?r.valeur:0;")], 'GARDE', 'C-ACT-A13', 'A'),
     ('M06 un cardio SEUL qui porte une valeur de montre recoit de nouveau le forfait d\'echauffement du moteur',
-     [(LO, "  if(!(sess.exs||sess.exercises||[]).length && _kcalAvecSaisie(sess)) calData.total=cardioKcal;\n", "")], 'GARDE', 'C-ACT-B4', 'B'),
+     [(LO, "  if(_cardioSeulSansForfait(sess)){\n    calData.total=cardioKcal;\n", "  if(_cardioSeulSansForfait(sess)){\n")], 'GARDE', 'C-ACT-B4', 'B'),   # (ancre re-ecrite le 22/12 : COR-07 a regroupe le cas en un bloc — meme mutation : le total garde le forfait)
     ('M07 [deguisee] le cardio d\'une seance de musculation compte l\'estimation EN PLUS de la valeur de la montre',
      [(LO, 'const cardioKcal=kA.retenue+kB.retenue;', 'const cardioKcal=kA.retenue+kB.retenue+(kB.remplacee?kB.estimee:0)+(kA.remplacee?kA.estimee:0);')], 'GARDE', 'C-ACT-B6', 'B'),
     ('M08 [deguisee] le detail d\'un ANCIEN cardio affiche le calcul au poids du jour au lieu de la valeur rangee',

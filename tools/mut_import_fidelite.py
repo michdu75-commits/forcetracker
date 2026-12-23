@@ -70,7 +70,7 @@ MUT = [
     ('M23 l\'aperçu retombe sur la silhouette de muscle deviné quand il n\'y a pas d\'illustration',
      [(LO, "function _impIllu(name){\n  let src=''; try{ src=_exImg(name)||''; }catch(e){}", "function _impIllu(name){\n  let src=''; try{ src=_exImg(name)||_exMuscleImg(name)||''; }catch(e){}")], 'GARDE'),
     ('M24 un exercice inconnu est annoncé « Reconnu » (aucun avertissement « sera créé »)',
-     [(LO, "  if(_exerciceInconnu(ex.name,connus))return {k:'new',lib:'Sera créé · exercice perso'};\n", "")], 'GARDE'),
+     [(LO, "  if(_exerciceInconnu(ex.name,connus))return {k:'new',lib:'À décider avant l\\'import'};\n", "")], 'GARDE'),
     ('M25 le type d\'une série ne se corrige plus dans l\'aperçu (impBasculerType inerte)',
      [(LO, "  ex.setTypePerSet[si]=ex.setTypePerSet[si]==='W'?'':'W';", "  ex.setTypePerSet[si]=ex.setTypePerSet[si];")], 'GARDE'),
     ('M26 la carte annonce de nouveau « Semaine 1 / N » sans date de début',

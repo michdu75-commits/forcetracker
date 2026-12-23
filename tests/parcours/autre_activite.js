@@ -186,8 +186,8 @@ async function blocA(c) {
   // ── la tuile : 3ᵉ, juste sous « Programme », distincte de « Séance libre » ──
   await pg.evaluate(() => goScreen('log', document.getElementById('nb-log'))); await pg.waitForTimeout(250);
   const tu = await pg.evaluate(() => [...document.querySelectorAll('#log-avant .la-go > button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 30), top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; }));
-  t(P + '2 ⭐ la tuile « Autre activité » est la 3ᵉ, JUSTE sous « Programme » (même gabarit), distincte de « Séance libre »',
-    W('T03', 'tuile', 'Séance libre · Programme · Autre activité, la 3ᵉ collée à la 2ᵉ', tu.length === 3 && /^Séance libre/.test(tu[0].t) && /^Programme/.test(tu[1].t) && /^Autre activité/.test(tu[2].t) && tu[2].top >= tu[1].bottom && tu[2].top - tu[1].bottom <= 16 && tu[2].h === tu[1].h, tu, 'banc C-ACT-A2'), _det(tu));
+  t(P + '2 ⭐ la tuile « Autre activité » est la 4ᵉ, JUSTE sous « Cardio » (même gabarit que « Programme »), distincte de « Séance libre » — R30 : était la 3ᵉ avant la proposition A du 20/12/2026',
+    W('T03', 'tuile', 'Séance libre · Programme · Cardio · Autre activité (R30 : la tuile Cardio, proposition A du 20/12, s\'insère AVANT « Autre activité », devenue la 4ᵉ et collée à la 3ᵉ)', tu.length === 4 && /^Séance libre/.test(tu[0].t) && /^Programme/.test(tu[1].t) && /^Cardio/.test(tu[2].t) && /^Autre activité/.test(tu[3].t) && tu[3].top >= tu[2].bottom && tu[3].top - tu[2].bottom <= 16 && tu[3].h === tu[1].h, tu, 'banc C-ACT-A2'), _det(tu));
   await pg.click('#la-autre'); await pg.waitForTimeout(250);
   t(P + '3 le clic sur la tuile ouvre le formulaire (titre « Autre activité », Supprimer caché, 8 types)',
     W('T03', 'formulaire', 'formulaire ouvert, création, 8 types', await pg.evaluate(() => document.getElementById('ov-autre').classList.contains('open') && document.getElementById('au-title').textContent === 'Autre activité'

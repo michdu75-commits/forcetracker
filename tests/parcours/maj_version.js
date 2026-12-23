@@ -208,7 +208,7 @@ async function importer(pg) {
   return pg.evaluate(async () => {
     S.premium = true; S.programmes = []; S.customExercises = []; persist();
     _impPhotos = [{ type: 'text/plain', data: 'programme', name: 'prog.txt', isText: true }]; _impMode = 'new';
-    await analyzeImportPhotos(); finalImportProg();
+    await analyzeImportPhotos(); (typeof _impInconnusProg==='function'&&_impInconnusProg().forEach(it=>{if(!_impDec[it.cle])_impDec[it.cle]={m:'inconnu'};}),finalImportProg());
     const p = S.programmes[S.programmes.length - 1];
     return (p.days || []).map(d => (d.exs || []).map(e => ({ nom: e.name, n: (e.sets || []).length, types: (e.sets || []).map(s => s.type || '').join('') })));
   });

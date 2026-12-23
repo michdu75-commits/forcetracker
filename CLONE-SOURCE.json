@@ -1,10 +1,10 @@
 {
-  "ref": "316c02bc",
-  "sha": "316c02bc97fafde88c159a831c7306651fd6abdf",
+  "ref": "a99ef103",
+  "sha": "a99ef103dd5b3a920b27d13860aff35f7473194c",
   "mode": "distincte",
-  "genere_le": "2026-12-23 02:52 UTC",
-  "sw_cache": "ft-v1278",
-  "sw_sha256": "fcee62e3477852e9b20e450a8ab9cae297d49f322218fec4f1dd027d95cfd111",
+  "genere_le": "2026-12-23 07:10 UTC",
+  "sw_cache": "ft-v1279",
+  "sw_sha256": "e65e3c1a1414c561bc61195943e8486d4cf8eca35f2efc698ae3f0b3e84c0f3e",
   "prefixe_caches": "",
   "racine_code": [
     "confidentialite.html",
@@ -37,5 +37,5 @@
   ],
   "banc_isolation": "sans objet (origine distincte)",
   "banc_sw_fidele": "20 OK / 0 rouge",
-  "empreinte": "cbc6fdecd97ad4233731bee8513696fd6a1dc1a37364a288dac370b854322a52"
+  "empreinte": "68c5b5494acd49b99c6ebeffa9133e4665b19d77243c84ea7f34c842bacf4db2"
 }

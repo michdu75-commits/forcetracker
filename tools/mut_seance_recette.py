@@ -152,7 +152,7 @@ MUT = [
            "N = Normal, par défaut, non affiché · X = Échec musculaire. Tape la pastille pour changer.")], 'GARDE', ('B-SR-⑧c',)),
     ('M50 la diapo « Ta seance » reprend l\'ancienne capture (16/10, « Terminer » rouge)', [(IMG, None, IMG_AVANT)], 'GARDE', ('B-SR-⑧f',)),
     ('M51 [deguisee] le doigt de la diapo pointe la 3e serie (deja faite) au lieu de la serie en cours',
-     [(AP, "{img:'guide/seance.jpg',     tap:[.895,.48],", "{img:'guide/seance.jpg',     tap:[.895,.415],")], 'GARDE', ('B-SR-⑧g',)),
+     [(AP, "{img:'guide/seance.jpg',     tap:[.895,.56],", "{img:'guide/seance.jpg',     tap:[.895,.495],")], 'GARDE', ('B-SR-⑧g',)),   # (ancre et cible re-mesurees le 22/12 : la capture refaite montre la barre cardio, la 3e serie est a .495)
     ('M52 le « Terminer » de la fin redevient rouge (btn-red)',
      [(IX, '<button class="btn se-fin" onclick="closeSessionEnd()"', '<button class="btn btn-red" onclick="closeSessionEnd()"')], 'GARDE', ('B-SR-⑧i',)),
     ('M53 [deguisee] le Cobalt de la fin prend la teinte TEXTE (--sea) au lieu du remplissage : faux en sombre',

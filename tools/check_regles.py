@@ -1159,3 +1159,26 @@ except SystemExit:
 except Exception as _e84x:
     print("❌ contrôle « clone de test » NON EXÉCUTÉ (%s: %s) — un clone non vérifié ne part pas en ligne." % (type(_e84x).__name__, _e84x))
     sys.exit(1)
+
+# ── ⛔ LA SURCOUCHE DU CLONE NE VIT JAMAIS À LA RACINE (OUTIL-CLONE-01, contre-lecture de N°3, 22/12/2026) ──
+#    Les commits de test « origine distincte » posent le clone à la RACINE d'une autre adresse. Fusionnés par erreur sur master, ils
+#    cloisonneraient les données de l'utilisateur sous « cl_ » (application vide en apparence). Aucune livraison avec ces marqueurs.
+try:
+    _rac = []
+    if (racine / 'CLONE-SOURCE.json').exists():
+        _rac.append('CLONE-SOURCE.json')
+    if (racine / 'index.html').exists() and 'window.__FT_CLONE__ = true;' in (racine / 'index.html').read_text(encoding='utf-8'):
+        _rac.append('index.html (shim du clone)')
+    for _f in sorted(racine.glob('*.js')):
+        if _f.read_text(encoding='utf-8', errors='replace').startswith('/* 🧪 CLONE DE TEST — garde posée'):
+            _rac.append(_f.name + ' (garde du clone)')
+    if _rac:
+        print("❌ la SURCOUCHE DU CLONE est à la racine du dépôt : %s" % ', '.join(_rac[:6]))
+        print("   → un commit de test du clone ne se fusionne JAMAIS : revenir à la base (git restore / revert).")
+        sys.exit(1)
+    print("✅ aucune surcouche de clone à la racine (un commit de test n'a pas été fusionné)")
+except SystemExit:
+    raise
+except Exception as _e_rac:
+    print("❌ contrôle « surcouche à la racine » NON EXÉCUTÉ (%s: %s)" % (type(_e_rac).__name__, _e_rac))
+    sys.exit(1)
