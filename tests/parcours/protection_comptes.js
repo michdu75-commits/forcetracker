@@ -3,7 +3,8 @@
    Blocs : B-PC.
    CONDUIT : la vraie app (démarrage, inscription, « Restaurer mes données », « COMMENCER », Profil → Restaurer, champ
    « Email Admin », « Restaurer depuis mon email », fenêtre « reconnecter », cookie et IndexedDB de secours, fenêtre
-   « Protéger mon compte ») contre le VRAI Code.js exécuté localement (vm Node), stockage en mémoire, Gmail simulé.
+   « Protéger mon compte ») contre le VRAI Code.js exécuté localement (vm Node), stockage en mémoire, Gmail simulé
+   (seule exception : la réponse « compte verrouillé » de PC-25 est imposée par le harnais).
    OBSERVE : chaque requête serveur (action, adresse), TOUT le stockage (localStorage, cookie, IndexedDB), le message
    affiché, les séances et les données serveur. ⛔ 0 appel réel, adresses fictives (@example.com).
    DEUX FENÊTRES : seulement la LECTURE (une vieille fenêtre ne contourne pas le refus). NE COUVRE PAS : Safari iOS,
@@ -54,7 +55,8 @@ module.exports.ecran = async function (t, b, PORT) {
       const H = { loadProfile: 'handleLoadProfilePost_', saveProfile: 'handleSaveProfile_', sendConfirmCode: 'handleSendConfirmCode_', verifyConfirmCode: 'handleVerifyConfirmCode_',
         setAccessCode: 'handleSetAccessCode_', issueTokenByCode: 'handleIssueTokenByCode_', authStatus: 'handleAuthStatus_' }[c.action];
       let body = '{"status":"ok"}';
-      if (H) { try { body = srv.ctx[H](c).t; } catch (e) { body = JSON.stringify({ status: 'error', error: 'harnais:' + e.message }); } }
+      if (o.forcer && c.action === 'loadProfile' && o.forcer[em]) body = JSON.stringify(o.forcer[em]);   // réponse imposée (compte verrouillé)
+      else if (H) { try { body = srv.ctx[H](c).t; } catch (e) { body = JSON.stringify({ status: 'error', error: 'harnais:' + e.message }); } }
       else if (c.action === 'logSession') body = '{"status":"ok","count":1}';
       if (c.action !== 'test') { let s = ''; try { s = JSON.parse(body).status; } catch (e) {} st.envois.push({ action: c.action, email: em, rep: s }); }
       return r.fulfill({ status: 200, contentType: 'application/json', body });
@@ -463,6 +465,112 @@ module.exports.ecran = async function (t, b, PORT) {
       refusNet(r, 'restore-status') && r.apres.ls.ft4_contra === 'pilule' && r.apres.ls.ft4_diet_notes === 'allergie arachide', det(r));
     await X.cx.close();
   }
+  /* ═══════════ PC-21 à PC-26 — A2 : LA RÉCUPÉRATION D'UN COMPTE PROTÉGÉ, ABANDONNÉE, RÉSERVE LE TÉLÉPHONE À CE COMPTE ═══════════ */
+  const PROTEGES = { [A]: { nom: 'Alice', n: 8, base: 100, code: '111111' }, [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } };
+  const neuf = () => ({ ft4_ob2: '1', ft4_guide_shown: '1', ft4_wn_seen: '999' });
+  const restaurer = async (X, m, code) => {   // Profil → Restaurer, puis le code si l'écran le demande
+    await X.pg.evaluate(async ({ m, code }) => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; await doRestoreAccount();
+      const c = document.getElementById('restore-code-inp'); if (c && code) { c.value = code; _restoreSubmitCode(); } }, { m, code });
+    await X.pg.waitForTimeout(2600);
+  };
+  const abandonner = X => X.pg.evaluate(() => { [...document.querySelectorAll('#ov-restore-account button')].find(x => x.textContent.trim() === 'Annuler').click(); });
+  const seanceLocale = X => X.pg.evaluate(() => { S.sessions.push({ id: 9001, ts: 9001, date: '2026-12-24', volume: 100, exs: [{ name: 'Squat à la Barre', sets: [{ kg: 20, reps: 5, type: 'N', done: true }] }] }); persist(); });
+  const etat = X => X.pg.evaluate(() => ({ email: S.email || '', n: (S.sessions || []).length, loc: (S.sessions || []).some(s => s.id === 9001),
+    att: localStorage.getItem('ft4_restau_attendue') || '', compte: localStorage.getItem('ft4_restau_compte') || '', msg: ((document.getElementById('restore-status') || {}).textContent || '').replace(/\s+/g, ' ') }));
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: neuf });
+    await restaurer(X, A, null);                                    // compte protégé : le code est demandé
+    await abandonner(X); await seanceLocale(X);
+    await X.pg.reload(); await X.pg.waitForTimeout(2800);
+    const t0 = X.st.envois.length;
+    await restaurer(X, B, '222222');
+    const e = await etat(X), versB = X.st.envois.slice(t0).filter(v => v.email === B);
+    t('PC-21 ⛔⛔ compte protégé abandonné (« Annuler »), séance, redémarrage : un AUTRE compte protégé est refusé, rien ne part chez lui, la séance reste, message à l\'adresse masquée',
+      versB.length === 0 && X.srv.db[B].sessions.length === 8 && e.loc && e.n === 1 && /attend le compte a…@…/.test(e.msg) && !/alice\.a@/.test(e.msg) && /pas mon compte/.test(e.msg), js({ e, versB, sB: X.srv.db[B].sessions.length }));
+    await restaurer(X, A, '111111');
+    const f = await etat(X);
+    t('PC-21b … puis SON compte avec son code : restauré (8 séances) et la séance faite entre-temps gardée, plus rien en attente', f.email === A && f.n === 9 && f.loc && !f.att && !f.compte, js(f));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: () => Object.assign(neuf(), { ft4_sessions: JSON.stringify(seances(2, 700)) }) });
+    await restaurer(X, T1, null);                                   // adresse sans compte protégé (faute de frappe)
+    await abandonner(X);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-22 adresse sans compte protégé (faute de frappe) puis son vrai compte : jamais bloqué, ses séances gardées', e.email === B && e.n === 10 && !e.att && !e.compte, js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: neuf });
+    await restaurer(X, A, null); await abandonner(X); await seanceLocale(X);
+    await restaurer(X, B, '222222');                                // refusé
+    await X.pg.evaluate(() => { const l = [...document.querySelectorAll('#restore-status [onclick]')].find(x => /pas mon compte/.test(x.textContent)); if (l) l.click(); });
+    await X.pg.waitForTimeout(700);
+    const g = await etat(X);
+    t('PC-23 « Ce n\'est pas mon compte » : la récupération d\'Alice est abandonnée, la séance reste, rien d\'écrit chez Alice',
+      !g.att && !g.compte && !g.email && g.loc && X.srv.db[A].sessions.length === 8, js(g));
+    await restaurer(X, B, '222222');
+    const h = await etat(X);
+    t('PC-23b … puis son propre compte : restauré avec la séance du téléphone', h.email === B && h.n === 9 && h.loc, js(h));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES });                  // inscription neuve
+    await X.pg.evaluate(x => { obGoTo(5); document.getElementById('ob-email-final').value = x; obCheckEmailAndFinish(); }, A);
+    await X.pg.waitForTimeout(1800);
+    const avant = await etat(X);
+    await X.pg.evaluate(() => obContinuerSansEmail()); await X.pg.waitForTimeout(900);
+    await seanceLocale(X);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-24 inscription : compte protégé puis « continuer sans email » → rien réservé, son propre compte reste restaurable ensuite',
+      avant.compte === A && e.email === B && e.n === 9 && !e.att && !e.compte, js({ avant, e }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, forcer: { [A]: { status: 'error', error: 'locked', blocked: true, retryAfterSec: 600 } } });
+    await X.pg.evaluate(x => { obShowRestore(); document.getElementById('ob-email').value = x; obDoRestore(); }, A);
+    await X.pg.waitForTimeout(1800);
+    const e = await etat(X);
+    t('PC-25 compte verrouillé (trop d\'essais) pendant « Restaurer mes données » : il est réservé comme un compte protégé', e.compte === A && e.att === '1', js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES });                  // inscription neuve → « Restaurer mes données », code demandé
+    await X.pg.evaluate(x => { obShowRestore(); document.getElementById('ob-email').value = x; obDoRestore(); }, A);
+    await X.pg.waitForTimeout(1800);
+    const e = await etat(X);
+    t('PC-25b « Restaurer mes données », compte protégé : réservé même sans saisir le code', e.compte === A && e.att === '1', js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, forcer: { [A]: { status: 'error', error: 'locked', blocked: true, retryAfterSec: 600 } } });
+    await X.pg.evaluate(x => { obGoTo(5); document.getElementById('ob-email-final').value = x; obCheckEmailAndFinish(); }, A);
+    await X.pg.waitForTimeout(1800);
+    const e = await etat(X);
+    t('PC-25c compte verrouillé au moment de « COMMENCER » : réservé aussi', e.compte === A && e.att === '1', js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: neuf });
+    await restaurer(X, T1, null); await abandonner(X);              // attente posée par une adresse sans compte protégé
+    await X.pg.evaluate(async x => { const i = document.getElementById('reconnect-email-inp'); i.value = x; await doReconnect(); }, A);
+    await X.pg.waitForTimeout(900);
+    const e = await etat(X);
+    t('PC-25d « reconnecter » un compte protégé pendant une attente : réservé aussi', e.compte === A && e.att === '1', js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, cookie: A, stock: () => ({}) });   // stockage purgé, cookie de secours
+    await seanceLocale(X);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-26 adresse reprise du cookie (stockage purgé), compte protégé : un autre compte est refusé, rien ne part chez lui',
+      e.compte === A && X.srv.db[B].sessions.length === 8 && e.n === 1 && !X.st.envois.some(v => v.email === B), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+
   /* ═══════════ PC-16 — LA RÈGLE « rempli » : les réponses d'inscription ne comptent pas, chaque vraie donnée compte ═══════════ */
   {
     const X = await ouvrir({ comptes: {}, stock: () => ({ ft4_ob2: '1', ft4_name: 'Nina', ft4_guide_shown: '1', ft4_wn_seen: '999' }) });

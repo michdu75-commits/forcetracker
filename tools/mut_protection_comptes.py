@@ -11,7 +11,7 @@ Usage : python3 tools/mut_protection_comptes.py [ID[,ID...]]   (MUT_PAR=4 : pass
 import concurrent.futures, os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AP, SE, IX = 'app.js', 'setup.js', 'index.html'
+AP, SE, IX, ST = 'app.js', 'setup.js', 'index.html', 'state.js'
 
 MUT = [
     ('M01', 'la regle entiere debranchee', AP, "if(!e||!c||e===c||!_telephoneRempli()) return '';", "return '';", 'PC-02 PC-02b PC-03b PC-04 PC-05 PC-06'),
@@ -59,6 +59,19 @@ MUT = [
     ('M43', 'phase nutrition choisie ignoree', AP, "||(E.nutritionPhase&&E.nutritionPhase!=='charge')", "", 'PC-20'),
     ('M44', 'debriefs de Milo ignores', AP, "||plein(reg.sessionLog)", "", 'PC-20'),
     ('M45', 'phase par defaut comptee', AP, "(E.nutritionPhase&&E.nutritionPhase!=='charge')", "E.nutritionPhase", 'PC-01c PC-20'),
+    ('M46', 'A2 : le refus ignore le compte reserve', AP, "function _compteReserve(){ return _compteTelephone()||_restauCompte(); }", "function _compteReserve(){ return _compteTelephone(); }", 'PC-21 PC-26'),
+    ('M47', 'A2 : Profil > Restaurer ne reserve pas le compte protege', SE, "if(!data.needsCode)_restauNoter(email);   // PROT-A (A2)", "if(false)_restauNoter(email);   // PROT-A (A2)", 'PC-21'),
+    ('M48', 'A2 : adresse sans compte protege reservee quand meme', SE, "if(!data.needsCode)_restauNoter(email);   // PROT-A (A2)", "_restauNoter(email);   // PROT-A (A2)", 'PC-22'),
+    ('M49', 'A2 : le demarrage ne reserve rien', AP, "if((d2.error==='auth'&&!d2.needsCode)||_authEstVerrou(d2)) _restauNoter(S.email);", "if(false) _restauNoter(S.email);", 'PC-26'),
+    ('M50', 'A2 : « Restaurer mes donnees » verrouille non reserve', AP, "if(_authEstVerrou(data))_restauNoter(email); toast(", "if(false)_restauNoter(email); toast(", 'PC-25'),
+    ('M51', 'A2 : « Ce n\'est pas mon compte » inerte', AP, "  if(!_restauCompte()) return;\n", "  return;\n", 'PC-23'),
+    ('M52', 'A2 : lien de sortie absent', SE, "if(!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML", "if(false) st.insertAdjacentHTML", 'PC-21 PC-23'),
+    ('M53', 'A2 : reservation gardee apres la fin de l\'attente', ST, "localStorage.removeItem('ft4_restau_attendue'); localStorage.removeItem('ft4_restau_compte');", "localStorage.removeItem('ft4_restau_attendue');", 'PC-21b PC-23 PC-24'),
+    ('M54', 'A2 : reservation notee hors attente', ST, "if(_restauAttendue()) localStorage.setItem('ft4_restau_compte'", "if(true) localStorage.setItem('ft4_restau_compte'", 'PC-13 PC-13b PC-13c PC-19c PC-22 PC-21b'),
+    ('M55', 'A2 : « Restaurer mes donnees » protege non reserve', AP, "if(!data.needsCode)_restauNoter(email); const hadCode", "if(false)_restauNoter(email); const hadCode", 'PC-25b'),
+    ('M56', 'A2 : « COMMENCER » protege non reserve', AP, "if(!data.needsCode)_restauNoter(emailFinal);", "if(false)_restauNoter(emailFinal);", 'PC-24'),
+    ('M57', 'A2 : « COMMENCER » verrouille non reserve', AP, "_attendreCompte(emailFinal); _restauNoter(emailFinal);", "_attendreCompte(emailFinal);", 'PC-25c'),
+    ('M58', 'A2 : « reconnecter » ne reserve pas', AP, "if(d.status==='error'&&((d.error==='auth'&&!d.needsCode)||_authEstVerrou(d))) _restauNoter(email);", "if(false) _restauNoter(email);", 'PC-25d'),
 ]
 
 

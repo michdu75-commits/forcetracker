@@ -1464,7 +1464,13 @@ function _assurerRunIdSeance(){
    « introuvable » explicite, une inscription terminée avec vérification. Jamais par une erreur réseau. */
 function _restauAttendue(){ try{ return localStorage.getItem('ft4_restau_attendue')==='1'; }catch(e){ return false; } }
 function _restauPoser(){ try{ localStorage.setItem('ft4_restau_attendue','1'); }catch(e){} }
-function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); }catch(e){} }
+function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); localStorage.removeItem('ft4_restau_compte'); }catch(e){} }
+/* 🔒 PROT-A (A2) — pendant une récupération pas terminée, le compte que le serveur a dit PROTÉGÉ reste celui de ce téléphone (sinon fermer
+   la fenêtre suffisait à en laisser entrer un autre). Une adresse sans compte protégé (faute de frappe) ne réserve rien : personne n'est enfermé. */
+function _restauCompte(){ try{ return _restauAttendue()?String(localStorage.getItem('ft4_restau_compte')||''):''; }catch(e){ return ''; } }
+function _restauNoter(email){
+  try{ if(_restauAttendue()) localStorage.setItem('ft4_restau_compte',String(email||'').trim().toLowerCase()); }catch(e){}
+}
 function persist(){
   // Mode démo : on ne sauvegarde RIEN (ni local, ni cloud) — les vraies données restent figées telles quelles
   if(window._demoMode)return;
