@@ -302,8 +302,8 @@ module.exports.ecran = async function ecran(t, b, PORT) {
     nbChamps === MONTANTS.length && repos.every((x) => x.coupe === false), J(repos.filter((x) => x.coupe)));
   t('B-COR22 COR-04b ⭐⭐⭐ PENDANT LA SAISIE (focus, et un clavier fermé qui laisse le focus) : les 8 montants tiennent TOUS dans leur champ à 16 px (aucun texte coupé) — avant : « PDC+10 » 61 px, « PDC−20 » 63 px, « PDC+12.5 » 74 px pour 50 px',
     focus.length === MONTANTS.length && focus.every((x) => x.coupe === false), J(focus.filter((x) => x.coupe)));
-  t('B-COR22 COR-04c ⭐⭐⭐ LA PROTECTION CONTRE LE ZOOM iOS EST CONSERVÉE : 16 px exactement au focus sur les 8 champs, 12 px au repos (le correctif ne rend pas le texte plus petit pour qu\'il tienne)',
-    focus.every((x) => x.police === '16px') && repos.every((x) => x.police === '12px'), J({ focus: focus.map((x) => x.police), repos: repos.map((x) => x.police) }));
+  t('B-COR22 COR-04c ⭐⭐⭐ LA PROTECTION CONTRE LE ZOOM iOS EST CONSERVÉE : 16 px exactement sur les 8 champs, au focus COMME au repos (depuis le 23/12, minimum 16 px partout : le correctif ne rend pas le texte plus petit pour qu\'il tienne)',
+    focus.every((x) => x.police === '16px') && repos.every((x) => x.police === '16px'), J({ focus: focus.map((x) => x.police), repos: repos.map((x) => x.police) }));
   t('B-COR22 COR-04d ⭐⭐⭐ ZÉRO PERTE : la valeur STOCKÉE et sa précision ne changent pas (charges, PDC « 12.5 », « −112.5 », « 2.25 », répétitions, types), et le texte affiché est le montant exact',
     avantStock === apresStock && repos.map((x) => x.v).join('|') === ['PDC+10', 'PDC−20', 'PDC', 'PDC+12.5', 'PDC−12.5', 'PDC+100', 'PDC−112.5', 'PDC+2.25'].join('|'), J({ avantStock, apresStock, v: repos.map((x) => x.v) }));
   /* la mise en page : l'en-tête et les lignes restent alignés, rien ne déborde, le « Précédent » reste lisible, les exercices SANS PDC gardent leur largeur */

@@ -23,7 +23,7 @@ LG, SE, CS, SC, CT, AP, CO, ST = 'log.js', 'setup.js', 'style.css', 'screens.js'
 FICHIERS = (LG, SE, CS, SC, CT, AP, CO, ST)
 # lot final ft-v1257 (20/10) : index.html et la capture du Guide deviennent mutables pour les mutations CIBLEES (M45 →) ;
 # M00 (le code d'AVANT) n'y touche pas. Une capture se mute en la remplacant par SA version a une revision git (ancre None).
-IX, IMG, IMG_AVANT = 'index.html', 'guide/seance.jpg', '3d01b2c2'   # 3d01b2c2 : la capture du 16/10 (l'ecran d'avant D-085)
+IX, IMG, IMG_AVANT = 'index.html', 'guide/seance-v2.jpg', '3d01b2c2:guide/seance.jpg'   # la capture du 16/10 (l'ecran d'avant D-085), sous son nom d'alors
 FICHIERS_MUT = FICHIERS + (IX,)
 
 MUT = [
@@ -152,7 +152,7 @@ MUT = [
            "N = Normal, par défaut, non affiché · X = Échec musculaire. Tape la pastille pour changer.")], 'GARDE', ('B-SR-⑧c',)),
     ('M50 la diapo « Ta seance » reprend l\'ancienne capture (16/10, « Terminer » rouge)', [(IMG, None, IMG_AVANT)], 'GARDE', ('B-SR-⑧f',)),
     ('M51 [deguisee] le doigt de la diapo pointe la 3e serie (deja faite) au lieu de la serie en cours',
-     [(AP, "{img:'guide/seance.jpg',     tap:[.895,.56],", "{img:'guide/seance.jpg',     tap:[.895,.495],")], 'GARDE', ('B-SR-⑧g',)),   # (ancre et cible re-mesurees le 22/12 : la capture refaite montre la barre cardio, la 3e serie est a .495)
+     [(AP, "{img:'guide/seance-v2.jpg',  tap:[.895,.56],", "{img:'guide/seance-v2.jpg',  tap:[.895,.495],")], 'GARDE', ('B-SR-⑧g',)),   # (ancre et cible re-mesurees le 22/12 : la capture refaite montre la barre cardio, la 3e serie est a .495)
     ('M52 le « Terminer » de la fin redevient rouge (btn-red)',
      [(IX, '<button class="btn se-fin" onclick="closeSessionEnd()"', '<button class="btn btn-red" onclick="closeSessionEnd()"')], 'GARDE', ('B-SR-⑧i',)),
     ('M53 [deguisee] le Cobalt de la fin prend la teinte TEXTE (--sea) au lieu du remplissage : faux en sombre',
@@ -227,7 +227,7 @@ def une(m, avant):
             invalide = []
             for f, av, ap in remplacements:
                 if av is None:   # un fichier BINAIRE remplace par sa version a la revision `ap` (la capture d'avant)
-                    data = subprocess.run(['git', 'show', ap + ':' + f], cwd=SRC, capture_output=True).stdout
+                    data = subprocess.run(['git', 'show', ap if ':' in ap else ap + ':' + f], cwd=SRC, capture_output=True).stdout
                     cur = open(os.path.join(arbre, f), 'rb').read()
                     if not data or data == cur:
                         invalide.append('%s@%s (introuvable ou identique)' % (f, ap))

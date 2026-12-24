@@ -16,6 +16,7 @@
    réelle de la production. Ces points restent à la recette sur appareil.
    Lancer : node tools/banc_clone_sw_fidele.js --mode partage|distincte --ref <commit> --surcouche <dossier>   (~40 s)
    ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU AVANT Playwright (D-031-SÉCURITÉ-01, témoin D031S-VII ①)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const A = process.argv.slice(2); const opt = (n, d) => { const i = A.indexOf('--' + n); return i >= 0 ? A[i + 1] : d; };

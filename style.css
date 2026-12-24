@@ -34,7 +34,7 @@ img {
   /* DARK MODE — Charcoal Pro */
   --bg: #0C0D11; --bg2: #14161C; --bg3: #1B1E26;
   --sep: rgba(255,255,255,.08);
-  --t1: #F2F3F5; --t2: #8A8F99; --t3: #6B7180;
+  --t1: #F2F3F5; --t2: #B9BFCA; --t3: #98A0AE;   /* 🔎 textes secondaires éclaircis pour le contraste (Michel, 23/12) — le mode clair a ses propres valeurs */
   --red: #FF6A73; --red2: #EF3E57; --green: #34D399; --blue: #5BA8FF;
   --gold: #EAB308; --orange: #FF8A72; --purp: #A855F7;
   /* 🎨 BLEU SÉANCE « COBALT » — décision de Michel du 17/10/2026 (D-085). Un jeton DÉDIÉ au mode séance, distinct de
@@ -775,6 +775,9 @@ html.ft-boot #ft-arc{animation:ftArc 4s ease-out forwards}
 /* FORMS */
 input,select{width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--sep);border-radius:var(--r-sm);background:var(--bg3);color:var(--t1);font-family:var(--font);outline:none;appearance:none;-webkit-appearance:none;transition:border-color .15s;}
 input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,45,85,.15);}
+/* 🔎 ZOOM IPHONE (23/12/2026) — sous 16 px, iOS agrandit la page quand un champ prend le focus. Les `input`/`select` l'ont déjà (règle ci-dessus) ; les zones de texte sans taille écrite prenaient 13 px
+   (défaut du navigateur). Poids faible : un champ plus GRAND garde sa taille. Contrôle permanent : tests/parcours/zoom_ios.js. ⛔ Le zoom à deux doigts n'est jamais désactivé (D-174). */
+textarea{font-size:16px;}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px var(--bg3) inset;-webkit-text-fill-color:var(--t1);transition:background-color 5000s ease-in-out 0s;}
 label{font-size:15px;color:var(--t2);display:block;margin-bottom:6px;font-weight:600;}
 .fg{display:flex;flex-direction:column;gap:5px;}
@@ -844,6 +847,9 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
 .sets-hdr span:first-child{text-align:left;}
 .set-row{display:grid;grid-template-columns:24px 1fr 66px 54px 38px 32px;gap:5px;padding:9px 16px;border-top:1px solid var(--sep);align-items:center;transition:opacity .2s;}
 .set-row.done-row{opacity:.45;}
+/* 🔎 Fond sombre : une série validée reste lisible — c'est la coche qui dit « faite », pas l'effacement (Michel, 23/12). */
+#root:not(.light-mode) .set-row.done-row{opacity:.85;}
+#root:not(.light-mode) .set-row.done-row input{color:var(--t1);}
 .snum{font-size:13px;color:var(--t3);font-weight:800;text-align:center;}
 .sprev{font-size:13px;color:var(--t3);text-align:center;overflow:hidden;line-height:1.3;}
 #rest-label{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -864,10 +870,9 @@ details.jr-sec[open]>summary::after{transform:rotate(45deg);}
 .set-row:has(input[inputmode="decimal"]:focus)+.kgm{display:flex;}
 .kgm-b{flex:1;min-width:0;height:36px;padding:0 4px;border:1px solid var(--sep);border-radius:9px;background:var(--bg3);color:var(--t2);font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .kgm-b.on{border-color:var(--sea);color:var(--t1);background:var(--sea-a);}
-.sinp.sinp-pdc{border-style:dashed;border-color:var(--sea);font-size:12px;padding-left:1px;padding-right:1px;}
-/* 🔎 B5 · Z1 (20/12/2026) — 16 px QUAND LE CHAMP A LE FOCUS, 12 px AU REPOS. Sous 16 px, iOS agrandit la page à l'ouverture du clavier (hypothèse documentée D-174 : à confirmer à la recette iPhone). Un 16 px PERMANENT ne tient
-   pas : « PDC+10 » mesure 61 px à 16 px pour 52 px de champ (46 px à 12 px). Pendant la saisie la valeur est sélectionnée puis REMPLACÉE par ce qu'on tape (court) : le texte long n'a plus à tenir. ⛔ Le zoom n'est jamais désactivé. */
-.sinp.sinp-pdc:focus{font-size:16px;}
+.sinp.sinp-pdc{border-style:dashed;border-color:var(--sea);padding-left:1px;padding-right:1px;}
+/* 🔎 ZOOM IPHONE (23/12/2026, remplace le B5 · Z1 du 20/12) — 16 px AU REPOS AUSSI (« minimum 16 px » : GO de Michel après la recette iPhone). La raison du 12 px (« PDC+10 » 61 px pour 52 px de champ) n'existe plus : depuis COR-04
+   (22/12) la colonne KG des exercices au poids du corps fait au moins 88 px (102 px en grands caractères), et `_pdcMajChamp` (log.js) l'élargit dès que « PDC » est choisi. */
 /* 🔎 COR-04 (recette iPhone du 22/12/2026, T9) — LE MONTANT DU POIDS DU CORPS EST INTÉGRALEMENT VISIBLE, PENDANT ET APRÈS LA SAISIE. Mesuré : à 16 px (focus), « PDC+10 » 61 px, « PDC−20 » 63 px, « PDC+12.5 » 74 px pour 50 px de champ : sur iPhone le clavier fermé laisse souvent le focus, donc
    le 16 px, donc « PDC+ » sans le nombre ; « PDC+12.5 » débordait déjà à 12 px (56 px) en production. ⛔ On NE réduit PAS le texte (le 16 px au focus protège du zoom iOS, B5-Z1) : on ÉLARGIT la colonne KG, pour les seuls exercices au poids du corps (`.ex-pdc`, posé par `renderEx`).
    ↪️ 22/12, contre-lecture de N°3 (R30, la 1ʳᵉ version — tout sur une ligne, colonne KG de 86 px — écrasait « Précédent » SUR le champ REPS, 41 px à 390 px) : sur une seule ligne les trois exigences ne tiennent pas (à 320 px il reste 24 px à « Précédent » même SANS élargir). « Précédent » passe donc SUR UNE DEUXIÈME LIGNE, sous les champs
@@ -1626,7 +1631,7 @@ html.is-clone .ob-clone-only{ display:block; }
 .cq-opt.sel{border-color:var(--red);background:rgba(239,62,87,.10);color:var(--t1);}
 .cq-opt .cq-check{margin-left:auto;color:var(--red);font-weight:800;opacity:0;transition:opacity .12s;}
 .cq-opt.sel .cq-check{opacity:1;}
-.cq-textarea{width:100%;background:var(--bg2);border:1.5px solid var(--sep);border-radius:12px;padding:12px;font-size:14.5px;color:var(--t1);font-family:var(--font);min-height:90px;resize:vertical;}
+.cq-textarea{width:100%;background:var(--bg2);border:1.5px solid var(--sep);border-radius:12px;padding:12px;font-size:16px;color:var(--t1);font-family:var(--font);min-height:90px;resize:vertical;}
 .coach-wall{position:absolute;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--bg);padding:20px 20px 100px;overflow-y:auto;gap:12px;}
 .coach-wall-icon{font-size:52px;line-height:1;margin-top:8px;}
 .coach-wall-title{font-family:var(--font-cond);font-size:28px;font-weight:700;background:linear-gradient(135deg,#FFB800,#FF6D00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;}
@@ -1638,7 +1643,7 @@ html.is-clone .ob-clone-only{ display:block; }
 .coach-wall-perk .pi{font-size:18px;flex-shrink:0;}
 .coach-wall-perk .soon{font-size:10px;font-weight:700;color:var(--t3);border:1px solid var(--sep);border-radius:6px;padding:1px 5px;margin-left:auto;}
 .coach-code-row{display:flex;gap:8px;width:100%;}
-.coach-code-inp{flex:1;padding:11px 14px;font-size:15px;border:1.5px solid var(--sep);border-radius:12px;background:var(--bg2);color:var(--t1);font-family:var(--font);outline:none;text-transform:uppercase;letter-spacing:1px;}
+.coach-code-inp{flex:1;padding:11px 14px;font-size:16px;border:1.5px solid var(--sep);border-radius:12px;background:var(--bg2);color:var(--t1);font-family:var(--font);outline:none;text-transform:uppercase;letter-spacing:1px;}
 .coach-code-inp::placeholder{text-transform:none;letter-spacing:0;}
 .coach-code-inp:focus{border-color:#FFB800;}
 .coach-wall-or{font-size:13px;color:var(--t3);font-weight:700;text-align:center;}
@@ -2583,3 +2588,45 @@ html.ob-done #onboarding{display:none;}
 .pe-snote>span{font-size:12px;color:var(--t3);padding-top:6px;flex-shrink:0;}
 .pe-snote>textarea{flex:1;min-width:0;resize:none;overflow:hidden;border:1px solid var(--sep);border-radius:8px;background:var(--bg2);color:var(--t2);font-size:16px;font-family:inherit;padding:5px 8px;line-height:1.35;min-height:34px;outline:none;caret-color:var(--red);box-sizing:border-box;}
 .pe-snote>textarea:focus{border-color:var(--red);}
+
+/* 🔎 PLANCHER DE LECTURE — AUCUN TEXTE SOUS 12 px À L'ÉCRAN (Michel, 23/12 : « les tailles de caractères »).
+   UN seul endroit pour cette règle. Hors du plancher, exprès : la barre du bas, les dessins (SVG), les points « ● » à 7 px et les disques de la barre (ce sont des formes), l'impression et les PDF.
+   ① les classes de la feuille : mêmes sélecteurs, sans !important — une règle plus précise qui donne plus grand (mode « grands caractères ») garde la main.
+   ② les styles écrits dans le code (style="…") : !important est nécessaire pour les dépasser, avec la spécificité la plus basse possible pour la même raison.
+   Témoin : B-LIS (tests/parcours/lisibilite.js). Une nouvelle classe sous 12 px s'ajoute ici — ou mieux, s'écrit à 12 px. */
+@media screen{
+  .slq-btn,.rd-l,#rest-suite .rs-l2,#rest-over,#rest-consigne,#rest-bar .rir-anc,#rest-bar .rd-l,.re-perso,.imp-fen-opt small,.a-completer-badge,.mk-recent-when,.ds-opt,.ck-opt-l,.ds-sub,
+  .se-stat-l,.se-ex-dt,.se-debrief .se-dbf-cadre,.pm-sub,.tsp-idea .tsp-idea-date,.help-female-hdr,.wn-new,.sec,.goal-btn span,.uni-tag,.sets-hdr span,#rest-label,.reps-nr-hint,.tbtn-rm,
+  .cb-btn small,.la-sec,#s-log .sets-hdr span,#s-log .sprev .prev-rir,#s-log .sets-hdr .sprev-h,.p4-k,.p4-h .p4-rg,.p4-t,.p4-rir,.p4-n,.p4-leg,.sd-rir,.sn-prev-o,.lf-titre,.lf-kv div span,
+  .sess-exs-more,.macro-lbl,#install-progress .ip-label,.ex-eq,.ex-subhdr-n,.coach-header-sub,.msg-bubble[data-heure]::after,.drawer-item .di-arr,.gardien-flag,.cconv-sub,.cconv-badge,
+  .coach-quota,.coach-ctx-title,.coach-wall-perk .soon,.badge-prog-txt,.badge-desc,.badge-date,.rj-haut,.hi-pied,.adm-n,.ts-titre,.ts-tag,.ts-exs,.tempo-chip,.rir-lbl,.prev-rir,.souv-t,
+  .souv-why,.synth-t,.synth-fen,.synth-pied,.vol-t,.vol-plus,.vol-fen,.vol-pied,.milo-warn-plus,.imp-st,.imp-info,.imp-note,.imp-rpe-t,.pe-hdr,.pe-tg{font-size:12px;}
+
+  [style*="font-size:7.5px"]:not(text):not(tspan),[style*="font-size: 7.5px"]:not(text):not(tspan),
+  [style*="font-size:8px"]:not(text):not(tspan),[style*="font-size: 8px"]:not(text):not(tspan),
+  [style*="font-size:8.5px"]:not(text):not(tspan),[style*="font-size: 8.5px"]:not(text):not(tspan),
+  [style*="font-size:9px"]:not(text):not(tspan),[style*="font-size: 9px"]:not(text):not(tspan),
+  [style*="font-size:9.5px"]:not(text):not(tspan),[style*="font-size: 9.5px"]:not(text):not(tspan),
+  [style*="font-size:10px"]:not(text):not(tspan),[style*="font-size: 10px"]:not(text):not(tspan),
+  [style*="font-size:10.5px"]:not(text):not(tspan),[style*="font-size: 10.5px"]:not(text):not(tspan),
+  [style*="font-size:11px"]:not(text):not(tspan),[style*="font-size: 11px"]:not(text):not(tspan),
+  [style*="font-size:11.5px"]:not(text):not(tspan),[style*="font-size: 11.5px"]:not(text):not(tspan){font-size:12px !important;}
+}
+
+/* ✂️ TEXTES COUPÉS (Michel, 23/12) — mesurés à 320 / 360 / 390 / 430 px : on donne d'abord de la place ; à 320 seulement,
+   le titre « Séance en cours » et les onglets Nutrition perdent 1 px pour tenir en entier.
+   La grille des séries n'est PAS touchée (la changer faisait chevaucher les colonnes, mesuré). */
+#root.a11y-lv #s-log .set-row .sinp{padding-left:0;padding-right:0;letter-spacing:-.03em;}   /* « 142.5 » entier en « affichage agrandi » */
+#s-log .set-row .srm{letter-spacing:-.04em;}   /* un 1RM à 3 chiffres et demi (« ~262.9 ») tient dans sa colonne */
+@media (max-width:374px){
+  #cb-btns{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}   /* « Deutéran. » */
+  #s-log .sets-hdr .sprev-h{text-transform:none;letter-spacing:0;padding:0;margin:0 -6px;width:calc(100% + 12px);}   /* « Précédent ▾ » entier à 360 : la pastille déborde dans les espaces voisins */
+}
+@media (max-width:340px){
+  .tbs-etat{font-size:14px;gap:6px;}
+  .topbar .tbs-fin{padding:0 8px;}
+  #s-log .sets-hdr .sprev-h{justify-content:flex-start;overflow:hidden;}   /* à 320 la colonne est trop étroite (déjà coupé avant) : au moins le début du mot se lit */
+  .wnav-btn{min-width:32px;padding:8px 5px;}
+  #s-nutrition .nu-tab{padding-left:0;padding-right:0;letter-spacing:-.02em;font-size:12px;}
+  #morphotype-btns button{letter-spacing:-.03em;}
+}

@@ -1651,7 +1651,7 @@ function openSetNote(ei,si){
     <div style="font-weight:800;font-size:16px;margin-bottom:3px;text-align:center;">💬 Note — série ${si+1}</div>
     <div style="font-size:12px;color:var(--t3);text-align:center;margin-bottom:12px;">Une info à retrouver la prochaine fois (réglage machine, sensation, technique…). Elle s'affichera dans « précédent ».</div>
     ${_np?`<div class="sn-prev" id="sn-prev"><div class="sn-prev-t">💬 Commentaire de la dernière fois</div><div class="sn-prev-o">Séance du ${_dateNoteFR(_np.date)} · série ${_np.num} · ${_escNote(_np.nom)}</div><div class="sn-prev-x">« ${_escNote(_np.texte)} »</div></div>`:''}
-    <textarea id="set-note-ta" rows="3" style="width:100%;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:10px;font-size:15px;font-family:var(--font);resize:none;box-sizing:border-box;outline:none;" placeholder="Ex: cran 4 sur la machine, prise serrée, dos bien calé…">${_escNote(set.note)}</textarea>
+    <textarea id="set-note-ta" rows="3" style="width:100%;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:10px;font-size:16px;font-family:var(--font);resize:none;box-sizing:border-box;outline:none;" placeholder="Ex: cran 4 sur la machine, prise serrée, dos bien calé…">${_escNote(set.note)}</textarea>
     <div style="margin-top:12px;display:flex;gap:8px;">
       ${set.note?`<button class="btn btn-bg2" style="flex:1;color:var(--red);" onclick="deleteSetNote()">🗑 Retirer</button>`:''}
       <button class="btn btn-red" style="flex:2;" onclick="saveSetNote()">Enregistrer</button>
@@ -2133,6 +2133,7 @@ function _pdcMajChamp(ei,si){
     inp.value=_pdcChampTxt(ei,si,set);
     inp.placeholder=att?(_pdcAtt.sg==='+'?'lest kg':'assist. kg'):(n!==null?'':(set.vide?'à vide':'kg'));
     inp.classList.toggle('sinp-pdc',n!==null||att);
+    if(n!==null||att){ const blk=document.getElementById(`ex-block-${ei}`); if(blk)blk.classList.add('ex-pdc'); }   // le champ est à 16 px : la colonne KG s'élargit tout de suite, sans attendre le prochain rendu
     if(att)inp.focus();
     if(document.activeElement===inp)inp.select&&inp.select();           // le doigt est sur le champ : la frappe suivante REMPLACE le texte (« PDC−10 » → le montant tapé)
   }
@@ -3238,7 +3239,8 @@ function _intensiteDefauts(nom, sets, refRm1){
     // On regroupe par (charge, reps) : « 3 séries de 5 à 95 » est un fait, « une série » en est
     // un autre. C'est le NOMBRE de séries à cette charge qui décide du coefficient de tenue.
     const paq={};
-    trav.forEach(s=>{ const k=(+s.kg)+'×'+(+s.reps); (paq[k]=paq[k]||{kg:+s.kg,reps:+s.reps,n:0,rest:[]}).n++;
+    trav.forEach(s=>{ const k=(+s.kg)+'×'+(+s.reps); (paq[k]=paq[k]||{kg:+s.kg,reps:+s.reps,n:0,res:0,rest:[]}).n++;
+                      if(s.done && typeof _rirDeSet==='function' && _rirDeSet(s)>=1) paq[k].res++;
                       if(s.rest!=null) paq[k].rest.push(+s.rest||0); });
     Object.keys(paq).forEach(k=>{
       const p=paq[k];
@@ -3247,7 +3249,10 @@ function _intensiteDefauts(nom, sets, refRm1){
       if(!(maxUneSerie>0)) return;
       const plafond = (p.n>=2) ? maxUneSerie*_INT_TENUE : maxUneSerie;
       const pct = Math.round(100*p.kg/rm1);
-      if(p.kg > plafond*1.02){                     // 2 % de marge : on n'ergote pas sur un demi-kilo
+      /* 💪 PLUSIEURS SÉRIES VRAIMENT FAITES AVEC DE LA RÉSERVE (Michel, 23/12) : dire « tenable sur UNE série max, pas sur
+         3 » à quelqu'un qui vient d'en tenir deux ou plus avec de la marge contredit ce qu'il a fait — c'est le record estimé
+         qui est bas. On se tait sur la charge ; le repos, lui, est jugé comme avant. Séries proposées (sans `done`) : inchangé. */
+      if(p.res<2 && p.kg > plafond*1.02){          // 2 % de marge : on n'ergote pas sur un demi-kilo
         const conseil=Math.round(plafond*2)/2;     // arrondi au demi-kilo, comme les disques
         out.push(p.n+'×'+p.reps+' à '+p.kg+' kg = '+pct+' % de ton 1RM estimé ('+Math.round(rm1)+' kg)'
           +(p.n>=2?' — tenable sur UNE série max, pas sur '+p.n+' (viser ~'+conseil+' kg)'
@@ -5730,6 +5735,7 @@ function _showSessionEnd(sess,bestPr,prCount,premieresRefs){
 }
 function _renderSeStats(sess,prCount,premieresRefs){
   const el=document.getElementById('se-stats');if(!el)return;
+  if(typeof _estCardioSeul==='function'&&_estCardioSeul(sess)){ el.innerHTML=_tuilesCardioSeul(sess); return; }   // 🏃 ni volume, ni séries (Michel, 23/12)
   let nSets=0, nValid=0;(sess.exs||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(s.done){nValid++;if(s.type!=='É'&&s.type!=='W')nSets++;}}));
   /* 🧮 D-093 (recette iPhone du 19/10) — LA TUILE « VOLUME » DISAIT LE TRAVAIL SOUS UN NOM DE TOTAL : « 4200 kg » sous
      « Volume », juste après une carte qui annonçait « 5 600 kg · dont 4 200 kg de travail » (D-092). Elle dit maintenant le
@@ -5741,9 +5747,9 @@ function _renderSeStats(sess,prCount,premieresRefs){
      à la 1ʳᵉ série depuis le 14/08 : sans ça, une séance qui commence par 20 min de vélo affiche
      une durée amputée de ces 20 minutes — et une séance de cardio SEUL n'affichait aucune durée. */
   let dur=sess.duration?Math.max(1,Math.round(sess.duration/60)):null, durSub='Durée';
-  if(typeof _dureeTotaleMin==='function'){
-    const _t=_dureeTotaleMin(sess,nSets,0);
-    if(_t&&_t.cardioMin>0){ dur=Math.max(1,Math.round(_t.min)); durSub='Durée · dont '+_t.cardioMin+' min cardio'; }
+  if(typeof _dureeAffichee==='function'){
+    const _t=_dureeAffichee(sess);   // LE même calcul que l'historique et le détail (app.js)
+    dur=_t.min||null; if(_t.cardioMin>0) durSub='Durée · dont '+_t.cardioMin+' min cardio';
   }
   const tiles=[];
   if(prCount>0)tiles.push('<div class="se-stat pr" style="grid-column:1/3;"><div class="se-stat-v">🏆 '+prCount+' record'+(prCount>1?'s':'')+' battu'+(prCount>1?'s':'')+' !</div><div class="se-stat-l">nouveau max</div></div>');
@@ -5762,9 +5768,23 @@ function _renderSeStats(sess,prCount,premieresRefs){
     tiles.push('<div class="se-stat"><div class="se-stat-v">'+sess.calories+'</div><div class="se-stat-l">kcal estimées'+(_fc?' · dont environ '+_fc.kcal+' de forfait d\'échauffement et retour au calme':'')+'</div></div>'); }
   el.innerHTML=tiles.join('');
 }
+/* 🏃 LE BILAN D'UN CARDIO SEUL — activité, durée, intensité, calories et d'où elles viennent. */
+function _tuilesCardioSeul(sess){
+  const blocs=[sess.cardioAvant,sess.cardio].filter(c=>c&&+c.duration>0);
+  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const uniq=a=>[...new Set(a.filter(Boolean))].join(' + ');
+  const I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{};
+  const ints=uniq(blocs.map(c=>c.intensity?(I[c.intensity]||c.intensity):''));
+  const tuile=(v,l)=>'<div class="se-stat"><div class="se-stat-v">'+v+'</div><div class="se-stat-l">'+l+'</div></div>';
+  const prov=_cardioProvenance(sess), fc=_forfaitCal(sess);
+  return tuile(esc(uniq(blocs.map(_cardioNom))),'Activité')
+    +tuile(_dureeAffichee(sess).min+' min','Durée')
+    +(ints?tuile(esc(ints),'Intensité'):'')
+    +((sess.calories||prov!=='estimation')?tuile((sess.calories||0),'kcal · '+prov+(fc?' · dont environ '+fc.kcal+' de forfait d\'échauffement et retour au calme':'')):'');
+}
 function _renderSeExs(sess){
   const el=document.getElementById('se-exs');if(!el)return;
-  el.innerHTML=(sess.exs||[]).map(e=>{
+  el.innerHTML=(typeof _estCardioSeul==='function'&&_estCardioSeul(sess))?'':(sess.exs||[]).map(e=>{   // 🏃 cardio seul : pas de liste à « 0 série »
     const done=(e.sets||[]).filter(s=>s.done&&s.type!=='É'&&s.type!=='W');
     let best=null;done.forEach(s=>{if(s.kg&&s.reps&&(!best||s.kg>best.kg||(s.kg===best.kg&&s.reps>best.reps)))best=s;});
     const _bl=(!best)?_meilleurLest(done):null;   // D-164 : une série au poids du corps avec un lest se dit « PDC+10 kg », pas rien
@@ -5795,12 +5815,15 @@ function closeSessionEnd(dest){
    ⛔ Le MOMENT (« échauffement », « après séance ») est ajouté par l'appelant, il ne fait pas
    partie du libellé : sur une séance de CARDIO SEUL, « après séance » n'a aucun sens — il n'y a
    pas de séance avant. *Un texte copié d'un contexte à un autre peut devenir faux* (**R14**). */
+function _cardioNom(c){
+  const L=(typeof CARDIO_LABELS!=='undefined')?CARDIO_LABELS:{};
+  const M=(typeof CARDIO_NOMS_MONTRE!=='undefined')?CARDIO_NOMS_MONTRE:{};   // F22 : marche, course, natation (montre)
+  return c?(L[c.type]||M[c.type]||c.type||'cardio'):'';
+}
 function _cardioClair(c){
   try{
-    const L=(typeof CARDIO_LABELS!=='undefined')?CARDIO_LABELS:{};
     const I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{};
-    const M=(typeof CARDIO_NOMS_MONTRE!=='undefined')?CARDIO_NOMS_MONTRE:{};   // F22 : marche, course, natation (montre)
-    return (c&&c.duration)?`${L[c.type]||M[c.type]||c.type||'cardio'} ${c.duration} min${c.intensity?' ('+(I[c.intensity]||c.intensity)+')':''}`:'';
+    return (c&&c.duration)?`${_cardioNom(c)} ${c.duration} min${c.intensity?' ('+(I[c.intensity]||c.intensity)+')':''}`:'';
   }catch(e){ return ''; }
 }
 // Tout le cardio d'une séance, sans le moment — pour les endroits qui n'ont pas d'exercices
@@ -5881,8 +5904,8 @@ function _debriefLocal(sess, prCount, opts){
     const bouts=[nExs+' exercice'+(nExs>1?'s':''), nSets+' série'+(nSets>1?'s':''),
                  (sess.volume||0)+' kg de volume'];
     try{
-      const t=(typeof _dureeTotaleMin==='function')?_dureeTotaleMin(sess,nSets,0):null;
-      if(t && t.min>0) bouts.push(Math.max(1,Math.round(t.min))+' min'
+      const t=(typeof _dureeAffichee==='function')?_dureeAffichee(sess):null;
+      if(t && t.min>0) bouts.push(t.min+' min'
         + (t.cardioMin>0?' (dont '+t.cardioMin+' de cardio)':''));
     }catch(e){}
     if(sess.calories) bouts.push(sess.calories+' kcal');
@@ -5962,6 +5985,8 @@ function _seDebriefVue(sess,prCount){
   /* Contre-audit : un cardio seul n'a pas de bouton d'analyse — le titre ne lui promet donc pas « l'avis de Milo ». */
   const titre=document.getElementById('se-debrief-titre');
   if(titre) titre.textContent=_dbfAnalysable(sess)?'Ta séance, et l\'avis de Milo si tu le veux':'Ta séance';
+  const cadre=slot.closest('.se-debrief-wrap');   // 🏃 cardio seul : ce bloc ne portait que des repères de musculation (Michel, 23/12)
+  if(cadre) cadre.style.display=(typeof _estCardioSeul==='function'&&_estCardioSeul(sess))?'none':'';
   slot.innerHTML=_seDebriefChiffres(sess,prCount)+_dbfActionHtml(sess);
 }
 /* 🎯 L'ANALYSE DEMANDÉE — LE SEUL CHEMIN QUI APPELLE MILO POUR UN DÉBRIEF (DEBRIEF-ON-DEMAND-01).
@@ -9282,7 +9307,7 @@ function _renderImpConfirm(){
   const guillemet=String.fromCharCode(34);
   el.innerHTML=total+_impHaltDocHtml(d)+_vmNouveauBandeau(_nbNeuf,true)+(d.days||[]).map((day,di)=>`
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;">
-      <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
+      <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:16px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
       <div id="imp-day-${di}">
         ${(day.exercises||[]).map((ex,ei)=>carte(di,ei)).join('')}
       </div>
@@ -12390,12 +12415,12 @@ function _renderProgEdit(){
   const isMulti=d.days&&d.days.length;
   const cycleSection=`<div style="background:var(--bg3);border-radius:12px;padding:12px;margin-bottom:14px;">
     <div style="font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">📅 Cycle</div>
-    <div style="display:flex;gap:8px;">
-      <div style="flex:1;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:64px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Durée (sem.)</div>
         <input id="prog-edit-weeks" type="number" inputmode="numeric" min="1" max="52" value="${d.weeks||''}" placeholder="ex: 7" oninput="_setProgMeta('weeks',this.value)" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
       </div>
-      <div style="flex:2;">
+      <div style="flex:2;min-width:240px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Date de début</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input id="prog-edit-start" type="date" value="${d.startDate||''}" oninput="_setProgMeta('startDate',this.value);_progStartHint()" onchange="_setProgMeta('startDate',this.value)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:16px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">

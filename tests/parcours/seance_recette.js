@@ -72,7 +72,7 @@ const HISTO_RIR = () => [
       S_(60, 8, 1, 'N', { rir: 0, rirV: 2 }), S_(60, 6, 1, 'X'), S_(55, 10, 1)] } ], { volume: 3330 }),
   sess('2026-10-10', 18, [{ name: SQ, sets: [S_(100, 5, 1), S_(100, 5, 1)] }]) ];
 const TAILLES = [[360, 740], [375, 667], [390, 844], [430, 932]];
-/* ⑧ LA SCÈNE DE LA DIAPO « TA SÉANCE » DU GUIDE (guide/seance.jpg, refaite pour le lot final du 20/10) — la même que la capture :
+/* ⑧ LA SCÈNE DE LA DIAPO « TA SÉANCE » DU GUIDE (guide/seance-v2.jpg, refaite pour le lot final du 20/10 et renommée pour le cache d'images) — la même que la capture :
    « Pousser », développé couché É 60 × 10 ✓, 80 × 8 ✓, 87,5 × 6 ✓, 87,5 × 6 en cours ; développé militaire et dips à faire. */
 const DM = 'Développé Militaire';
 const WKT_GUIDE = () => ({ date: '__TODAY__', startHour: 18, startTs: Date.now() - 23 * 60000, progLabel: 'Pousser', exs: [

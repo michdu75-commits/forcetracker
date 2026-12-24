@@ -205,7 +205,7 @@ function _kcalEditeurHtml(o){
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
       <span style="font-size:11.5px;color:var(--t2);flex:1;line-height:1.3;">Calories de ta montre <span style="color:var(--t3);">(activité seule, sans le repos)</span></span>
-      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onfocus="_peSel(this)" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onfocus="_peSel(this)" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);text-align:center;">
       <span style="font-size:11.5px;color:var(--t3);">kcal</span>
     </div>
     ${k.remplacee?`<button type="button" class="btn btn-bg2" style="margin-top:6px;padding:5px 10px;font-size:11.5px;" onclick="${o.onRetour}">↩︎ Revenir à l'estimation</button>`:''}
@@ -589,7 +589,7 @@ function renderCardioBlock(){
         ${['leger','modere','intense'].map(iv=>{const lbl=CARDIO_INTENSITES[iv];return`<button onclick="setCardioField('intensity','${iv}','${moment}')" style="flex:1;padding:6px 0;border-radius:8px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.intensity===iv?'var(--red)':'var(--bg2)'};color:${c.intensity===iv?'#fff':'var(--t2)'};">${lbl}</button>`;}).join('')}
         <div style="display:flex;align-items:center;gap:6px;margin-left:6px;">
           <label style="font-size:12px;color:var(--t2);white-space:nowrap;">Durée</label>
-          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" onfocus="_peSel(this)" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" onfocus="_peSel(this)" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 4px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);text-align:center;">
           <span style="font-size:12px;color:var(--t3);">min</span>
         </div>
       </div>
@@ -1051,6 +1051,29 @@ function _dureeTotaleMin(session, nSets, dureeFormuleMin){
   if(base.src==='chrono') ajout = min0;
   else if(base.src!=='saisie') ajout = min0 + min1;
   return {min: base.min + ajout, muscuMin: base.min, cardioMin: ajout, src: base.src};
+}
+/* ⏱️ LA DURÉE QU'ON AFFICHE POUR UNE SÉANCE ENREGISTRÉE — historique, détail et écran de fin (Michel, 23/12) : le chrono
+   de la musculation, plus le cardio qui n'y est pas déjà (`_dureeTotaleMin`). Elle n'écrit RIEN sur la séance. Elle compte
+   les séries validées de la même façon partout : un appelant qui n'en comptait qu'une partie bornait le temps autrement. */
+function _dureeAffichee(sess){
+  const chrono = (sess && +sess.duration>0) ? Math.max(1,Math.round(sess.duration/60)) : 0;
+  let n=0; ((sess&&(sess.exs||sess.exercises))||[]).forEach(e=>(e.sets||[]).forEach(x=>{ if(x&&x.done) n++; }));
+  const t=_dureeTotaleMin(sess,n,0);
+  if(t.cardioMin>0) return {min:Math.max(1,Math.round(t.min)), cardioMin:t.cardioMin};
+  return {min:chrono, cardioMin:0};
+}
+/* 🏃 UN CARDIO SEUL a son propre bilan et sa propre carte (Michel, 23/12) : ni volume, ni séries, ni figurine, ni conseil de
+   musculation. « Seul » = du cardio et AUCUNE série validée (même si des exercices étaient préparés) — c'est le cas du bouton
+   « Enregistrer le cardio » (`_contenuFinSeance`). Une « Autre activité » a déjà son écran : elle n'en fait pas partie. */
+function _estCardioSeul(sess){
+  return !!sess && !_estAutre(sess) && !((sess.exs||sess.exercises||[]).some(e=>e&&(e.sets||[]).some(x=>x&&x.done)))
+    && [sess.cardioAvant,sess.cardio].some(c=>c&&+c.duration>0);
+}
+// D'OÙ VIENNENT les calories affichées : la valeur saisie (la montre) ou l'estimation de l'app — `kcalBloc`, le même lecteur que partout.
+function _cardioProvenance(sess){
+  const k=[sess&&sess.cardioAvant,sess&&sess.cardio].filter(c=>c&&+c.duration>0).map(c=>kcalBloc(c));
+  const n=k.filter(x=>x.remplacee).length;
+  return !k.length?'':(n===k.length?'ta montre':(n===0?'estimation':'ta montre et estimation'));
 }
 
 /* ⏱️ LE TEMPS D'UNE SÉRIE — DÉDUIT DES RÉPÉTITIONS, PLUS UN FORFAIT DE 30 s (16/08/2026)
@@ -2468,7 +2491,7 @@ function _n2PortionFiable(R){
 function _afMajFige(){
   const el=document.getElementById('af-prop-row'); if(!el || !_afRef || !_afRef.fige) return;
   const q=_afRef.qte, u=(q && q.unite!=='portion') ? q.unite : (q ? 'portions' : 'g');
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   /* D-103 : une reprise figée n'a pas de fiche de confiance — sa portion n'est jamais « fiable », elle se dit sans grammes. */
   const qTxt=_escFood(_n2QteTexte(q, false));
   /* ⛔ REDESSINER N'EFFACE PAS CE QUI EST TAPÉ (ft-v1159) : retoucher une valeur rappelle `_afMajAncre(true)`, donc ce
@@ -7864,7 +7887,7 @@ function openEditFood(id){
   _efUniteDecl=(_efR && _efR.quantite) ? _efR.quantite.unite : 'g';
   let ov=document.getElementById('ov-edit-food');
   if(!ov){ov=document.createElement('div');ov.id='ov-edit-food';ov.className='overlay';ov.style.zIndex='500';ov.onclick=ev=>{if(ev.target===ov)ov.classList.remove('open');};document.body.appendChild(ov);}
-  const fld=(id,lbl,val)=>'<div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+lbl+'</div><input id="'+id+'" type="number" inputmode="numeric" value="'+((val===undefined||val===null)?'':val)+'" placeholder="?" oninput="_efSaisieValeur(this)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>';
+  const fld=(id,lbl,val)=>'<div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+lbl+'</div><input id="'+id+'" type="number" inputmode="numeric" value="'+((val===undefined||val===null)?'':val)+'" placeholder="?" oninput="_efSaisieValeur(this)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>';
   /* ⚖️ LE CHAMP QUANTITÉ POUR TOUTES LES ENTRÉES (23/08/2026, ft-v972) — Michel, devant une ligne
      « 30g de protéines » : *« en fait on ne peut pas modifier le poids, je modifie le nom ça ne
      change pas la valeur. Il faut rajouter une ligne poids je pense, qui va modifier la valeur des
@@ -7903,7 +7926,7 @@ function openEditFood(id){
   ov.innerHTML='<div class="modal" style="max-width:94vw;width:400px;padding:16px;">'
     +'<div style="font-weight:800;font-size:16px;color:var(--t1);margin-bottom:12px;">Modifier l\'aliment</div>'
     +'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Nom</div>'
-    +'<input id="ef-name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);margin-bottom:12px;">'
+    +'<input id="ef-name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);margin-bottom:12px;">'
     +'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:6px;">Repas</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">'+FOOD_MEALS.map(m=>'<button id="ef-meal-'+m.k+'" onclick="_setEditFoodMeal(\''+m.k+'\')" style="flex:1;min-width:70px;padding:9px 6px;border-radius:10px;border:none;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;background:var(--bg3);color:var(--t2);">'+m.ic+'<br>'+m.lbl+'</button>').join('')+'</div>'
     +gramsFld
@@ -8037,7 +8060,7 @@ function _efQtyRender(){
      L'histoire de ce bloc en V1 (ft-v962, ft-v972, ft-v1064, ft-v1159, ft-v1183, ft-v1186) est dans le journal. */
   const el=document.getElementById('ef-qty-row'); if(!el) return;
   const e=(S.foodLog||[]).find(x=>x&&x.id===_editFoodId); if(!e || !_efR){ if(el) el.innerHTML=''; return; }
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   const tete=(t,s)=>'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+t+(s?' <span style="font-weight:400;">— '+s+'</span>':'')+'</div>';
   const note=t=>'<div style="font-size:11px;color:var(--t3);margin-top:5px;line-height:1.4;">'+t+'</div>';
   const q=_efR.quantite, f=_efR.fiche;
@@ -8967,7 +8990,7 @@ function _afMajAncre(srcChange){
   const iaValide = window._afIaGrammes>0 && String(window._afIaDesc||'')===nom;
   const ancre = iaValide ? {v:window._afIaGrammes,u:'g',src:'poids estimé par l\'IA'}
               : (m ? {v:parseFloat(m[1].replace(',','.')),u:m[2].toLowerCase(),src:'lu dans ta phrase'} : null);
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   if(ancre && ancre.v>0){
     /* ⛔ La quantité affichée l'emporte sur l'ancre : si la personne l'a corrigée, ce sont SES
        valeurs qui sont à l'écran — et la source change avec, sinon l'écran attribuerait à l'IA
@@ -9047,7 +9070,7 @@ function _afMajAncre(srcChange){
           /* ⛔⛔ CE CHAMP N'EST PAS `af-poids` : celui-là déclare le poids de CE QUI EST AFFICHÉ
              (le total) ; celui-ci le poids d'UNE portion. Deux notions, deux champs, deux
              variables — consigne de Michel, et la famille de bugs « deux sources » l'exige. */
-          +'<input id="af-ppoids" type="text" inputmode="decimal" placeholder="poids d\'1 portion (g)" value="'+(_afPortionPoids>0?_afPortionPoids:'')+'" oninput="_afPortionPoidsSaisi()" style="flex:1.4;'+style+'">'
+          +'<input id="af-ppoids" type="text" inputmode="decimal" placeholder="1 portion (g)" value="'+(_afPortionPoids>0?_afPortionPoids:'')+'" oninput="_afPortionPoidsSaisi()" style="flex:1.4;'+style+'">'
         +'</div>'
         +'<div id="af-pdef" style="font-size:11px;color:var(--t3);margin-top:5px;line-height:1.4;">'+_portionDefTexte(base,_afPortions,_afPortionLabel,_afPortionPoids)+'</div>';
     }
@@ -10444,7 +10467,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/profil.jpg',     tap:[.5,.60],   t:'Remplis bien ton profil ⭐', cap:'<b>Le plus important !</b> Plus ton profil est complet, plus <b>Milo, ton coach IA</b>, est précis et personnalisé (récup et calories aussi). Un <b>% de remplissage</b> t\'aide à ne rien oublier.'},
   /* 🏋️ UX SÉANCE (16/10/2026) — capture refaite : l'en-tête « Séance en cours » remplace la barre du logo pendant la séance,
      et le doigt montre la coche de la série EN COURS (celle que l'écran met en avant). Profil de démonstration fictif. */
-  {img:'guide/seance.jpg',     tap:[.895,.56],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
+  {img:'guide/seance-v2.jpg',  tap:[.895,.56],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
   {icon:'⏳', t:'Ton repos est un MAXIMUM ⏳', cap:'Le temps de repos n\'est pas un compte à rebours qu\'il faut attendre : c\'est une <b>borne à ne pas dépasser</b>. <b>Tu peux repartir avant, c\'est permis</b> — c\'est ainsi que les coachs écrivent leurs programmes (« repos maximum : 1 à 2 min »). Le chrono ne s\'arrête donc plus à zéro : il continue en <b>+0:12</b>, <b>+0:45</b>… ⚠️ Ce n\'est <b>pas un reproche</b> — un repos plus long est parfois exactement ce qu\'il faut. C\'est simplement une information que tu n\'avais pas : sur de vraies séances, le repos pris vaut <b>2 à 3 fois</b> le repos réglé. Et si l\'app se ferme pendant un repos, il <b>t\'attend</b> : tu le retrouves à l\'heure réelle (15 min après la fin, il s\'arrête seul). Ton <b>repos par défaut</b> se règle pendant la séance : <b>⋯ → « Repos par défaut »</b>.'},
   // ⚠️ Diapo SANS image (format `icon:`, comme les 3 premières) : il n'existe pas de capture
   // du bloc cardio, et une diapo utile vaut mieux qu'une diapo repoussée en attendant la photo.
@@ -11196,7 +11219,7 @@ function _renderDietCard(){
     </div>
     <div>
       <div style="font-size:12px;color:var(--t3);margin-bottom:6px;">Allergies / aliments à éviter</div>
-      <input id="diet-notes-inp" type="text" value="${(S.dietNotes||'').replace(/"/g,'&quot;')}" oninput="saveDietNotes(this.value)" placeholder="ex. fruits à coque, fruits de mer…" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:13.5px;box-sizing:border-box;">
+      <input id="diet-notes-inp" type="text" value="${(S.dietNotes||'').replace(/"/g,'&quot;')}" oninput="saveDietNotes(this.value)" placeholder="ex. fruits à coque, fruits de mer…" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:16px;box-sizing:border-box;">
     </div>
     <div style="font-size:11px;color:var(--t3);line-height:1.45;">🥗 Milo et le plan de repas respectent tout ça — jamais un aliment que tu ne manges pas.</div>
     ${S.foodMode?`<div style="font-size:11.5px;color:var(--green);line-height:1.45;">✅ Ton mode <b>${(typeof FOOD_MODE_LABELS!=='undefined'&&FOOD_MODE_LABELS[S.foodMode])||S.foodMode}</b> est actif — ces réglages s'appliquent <b>en plus</b> : tes repas sont d'abord adaptés au mode, puis à ton type d'alimentation et à tes restrictions.</div>`:''}
@@ -12284,7 +12307,7 @@ function _renderTesterSpace(){
     '<div class="tsp-card">'
     +'<h4>💡 Ta boîte à idées</h4>'
     +'<p>Écris ce que tu aimerais, joins des photos ou des captures d’écran. Ça remonte direct à Michel.</p>'
-    +'<textarea id="tester-idea-input" placeholder="Ton idée, une remarque, un bug, un truc qui te manque…" style="width:100%;min-height:72px;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:var(--font);font-size:13.5px;resize:vertical;box-sizing:border-box;"></textarea>'
+    +'<textarea id="tester-idea-input" placeholder="Ton idée, une remarque, un bug, un truc qui te manque…" style="width:100%;min-height:72px;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:var(--font);font-size:16px;resize:vertical;box-sizing:border-box;"></textarea>'
     +'<div id="tester-idea-thumbs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;"></div>'
     +'<div style="display:flex;gap:8px;margin-top:8px;">'
     +'<button class="btn btn-bg2" onclick="document.getElementById(\'tester-idea-photos\').click()" style="width:auto;flex:none;padding:11px 14px;font-size:14px;">📎 Photo</button>'

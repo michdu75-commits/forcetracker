@@ -39277,6 +39277,16 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      SEL sélection au toucher · FAB « + » immobile · gardes zoom) ; banc : tools/banc_b5_ergonomie.js · contrôle négatif : tools/mut_b5_ergonomie.py, 9 mutations. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
      processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-B5E. */
   await require('./b5_ergonomie.js').ecran(t, b, PORT);
+  /* 🔍 ZOOM IPHONE (Claude N°1, GO de Michel du 23/12/2026 : « contrôle permanent associé à la D-031 ») — aucun champ de saisie sous 16 px, sur les écrans et fenêtres réellement ouverts, à 320 → 430 px, mode « grands caractères »
+     compris ; retour à l'affichage normal à la fermeture de la saisie. La partie « lecture du code » (B-ZOOM C) est jouée plus bas, avec les contrôles sans navigateur. Banc : tools/banc_zoom_ios.js · contrôle négatif :
+     tools/mut_zoom_ios.py (14 mutations). Le zoom réel de Safari et son clavier se vérifient sur iPhone. Hors répartition (processus 0, docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-ZOOM. */
+  await require('./zoom_ios.js').ecran(t, b, PORT, ROOT);
+  /* 📱 RECETTE IPHONE ft-v1279 (Claude N°1, GO de Michel du 23/12/2026) — durée identique sur l'historique, le détail et l'écran de fin ; calories 231 → 300 → 271 (musculation conservée) ; bilan et carte d'un cardio seul ; plus de
+     « une série max » après des séries faites avec de la réserve (contexte de Milo compris). Banc : tools/banc_rec1279.js · contrôle négatif : tools/mut_rec1279.py (14 mutations). Hors répartition (processus 0). Préfixe d'identité, jamais renommé : B-REC. */
+  await require('./rec1279.js').ecran(t, b, PORT);
+  /* 🔎 LISIBILITÉ (Claude N°1, GO de Michel du 23/12/2026, point 6) — aucun texte sous 12 px, textes secondaires et séries validées lisibles en fond sombre, libellés entiers à 320 / 360 / 390 px (« affichage agrandi » compris),
+     « + » immobile. Banc : tools/banc_lisibilite.js · contrôle négatif : tools/mut_lisibilite.py (10 mutations). Hors répartition (processus 0). Préfixe d'identité, jamais renommé : B-LIS. */
+  await require('./lisibilite.js').ecran(t, b, PORT);
   /* 🏃 CARDIO — PROPOSITION A (Claude N°2, GO de Michel du 20/12/2026) : tuile « Cardio », UN SEUL bouton d'enregistrement, barre « ＋ Cardio avant / après » collée en haut (libre ET programmée), un seul moteur, séances indépendantes,
      reprise, Sheets, « Autre activité » inchangée. 27 témoins B-CAUT ; banc : tools/banc_cardio_autonome.js · contrôle négatif : tools/mut_cardio_autonome.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le
      processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
@@ -40402,6 +40412,7 @@ require('./e23_plein_ecran.js').pur(t, ROOT, fs, path);   // E23 (lot B) : la m�
 require('./seance_ce_x.js').pur(t, ROOT, fs, path);       // SCCX (assemblage) : la feuille « Quelle série supprimer ? » dit la charge par le propriétaire de D-164 ; le banc d'interaction est enregistré
 require('./seance_cf_d.js').pur(t, ROOT, fs, path);       // SCFD (lot D de fermeture) : un palier isolé se supprime et le réglage suit (D-173), le dernier palier restant est refusé et dit
 require('./picker_vignettes.js').source(t, ROOT, fs, path);
+require('./zoom_ios.js').pur(t, ROOT);                    // B-ZOOM C : la taille de TOUS les champs, lue dans le code (iPhone zoome sous 16 px) — même ceux d'un écran qu'aucun robot n'ouvre
 
 console.log('\n════ TOTAL CROISÉ : '+ok+' ✅ · '+ko+' ❌ ════');
 process.exit(ko?1:0);
