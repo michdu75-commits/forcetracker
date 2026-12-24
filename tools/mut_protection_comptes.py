@@ -62,7 +62,7 @@ MUT = [
     ('M46', 'A2 : le refus ignore le compte reserve', AP, "function _compteReserve(){ return _compteTelephone()||_restauCompte(); }", "function _compteReserve(){ return _compteTelephone(); }", 'PC-21 PC-26'),
     ('M47', 'A2 : Profil > Restaurer ne reserve rien', SE, "_restauNoter(email,data.needsCode);   // PROT-A (A2)", "if(false)_restauNoter(email);   // PROT-A (A2)", 'PC-21 PC-22b PC-22c'),
     ('M48', 'A2 : reservation limitee aux comptes proteges (ancien)', SE, "_restauNoter(email,data.needsCode);   // PROT-A (A2)", "if(!data.needsCode)_restauNoter(email);   // PROT-A (A2)", 'PC-22b PC-22c'),
-    ('M49', 'A2 : le demarrage ne reserve rien', AP, "if(d2.error==='auth'||_authEstVerrou(d2)) _restauNoter(S.email,d2.needsCode);", "if(false) _restauNoter(S.email);", 'PC-26'),
+    ('M49', 'A2 : le demarrage ne reserve rien', AP, "if(d2.error==='auth'||_authEstVerrou(d2)) _restauNoter(S.email,d2.needsCode);", "if(false) _restauNoter(S.email);", 'PC-26c'),
     ('M50', 'A2 : les portes d\'inscription ne reservent pas', AP, "_restauPoser();_restauNoter(e);persist();", "_restauPoser();persist();", 'PC-24 PC-25 PC-25b PC-25c PC-25e'),
     ('M51', 'A2 : « Ce n\'est pas mon compte » inerte', AP, "  if(!_restauCompte()) return;\n", "  return;\n", 'PC-23'),
     ('M52', 'A2 : lien de sortie absent', AP, "if(st&&!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML", "if(false) st.insertAdjacentHTML", 'PC-21 PC-22c PC-23 PC-25f'),

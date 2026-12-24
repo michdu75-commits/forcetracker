@@ -309,7 +309,7 @@ module.exports.ecran = async function (t, b, PORT) {
     for (const [nom, comptes] of [['PC-13 sans code', { [A]: { nom: 'Alice', n: 8, base: 100 } }], ['PC-13b avec code', { [A]: COMPTES[A] }]]) {
       const X = await ouvrir({ comptes, stock: telRepas() });
       const r = await tenter(X, async m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; await doRestoreAccount(); document.getElementById('ov-restore-account').classList.remove('open'); }, A);
-      t(nom + ' : mon compte, demande de preuve puis abandon → aucune trace (pas d\'attente, rien de changé, sauvegarde non suspendue)', r.diff.filter(k => k !== 'ft4_auth_refus').length === 0 && !r.apres.ls.ft4_restau_attendue, det(r));
+      t(nom + ' : mon compte, demande de preuve puis abandon → aucune trace (pas d\'attente, rien de changé, sauvegarde non suspendue)', r.diff.filter(k => k !== 'ft4_auth_refus').length === 0 && !r.apres.ls.ft4_restau_attendue && !r.apres.ls.ft4_restau_compte, det(r));   // aucun compte noté hors récupération, même écrit dès le démarrage (invisible à la photo « avant/après »)
       await X.cx.close();
     }
   }
@@ -626,6 +626,15 @@ module.exports.ecran = async function (t, b, PORT) {
     await restaurer(X, B, '222222');
     const e = await etat(X);
     t('PC-26b adresse reprise du cookie, serveur muet au démarrage : le compte est réservé quand même, un autre est refusé',
+      e.compte === A && X.srv.db[B].sessions.length === 8 && e.n === 1 && !X.st.envois.some(v => v.email === B), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: () => Object.assign(neuf(), { ft4_email: A, ft4_restau_attendue: '1' }) });   // attente laissée par la version précédente : aucun compte noté
+    await seanceLocale(X);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-26c récupération laissée en attente par la version précédente : le compte protégé est réservé au démarrage, un autre est refusé, rien ne part chez lui',
       e.compte === A && X.srv.db[B].sessions.length === 8 && e.n === 1 && !X.st.envois.some(v => v.email === B), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
     await X.cx.close();
   }
