@@ -8,7 +8,7 @@ const BASE = { ft4_bw: '80', ft4_age: '40', ft4_ht: '180', ft4_gender: 'H', ft4_
 
 /* Données fictives : une séance mixte, un cardio seul, des pesées — posées dans l'app elle-même. */
 const DONNEES = () => {
-  const jour = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+  const jour = (d) => { const x = new Date(); x.setDate(x.getDate() - d); return today(x.getTime()); };  /* jour LOCAL (tests/dates) */
   const s = (kg, reps, done, extra) => Object.assign({ kg, reps, done: !!done, type: 'N' }, extra || {});
   S.sessions = [
     { id: 3, ts: 3, date: jour(1), startHour: 18, duration: 2700, uniConv: 1, volume: 3840, exs: [{ name: 'Développé Couché', sets: [s(60, 8, 1, { rir: 2 }), s(60, 8, 1, { rir: 1 }), s(62.5, 6, 1)] }, { name: 'Rowing Barre', sets: [s(50, 8, 1), s(50, 8, 1)] }],
@@ -23,7 +23,7 @@ const DONNEES = () => {
 /* Séance en cours « de tous les jours » et « au pire » (grosses charges, 100 répétitions, « précédent » chargé). */
 const SEANCE = (pire) => {
   if (pire) {
-    const d = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+    const x = new Date(); x.setDate(x.getDate() - 3); const d = today(x.getTime());
     S.sessions = [{ date: d, label: 'Push', exs: [{ name: 'Développé Couché', sets: [{ kg: 142.5, reps: 12, type: 'N', done: true, rir: 2, rm1: 205 }, { kg: 142.5, reps: 10, type: 'N', done: true, rir: 0.5, rm1: 190 }] }], vol: 3000 }].concat(S.sessions || []);
   }
   S.wkt = null; goScreen('log'); startWorkout();
