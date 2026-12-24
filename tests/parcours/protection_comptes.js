@@ -410,7 +410,8 @@ module.exports.ecran = async function (t, b, PORT) {
       if (typeof _telephoneRempli !== 'function') return { absent: true };
       const raz = () => { S.sessions = []; S.prs = {}; S.foodLog = []; S.weightLog = []; S.bodyScans = []; S.healthProfile = null; localStorage.removeItem('ft4_coach_hist');
         Object.assign(S, { wkt: null, mensCycleStart: '', contraception: '', smoker: false, targetWeight: 0, manualKcal: 0, creatDose: null, diet: '', dietRestrictions: [], dietNotes: '', foodMode: '', fasting: '',
-          hiddenFoods: [], foodSupprimes: [], goal2: '', priorities: [], discipline: 'muscu', activityLevel: null, activitySrc: null, workType: null, coachQuiz: null, coachQuizPro: null, exSwaps: {}, bodyStudy: null, testerIdeas: [] }); };
+          hiddenFoods: [], foodSupprimes: [], goal2: '', priorities: [], discipline: 'muscu', nutritionPhase: 'charge', registre: { facts: {}, observations: [] },
+          activityLevel: null, activitySrc: null, workType: null, coachQuiz: null, coachQuizPro: null, exSwaps: {}, bodyStudy: null, testerIdeas: [] }); };
       const poser = (cle, v) => { const av = localStorage.getItem(cle); if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, v); return av; };
       // [nom, champ en fenêtre (null = écrit sur le téléphone seulement), valeur, clé, texte écrit, compagnon en fenêtre, compagnon écrit]
       const CAS = [['cycle', 'mensCycleStart', '2026-09-20', 'ft4_mcstart', '2026-09-20'], ['contraception', 'contraception', 'pilule', 'ft4_contra', 'pilule'],
@@ -419,6 +420,8 @@ module.exports.ecran = async function (t, b, PORT) {
         ['note repas', 'dietNotes', 'allergie', 'ft4_diet_notes', 'allergie'], ['mode alimentaire', 'foodMode', 'keto', 'ft4_foodmode', 'keto'], ['jeûne', 'fasting', '16-8', 'ft4_fasting', '16-8'],
         ['aliment masqué', 'hiddenFoods', [{ k: 'riz', t: 1 }], 'ft4_hiddenfoods', '[{"k":"riz","t":1}]'], ['repas supprimé', 'foodSupprimes', [{ i: 'a', t: 1 }], 'ft4_food_supprimes', '[{"i":"a","t":1}]'],
         ['second objectif', 'goal2', 'force', 'ft4_goal2', 'force'], ['priorités', 'priorities', ['dos'], 'ft4_priorities', '["dos"]'], ['discipline', 'discipline', 'force', 'ft4_discipline', 'force'],
+        ['phase nutrition choisie', 'nutritionPhase', 'decharge', 'ft4_nphase', 'decharge'],
+        ['débrief de Milo', 'registre', { facts: {}, observations: [], sessionLog: [{ t: 'x' }] }, 'ft4_registre', '{"facts":{},"observations":[],"sessionLog":[{"t":"x"}]}'],
         ['activité choisie', 'activityLevel', 1.55, 'ft4_act', '1.55', { activitySrc: 'choisi' }, ['ft4_act_src', 'choisi']],
         ['activité non par défaut', 'activityLevel', 1.725, 'ft4_act', '1.725'], ['métier', 'workType', 'debout', 'ft4_work', 'debout'],
         ['séance en cours', 'wkt', { exs: [{ name: 'Squat à la Barre' }] }, 'ft4_wkt', '{"exs":[{"name":"Squat à la Barre"}]}'],
@@ -439,7 +442,8 @@ module.exports.ecran = async function (t, b, PORT) {
       const NEG = [['discipline par défaut', 'ft4_discipline', 'muscu'], ['non fumeur', 'ft4_smoker', '0'], ['durée de cycle par défaut', 'ft4_mcdur', '28'], ['poids visé nul', 'ft4_target', '0'],
         ['priorités vides', 'ft4_priorities', '[]'], ['échanges vides', 'ft4_exswaps', '{}'], ['réponses de l\'inscription', 'ft4_coachquiz', '{"answers":{"place":"salle","time":"60","freq":"3"},"done":false}'],
         ['questionnaire pro ouvert sans réponse', 'ft4_coachquizpro', '{"answers":{},"done":false}'], ['séance vide (onglet Séance ouvert)', 'ft4_wkt', '{"date":"2026-12-24","exs":[],"startHour":17}'],
-        ['ancien 1,55 écrit d\'office', 'ft4_act', '1.55'], ['questionnaire rouvert sans réponse nouvelle', 'ft4_coachquiz', '{"answers":{"place":"salle","exp":""},"done":true}']];
+        ['ancien 1,55 écrit d\'office', 'ft4_act', '1.55'], ['questionnaire rouvert sans réponse nouvelle', 'ft4_coachquiz', '{"answers":{"place":"salle","exp":""},"done":true}'],
+        ['phase charge (défaut)', 'ft4_nphase', 'charge'], ['registre vide', 'ft4_registre', '{"facts":{},"observations":[],"updatedAt":""}']];
       o.aTort = NEG.filter(([, cle, v]) => { const av = poser(cle, v); const x = _telephoneRempli(); poser(cle, av); return x; }).map(x => x[0]);
       S.mensCycleDur = 28; S.coachQuiz = { answers: { place: 'salle', time: '60', freq: '3' }, done: false }; S.wkt = { date: '2026-12-24', exs: [] }; S.activityLevel = 1.55;
       if (_telephoneRempli()) o.aTort.push('fenêtre : inscription et défauts');

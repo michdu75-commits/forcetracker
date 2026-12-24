@@ -11462,9 +11462,9 @@ function finalImportMeal(){
    un téléphone plein mélangeait les deux personnes (mesuré : profil santé envoyé à l'autre compte, code mémorisé effacé,
    adresse changée même en abandonnant). Maintenant : refus AVANT tout échange avec le serveur, et rien n'est écrit.
    « REMPLI » = autre chose que les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, lieu/durée/
-   fréquence) et que les réglages par défaut. Santé, repas, objectifs, questionnaire comptent ; une séance VIDE, un niveau
-   d'activité 1,55 sans provenance (ancien défaut, D-021), « muscu », non-fumeur, cycle de 28 jours ne comptent pas.
-   Écartés exprès : réglages de l'app (thème, repos…), compteurs, badges et calculs dérivés.
+   fréquence) et que les réglages par défaut. Santé, repas, objectifs, questionnaire, notes de Milo comptent ; une séance
+   VIDE, un niveau d'activité 1,55 sans provenance (ancien défaut, D-021), « muscu », phase « charge », non-fumeur, cycle de
+   28 jours ne comptent pas. Écartés exprès : réglages de l'app (thème, repos, ton de Milo…), compteurs, badges, calculs.
    « LE COMPTE DU TÉLÉPHONE » = celui de son jeton (preuve), sinon son adresse ; une adresse seulement « en attente » n'est pas
    prouvée (une faute de frappe ne doit pas enfermer la personne). Limite écrite : rempli SANS aucune adresse = non protégé.
    DEUX FENÊTRES : la règle lit la fenêtre ET ce qui est écrit sur le téléphone (une vieille fenêtre restée ouverte ne la
@@ -11475,7 +11475,7 @@ function _donneesSaisies(E){
       'dietRestrictions','priorities','exSwaps','hiddenFoods','foodSupprimes','testerIdeas'].some(k=>plein(E[k]))) return true;
   if(['cycle','mealPlan','coachMemory','beginnerJourney','nextPlanned','morpho','morphotype','bday','bodyStudy','mensCycleStart','contraception','smoker','diet','foodMode','fasting','goal2','workType'].some(k=>!!E[k])) return true;
   if(['bw','age','height','neck','waist','hip','targetWeight','manualKcal','creatDose'].some(k=>Number(E[k])>0)) return true;
-  if(String(E.dietNotes||'').trim()||(E.discipline&&E.discipline!=='muscu')) return true;
+  if(String(E.dietNotes||'').trim()||(E.discipline&&E.discipline!=='muscu')||(E.nutritionPhase&&E.nutritionPhase!=='charge')) return true;
   const act=_activiteValide(E.activityLevel); if(act!=null&&(E.activitySrc==='choisi'||act!==1.55)) return true;
   // Une séance VIDE (créée en ouvrant l'onglet Séance) ne compte pas : il faut un exercice ou un cardio.
   const cardio=c=>Number((c||{}).duration)>0;
@@ -11483,7 +11483,7 @@ function _donneesSaisies(E){
   const quiz=(q,sauf)=>Object.entries((q||{}).answers||{}).some(([k,v])=>sauf.indexOf(k)<0&&plein(v));
   if(quiz(E.coachQuiz,['place','time','freq'])||quiz(E.coachQuizPro,[])) return true;
   const jour=E.dayState; if(jour&&(jour.energy!=null||jour.mood!=null||plein(jour.pains)||String(jour.note||'').trim())) return true;
-  if(plein((E.registre||{}).observations)) return true;
+  const reg=E.registre||{}; if(plein(reg.observations)||plein(reg.sessionLog)) return true;
   if(Object.values(E.adn||{}).some(v=>!!v)) return true;
   const sante=E.healthProfile||{};
   if(Object.keys(sante).some(k=>k!=='notes'&&plein(sante[k]))) return true;
@@ -11499,7 +11499,7 @@ function _donneesDuDisque(){
     registre:'registre',adn:'adn',healthProfile:'health',bodyStudy:'bodystudy',mensCycleStart:'mcstart',contraception:'contra',smoker:'smoker',
     targetWeight:'target',manualKcal:'manualkcal',creatDose:'creatdose',diet:'diet',dietRestrictions:'diet_restr',dietNotes:'diet_notes',
     foodMode:'foodmode',fasting:'fasting',hiddenFoods:'hiddenfoods',foodSupprimes:'food_supprimes',goal2:'goal2',priorities:'priorities',
-    discipline:'discipline',activityLevel:'act',activitySrc:'act_src',workType:'work',coachQuiz:'coachquiz',coachQuizPro:'coachquizpro',
+    discipline:'discipline',nutritionPhase:'nphase',activityLevel:'act',activitySrc:'act_src',workType:'work',coachQuiz:'coachquiz',coachQuizPro:'coachquizpro',
     exSwaps:'exswaps',testerIdeas:'tester_ideas'};
   const d={};
   Object.keys(cles).forEach(k=>{ const v=localStorage.getItem('ft4_'+cles[k]); if(v===null) return; try{ d[k]=JSON.parse(v); }catch(e){ d[k]=v; } });

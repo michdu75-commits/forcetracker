@@ -56,6 +56,9 @@ MUT = [
     ('M40', 'seance VIDE comptee (ancien)', AP, "if([E.wkt,E.wktDraft].some(w=>w&&(plein(w.exs)||cardio(w.cardio)||cardio(w.cardioAvant)))) return true;", "if(E.wkt||E.wktDraft) return true;", 'PC-01d PC-20'),
     ('M41', 'ancien 1,55 sans provenance compte', AP, "&&(E.activitySrc==='choisi'||act!==1.55)", "", 'PC-20'),
     ('M42', 'seance cardio seul ignoree', AP, "||cardio(w.cardio)||cardio(w.cardioAvant)", "", 'PC-20'),
+    ('M43', 'phase nutrition choisie ignoree', AP, "||(E.nutritionPhase&&E.nutritionPhase!=='charge')", "", 'PC-20'),
+    ('M44', 'debriefs de Milo ignores', AP, "||plein(reg.sessionLog)", "", 'PC-20'),
+    ('M45', 'phase par defaut comptee', AP, "(E.nutritionPhase&&E.nutritionPhase!=='charge')", "E.nutritionPhase", 'PC-01c PC-20'),
 ]
 
 
