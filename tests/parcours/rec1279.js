@@ -164,10 +164,122 @@ async function conseil(t, b, PORT) {
   await X.cx.close();
 }
 
+/* ── SÉRIES NON COCHÉES (GO de Michel du 24/12/2026) ────────────────────────────────────────────────
+   « Une série non cochée ne doit pas être considérée comme réalisée. Même règle pour les échauffements. Une charge simplement saisie ne
+   doit alimenter ni les performances réalisées ni « Précédent ». » Et : « aucune disparition de performance historique, aucune réécriture
+   des anciennes séances, notamment celles qui ne possèdent pas de propriété done. »
+   Les séances sont conduites avec les vrais boutons (carte « type de séance », champs de charge, ✓, « Terminer ») ; le bilan est aussi
+   jugé sur des séances construites à la main, pour couvrir chaque cas de coché / non coché / échauffement. */
+const terminer = async (X) => {
+  await X.pg.locator('.tbs-fin').first().click(); await X.pg.waitForTimeout(700);
+  const conf = X.pg.locator('#ov-confirm.open button');
+  if (await conf.count()) { await conf.last().click(); await X.pg.waitForTimeout(700); }
+  await X.pg.waitForTimeout(900);
+  await X.pg.evaluate(() => { try { closeSessionEnd(); } catch (e) {} document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open')); });
+};
+const onglet = async (X) => { await X.pg.evaluate(() => goScreen('log', document.getElementById('nb-log'))); await X.pg.waitForTimeout(500); };
+const ouvrirBloc = async (X, ei) => {
+  const bloc = X.pg.locator('#wkt-exs > *').nth(ei);
+  if (await X.pg.evaluate(() => _expandedEx) !== ei) { await bloc.locator('.ex-head, [onclick^="toggleEx"]').first().click(); await X.pg.waitForTimeout(400); }
+  return bloc;
+};
+const taperCharge = async (X, ei, si, kg) => {
+  const bloc = await ouvrirBloc(X, ei);
+  const champ = bloc.locator('input[onchange^="upSet(' + ei + ',' + si + ',\'kg\'"]');
+  await champ.fill(String(kg)); await champ.blur(); await X.pg.waitForTimeout(250);
+};
+const cocher = async (X, ei, si) => { const bloc = await ouvrirBloc(X, ei); await bloc.locator('button.chk').nth(si).click(); await X.pg.waitForTimeout(700); };
+const faites = (sets) => (sets || []).map((x) => [x.kg, x.done === undefined ? 'absent' : x.done]);
+/* Ce que l'app montre ensuite pour un exercice : « Précédent » (le propriétaire), la courbe du journal, la charge max et la courbe de Progrès. */
+const lectures = (X, ex) => X.pg.evaluate((ex) => {
+  const prec = _seancesExercice(ex, 4).map((v) => v.sets.map((s) => s.kg));
+  const courbe = _getExHistory(ex, 6).map((d) => d.kg);
+  goScreen('progress', document.getElementById('nb-progress')); switchProgTab('exo', document.getElementById('ptab-exo')); _progEx = ex; renderChart();
+  const box = (document.getElementById('chart-box').innerText || '').replace(/\s+/g, ' ');
+  const max = (box.match(/Charge max soulevée\D*(\d+)\s*reps\s*×\s*(\d+(?:[.,]\d+)?)\s*kg/) || [])[2] || '';
+  const points = (typeof _chartPts !== 'undefined' && _chartPts) ? _chartPts.map((p) => p.kg) : [];
+  const pr = S.prs[ex] ? [S.prs[ex].kg, S.prs[ex].reps] : null;
+  return { prec, courbe, max, points, pr };
+}, ex);
+
+async function nonCochees(t, b, PORT) {
+  /* A. La carte « type de séance », avec une ancienne séance SANS propriété done dans l'historique. */
+  let X = await ouvrir(b, PORT, []);
+  const EX = await X.pg.evaluate(() => exNomCatalogue(DISC_SEANCE.muscu[0].n));
+  const LEG = sess(10, { volume: 650, exs: [{ name: EX, sets: [{ kg: 70, reps: 5, type: 'N' }, { kg: 60, reps: 5, type: 'N' }] }] });
+  await X.pg.evaluate(([LEG, EX]) => { localStorage.setItem('ft4_sessions', JSON.stringify([LEG]));
+    localStorage.setItem('ft4_prs', JSON.stringify({ [EX]: { kg: 70, reps: 5, rm1: bz(70, 5), date: LEG.date } })); }, [LEG, EX]);
+  await recharger(X);
+  const ancienneAvant = await X.pg.evaluate((id) => JSON.stringify(JSON.parse(localStorage.getItem('ft4_sessions')).find((s) => s.ts === id)), LEG.ts);
+  await onglet(X);
+  await X.pg.locator('#log-types .ts-carte', { hasText: /Musculation/i }).first().click(); await X.pg.waitForTimeout(800);
+  const nes = await X.pg.evaluate(() => ({ ex: S.wkt.exs[0].name, done: S.wkt.exs.every((e) => e.sets.every((s) => s.done === false)), n: S.wkt.exs.reduce((k, e) => k + e.sets.length, 0) }));
+  t('B-REC N1 ⭐⭐⭐ la carte « type de séance » crée des séries explicitement NON cochées (done:false sur chacune), jamais sans valeur',
+    nes.ex === EX && nes.n > 3 && nes.done, J(nes));
+  await taperCharge(X, 0, 0, 105); await taperCharge(X, 0, 1, 50); await cocher(X, 0, 1);
+  await terminer(X);
+  const enreg = await X.pg.evaluate((ex) => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; const e = s.exs.find((x) => x.name === ex);
+    return { sets: e.sets.map((x) => [x.kg, x.done === undefined ? 'absent' : x.done]), vol: s.volume, reps: e.sets[1].reps }; }, EX);
+  const l = await lectures(X, EX);
+  t('B-REC N2 ⭐⭐⭐ à l\'enregistrement, 105 kg tapés mais non cochés restent « non faits » ; volume et record : seule la série cochée (50 kg) compte',
+    J(enreg.sets.slice(0, 2)) === J([[105, false], [50, true]]) && enreg.vol === 50 * enreg.reps && J(l.pr) === J([70, 5]), J({ enreg, pr: l.pr }));
+  t('B-REC N3 ⭐⭐⭐ Progrès : la « charge max soulevée » reste 70 kg (l\'ancienne séance) et la courbe garde ce point ; jamais les 105 kg non cochés',
+    l.max === '70' && l.points.includes(70) && !l.points.includes(105), J({ max: l.max, points: l.points }));
+  t('B-REC N4 ⭐⭐⭐ « Précédent » : la dernière séance ne montre que la série cochée (50 kg) ; les 105 kg n\'apparaissent nulle part',
+    J(l.prec[0]) === J([50]) && !l.courbe.includes(105) && !JSON.stringify(l.prec).includes('105'), J({ prec: l.prec, courbe: l.courbe }));
+  await X.pg.evaluate((ex) => { startWorkout(); addExercise(ex); closeExPicker(); }, EX); await X.pg.waitForTimeout(700); await onglet(X);
+  const ecranPrec = plat(await X.pg.locator('#wkt-exs').innerText());
+  const ancienneApres = await X.pg.evaluate((id) => JSON.stringify(JSON.parse(localStorage.getItem('ft4_sessions')).find((s) => s.ts === id)), LEG.ts);
+  t('B-REC N5 ⭐⭐ l\'écran de la séance suivante ne propose pas les 105 kg dans « Précédent » ni dans les champs', !/105/.test(ecranPrec), ecranPrec.slice(0, 240));
+  t('B-REC N6 ⭐⭐⭐ ANCIENNE SÉANCE sans « done » : enregistrée à l\'identique (rien réécrit) et toujours lue (charge max 70, courbe, « Précédent » précédent)',
+    ancienneAvant === ancienneApres && l.courbe.includes(70) && JSON.stringify(l.prec[1]) === J([70, 60]), J({ egal: ancienneAvant === ancienneApres, courbe: l.courbe, prec: l.prec }));
+  t('B-REC N7 aucune erreur pendant la carte « type de séance »', X.errs.length === 0, J(X.errs));
+  await X.cx.close();
+
+  /* B. Une séance « type » commencée AVANT la mise à jour (brouillon sans done) puis terminée avec la nouvelle version. */
+  const BROUILLON = { date: jourParis(0), progLabel: 'Type', exs: [{ name: EX, sets: [{ kg: 105, reps: 10, type: 'N', rest: 120 }, { kg: 50, reps: 10, type: 'N', rest: 120 }] }] };
+  X = await ouvrir(b, PORT, [], { ft4_wkt: J(BROUILLON) });
+  await onglet(X); await cocher(X, 0, 1); await terminer(X);
+  const br = await X.pg.evaluate((ex) => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; return s && s.exs.find((x) => x.name === ex).sets.map((x) => [x.kg, x.done === undefined ? 'absent' : x.done]); }, EX);
+  const lb = await lectures(X, EX);
+  t('B-REC N8 ⭐⭐⭐ séance « type » commencée avant la mise à jour : la série non cochée est enregistrée « non faite » (et 105 kg ne sont nulle part)',
+    J(br) === J([[105, false], [50, true]]) && J(lb.prec) === J([[50]]) && lb.max === '50' && X.errs.length === 0, J({ br, lb, errs: X.errs }));
+  await X.cx.close();
+
+  /* C. Le bilan de fin de séance (`_debriefLocal`) : seules les séries cochées sont jugées, échauffements compris. */
+  X = await ouvrir(b, PORT, [], { ft4_prs: J({ [DC]: { kg: 100, reps: 3, rm1: 108, date: '2026-10-01' }, 'Perso Test': { kg: 100, reps: 3, rm1: 108, date: '2026-10-01' } }),
+    ft4_cuex: J([{ n: 'Perso Test', g: 'Pectoraux' }]) });
+  const M = await X.pg.evaluate(([DC, date]) => {
+    const s = (kg, reps, done, type) => ({ kg, reps, done: !!done, type: type || 'N' });
+    const dit = (exs) => { const h = _debriefLocal({ date, ts: Date.parse(date + 'T18:00:00'), exs, volume: 0 }, 0, { chiffres: false });
+      const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.se-dbf-pts li')].map((li) => li.textContent).join(' | '); };
+    const un = (sets, nom) => dit([{ name: nom || DC, sets }]);
+    return {
+      nonCoche: un([s(95, 5, 0), s(95, 5, 0), s(80, 5, 1)]), coche: un([s(95, 5, 1), s(95, 5, 1), s(80, 5, 1)]),
+      echNon: un([s(40, 8, 0, 'É'), s(70, 3, 0, 'É'), s(80, 5, 1)]), echOui: un([s(20, 8, 1, 'É'), s(80, 5, 1)]),
+      sansEch: un([s(80, 5, 1)]), echPartiel: un([s(40, 8, 1, 'É'), s(70, 3, 0, 'É'), s(80, 5, 1)]),
+      toutNon: dit([{ name: DC, sets: [s(20, 8, 0, 'É'), s(95, 5, 0), s(95, 5, 0)] }, { name: 'Squat à la Barre', sets: [s(40, 8, 1, 'É'), s(60, 5, 1)] }]),
+      perso: un([s(95, 5, 0), s(95, 5, 0), s(80, 5, 1)], 'Perso Test'), persoCoche: un([s(95, 5, 1), s(95, 5, 1)], 'Perso Test'),
+    };
+  }, [DC, jourParis(0)]);
+  t('B-REC N9 ⭐⭐⭐ bilan : deux séries à 95 kg remplies mais non cochées ne sont pas jugées (pas de « 1RM estimé ») ; cochées, elles le sont comme avant',
+    !/1RM estimé/.test(M.nonCoche) && /2×5 à 95 kg/.test(M.coche), J({ nonCoche: M.nonCoche, coche: M.coche }));
+  t('B-REC N10 ⭐⭐⭐ bilan : des échauffements remplis mais non cochés ne sont ni jugés ni réclamés (aucune remarque de montée) ; cochés, leurs sauts sont signalés',
+    !/montée|saut de|démarrage/.test(M.echNon) && /saut de 75 % entre 20 et 80 kg/.test(M.echOui), J({ echNon: M.echNon, echOui: M.echOui }));
+  t('B-REC N11 ⭐⭐ bilan : échauffements partiellement cochés, la montée est jugée sur les seuls cochés (saut 40 → 80 kg)', /saut de 50 % entre 40 et 80 kg/.test(M.echPartiel), M.echPartiel);
+  t('B-REC N12 ⭐⭐ bilan : sans aucun échauffement, « aucune montée en charge » est toujours dit (inchangé)', /aucune montée en charge avant 80 kg/.test(M.sansEch), M.sansEch);
+  t('B-REC N13 ⭐⭐ bilan : un exercice sans AUCUNE série cochée ne reçoit aucune remarque ; l\'exercice coché à côté est jugé normalement',
+    !/Développé Couché/.test(M.toutNon) && /Squat à la Barre/.test(M.toutNon), M.toutNon);
+  t('B-REC N14 ⭐⭐ exercice personnalisé : même règle (non coché : rien ; coché : jugé)', !/1RM estimé/.test(M.perso) && /2×5 à 95 kg/.test(M.persoCoche), J({ perso: M.perso, coche: M.persoCoche }));
+  t('B-REC N15 aucune erreur pendant ces bilans', X.errs.length === 0, J(X.errs));
+  await X.cx.close();
+}
+
 module.exports.ecran = async function ecran(t, b, PORT) {
   console.log('\n-- B-REC. Recette iPhone ft-v1279 : durée, calories, cardio seul, conseil (GO Michel 23/12) --');
   await duree(t, b, PORT);
   await calories(t, b, PORT);
   await cardioSeul(t, b, PORT);
   await conseil(t, b, PORT);
+  await nonCochees(t, b, PORT);
 };

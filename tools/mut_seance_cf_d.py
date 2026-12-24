@@ -42,7 +42,7 @@ RM_DEPART = "depart={kg:(s0&&_kgConnu(s0.kg))?s0.kg:null,reps:(s0&&s0.reps)||8,d
 GRP_KG = "const newKg=lastKg===null?null:(lastKg>0?_roundToGym(lastKg*factor):0);"
 GRP_NEUF = "sets:[_serieDepuis(null,{reps:5},'N')],group:gid,groupType:'super'}"
 PROG_SET = "kg:(l&&_kgConnu(l.kg))?l.kg:null,reps:"
-TYPE_SEANCE = "sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120});"
+TYPE_SEANCE = "sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120,done:false});"
 GEN_S3 = "const _s3=(reps)=>[{kg:null,"
 
 # (nom, [(fichier, avant, apres)], attendu, partie)
@@ -119,7 +119,7 @@ MUT = [
     ('Z15 ⛔ chargement d\'un programme : une charge ABSENTE devient 0',
      [(LO, "(_kgConnu(s.kg)?s.kg:null)", "(s.kg===null?null:(s.kg||0))")], 'GARDE', 'zecran'),
     ('Z16 ⛔ la carte « type de séance » écrit de nouveau un zéro',
-     [(LO, TYPE_SEANCE, "sets.push({kg:0,reps:x.reps||10,type:'N',rest:x.rest||120});")], 'GARDE', 'zecran'),
+     [(LO, TYPE_SEANCE, "sets.push({kg:0,reps:x.reps||10,type:'N',rest:x.rest||120,done:false});")], 'GARDE', 'zecran'),
     ('Z17 ⛔ le générateur de programme écrit de nouveau un zéro (1ʳᵉ série de chaque exercice)',
      [(LO, GEN_S3, "const _s3=(reps)=>[{kg:0,")], 'GARDE', 'zecran'),
     ('Z18 ⛔ (source) `_serieDepuis` relit `def.kg`',
