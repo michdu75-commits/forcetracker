@@ -7541,6 +7541,26 @@ Compteurs R17 : code applicatif **inchangé** (0 donnée, 0 fichier applicatif, 
 
 Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; le compte change ensuite dans une autre fenêtre (permis : téléphone vide) ; une saisie dans la vieille fenêtre réécrit l'adresse X sur le téléphone, et la vieille fenêtre tente d'envoyer au serveur, sous X et sans jeton, la séance enregistrée par le nouveau compte (d'après `Code.js`, un compte sans code l'accepte). Présent aussi en production. La garde de ce lot porte sur les changements de compte, pas sur l'enregistrement : elle n'y peut rien. Une parade sans toucher à l'écriture des séances existe (ne plus réécrire l'adresse depuis une fenêtre périmée, ne plus envoyer depuis elle) : NON intégrée, soumise à Michel.
 
+### Addendum 2 §203 (24/12, soir) — la réserve de N°3 sur la santé et les repas (A1) est levée ; un défaut du candidat trouvé et corrigé
+
+**Réserve de N°3** : « rempli » ne comptait ni la santé, ni les repas, ni les objectifs, ni le questionnaire — un téléphone qui ne contenait que cela acceptait un autre compte. **Corrigé** (`37348bcd`, `3c550b3b`) : comptent aussi les champs de santé (âge, taille, poids, mensurations, cycle, contraception, tabac, poids visé, profil santé), les repas et aliments (journal, favoris, masqués, supprimés), le régime et ses notes, les calories et la créatine réglées à la main, les objectifs, le questionnaire hors réponses d'inscription, la phase nutrition choisie, la mémoire et les débriefs de Milo. **Ne comptent pas, exprès** : les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, lieu, durée, fréquence) ; les valeurs par défaut (discipline « muscu », phase « charge », non-fumeur, cycle de 28 jours, ancienne activité 1,55 sans provenance — `D-021`, séance vide) ; les réglages de l'app (thème, repos, barre, ton de Milo, échelle RIR/RPE, balance, accessibilité, gaucher) ; compteurs, badges, valeurs calculées.
+
+**Défaut propre au candidat, trouvé en écrivant le témoin** : ouvrir l'onglet Séance crée une séance du jour VIDE, qui rendait « rempli » un téléphone où rien n'avait été saisi — un nouvel inscrit ne pouvait plus restaurer son compte. La séance du jour ne compte plus que si elle a un exercice ou un cardio avec une durée.
+
+**Preuves** : témoins ajoutés avant la correction : 41 OK / 3 rouges (`PC-01d`, `PC-20`, `PC-20b`) ; après : 44 OK / 0 ; mutations `M36` à `M45` (45/45) ; N°3 a rejoué le code final (44/0) : réserve levée, aucun nouvel inscrit « rempli » sans saisie (mutations non rejouées par N°3).
+
+### Addendum 3 §203 (24/12, nuit) — récupération abandonnée (A2) corrigée ; jeton et adresse en contradiction (A3) NON intégré
+
+**A2** (N°3 : fermer « Restaurer » sans donner le code laissait accepter ensuite un autre compte, les séances se mélangeaient). Corrigé en deux temps : `e7480f02` (compte protégé seulement), puis `be81359a` après le constat de N°3 que cette première version était **partielle** (compte sans code — le cas le plus courant — et serveur muet restaient ouverts). Le compte visé est **réservé** (`ft4_restau_compte`, levé avec l'attente) : à l'inscription (« Restaurer mes données », même serveur muet ; « COMMENCER » quand le serveur dit protégé, verrouillé ou code requis), à la reprise par cookie (stockage vidé, serveur muet compris) ; à Profil → Restaurer, reconnexion et démarrage : compte protégé ou verrouillé toujours, compte sans code seulement si le téléphone était encore vide. Sortie « Ce n'est pas mon compte » (Restaurer et reconnexion) : aucune donnée effacée. **Cause de la version partielle** : le serveur répond « code requis » aussi pour une adresse sans compte ; j'avais supposé qu'une adresse sans code n'était pas un compte. **Preuves** : témoins `PC-21` à `PC-26b` (rouges avant : 46/6 ; puis `PC-26b` rouge avant le correctif du cookie), banc `B-PC` 60/0.
+
+**Limites écrites** : Profil → Restaurer et « COMMENCER » pendant un serveur muet ne réservent rien (rien n'est écrit) ; téléphone plein sans aucun compte + compte sans code abandonné : non réservé (ses données n'appartiennent à aucun compte, règle de la version A ; une faute de frappe le bloquerait sinon) ; faute de frappe sur un téléphone vide : le vrai compte est refusé une fois, un appui le libère ; secours IndexedDB inerte aujourd'hui (`_getEmailFromIDB` lit `r.result` au lieu de `r.target.result`, non corrigé). **Relecture N°2 (24/12, diff `e7480f02`→`be81359a`)** : non bloquant, sous une vérification (faute de frappe sur téléphone vide, avec et sans fermeture) — jouée par N°1 : 11 OK / 0 (compte à code et sans code, fenêtre fermée et app rouverte : lien présent, rien envoyé, la bonne adresse passe et la séance est gardée). **Relecture N°3 (24/12, `be81359a`)** : NON BLOQUANT, partie A2 levée — rejoué (données fictives, Chromium, pas d'iPhone) : empreintes conformes, `B-PC` 60/0, abandon puis autre compte refusé (compte protégé et sans code), faute de frappe puis bonne adresse, reprise par cookie avec serveur muet ; précision « COMMENCER + serveur muet » reportée dans les limites ci-dessous ; mutations et bancs voisins non rejoués par N°3.
+
+**A3 — refus ciblé NON intégré** : refuser quand le jeton et l'adresse se contredisent bloquerait la restauration du vrai compte quand c'est l'adresse affichée qui est fausse, sans sortie dans l'app (régression). **Risque résiduel** : un téléphone qui avait changé de compte avant la v1279 peut restaurer l'ancien compte ; les séances saisies ensuite sous le nouveau vont dedans (reproduit avec des données fictives, rien n'est supprimé). N°3 : non bloquant. Proposition : après la v1279, avec une confirmation plutôt qu'un refus. **Arbitrage de Michel attendu.**
+
+**Mutations (24/12, nuit)** : sur `be81359a`, les 58 erreurs volontaires rejouées, 56 détectées ; **M49** (le démarrage ne réserve plus : cas d'une récupération laissée en attente par la version précédente, sans compte noté) et **M54** (compte noté alors qu'aucune récupération n'est en cours) **passaient inaperçues — une lacune des témoins, pas un défaut du code**. Ajoutés, tests seuls : `PC-26c` ; et `PC-13`/`PC-13b` exigent en plus qu'aucun compte ne soit noté (l'écriture faite dès le démarrage échappait à la photo « avant/après »). Rejeu : arbre sain 61/0, M49 rouge par `PC-26c`, M54 rouge par `PC-13b` ; les 56 autres non rejouées (leurs témoins sont inchangés ou plus stricts). ⚠️ *Leçon : « rien n'a changé entre avant et après » ne voit pas ce qui est écrit avant la première photo.*
+
+**Publication (24/12, porte D-192)** : un commit intermédiaire (préparation cardio) portait encore un identifiant de fichier Drive privé, retiré ensuite de l'arbre mais pas de l'historique. La publication passe par la branche `claude/publication-ft-v1279`, historique réécrit, **arbre identique octet pour octet** (`be81359a` → `c11e3d1c`, 61 commits, 5 fusions, messages et dates inchangés). Les témoins ajoutés après les mutations sont posés sur cette branche seule. Les empreintes citées dans ce fichier restent celles de la branche de travail, conservée localement et **jamais à pousser**.
+
 ## §204 — DEUX FENÊTRES : UNE SAISIE DANS LA VIEILLE EFFACE LA SÉANCE EN COURS ET LES PROGRAMMES ÉCRITS PAR L'AUTRE *(24/12/2026 ; mesuré, NON corrigé ; présent en production `ft-v1278` ; rapporté à Michel)*
 
 **Mesuré** (Chromium, données fictives, deux pages sur le même stockage, production `316c02bc` et candidat, même résultat) :
@@ -7568,6 +7588,10 @@ Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; l
 
 **Correction proposée, NON appliquée (GO de Michel, accord de N°2 pour `log.js`)** : renommer la seconde (`_exStemTol`) et ses 3 appels. Essayé sur une copie jetable : 0 écart avec la production sur les 8 noms.
 
+### Addendum §205 (24/12, soir) — mesuré plus large : reporté après la v1279
+
+N°3 a comparé 1 280 noms (production contre candidat) : 7 différences, 5 favorables au candidat, 1 petit recul (« relevé de genoux » n'est plus proposé comme « Relevé de Jambes »), 1 artificielle. N°2 : le renommage proposé donne 0 écart avec la production sur 16 458 noms, mais rétablirait aussi des propositions douteuses (« Extension genoux » → « Extension Triceps ») et retirerait des rattachements justes. L'avis initial de N°1 (corriger avant la D-031) est **retiré**. **Décision de Michel (24/12)** : les anomalies non bloquantes sont reportées après la v1279 ; le correctif se fera avec `tools/mut_recherche_tolerante.py` (ligne 44) dans le même commit.
+
 ## §206 — LA MÊME SÉANCE TERMINÉE DANS DEUX FENÊTRES : LA PRODUCTION PERD DES SÉRIES, LE CANDIDAT FAIT UN DOUBLON *(24/12/2026 ; signalé par N°2, mesuré par N°1 ; NON corrigé)*
 
 **Mesuré** (Chromium, données fictives, deux pages, séance en cours ouverte dans les deux ; la bonne fenêtre ajoute une 3ᵉ série et termine ; puis la vieille termine) :
@@ -7577,3 +7601,17 @@ Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; l
 **À NE PAS FAIRE** : « remplacer la séance de même `runId` » ramènerait la perte de la production dès que la vieille fenêtre termine en dernier.
 
 **Correction possible (à décider, avec le contrôle d'écriture entre deux fenêtres, §204)** : si une séance de même `runId` existe déjà, garder celle qui a le plus de séries cochées, ou demander.
+
+### Addendum §206 (24/12, soir) — la piste « garder la plus remplie » est écartée
+
+N°2 l'a essayée sur copie : elle perd une charge corrigée dans l'autre fenêtre, une note ajoutée, et fait revenir une série décochée. « Refuser la seconde de même `runId` » perd la série si la vieille fenêtre termine d'abord. **Proposition de N°2** : n'ignorer la seconde que si son contenu est identique (date, heure de début, programme, exercices avec notes et RIR, cardio), garder les deux sinon, et ouvrir l'écran de fin sur la séance gardée (sinon « Analyser avec Milo » répond « Séance introuvable »). La production peut aussi garder deux séances. Rien codé ; reporté après la v1279.
+
+## §207 — « + AJOUTER UNE SÉRIE » DANS L'HISTORIQUE RECOPIE UNE CHARGE JAMAIS COCHÉE ET LA MARQUE FAITE *(B1 ; 24/12/2026 ; trouvé par Claude N°3 ; NON corrigé ; présent en production)*
+
+**Constaté** (N°3, données fictives) : dans une séance de l'historique dont aucune série n'est cochée, « + Ajouter une série » recopie la dernière ligne, charge comprise, et la marque faite : « Précédent » et le record la prennent (147 kg reproduit).
+
+**Cause** : `addSessSet` (`setup.js`) prend la dernière série faite, sinon la dernière tout court.
+
+**Famille** : `D-209` / §202 — une série non cochée n'est pas une série faite.
+
+**Correction proposée, NON appliquée** : ne recopier qu'une série faite (`done!==false` : les anciennes séances sans cette marque comptent), sinon ne reprendre aucune charge. **Décision de Michel (24/12)** : reporté après la v1279.

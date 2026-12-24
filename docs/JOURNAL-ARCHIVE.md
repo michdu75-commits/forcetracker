@@ -18425,3 +18425,19 @@ Aucun rejeu inutile. Respect de D-190. ». **Vérifiée sur iPhone : NON** — r
 - **Ne fait pas** : `Code.js` et Worker inchangés ; aucune donnée persistée ni migration ; aucune annonce utilisateur (décision règle #11 attendue de Michel).
 - **R17 (code applicatif)** : données persistées 0 · fichiers applicatifs 2 · lignes +7 − 0 · anciens chemins 0 (+ le numéro de version : 2 lignes).
 - **États** : corrigé sur branche OUI · intégré NON · publié NON · vérifié iPhone NON. Production = `ft-v1278`.
+
+↪️ **Complément du 24/12/2026 à l'entrée `ft-v1279` — la version est devenue commune (PRÉPARÉE EN LOCAL, NON PUBLIÉE, NON FUSIONNÉE ; production = `ft-v1278`).** Branche `claude/ft-v1279-recette-corr-2026-12-23`, commit applicatif `be81359a` ; `Code.js`, `worker.js`, `appsscript.json` et `.github` inchangés.
+
+- **Cardio autonome** (GO du 20/12, `BUGS.md` §199-§201) : tuile « Cardio », boutons « + Cardio avant / après » collés en haut, un seul moteur, un seul bouton ; synchronisation du profil et Sheets prouvées.
+- **Recherche d'exercices tolérante** (§194) et **saisie iPhone** (§198).
+- **Imports** (§197) : les fiches perso ne se créent plus avant la fin ; fenêtre de décision.
+- **Anciens zéros** (programmes antérieurs à D-164) lus « inconnus », sans étiquette de provenance.
+- **ARCH-DATA-02** (§142), décrit ci-dessus.
+- **Recettes iPhone des 22 et 23/12** (COR-01 à COR-08, puis §202) : barre cardio redessinée, zones de calories qui suivent la durée, sélection au toucher, montant du poids du corps lisible, aucun échauffement imposé (D-205, D-207), « plus de série prévue », aucun forfait fictif, zoom iPhone (champs à 16 px minimum, contrôle permanent dans la passe), durées cohérentes, calories de montre, bilan du cardio seul, conseil « une série max » (D-208), lisibilité, diapo du Guide.
+- **Séries non cochées** (D-209) : ni jugées par le bilan, ni « réalisées » par la carte « type de séance », ni « déjà faites » pour les paliers d'échauffement.
+- **Protection des comptes, version réduite A** (D-210, §203) : un téléphone rempli refuse un autre compte à toutes les portes avant tout échange ; une récupération abandonnée réserve le téléphone à son compte, avec la sortie « Ce n'est pas mon compte ». A3 non intégré (D-211).
+- **Outil de test** (hors application) : OUTIL-CLONE-01, clone TEST fidèle. **Confidentialité** : retrait d'un identifiant Drive privé d'une note et d'un commentaire de banc.
+- **Règle #11** : cardio = pop-up v82 ; autres lots : exception écrite de Michel du 22/12 (notes de publication), appliquée aussi aux ajouts du 24/12.
+- **R17 (code applicatif, tout le candidat)** : 11 fichiers applicatifs, +938 −238 lignes ; protection des comptes : 1 clé de stockage ajoutée (`ft4_restau_compte`), 0 ancien chemin supprimé.
+- **Qualification** : contrôles ciblés sur `be81359a` ; D-031 complète sur le candidat final NON faite (GO de Michel attendu), identités des témoins à recalibrer.
+- **Après v1279** : protection complète des comptes, §204 à §207.
