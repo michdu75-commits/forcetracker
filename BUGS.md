@@ -7516,3 +7516,64 @@ Compteurs R17 : code applicatif **inchangé** (0 donnée, 0 fichier applicatif, 
 **①②③** : conservés au registre pour le chantier de consolidation d'après v1279, sauf risque majeur (**décision de Michel, 24/12**).
 
 **⑤ Outil de test, NON corrigé** : deux mutations de `tools/mut_debrief_provenance.py` (M07 et M08, « les questions disent de quel exercice ») visent un texte qui n'existe plus dans `log.js`, y compris sur le code en production : elles ne contrôlent plus rien. Les 15 autres sont conformes, dont celle qui vise le bilan modifié ici.
+
+## §203 — SEC-01 : UN AUTRE COMPTE POUVAIT SE CHARGER PAR-DESSUS LES DONNÉES D'UN TÉLÉPHONE, Y COMPRIS DEPUIS UNE VIEILLE FENÊTRE *(24/12/2026 ; GO de Michel : version réduite A, local seulement, D-210 ; branche locale `claude/ft-v1279-recette-corr-2026-12-23`, non poussée, non publiée)*
+
+**Constaté en local** (comptes fictifs, vrai `Code.js`) — présent en production `ft-v1278` :
+- restaurer un autre compte (Profil, inscription, reconnexion, champ Email Admin) sur un téléphone qui contient des données : les deux historiques se mélangeaient et le code mémorisé du compte en place était effacé ;
+- le cookie d'e-mail faisait partir le code du compte A vers le compte B (`issueTokenByCode`) ;
+- la fin d'inscription envoyait le profil de A à B (`saveProfile`) avec un e-mail de confirmation ;
+- « introuvable » au démarrage effaçait l'adresse, le cookie et la mémoire de secours, même avec un jeton valide ;
+- un abandon après « code requis » sur son propre compte laissait la sauvegarde en pause ;
+- **nouveau** : une vieille fenêtre ouverte à vide pouvait restaurer un autre compte sur un téléphone rempli par une autre fenêtre — les séances de A partaient dans le cloud de B.
+
+**Famille** : deux sources pour une même question (R2) — « ce téléphone a-t-il des données, et à qui sont-elles ? » était jugé sur la mémoire d'UNE fenêtre, pas sur le téléphone.
+
+**Correctif** : une seule règle (`_refusAutreCompte`) — un téléphone « rempli » (cette fenêtre OU ce qui est écrit sur le téléphone ; autre chose que les réponses de l'inscription) n'accepte que son propre compte (celui du jeton, sinon l'adresse écrite). Appelée à chaque porte **avant tout échange** avec le serveur ; abandonner n'écrit rien. Lecture seule du stockage : `persist()` n'est **pas** modifié, aucun blocage des nouvelles inscriptions, aucune pause.
+
+**Reconnaître** : un contrôle d'identité qui lit la mémoire d'une fenêtre alors que le téléphone peut avoir été rempli par une autre.
+
+**Preuves** : témoins `B-PC` (`tests/parcours/protection_comptes.js`, banc `tools/banc_protection_comptes.js`), mutations `tools/mut_protection_comptes.py` ; `B-AC-E` AC-03/04/06 adaptés (le passage A → B ne se fait plus que depuis un téléphone vide). Chromium seulement.
+
+**Limites (assumées, inscrites en priorité après v1279 avec la protection complète)** : téléphone rempli SANS aucune adresse (ou en pause sans jeton) non protégé · vieilles versions de l'app restées ouvertes · téléphones déjà mélangés laissés tels quels · changement d'adresse impossible sur un téléphone rempli · faute de frappe dans l'Email Admin d'un téléphone rempli sans compte → cette adresse devient la référence · jeton hérité d'une autre adresse : le jeton prime · un mauvais code efface toujours le code mémorisé · chemin de secours IndexedDB mort (`_getEmailFromIDB` rend toujours `null`) · **écriture d'une vieille fenêtre** : son prochain enregistrement réécrit ses anciens réglages (adresse vide comprise) par-dessus ceux de l'autre fenêtre, les listes étant fusionnées — `persist()` volontairement non touché (analyse remise à Michel avant toute intégration).
+
+### Addendum §203 (24/12) — le côté ÉCRITURE entre deux fenêtres n'est PAS protégé (mesuré, non intégré)
+
+Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; le compte change ensuite dans une autre fenêtre (permis : téléphone vide) ; une saisie dans la vieille fenêtre réécrit l'adresse X sur le téléphone, et la vieille fenêtre tente d'envoyer au serveur, sous X et sans jeton, la séance enregistrée par le nouveau compte (d'après `Code.js`, un compte sans code l'accepte). Présent aussi en production. La garde de ce lot porte sur les changements de compte, pas sur l'enregistrement : elle n'y peut rien. Une parade sans toucher à l'écriture des séances existe (ne plus réécrire l'adresse depuis une fenêtre périmée, ne plus envoyer depuis elle) : NON intégrée, soumise à Michel.
+
+## §204 — DEUX FENÊTRES : UNE SAISIE DANS LA VIEILLE EFFACE LA SÉANCE EN COURS ET LES PROGRAMMES ÉCRITS PAR L'AUTRE *(24/12/2026 ; mesuré, NON corrigé ; présent en production `ft-v1278` ; rapporté à Michel)*
+
+**Mesuré** (Chromium, données fictives, deux pages sur le même stockage, production `316c02bc` et candidat, même résultat) :
+- vieille fenêtre ouverte avant, sans saisie (8 s d'attente, retour au premier plan, changement d'onglet) : aucun enregistrement, rien d'effacé ;
+- une saisie dans la vieille fenêtre (une pesée) : son `persist()` écrit SA mémoire, la séance en cours, son brouillon et les programmes disparaissent du stockage ;
+- si la bonne fenêtre enregistre de nouveau, elle les remet ; si elle est fermée avant, au redémarrage la séance en cours et les programmes sont perdus.
+
+**Cause** : `_fusionnerAvecLeDisque()` (state.js) réunit les séances, pesées, cycle, sommeil, journal alimentaire et records, pas la séance en cours ni les programmes, qui sont écrits tels quels depuis la mémoire.
+
+**Famille** : une écriture complète depuis une copie périmée. Les séances TERMINÉES sont réunies et ne se perdent pas.
+
+**Borne** : non vérifié sur un appareil réel ; je n'ai pas mesuré si l'application installée et le navigateur d'un téléphone partagent le même stockage.
+
+**Suite** : à traiter avec le contrôle d'écriture entre deux fenêtres ; décision de Michel attendue sur le moment (avant ou après la v1279).
+
+## §205 — DEUX FONCTIONS DU MÊME NOM : LA RECHERCHE TOLÉRANTE A CHANGÉ LE RATTACHEMENT DES NOMS « À GENOUX » *(24/12/2026 ; signalé par N°2, mesuré par N°1 ; NON corrigé ; propre au candidat v1279, absent de la production)*
+
+**Constaté** : `log.js` déclare deux fois `function _exStem` (lignes 2605 et 7166 ; la seconde est arrivée avec la recherche tolérante, commit `de593ac8` du 21/12). En JavaScript la dernière déclaration remplace la première **partout** : le rattachement (`_exTokens`, `_movNorm`) utilise la version de la recherche, qui retire aussi le « x » final. « genoux » devient « genou », un mot de la liste des positions du corps (`_EX_MODGROUPS`), et le garde-fou « positions différentes » se déclenche.
+
+**Mesuré** (données fictives, 8 noms contenant « genou(x) ») : 5 noms proposés « à confirmer » en production deviennent « nouveaux » (« crunch à genoux », « pompes sur les genoux », « leg raise genoux », « relevé de genoux suspendu », « tractions assistées à genoux ») ; 1 nom devient au contraire automatique (« écarté poulie haute à genou » → « Écarté Poulie Haute à Genoux »). Recherche faite sur les 12 scripts chargés par l'application : c'est le seul nom de fonction déclaré deux fois (2 345 déclarations).
+
+**Famille** : collision de noms (scripts sans modules) ; aucun témoin ne croise la recherche et le rattachement.
+
+**Reconnaître** : une recherche de `function X(` qui rend deux lignes.
+
+**Correction proposée, NON appliquée (GO de Michel, accord de N°2 pour `log.js`)** : renommer la seconde (`_exStemTol`) et ses 3 appels. Essayé sur une copie jetable : 0 écart avec la production sur les 8 noms.
+
+## §206 — LA MÊME SÉANCE TERMINÉE DANS DEUX FENÊTRES : LA PRODUCTION PERD DES SÉRIES, LE CANDIDAT FAIT UN DOUBLON *(24/12/2026 ; signalé par N°2, mesuré par N°1 ; NON corrigé)*
+
+**Mesuré** (Chromium, données fictives, deux pages, séance en cours ouverte dans les deux ; la bonne fenêtre ajoute une 3ᵉ série et termine ; puis la vieille termine) :
+- production `316c02bc` : 1 séance à l'arrivée, **avec 2 séries** — la vieille fenêtre a écrasé la bonne, la 3ᵉ série est **perdue** ;
+- candidat (ARCH-DATA-02) : **2 séances** de même `runId` (2 et 3 séries) — rien de perdu, mais le volume de cette séance est compté deux fois.
+
+**À NE PAS FAIRE** : « remplacer la séance de même `runId` » ramènerait la perte de la production dès que la vieille fenêtre termine en dernier.
+
+**Correction possible (à décider, avec le contrôle d'écriture entre deux fenêtres, §204)** : si une séance de même `runId` existe déjà, garder celle qui a le plus de séries cochées, ou demander.

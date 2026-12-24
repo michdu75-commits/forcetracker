@@ -9700,9 +9700,10 @@ async function obDoRestore(){
   if(!email){toast('Entre ton adresse email','error');return;}
   if(!_obEmailValide(email)){toast('Cet email ne semble pas valide (exemple : prenom@gmail.com)','error');return;}
   if(!S.url){toast('URL Google Sheets manquante','error');return;}
+  const refus=_refusAutreCompte(email); if(refus){toast(refus,'error');return;}   // PROT-A : refus avant tout échange
   /* 🔐 AUTH-NEW-DEVICE-01 — l'email est posé AVANT la réponse (comme avant), donc l'attente de restauration aussi :
      tant que ce compte n'est ni récupéré ni déclaré introuvable, rien ne part vers le cloud à son nom. */
-  S.email=email;_restauPoser();persist();
+  _attendreCompte(email);
   toast('Restauration en cours…','info');
   try{
     const data=await _fetchRestoreRaw(email,_OB_DELAI_MS);   // ONBOARDING-QUICK-01 : borné, comme COMMENCER
@@ -9775,11 +9776,13 @@ function _obShowCodePrompt(wrong,sansCode){
 function _obCodeFinal(){
   const c=document.getElementById('ob-code-final');const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('ob-email-final')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A : avant de mémoriser le code
   _setAuthCode(code);_obEmailMsg('');obCheckEmailAndFinish();
 }
 function _obSubmitCode(){
   const c=document.getElementById('ob-code-inp');const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('ob-email')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A
   _setAuthCode(code);obDoRestore();
 }
 /* 🚪 ONBOARDING-QUICK-01 — UN EMAIL MANIFESTEMENT FAUX EST REFUSÉ AVANT TOUT APPEL. Pas un validateur RFC : un
@@ -9801,6 +9804,8 @@ async function obCheckEmailAndFinish(){
     return;
   }
   _obEmailMsg('');
+  const refus=_refusAutreCompte(emailFinal);   // PROT-A : refus avant tout échange, rien n'est écrit
+  if(refus){ _obEmailMsg(refus+' <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">Continuer sans changer de compte</span>.'); return; }
   const btn=document.getElementById('ob-start-btn');
   _obEnvoi=true;
   btn.disabled=true;btn.textContent='Vérification…';
@@ -9818,7 +9823,7 @@ async function obCheckEmailAndFinish(){
     }else if(_authEstVerrou(data)){
       /* 🔒 F3 — VERROUILLÉ par trop d'essais : le compte EXISTE (on ne le crée pas par-dessus), on le garde EN ATTENTE comme le refus ci-dessous, mais ce
          n'est pas un code incorrect : on le dit avec son délai et le code rangé n'est pas touché. */
-      S.email=emailFinal;_restauPoser();persist();
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       _obEmailMsg('🔒 '+_authVerrouTexte(data)+' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.');
     }else if(data&&data.error==='auth'){
@@ -9826,7 +9831,7 @@ async function obCheckEmailAndFinish(){
          COMPTE NEUF → `saveProfile` de bienvenue puis instantanés à l'email seul (transition S1 encore ouverte) : 20 séances
          en ligne → 1, mesuré sur le vrai Code.js. Le compte EXISTE : on le garde en attente (aucune écriture cloud, garde
          central COOKIE-PROFILE-01), on ne termine PAS l'inscription, et on propose la seule sortie qui le récupère. */
-      S.email=emailFinal;_restauPoser();persist();
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       const hadCode=!!_authCode(); if(hadCode)_setAuthCode('');
       const autre=' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.';
@@ -9856,10 +9861,16 @@ function finishOnboarding(){
      bloque déjà, mais un futur chemin qui la contournerait ne doit pas poser une valeur que
      `state.js` interprète différemment selon l'endroit. */
   if(!_obDataRestored){_goalSet(_obGoal,'inscription');if(_obGender)S.gender=_obGender;}
-  const emailFinal=(document.getElementById('ob-email-final')||{}).value||'';
+  let emailFinal=(document.getElementById('ob-email-final')||{}).value||'';
+  if(_refusAutreCompte(emailFinal)) emailFinal='';   // PROT-A : jamais le compte d'un autre, même sans passer par « COMMENCER »
   /* 🛡️ COOKIE-PROFILE-01 : l'inscription TRANCHE l'attente — soit l'email a été vérifié (restauré ou introuvable) par
-     obCheckEmailAndFinish, soit la personne a vidé le champ : alors l'email venu du cookie ne reste PAS en douce. */
-  if(typeof _restauAttendue==='function'&&_restauAttendue()){ if(!emailFinal.trim()){S.email='';_oublierEmailLocal();} _restauResolue(); }   // AUTH-CLOUD-CLOSURE-01 (D1) : l'ancien compte ne revient pas au rechargement
+     obCheckEmailAndFinish, soit la personne a vidé le champ : alors l'email venu du cookie ne reste PAS en douce.
+     PROT-A : sauf si c'est le compte réellement en place d'un téléphone plein. */
+  if(typeof _restauAttendue==='function'&&_restauAttendue()){
+    const c=_compteTelephone(), enPlace=!!c&&c===String(S.email||'').trim().toLowerCase()&&_telephoneRempli();
+    if(!emailFinal.trim()&&!enPlace){S.email='';_oublierEmailLocal();}   // AUTH-CLOUD-CLOSURE-01 (D1) : l'ancien compte ne revient pas au rechargement
+    _restauResolue();
+  }
   if(emailFinal&&!S.email){S.email=emailFinal.trim();}
   else if(emailFinal){S.email=emailFinal.trim();}
   persist();
@@ -10034,6 +10045,7 @@ function _majBoutonProtect(){
                           : '🔒 Protéger mon compte avec un code';
 }
 function openProtect(){
+  window._ftRestaurerApresProtect=false;   // PROT-A : seul le bouton « Protéger et récupérer » le redemande (posé APRÈS cet appel)
   if(!S.email){toast('Ajoute d\'abord ton email dans le Profil','info');return;}
   const ov=document.getElementById('ov-protect');if(!ov)return;
   ov.classList.add('open');
@@ -10053,6 +10065,10 @@ async function _reprendreApresProtection(){
   try{ await _ftBootstrapJeton(); }catch(e){}
   try{ localStorage.removeItem('ft4_auth_refus'); }catch(e){}
   window._ftAuthRefusee=false;
+  /* 🔒 PROT-A : la personne a demandé à RÉCUPÉRER (écran d'inscription ou « Protéger et récupérer »). Sur son compte déjà en
+     place aucune attente n'avait été posée (abandonner ne devait rien laisser) — elle l'est maintenant, la preuve est faite. */
+  if((window._ftRestaurerApresProtect||(!localStorage.getItem('ft4_ob2')&&window._obProtectionDepuis))&&typeof _restauPoser==='function')_restauPoser();
+  window._ftRestaurerApresProtect=false;
   if(!(typeof _restauAttendue==='function'&&_restauAttendue())){ if(typeof _cloudSync==='function')_cloudSync(); return; }
   closeProtect();
   if(!localStorage.getItem('ft4_ob2')){
@@ -11441,6 +11457,82 @@ function finalImportMeal(){
   toast('Plan alimentaire importé ! 🍽️','success');
 }
 
+// ─── 🔒 PROT-A — UN TÉLÉPHONE REMPLI N'ACCEPTE QUE SON PROPRE COMPTE (24/12/2026) ─────
+/* ⛔ AVANT : à toutes les portes (restauration, inscription, reconnexion, champ Admin), taper l'adresse d'un AUTRE compte sur
+   un téléphone plein mélangeait les deux personnes (mesuré : profil santé envoyé à l'autre compte, code mémorisé effacé,
+   adresse changée même en abandonnant). Maintenant : refus AVANT tout échange avec le serveur, et rien n'est écrit.
+   « REMPLI » = autre chose que les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, questionnaire).
+   « LE COMPTE DU TÉLÉPHONE » = celui de son jeton (preuve), sinon son adresse ; une adresse seulement « en attente » n'est pas
+   prouvée (une faute de frappe ne doit pas enfermer la personne). Limite écrite : rempli SANS aucune adresse = non protégé.
+   DEUX FENÊTRES : la règle lit la fenêtre ET ce qui est écrit sur le téléphone (une vieille fenêtre restée ouverte ne la
+   contourne pas). LECTURE SEULE : `persist()` n'est pas touché. */
+function _donneesSaisies(E){
+  const plein=v=>Array.isArray(v)?v.length>0:(v&&typeof v==='object')?Object.keys(v).length>0:!!v;
+  if(['sessions','prs','foodLog','savedFoods','weightLog','mensLog','sleepLog','programmes','customExercises','exPhotos','bodyScans','bodySeries','bloodTests','bodyStudies','coachConversations','dayStateLog','healthDaily','healthInbox','strengthGoals','goalLog','missedLog']
+     .some(k=>plein(E[k]))) return true;
+  if(['wkt','cycle','mealPlan','coachMemory','beginnerJourney','nextPlanned','morpho','morphotype','bday'].some(k=>!!E[k])) return true;
+  if(['bw','age','height','neck','waist','hip'].some(k=>Number(E[k])>0)) return true;
+  const jour=E.dayState; if(jour&&(jour.energy!=null||jour.mood!=null||plein(jour.pains)||String(jour.note||'').trim())) return true;
+  if(plein((E.registre||{}).observations)) return true;
+  if(Object.values(E.adn||{}).some(v=>!!v)) return true;
+  const sante=E.healthProfile||{};
+  if(Object.keys(sante).some(k=>k!=='notes'&&plein(sante[k]))) return true;
+  return !!String(sante.notes||'').replace(/Zones fragiles : [^.]*\./g,'').trim();
+}
+// Ce qui est ÉCRIT sur le téléphone, rangé comme `S` (mêmes noms de champs, clés `ft4_…` de `load()`).
+function _donneesDuDisque(){
+  const cles={sessions:'sessions',prs:'prs',foodLog:'foodlog',savedFoods:'savedfoods',weightLog:'wlog',mensLog:'mens',sleepLog:'sleep',programmes:'progs',
+    customExercises:'cuex',exPhotos:'exphotos',bodyScans:'bodyscans',bodySeries:'body_series',bloodTests:'bloodtests',bodyStudies:'bodystudies',
+    coachConversations:'coach_convs',dayStateLog:'dayslog',healthDaily:'healthd',healthInbox:'healthbox',strengthGoals:'strgoals',goalLog:'goallog',
+    missedLog:'missed',wkt:'wkt',cycle:'cycle',mealPlan:'mealplan',coachMemory:'coach_mem',beginnerJourney:'bjourney',nextPlanned:'nextplanned',
+    morpho:'morpho',morphotype:'morphot',bday:'bday',bw:'bw',age:'age',height:'ht',neck:'neck',waist:'waist',hip:'hip',dayState:'daystate',
+    registre:'registre',adn:'adn',healthProfile:'health'};
+  const d={};
+  Object.keys(cles).forEach(k=>{ const v=localStorage.getItem('ft4_'+cles[k]); if(v===null) return; try{ d[k]=JSON.parse(v); }catch(e){ d[k]=v; } });
+  return d;
+}
+function _telephoneRempli(){
+  try{
+    if(_donneesSaisies(S)||_donneesSaisies(_donneesDuDisque())) return true;
+    const fil=JSON.parse(localStorage.getItem('ft4_coach_hist')||'[]');
+    return Array.isArray(fil)&&fil.some(m=>m&&m.role==='user'&&!m._silent);
+  }catch(e){ return true; }   // dans le doute, on protège
+}
+function _compteTelephone(){
+  try{
+    const proprio=localStorage.getItem('ft4_devtoken')?String(localStorage.getItem('ft4_devtoken_compte')||'').trim().toLowerCase():'';
+    if(proprio) return proprio;
+    if(typeof _restauAttendue==='function'&&_restauAttendue()) return '';
+    const ecrit=String(localStorage.getItem('ft4_email')||'').trim().toLowerCase();   // une autre fenêtre a pu l'écrire
+    if(ecrit) return ecrit;
+  }catch(e){}
+  return String(S.email||'').trim().toLowerCase();
+}
+// Le refus, en une phrase (l'adresse en place est masquée : première lettre seulement).
+function _messageCompteEnPlace(){ return 'Ce téléphone contient déjà les données de '+_compteTelephone().charAt(0)+'…@…, elles restent en place.'; }
+// '' = ce compte est permis sur ce téléphone.
+function _refusAutreCompte(email){
+  const e=String(email||'').trim().toLowerCase(), c=_compteTelephone();
+  if(!e||!c||e===c||!_telephoneRempli()) return '';
+  return _messageCompteEnPlace();
+}
+// « Ce compte attend d'être récupéré » SANS toucher à un téléphone plein déjà sur CE compte : abandonner ne doit rien laisser.
+function _attendreCompte(email){
+  const e=String(email||'').trim().toLowerCase(), s=String(S.email||'').trim().toLowerCase();
+  if((!s||s===e)&&_telephoneRempli()&&!_restauAttendue()&&_compteTelephone()===e){ if(!s) S.email=email; return; }   // vieille fenêtre : mémoire seule, rien d'écrit
+  S.email=email;_restauPoser();persist();
+}
+// Champ « Email Admin » : on n'écrit qu'à la VALIDATION (une saisie abandonnée ne laisse rien) ; vider, c'est aussi changer de compte.
+function _validerEmailAdmin(inp){
+  if(!inp) return;
+  const v=String(inp.value||'').trim();
+  const refus=(v&&!_obEmailValide(v)) ? 'Cet email ne semble pas valide (exemple : prenom@gmail.com)'
+    : !v ? ((_compteTelephone()&&_telephoneRempli())?_messageCompteEnPlace():'')
+    : _refusAutreCompte(v);
+  if(refus){ toast(refus,'error'); inp.value=S.email||''; return; }
+  S.email=v; persist();
+}
+
 // ─── AUTO-RESTAURATION ───────────────────────────────────────
 let _lastSavedEmail='';
 function _saveEmailRedundant(email){
@@ -11484,14 +11576,18 @@ async function _getEmailFromIDB(){
 }
 async function _silentCloudRestore(email){
   if(!S.url)return false;
+  if(_refusAutreCompte(email))return false;   // PROT-A : jamais les données d'un autre compte par-dessus un téléphone plein
   try{
     const ctrl=new AbortController();const tId=setTimeout(()=>ctrl.abort(),5000);
     const r=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(email)});
     clearTimeout(tId);const d=await r.json();
     /* 🛡️ COOKIE-PROFILE-01 : « introuvable » est une RÉPONSE — l'indice (IndexedDB) ne vaut rien, on l'oublie. Un profil
-       trouvé SANS séance est un vrai profil (avant, il était ignoré et l'app repartait d'un profil par défaut). */
+       trouvé SANS séance est un vrai profil (avant, il était ignoré et l'app repartait d'un profil par défaut).
+       PROT-A : sur un téléphone plein, « introuvable » n'efface RIEN ; l'attente ne tombe que si le jeton prouve le compte. */
     if(d.status==='not_found'&&typeof _restauAttendue==='function'&&_restauAttendue()){
-      S.email='';try{localStorage.removeItem('ft4_email');}catch(e){} _restauResolue(); return false; }
+      if(_telephoneRempli()){ if(_ftToken())_restauResolue(); }
+      else { S.email='';try{localStorage.removeItem('ft4_email');}catch(e){} _restauResolue(); }
+      return false; }
     if(d.status!=='ok'||!d.profile)return false;
     S.email=email;
     try{localStorage.setItem('ft4_email',email);localStorage.setItem('ft4_ob2','1');document.documentElement.classList.add('ob-done');}catch(e){}
@@ -11513,6 +11609,8 @@ window.doReconnect=async function(){
   const email=inp.value.trim().toLowerCase();
   if(!email||!email.includes('@')){toast('Email invalide','error');return;}
   const btn=document.getElementById('reconnect-btn');const st=document.getElementById('reconnect-status');
+  const refus=_refusAutreCompte(email);   // PROT-A
+  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus;} toast(refus,'error'); return; }
   if(btn){btn.disabled=true;btn.textContent='🔄 Recherche…';}
   if(st){st.style.display='block';st.textContent='Connexion en cours…';}
   const ok=await _silentCloudRestore(email);
@@ -13386,7 +13484,7 @@ async function _ftBootstrapJeton(){
            · des données locales SANS email + un compte trouvé → on ne tranche pas seul (deux personnes possibles) :
              l'attente reste, et rien ne part. */
         if(typeof _restauAttendue==='function'&&_restauAttendue()){
-          if(d2.status==='ok'&&d2.profile&&_localEmpty){
+          if(d2.status==='ok'&&d2.profile&&_localEmpty&&!_refusAutreCompte(S.email)){   // PROT-A
             _applyRestoreData(d2);_restauResolue();
             try{localStorage.setItem('ft4_ob2','1');document.documentElement.classList.add('ob-done');const _ob=document.getElementById('onboarding');if(_ob)_ob.style.display='none';}catch(e){}
             try{if(typeof _wnPremiereArrivee==='function')_wnPremiereArrivee(false);}catch(e){}
@@ -13394,10 +13492,13 @@ async function _ftBootstrapJeton(){
             toast('✅ Profil retrouvé','success');
             try{renderHome();}catch(e){}try{if(typeof renderSetup==='function')renderSetup();}catch(e){}
           }else if(d2.status==='not_found'){
-            const _indice=S.email;
-            S.email='';_oublierEmailLocal();   // cookie + IndexedDB + ft4_email (AUTH-CLOUD-CLOSURE-01 : IndexedDB n'était pas vidé)
-            _restauResolue();
-            try{['ob-email','ob-email-final'].forEach(id=>{const f=document.getElementById(id);if(f&&!f.value)f.value=_indice;});}catch(e){}
+            if(_telephoneRempli()){ if(_ftToken())_restauResolue(); }   // PROT-A : rien n'est effacé sur un téléphone plein
+            else{
+              const _indice=S.email;
+              S.email='';_oublierEmailLocal();   // cookie + IndexedDB + ft4_email (AUTH-CLOUD-CLOSURE-01 : IndexedDB n'était pas vidé)
+              _restauResolue();
+              try{['ob-email','ob-email-final'].forEach(id=>{const f=document.getElementById(id);if(f&&!f.value)f.value=_indice;});}catch(e){}
+            }
           }
         }else
         if(d2.status==='ok'&&d2.sessions&&d2.sessions.length>0&&_localEmpty){
@@ -13466,6 +13567,7 @@ async function _ftBootstrapJeton(){
     return;
   }
   console.log('[FT auto-restore] email récupéré depuis IDB:',email);
+  if(_refusAutreCompte(email))return;   // PROT-A : un indice d'un autre compte que celui du jeton n'est pas adopté
   if(typeof _restauPoser==='function')_restauPoser();   // COOKIE-PROFILE-01 : un indice, pas une preuve — rien n'écrit avant la réponse
   localStorage.setItem('ft4_email',email);S.email=email;
   const ok=await _silentCloudRestore(email);

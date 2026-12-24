@@ -1512,13 +1512,14 @@ async function blocJ(c) {
      08/11/2026 (intégration sur ft-v1265) : `state.js::_persistRepli` — le repli « stockage plein » que Nutrition a SORTI de `persist()` (NUT-REF-HIST-02, 3B) — rejoint la 1re famille, comme `persist()`
      qui le portait : il réécrit la liste ramenée à 50 enregistrements, il n'en compte aucun.
      17/12/2026 (ft-v1278, ARCH-DATA-06) : `state.js::_ecrireSessionsAvecRepli` — l'écriture de `S.sessions` à la fin d'une séance, avec son repli si le stockage est plein — rejoint la 1re famille : elle écrit la liste, elle n'en compte aucune.
-     Trouvée par la D-031 hébergée du 17/12 (run 50085218648, tranche p1) : le banc `banc_autre_activite.js` n'avait pas été joué sur le candidat commun. */
+     Trouvée par la D-031 hébergée du 17/12 (run 50085218648, tranche p1) : le banc `banc_autre_activite.js` n'avait pas été joué sur le candidat commun.
+     24/12/2026 (PROT-A) : `setup.js::_restaurerProtegerCompte` rejoint la 1re famille (restauration) : elle teste seulement si CE téléphone a déjà des séances — même question que `doRestoreAccount` —, elle n'en compte aucune. */
   const LISTE_BLANCHE = {
     'persistance, synchronisation, fusion, restauration, import, outils d\'administration : elles déplacent des enregistrements ou lisent leur identité, elles n\'en comptent aucun': [
     'app.js::_brouillonDejaEnregistre', 'app.js::_saveEmailRedundant', 'app.js::_ftBootstrapJeton',
     'log.js::_empreinteDonnees', 'log.js::finalImportHist', 'log.js::finishWorkout',
     'log.js::L', 'setup.js::_cloudSync', 'setup.js::_fus',
-    'setup.js::doRestoreAccount', 'setup.js::_annulerRecalageCalories', 'setup.js::_recalerAnciennesSeances',
+    'setup.js::doRestoreAccount', 'setup.js::_restaurerProtegerCompte', 'setup.js::_annulerRecalageCalories', 'setup.js::_recalerAnciennesSeances',
     'setup.js::_prsDepuisSeances', 'setup.js::_deplacerRecordsRenommes', 'setup.js::mergeExercises',
     'setup.js::detectDuplicates', 'state.js::_ecrireSessionsAvecRepli', 'state.js::_ecrireSessionsLocal', 'state.js::_persistRepli', 'state.js::_migSet',
     'state.js::load', 'state.js::persist', 'state.js::renKeys',

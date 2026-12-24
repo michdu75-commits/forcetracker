@@ -1,0 +1,429 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   🔒 PROT-A — UN TÉLÉPHONE QUI CONTIENT DÉJÀ DES DONNÉES REFUSE TOUT AUTRE COMPTE, À TOUTES LES PORTES (24/12/2026)
+   Blocs : B-PC.
+   CONDUIT : la vraie app (démarrage, inscription, « Restaurer mes données », « COMMENCER », Profil → Restaurer, champ
+   « Email Admin », « Restaurer depuis mon email », fenêtre « reconnecter », cookie et IndexedDB de secours, fenêtre
+   « Protéger mon compte ») contre le VRAI Code.js exécuté localement (vm Node), stockage en mémoire, Gmail simulé.
+   OBSERVE : chaque requête serveur (action, adresse), TOUT le stockage (localStorage, cookie, IndexedDB), le message
+   affiché, les séances et les données serveur. ⛔ 0 appel réel, adresses fictives (@example.com).
+   DEUX FENÊTRES : seulement la LECTURE (une vieille fenêtre ne contourne pas le refus). NE COUVRE PAS : Safari iOS,
+   l'ÉCRITURE d'une vieille fenêtre par `persist()` (non modifié), le vrai déploiement Apps Script, un téléphone rempli
+   SANS aucune adresse (non protégé, limite écrite).
+   Banc : tools/banc_protection_comptes.js · contrôle négatif : tools/mut_protection_comptes.py
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path = require('path');
+module.exports.ecran = async function (t, b, PORT) {
+  console.log('\n═══ B-PC. PROT-A — un téléphone rempli n\'accepte que son propre compte ═══');
+  const js = x => JSON.stringify(x).slice(0, 600);
+  const A = 'alice.a@example.com', Acap = 'Alice.A@Example.com', B = 'bob.b@example.com', T1 = 'typo.t@example.com', T2 = 'nina.n@example.com';
+  const seances = (n, base) => Array.from({ length: n }, (_, i) => ({ id: base + i, ts: base + i, date: '2026-09-' + String(1 + (i % 28)).padStart(2, '0'), volume: 400,
+    exs: [{ name: 'Squat à la Barre', sets: [{ kg: 60, reps: 5, type: 'N', done: true }] }] }));
+
+  // ── Le VRAI Code.js, en local (même patron que auth_cloud_closure) ──
+  const serveur = (o) => {
+    const props = Object.assign({}, o.props || {}), db = {}, mails = [];
+    const ctx = { console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, Object, Array, String, Number, parseInt, isFinite, RegExp, Error,
+      PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, getProperties: () => ({ ...props }) }) },
+      Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
+        computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), formatDate: () => '20261006' },
+      Session: { getScriptTimeZone: () => 'Europe/Paris' }, Logger: { log() {} },
+      GmailApp: { sendEmail: (to, subj) => { const m = String(subj).match(/\d{6}/); mails.push({ to, code: m ? m[0] : '' }); } },
+      ContentService: { createTextOutput: t2 => ({ t: t2, setMimeType() { return this; } }), MimeType: { JSON: 1 } } };
+    vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'Code.js'), 'utf8'), ctx);
+    ctx.__db = db;
+    vm.runInContext('loadUserData_=function(e){return __db[e]?JSON.parse(JSON.stringify(__db[e])):null};saveUserData_=function(e,d){__db[e]=JSON.parse(JSON.stringify(d))};', ctx);
+    const poserCode = (e, code) => { const salt = '0123456789abcdef'; props['auth_' + e] = salt + '$' + ctx._sha256hex_(salt + '|' + code); };
+    Object.keys(o.comptes || {}).forEach(e => { const c = o.comptes[e]; db[e] = { profile: { name: c.nom, bw: c.bw || 70 }, sessions: seances(c.n, c.base), prs: {} };
+      if (c.code) poserCode(e, c.code); });
+    Object.keys(o.codes || {}).forEach(e => poserCode(e, o.codes[e]));   // code posé SANS profil : le seul « introuvable » possible en lecture stricte
+    return { ctx, db, props, mails };
+  };
+
+  const toutesErreurs = [];
+  const ouvrir = async (o) => {
+    const srv = serveur(o);
+    const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris' });
+    if (o.cookie) await cx.addCookies([{ name: 'ft_email', value: encodeURIComponent(o.cookie), url: 'http://localhost:' + PORT }]);
+    const st = { envois: [], reels: 0 };
+    await cx.route(/supabase\.co|anthropic\.com/, r => { st.reels++; return r.abort(); });
+    await cx.route(/workers\.dev/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok","reply":"ok"}' }));
+    await cx.route(/script\.google\.com/, async r => {
+      if (/test=1/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"online"}' });
+      let c = {}; try { c = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
+      const em = String(c.email || '').trim().toLowerCase();
+      const H = { loadProfile: 'handleLoadProfilePost_', saveProfile: 'handleSaveProfile_', sendConfirmCode: 'handleSendConfirmCode_', verifyConfirmCode: 'handleVerifyConfirmCode_',
+        setAccessCode: 'handleSetAccessCode_', issueTokenByCode: 'handleIssueTokenByCode_', authStatus: 'handleAuthStatus_' }[c.action];
+      let body = '{"status":"ok"}';
+      if (H) { try { body = srv.ctx[H](c).t; } catch (e) { body = JSON.stringify({ status: 'error', error: 'harnais:' + e.message }); } }
+      else if (c.action === 'logSession') body = '{"status":"ok","count":1}';
+      if (c.action !== 'test') { let s = ''; try { s = JSON.parse(body).status; } catch (e) {} st.envois.push({ action: c.action, email: em, rep: s }); }
+      return r.fulfill({ status: 200, contentType: 'application/json', body });
+    });
+    const pg = await cx.newPage(); const errs = []; pg.on('pageerror', x => { errs.push(x.message); toutesErreurs.push(x.message.slice(0, 120)); });
+    const init = o.stock ? o.stock(srv) : {};
+    await pg.addInitScript(`(()=>{try{ if(sessionStorage.getItem('_pc'))return; sessionStorage.setItem('_pc','1'); localStorage.clear();
+      const D=${JSON.stringify(init)}; Object.keys(D).forEach(k=>localStorage.setItem(k,D[k]));}catch(e){}})();`);
+    if (o.avant) await pg.addInitScript(o.avant);
+    await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(o.attente || 2800);
+    return { cx, pg, st, srv, errs };
+  };
+
+  /* ── Photo COMPLÈTE du téléphone (localStorage, cookie, IndexedDB) : « aucune trace » se mesure sur tout, pas sur trois clés. ── */
+  const photo = pg => pg.evaluate(() => new Promise(fin => {
+    const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    let fait = false; const rendre = idb => { if (fait) return; fait = true; fin({ ls, cookie: document.cookie, idb, email: S.email || '', nb: (S.sessions || []).length }); };
+    try { const q = indexedDB.open('ft_meta', 1);
+      q.onupgradeneeded = e => { e.target.result.createObjectStore('meta', { keyPath: 'key' }); };
+      q.onsuccess = e => { try { const g = e.target.result.transaction('meta').objectStore('meta').get('email'); g.onsuccess = () => rendre(g.result ? g.result.value : null); g.onerror = () => rendre(null); } catch (x) { rendre(null); } };
+      q.onerror = () => rendre(null); setTimeout(() => rendre(null), 1500);
+    } catch (x) { rendre(null); }
+  }));
+  const ecart = (a, z) => { const k = new Set([...Object.keys(a.ls), ...Object.keys(z.ls)]); const d = [...k].filter(x => a.ls[x] !== z.ls[x]);
+    if (a.cookie !== z.cookie) d.push('cookie'); if (a.idb !== z.idb) d.push('idb'); if (a.email !== z.email) d.push('S.email'); if (a.nb !== z.nb) d.push('nbSéances'); return d; };
+  /* Refus attendu : on apprend d'abord ce qui bouge TOUT SEUL (2 photos sans rien faire), puis on agit, puis on compare. */
+  const tenter = async (X, geste, arg, attente) => {
+    /* La synchro de démarrage est différée de 4 s et laisse une trace technique (date du dernier envoi miroir) : on attend qu'elle soit
+       passée, sinon elle serait prise pour un effet du geste (témoin PC-00 : sans geste, rien ne bouge). */
+    await X.pg.waitForFunction(() => performance.now() > 6500, null, { timeout: 20000 });
+    const p1 = await photo(X.pg); await X.pg.waitForTimeout(1200); const p2 = await photo(X.pg);
+    const bouge = ecart(p1, p2), t0 = X.st.envois.length;
+    await X.pg.evaluate(geste, arg); await X.pg.waitForTimeout(400);
+    const msg = await X.pg.evaluate(() => ['toast', 'restore-status', 'ob-email-msg', 'reconnect-status']
+      .map(id => { const e = document.getElementById(id); return id + ':' + (e ? e.textContent.replace(/\s+/g, ' ').trim() : ''); }).join(' | '));
+    await X.pg.waitForTimeout(attente || 2400);
+    const p3 = await photo(X.pg);
+    return { avant: p2, apres: p3, diff: ecart(p2, p3).filter(k => !bouge.includes(k)), envois: X.st.envois.slice(t0), msg };
+  };
+  const REFUS = /Ce téléphone contient déjà les données de a…@…, elles restent en place/;
+  const refusNet = (r, porte) => r.envois.filter(v => v.email === B).length === 0 && r.diff.length === 0
+    && new RegExp(porte + ':[^|]*' + REFUS.source).test(r.msg) && !new RegExp(porte + ':[^|]*alice\\.a@').test(r.msg);
+  const det = r => js({ diff: r.diff, envois: r.envois.map(v => v.action + ':' + v.email + ':' + v.rep), msg: r.msg.slice(0, 260) });
+
+  // Téléphone d'Alice, REMPLI (5 séances) et connecté (jeton A)
+  const telA = (extra) => srv => Object.assign({ ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_authcode: '111111', ft4_devtoken: srv.ctx._jetonPoser_(A, 'tel'), ft4_devtoken_compte: A,
+    ft4_sessions: JSON.stringify(seances(5, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }, extra || {});
+  // Rempli SANS séance (repas et pesées) : le cas où l'ancien code posait une « attente » même pour le bon compte
+  const repas = JSON.stringify([{ id: 'f1', date: '2026-09-20', name: 'Riz', kcal: 200, p: 4, g: 44, l: 1, qty: 150, unit: 'g' }]);
+  const pesees = JSON.stringify([{ date: '2026-09-20', kg: 70 }]);
+  const telRepas = (extra) => () => Object.assign({ ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_foodlog: repas, ft4_wlog: pesees, ft4_guide_shown: '1', ft4_wn_seen: '999' }, extra || {});
+  const COMPTES = { [A]: { nom: 'Alice', n: 8, base: 100, code: '111111' }, [B]: { nom: 'Bob', n: 8, base: 500 } };
+  const restaurerProfil = m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; doRestoreAccount(); };
+
+  /* ═══════════ PC-01 — INSCRIPTION NEUVE : JAMAIS refusée (les réponses de l'inscription ne « remplissent » pas le téléphone) ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES });   // lecture stricte : défaut de Code.js
+    await X.pg.evaluate(() => { obGoTo(3); obSetGender('F'); document.getElementById('ob-name').value = 'Nina'; obNext(4);
+      obSetGoal(Object.keys(_OB_GOALS)[0]); obNext(2); obSetLevel(Object.keys(_OB_LEVELS)[0]); obNext(6); obToggleInjury('genou'); obNext(7);
+      obSetPlace('salle'); obSetTime('60'); obSetFreq('3'); obNext(5); });
+    await X.pg.waitForTimeout(600);
+    const commencer = async m => { await X.pg.evaluate(x => { document.getElementById('ob-email-final').value = x; obCheckEmailAndFinish(); }, m); await X.pg.waitForTimeout(1800); };
+    await commencer(T1); await commencer(T2);   // faute de frappe, puis correction
+    const m2 = await X.pg.evaluate(() => document.getElementById('ob-email-msg').textContent);
+    const q = X.st.envois.filter(v => v.action === 'loadProfile').map(v => v.email);
+    await X.pg.evaluate(() => obContinuerSansEmail()); await X.pg.waitForTimeout(900);
+    const e = await X.pg.evaluate(() => ({ ob2: localStorage.getItem('ft4_ob2'), email: S.email || '', notes: (S.healthProfile || {}).notes || '' }));
+    t('PC-01 inscription neuve (santé + entraînement remplis) : adresse fausse puis corrigée, jamais refusée, puis « continuer sans email » → inscription faite',
+      q.includes(T1) && q.includes(T2) && !/contient déjà/.test(m2) && e.ob2 === '1' && !e.email && /genou/.test(e.notes), js({ q, m2: m2.slice(0, 80), e }));
+    const rempli = await X.pg.evaluate(() => (typeof _telephoneRempli === 'function' ? _telephoneRempli() : 'fonction absente'));   // absente = rouge, pas un plantage
+    t('PC-01c après la VRAIE inscription (prénom, sexe, objectif, niveau, zone fragile, entraînement), le téléphone n\'est pas « rempli »', rempli === false, js({ rempli }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-12b — rempli SANS aucun compte : le champ Admin accepte une adresse (rien à protéger contre) ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: () => ({ ft4_ob2: '1', ft4_name: 'Alice', ft4_sessions: JSON.stringify(seances(5, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    const saisir = m => X.pg.evaluate(v => { const i = document.getElementById('email-inp'); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, m);
+    await saisir('bob.b@exa');
+    const faux = await X.pg.evaluate(() => S.email || '');
+    await saisir(A);
+    const r = await X.pg.evaluate(() => ({ email: S.email, champ: document.getElementById('email-inp').value, n: (S.sessions || []).length }));
+    t('PC-12b rempli sans compte : le champ Admin refuse une adresse incomplète et accepte une adresse valide, les séances restent', !faux && r.email === A && r.champ === A && r.n === 5, js({ faux, r }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-01b — téléphone VIDE : un autre compte reste restaurable (changement de téléphone, réinstallation) et le champ Admin marche ═══════════ */
+  {
+    const X = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: () => ({ ft4_ob2: '1', ft4_email: A, ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    await X.pg.evaluate(() => { localStorage.removeItem('ft4_sessions'); S.sessions = []; S.prs = {}; });
+    await X.pg.evaluate(m => { const i = document.getElementById('email-inp'); i.value = m; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, B);
+    const champ = await X.pg.evaluate(() => S.email);
+    await X.pg.evaluate(restaurerProfil, B); await X.pg.waitForTimeout(2200);
+    const e = await X.pg.evaluate(() => ({ email: S.email, n: (S.sessions || []).length }));
+    t('PC-01b téléphone vide : le champ Admin accepte une autre adresse complète et Profil → Restaurer charge ce compte (8 séances)', champ === B && e.email === B && e.n === 8, js({ champ, e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-00 — LE TÉMOIN DE LA MESURE : sans aucun geste, la photo du téléphone ne change pas ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telA() });
+    const r = await tenter(X, () => {});
+    t('PC-00 contrôle de la mesure : sans geste, aucune différence et aucune requête', r.diff.length === 0 && r.envois.length === 0, det(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-02 — Profil → Restaurer un AUTRE compte (sans code) sur un téléphone rempli ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telA() });
+    const r = await tenter(X, restaurerProfil, B);
+    t('PC-02 ⛔⛔ Profil → Restaurer un autre compte : refusé, AUCUNE requête à son nom, aucune trace (stockage, cookie, IndexedDB), message avec adresse masquée', refusNet(r, 'restore-status'), det(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-02b — autre compte PROTÉGÉ : son code n'est jamais mémorisé, ses données ne se mélangent pas ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [A]: COMPTES[A], [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } }, stock: srv => { const s = telA()(srv); delete s.ft4_authcode; return s; } });
+    const r = await tenter(X, async m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; await doRestoreAccount();
+      let c = document.getElementById('restore-code-inp');
+      if (!c) { c = document.createElement('input'); c.id = 'restore-code-inp'; document.getElementById('restore-status').appendChild(c); }
+      c.value = '222222'; _restoreSubmitCode(); }, B);
+    t('PC-02b ⛔⛔ autre compte protégé : code JAMAIS mémorisé, 0 requête, aucune donnée mélangée', r.envois.filter(v => v.email === B).length === 0 && r.diff.length === 0 && !r.apres.ls.ft4_authcode && r.apres.nb === 5, det(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-03 — champ « Email Admin » : saisie abandonnée puis autre compte validé, puis « Restaurer depuis mon email » ═══════════ */
+  {
+    const X = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: telA() });
+    await X.pg.evaluate(() => { const i = document.getElementById('email-inp'); i.value = 'bob.b@exa'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await X.pg.waitForTimeout(900); await X.pg.reload(); await X.pg.waitForTimeout(2800);
+    const a = await X.pg.evaluate(() => ({ email: S.email, ls: localStorage.getItem('ft4_email') }));
+    t('PC-03 ⛔⛔ champ Email Admin : une saisie abandonnée au milieu ne change RIEN (l\'ancienne adresse reste après réouverture)', a.email === A && a.ls === A, js(a));
+    const r = await tenter(X, m => { const i = document.getElementById('email-inp'); i.value = m; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, B);
+    const champ = await X.pg.evaluate(() => document.getElementById('email-inp').value);
+    t('PC-03b ⛔⛔ champ Email Admin : une autre adresse validée est refusée et le champ revient à la sienne', r.diff.length === 0 && r.envois.filter(v => v.email === B).length === 0 && champ === A && REFUS.test(r.msg), js({ champ, x: det(r) }));
+    const r2 = await tenter(X, m => { document.getElementById('email-inp').value = m; restoreFromEmail(); }, B);
+    t('PC-03c ⛔⛔ « Restaurer depuis mon email » avec une autre adresse dans le champ (sans validation de saisie) : refusé, 0 requête, aucune trace', r2.diff.length === 0 && r2.envois.filter(v => v.email === B).length === 0 && REFUS.test(r2.msg), det(r2));
+    const r3 = await tenter(X, () => { const i = document.getElementById('email-inp'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+    const champ3 = await X.pg.evaluate(() => document.getElementById('email-inp').value);
+    t('PC-03d ⛔ champ Email Admin vidé : refusé aussi (vider, c\'est changer de compte), l\'adresse revient', r3.diff.length === 0 && champ3 === A && REFUS.test(r3.msg), js({ champ3, x: det(r3) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-04 / PC-05 / PC-05b — les deux écrans d'INSCRIPTION sur un téléphone rempli (sans « ft4_ob2 ») ═══════════ */
+  {
+    const sansOb = extra => srv => { const s = telA(extra)(srv); delete s.ft4_ob2; return s; };
+    const X = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: sansOb() });
+    const r = await tenter(X, m => { obShowRestore(); document.getElementById('ob-email').value = m; obDoRestore(); }, B);
+    t('PC-04 ⛔⛔ inscription « Restaurer mes données » avec un autre compte : refusé, 0 requête, aucune trace', r.envois.filter(v => v.email === B).length === 0 && r.diff.length === 0 && REFUS.test(r.msg), det(r));
+    const r2 = await tenter(X, m => { obGoTo(5); document.getElementById('ob-email-final').value = m; obCheckEmailAndFinish(); }, B);
+    t('PC-05 ⛔⛔ inscription « COMMENCER » avec un autre compte : refusé, 0 requête, aucune trace', r2.envois.filter(v => v.email === B).length === 0 && r2.diff.length === 0 && /ob-email-msg:[^|]*contient déjà/.test(r2.msg), det(r2));
+    await X.pg.evaluate(() => obContinuerSansEmail()); await X.pg.waitForTimeout(1200);
+    const e = await X.pg.evaluate(() => ({ email: S.email, ob2: localStorage.getItem('ft4_ob2'), n: (S.sessions || []).length }));
+    t('PC-05a après le refus, « continuer sans email » termine l\'inscription SANS effacer le compte du téléphone', e.email === A && e.ob2 === '1' && e.n === 5, js(e));
+    await X.cx.close();
+    const Y = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: sansOb() });
+    const r3 = await tenter(Y, m => { document.getElementById('ob-email-final').value = m; finishOnboarding(); }, B);
+    t('PC-05b ⛔⛔ fin d\'inscription recevant un autre compte : le profil (dont la santé) n\'est JAMAIS envoyé à son nom, l\'adresse reste', r3.envois.filter(v => v.email === B).length === 0 && r3.apres.email === A && r3.apres.ls.ft4_email === A, det(r3));
+    await Y.cx.close();
+    const Z = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: sansOb({ ft4_restau_attendue: '1' }) });
+    await Z.pg.evaluate(() => obContinuerSansEmail()); await Z.pg.waitForTimeout(1200);
+    const z = await Z.pg.evaluate(() => ({ email: S.email, ls: localStorage.getItem('ft4_email'), att: localStorage.getItem('ft4_restau_attendue') || '', n: (S.sessions || []).length }));
+    t('PC-05c son compte « en attente » sur un téléphone rempli : « continuer sans email » NE l\'efface PAS et l\'attente tombe', z.email === A && z.ls === A && !z.att && z.n === 5, js(z));
+    await Z.cx.close();
+  }
+  /* ═══════════ PC-06 / PC-06b — fenêtre « reconnecter » et restauration silencieuse (adresse perdue, jeton d'Alice) ═══════════ */
+  {
+    const X = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: srv => { const s = telA()(srv); delete s.ft4_email; return s; } });
+    const r = await tenter(X, m => { document.getElementById('reconnect-email-inp').value = m; window.doReconnect(); }, B);
+    t('PC-06 ⛔⛔ « Retrouver mes données » avec un autre compte : refusé, 0 requête, aucune donnée mélangée', refusNet(r, 'reconnect-status') && r.apres.nb === 5, det(r));
+    const r2 = await tenter(X, m => _silentCloudRestore(m), B);
+    t('PC-06b ⛔⛔ la restauration silencieuse refuse elle aussi un autre compte (chemin IndexedDB)', r2.envois.filter(v => v.email === B).length === 0 && r2.diff.length === 0 && r2.apres.nb === 5, det(r2));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-07 — cookie de secours d'un AUTRE compte ═══════════ */
+  {
+    const X = await ouvrir({ cookie: B, props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: srv => { const s = telA()(srv); delete s.ft4_email; return s; }, attente: 3400 });
+    const e = await photo(X.pg);
+    t('PC-07 ⛔⛔ cookie de secours d\'un autre compte : pas adopté au démarrage (ni adresse, ni attente, ni requête)', !e.ls.ft4_email && !e.ls.ft4_restau_attendue && e.email === '' && X.st.envois.filter(v => v.email === B).length === 0 && e.nb === 5,
+      js({ ls: e.ls.ft4_email || '', att: e.ls.ft4_restau_attendue || '', envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    const r = await tenter(X, restaurerProfil, B);
+    t('PC-07b ⛔⛔ adresse perdue mais jeton d\'Alice : le compte reste Alice, Profil → Restaurer un autre compte est refusé, 0 requête', refusNet(r, 'restore-status') && r.apres.nb === 5, det(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-08 — secours IndexedDB (aujourd'hui inerte : `_getEmailFromIDB` rend toujours null) : on le SIMULE réparé ═══════════ */
+  {
+    const faux = `(()=>{ const vrai=indexedDB.open.bind(indexedDB); indexedDB.open=function(n,v){ if(n!=='ft_meta') return vrai(n,v);
+      const req={}; setTimeout(()=>{ req.onsuccess&&req.onsuccess({target:{result:{transaction:()=>({objectStore:()=>({get:()=>{const g={};setTimeout(()=>g.onsuccess&&g.onsuccess({result:{key:'email',value:${JSON.stringify(B)}}}),0);return g;},put:()=>{},delete:()=>{}})})}}}); },0); return req; }; })();`;
+    const X = await ouvrir({ avant: faux, props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES,
+      stock: srv => ({ ft4_ob2: '1', ft4_name: 'Alice', ft4_foodlog: repas, ft4_wlog: pesees, ft4_devtoken: srv.ctx._jetonPoser_(A, 'tel'), ft4_devtoken_compte: A, ft4_guide_shown: '1', ft4_wn_seen: '999' }), attente: 3400 });
+    const e = await X.pg.evaluate(() => ({ email: S.email || '', ls: localStorage.getItem('ft4_email') || '' }));
+    t('PC-08 ⛔ secours IndexedDB simulé réparé avec un autre compte : pas adopté, 0 requête à son nom', !e.email && !e.ls && X.st.envois.filter(v => v.email === B).length === 0, js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-09 / PC-09b / PC-10 — « compte introuvable » n'efface RIEN sur un téléphone rempli ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [B]: COMPTES[B] }, codes: { [A]: '111111' }, stock: telA({ ft4_restau_attendue: '1' }), attente: 3400 });
+    const e = await photo(X.pg);
+    const nf = X.st.envois.some(v => v.action === 'loadProfile' && v.email === A && v.rep === 'not_found');
+    t('PC-09 ⛔⛔ « introuvable » au démarrage, téléphone rempli et jeton d\'Alice : adresse gardée (ft4_email, cookie, IndexedDB), attente levée, rien d\'effacé',
+      nf && e.email === A && e.ls.ft4_email === A && /ft_email=/.test(e.cookie) && e.idb === A && !e.ls.ft4_restau_attendue && e.nb === 5,
+      js({ nf, email: e.email, ls: e.ls.ft4_email, cookie: e.cookie.slice(0, 60), idb: e.idb, att: e.ls.ft4_restau_attendue || '' }));
+    await X.cx.close();
+    const Y = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: { [B]: COMPTES[B] }, stock: () => ({ ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_restau_attendue: '1', ft4_sessions: JSON.stringify(seances(5, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }), attente: 3400 });
+    const f = await photo(Y.pg);
+    t('PC-09b ⛔ « introuvable » sans preuve (pas de jeton) : adresse gardée et attente GARDÉE (rien ne part à son nom)', f.email === A && f.ls.ft4_email === A && f.ls.ft4_restau_attendue === '1' && Y.st.envois.every(v => v.action !== 'saveProfile' && v.action !== 'logSession'),
+      js({ email: f.email, ls: f.ls.ft4_email, att: f.ls.ft4_restau_attendue || '', envois: Y.st.envois.map(v => v.action + ':' + v.rep) }));
+    await Y.cx.close();
+    const Z = await ouvrir({ comptes: { [B]: COMPTES[B] }, codes: { [A]: '111111' }, stock: telA() });
+    await Z.pg.evaluate(() => { _restauPoser(); }); await Z.pg.evaluate(m => _silentCloudRestore(m), A); await Z.pg.waitForTimeout(600);
+    const g = await photo(Z.pg);
+    const nf2 = Z.st.envois.some(v => v.action === 'loadProfile' && v.email === A && v.rep === 'not_found');
+    t('PC-10 ⛔⛔ restauration silencieuse « introuvable » sur un téléphone rempli : l\'adresse n\'est pas effacée, le jeton prouve le compte → attente levée', nf2 && g.email === A && g.ls.ft4_email === A && !g.ls.ft4_restau_attendue, js({ nf2, email: g.email, ls: g.ls.ft4_email || '', att: g.ls.ft4_restau_attendue || '' }));
+    await Z.cx.close();
+  }
+  /* ═══════════ PC-18 — état HÉRITÉ de l'ancienne version (jeton d'Alice, adresse d'un autre en attente) : rien de l'autre n'est appliqué ═══════════ */
+  {
+    const X = await ouvrir({ props: { LECTURE_STRICTE: 'off' }, comptes: COMPTES, stock: telA({ ft4_email: B, ft4_restau_attendue: '1', ft4_sessions: '[]', ft4_foodlog: repas }), attente: 3600 });
+    const e = await X.pg.evaluate(() => ({ n: (S.sessions || []).length, nom: S.name, repas: (S.foodLog || []).length }));
+    t('PC-18 ⛔⛔ adresse d\'un autre héritée « en attente » : ses données ne sont PAS appliquées au démarrage et rien ne part à son nom',
+      e.n === 0 && e.nom === 'Alice' && e.repas === 1 && X.st.envois.every(v => !(v.email === B && (v.action === 'saveProfile' || v.action === 'logSession'))), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email + ':' + v.rep) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-11 — MON compte reste restaurable (même écrit avec des majuscules), sans perte ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telA() });
+    await X.pg.evaluate(restaurerProfil, Acap); await X.pg.waitForTimeout(2200);
+    const e = await X.pg.evaluate(() => ({ email: (S.email || '').toLowerCase(), ids: (S.sessions || []).map(s => s.id), att: localStorage.getItem('ft4_restau_attendue') || '' }));
+    t('PC-11 mon compte (majuscules) : restauration réussie, 8 séances, aucune des 5 locales perdue, aucune attente', e.email === A && e.ids.length === 8 && [100, 101, 102, 103, 104].every(i => e.ids.includes(i)) && !e.att,
+      js({ e, envois: X.st.envois.map(v => v.action + ':' + v.rep) }));
+    await X.cx.close();
+    const Y = await ouvrir({ comptes: COMPTES, stock: srv => { const s = telA()(srv); delete s.ft4_ob2; return s; } });
+    await Y.pg.evaluate(m => { obShowRestore(); document.getElementById('ob-email').value = m; obDoRestore(); }, Acap); await Y.pg.waitForTimeout(2200);
+    const f = await Y.pg.evaluate(() => ({ email: (S.email || '').toLowerCase(), n: (S.sessions || []).length }));
+    t('PC-11b mon compte par l\'écran d\'inscription (majuscules) : restauration réussie, 8 séances', f.email === A && f.n === 8, js({ f, envois: Y.st.envois.map(v => v.action + ':' + v.rep) }));
+    await Y.cx.close();
+  }
+  /* ═══════════ PC-12 — rempli SANS compte : une faute de frappe ne bloque pas l'adresse corrigée ═══════════ */
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: () => ({ ft4_ob2: '1', ft4_name: 'Alice', ft4_sessions: JSON.stringify(seances(3, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    await X.pg.evaluate(restaurerProfil, T1); await X.pg.waitForTimeout(1800);
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(1800);
+    const st = await X.pg.evaluate(() => (document.getElementById('restore-status') || {}).textContent || '');
+    const e = await X.pg.evaluate(() => ({ email: S.email, n: (S.sessions || []).length }));
+    t('PC-12 rempli sans compte : adresse fausse puis bonne adresse → pas de refus, la bonne adresse est interrogée', X.st.envois.some(v => v.action === 'loadProfile' && v.email === A) && !/contient déjà/.test(st) && e.n === 3, js({ st: st.slice(0, 90), e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-13 / PC-13b — MON compte, saisie ABANDONNÉE (code demandé puis fenêtre fermée) : aucune trace ═══════════ */
+  {
+    for (const [nom, comptes] of [['PC-13 sans code', { [A]: { nom: 'Alice', n: 8, base: 100 } }], ['PC-13b avec code', { [A]: COMPTES[A] }]]) {
+      const X = await ouvrir({ comptes, stock: telRepas() });
+      const r = await tenter(X, async m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; await doRestoreAccount(); document.getElementById('ov-restore-account').classList.remove('open'); }, A);
+      t(nom + ' : mon compte, demande de preuve puis abandon → aucune trace (pas d\'attente, rien de changé, sauvegarde non suspendue)', r.diff.filter(k => k !== 'ft4_auth_refus').length === 0 && !r.apres.ls.ft4_restau_attendue, det(r));
+      await X.cx.close();
+    }
+  }
+  /* ═══════════ PC-14 — les champs « code » de l'inscription n'écrasent pas le code mémorisé pour un autre compte ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [A]: COMPTES[A], [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } }, stock: srv => { const s = telA()(srv); delete s.ft4_ob2; return s; } });
+    const r = await tenter(X, m => { obShowRestore(); document.getElementById('ob-email').value = m; const c = document.createElement('input'); c.id = 'ob-code-inp'; c.value = '222222'; document.getElementById('ob-1-restore').appendChild(c); _obSubmitCode(); }, B);
+    t('PC-14 ⛔ code de l\'écran « Restaurer » avec un autre compte : le code mémorisé ne change pas, 0 requête', r.apres.ls.ft4_authcode === '111111' && r.diff.length === 0 && r.envois.filter(v => v.email === B).length === 0, det(r));
+    const r2 = await tenter(X, m => { obGoTo(5); document.getElementById('ob-email-final').value = m; const d = document.createElement('input'); d.id = 'ob-code-final'; d.value = '222222'; document.getElementById('ob-email-msg').appendChild(d); document.getElementById('ob-email-msg').style.display = ''; _obCodeFinal(); }, B);
+    t('PC-14b ⛔ code de l\'écran « COMMENCER » avec un autre compte : le code mémorisé ne change pas, 0 requête', r2.apres.ls.ft4_authcode === '111111' && r2.diff.length === 0 && r2.envois.filter(v => v.email === B).length === 0, det(r2));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-15 — MON compte, rempli sans séance : « Protéger et récupérer » continue de RÉCUPÉRER les séances ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 8, base: 100 } }, stock: telRepas() });
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(1800);
+    const bouton = await X.pg.$('#restore-status button');
+    if (bouton) await bouton.click();
+    await X.pg.waitForTimeout(900);
+    const send = await X.pg.$('#protect-send-btn'); if (send) await send.click(); await X.pg.waitForTimeout(800);
+    const m = X.srv.mails[X.srv.mails.length - 1] || { code: '' };
+    if (await X.pg.$('#protect-emailcode')) { await X.pg.fill('#protect-emailcode', m.code); await X.pg.fill('#protect-newcode', '333333'); await X.pg.click('#protect-activate-btn'); }
+    await X.pg.waitForTimeout(3500);
+    const e = await X.pg.evaluate(() => ({ n: (S.sessions || []).length, repas: (S.foodLog || []).length, att: localStorage.getItem('ft4_restau_attendue') || '' }));
+    t('PC-15 mon compte, téléphone avec repas seulement : « Protéger et récupérer » ramène les 8 séances, garde le repas, lève l\'attente', e.n === 8 && e.repas === 1 && !e.att,
+      js({ e, bouton: !!bouton, code: !!m.code, envois: X.st.envois.map(v => v.action + ':' + v.rep), errs: X.errs }));
+    await X.cx.close();
+  }
+  /* La preuve complète (bouton, code reçu par mail, nouveau code perso) — partagée par les scénarios suivants. */
+  const prouver = async X => {
+    const send = await X.pg.$('#protect-send-btn'); if (send) await send.click(); await X.pg.waitForTimeout(800);
+    const m = X.srv.mails[X.srv.mails.length - 1] || { code: '' };
+    if (await X.pg.$('#protect-emailcode')) { await X.pg.fill('#protect-emailcode', m.code); await X.pg.fill('#protect-newcode', '333333'); await X.pg.click('#protect-activate-btn'); }
+    await X.pg.waitForTimeout(3500);
+  };
+  const sansObRepas = () => { const s = telRepas()(); delete s.ft4_ob2; return s; };
+  /* Comme une personne : « Continuer sans installer » si l'écran d'installation est affiché, puis « Oui, je restaure mes données ». */
+  const versRestaurer = async X => { await X.pg.evaluate(() => { if (document.getElementById('ob-0').classList.contains('ob-active')) obGoTo(1); }); await X.pg.waitForTimeout(600);
+    await X.pg.click('#ob-1-choice button.btn-red'); await X.pg.waitForTimeout(300); };
+  /* ═══════════ PC-13c / PC-15b — MON compte par l'écran d'INSCRIPTION sur un téléphone rempli ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 8, base: 100 } }, stock: sansObRepas });
+    await versRestaurer(X);
+    const r = await tenter(X, async m => { document.getElementById('ob-email').value = m; await obDoRestore(); }, A);
+    t('PC-13c mon compte par l\'inscription « Restaurer mes données », preuve demandée puis abandon → aucune trace, sauvegarde non suspendue', r.diff.filter(k => k !== 'ft4_auth_refus').length === 0 && !r.apres.ls.ft4_restau_attendue, det(r));
+    await X.cx.close();
+    const Y = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 8, base: 100 } }, stock: sansObRepas });
+    await versRestaurer(Y);
+    await Y.pg.evaluate(async m => { document.getElementById('ob-email').value = m; await obDoRestore(); }, A);
+    await Y.pg.waitForTimeout(600);
+    const bouton = await Y.pg.$('#ob-code-wrap button'); if (bouton) await bouton.click(); await Y.pg.waitForTimeout(900);
+    await prouver(Y);
+    const e = await Y.pg.evaluate(() => ({ n: (S.sessions || []).length, repas: (S.foodLog || []).length, att: localStorage.getItem('ft4_restau_attendue') || '' }));
+    t('PC-15b mon compte par l\'inscription, preuve complète : les 8 séances reviennent, le repas reste, attente levée', e.n === 8 && e.repas === 1 && !e.att, js({ e, bouton: !!bouton, envois: Y.st.envois.map(v => v.action + ':' + v.rep) }));
+    await Y.cx.close();
+  }
+  /* ═══════════ PC-19 — DEUX FENÊTRES : une vieille fenêtre (vide) restée ouverte, l'autre a rempli le téléphone ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } } });   // fenêtre 1 : téléphone vide, écran d'inscription
+    const p2 = await X.cx.newPage(); p2.on('pageerror', x => toutesErreurs.push(x.message.slice(0, 120)));
+    await p2.goto('http://localhost:' + PORT + '/index.html'); await p2.waitForTimeout(2600);
+    await p2.evaluate(([m, s]) => { S.email = m; S.name = 'Alice'; S.sessions = s; persist(); localStorage.setItem('ft4_ob2', '1'); }, [A, seances(5, 100)]);   // fenêtre 2 : Alice s'inscrit et s'entraîne
+    await p2.waitForFunction(() => performance.now() > 9000, null, { timeout: 30000 });   // sa synchro différée est passée : elle ne sera pas prise pour un effet du geste
+    await versRestaurer(X);
+    const r = await tenter(X, async m => { document.getElementById('ob-email').value = m; await obDoRestore(); }, B);
+    t('PC-19 ⛔ vieille fenêtre restée ouverte : « Restaurer » un autre compte est refusé (la règle lit ce qui est écrit sur le téléphone, pas seulement la fenêtre)', refusNet(r, 'toast'), det(r));
+    await X.pg.evaluate(c => { const i = document.getElementById('ob-code-inp') || (() => { const z = document.createElement('input'); z.id = 'ob-code-inp'; document.getElementById('ob-1-restore').appendChild(z); return z; })(); i.value = c; _obSubmitCode(); }, '222222');
+    await X.pg.waitForTimeout(4500);
+    const d = await X.pg.evaluate(() => ({ email: localStorage.getItem('ft4_email'), ids: JSON.parse(localStorage.getItem('ft4_sessions') || '[]').map(s => s.id) }));
+    const chezBob = (X.srv.db[B].sessions || []).map(s => s.id);
+    t('PC-19b ⛔ et le code de Bob saisi dans la vieille fenêtre ne mélange rien : les séances d\'Alice ne partent pas chez Bob, le téléphone reste celui d\'Alice',
+      d.email === A && d.ids.length === 5 && d.ids.every(i => i < 500) && chezBob.length === 8 && chezBob.every(i => i >= 500), js({ d, chezBob }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: { [A]: COMPTES[A] } });   // même montage, mais la personne reprend SON compte puis abandonne
+    const p2 = await X.cx.newPage(); p2.on('pageerror', x => toutesErreurs.push(x.message.slice(0, 120)));
+    await p2.goto('http://localhost:' + PORT + '/index.html'); await p2.waitForTimeout(2600);
+    await p2.evaluate(([m, s]) => { S.email = m; S.name = 'Alice'; S.sessions = s; persist(); localStorage.setItem('ft4_ob2', '1'); }, [A, seances(5, 100)]);
+    await p2.waitForFunction(() => performance.now() > 9000, null, { timeout: 30000 });
+    await versRestaurer(X);
+    const r = await tenter(X, async m => { document.getElementById('ob-email').value = m; await obDoRestore(); }, A);
+    t('PC-19c vieille fenêtre, mon propre compte, preuve demandée puis abandon → rien d\'écrit (ni attente, ni prénom effacé)', r.diff.filter(k => !['ft4_auth_refus', 'S.email'].includes(k)).length === 0 && !r.apres.ls.ft4_restau_attendue && r.apres.ls.ft4_name === 'Alice', det(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-17 — « Protéger et récupérer » ABANDONNÉ, puis protection depuis le menu : aucune restauration surprise ═══════════ */
+  {
+    const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 8, base: 100 } }, stock: telRepas() });
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(1800);
+    const bouton = await X.pg.$('#restore-status button'); if (bouton) await bouton.click(); await X.pg.waitForTimeout(900);
+    await X.pg.evaluate(() => closeProtect());
+    await X.pg.evaluate(() => openProtect()); await X.pg.waitForTimeout(900);
+    await prouver(X);
+    const e = await X.pg.evaluate(() => ({ n: (S.sessions || []).length, att: localStorage.getItem('ft4_restau_attendue') || '', code: !!localStorage.getItem('ft4_authcode') }));
+    t('PC-17 après un abandon, activer la protection depuis le menu ne restaure rien par surprise (le code est bien posé)', !!bouton && e.code && e.n === 0 && !e.att, js({ e, envois: X.st.envois.map(v => v.action + ':' + v.rep) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-16 — LA RÈGLE « rempli » : les réponses d'inscription ne comptent pas, chaque vraie donnée compte ═══════════ */
+  {
+    const X = await ouvrir({ comptes: {}, stock: () => ({ ft4_ob2: '1', ft4_name: 'Nina', ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    const r = await X.pg.evaluate(() => {
+      if (typeof _telephoneRempli !== 'function') return { absent: true };
+      const vide = () => { S.sessions = []; S.prs = {}; S.foodLog = []; S.weightLog = []; S.bodyScans = []; S.healthProfile = null; localStorage.removeItem('ft4_coach_hist'); };
+      const o = {};
+      vide(); S.name = 'Nina'; S.gender = 'F'; S.level = 'debutant'; S.healthProfile = { notes: 'Zones fragiles : genou.' }; S.coachQuiz = { answers: { place: 'salle' }, done: false }; o.inscription = _telephoneRempli();
+      vide(); o.neuf = _telephoneRempli();
+      const cas = { seance: () => { S.sessions = [{ id: 1 }]; }, record: () => { S.prs = { X: { rm1: 1 } }; }, repas: () => { S.foodLog = [{ id: 'a' }]; }, pesee: () => { S.weightLog = [{ date: '2026-09-01', kg: 70 }]; },
+        balance: () => { S.bodyScans = [{ date: '2026-09-01' }]; }, sante: () => { S.healthProfile = { conditions: ['asthme'] }; },
+        milo: () => { localStorage.setItem('ft4_coach_hist', JSON.stringify([{ role: 'user', content: 'salut' }])); } };
+      Object.keys(cas).forEach(k => { vide(); cas[k](); o[k] = _telephoneRempli(); });
+      vide(); localStorage.setItem('ft4_coach_hist', JSON.stringify([{ role: 'user', content: 'x', _silent: true }, { role: 'assistant', content: 'y' }])); o.miloSilencieux = _telephoneRempli();
+      /* Écrit par une AUTRE fenêtre (mémoire vide) : chaque donnée sur le téléphone compte, les réponses d'inscription toujours pas. */
+      const disque = { seance: ['ft4_sessions', '[{"id":1}]'], record: ['ft4_prs', '{"X":{"rm1":1}}'], repas: ['ft4_foodlog', '[{"id":"a"}]'], pesee: ['ft4_wlog', '[{"date":"2026-09-01","kg":70}]'],
+        balance: ['ft4_bodyscans', '[{"date":"2026-09-01"}]'], sante: ['ft4_health', '{"conditions":["asthme"]}'], memoire: ['ft4_coach_mem', 'genou fragile'], poids: ['ft4_bw', '70'] };
+      const poser = (cle, v) => { const av = localStorage.getItem(cle); if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, v); return av; };
+      vide(); o.disque = {}; Object.keys(disque).forEach(k => { const av = poser(disque[k][0], disque[k][1]); o.disque[k] = _telephoneRempli(); poser(disque[k][0], av); });
+      vide(); const av = poser('ft4_health', '{"notes":"Zones fragiles : genou."}'); o.disqueInscription = _telephoneRempli(); poser('ft4_health', av);
+      vide(); return o;
+    });
+    t('PC-99 aucune erreur JavaScript pendant tous les scénarios ci-dessus', toutesErreurs.length === 0, js(toutesErreurs.slice(0, 5)));
+    t('PC-16 règle « rempli » : inscription seule et Milo qui parle tout seul → vide ; séance, record, repas, pesée, balance, santé, message → rempli',
+      !r.absent && r.inscription === false && r.neuf === false && r.miloSilencieux === false && ['seance', 'record', 'repas', 'pesee', 'balance', 'sante', 'milo'].every(k => r[k] === true)
+      && r.disqueInscription === false && Object.values(r.disque).length === 8 && Object.values(r.disque).every(v => v === true), js(r));
+    await X.cx.close();
+  }
+};

@@ -4337,6 +4337,7 @@ function _restoreSubmitCode(){
   const c=document.getElementById('restore-code-inp');
   const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('restore-email-inp')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A : avant de mémoriser le code
   _setAuthCode(code);            // mémorisé sur l'appareil ; sera envoyé par _fetchRestoreRaw
   doRestoreAccount();            // relance → si le code est bon, la restauration s'applique
 }
@@ -4345,6 +4346,7 @@ function _restoreSubmitCode(){
 function _restaurerProtegerCompte(){
   try{document.getElementById('ov-restore-account').classList.remove('open');}catch(e){}
   if(typeof openProtect==='function')openProtect();
+  window._ftRestaurerApresProtect=!(S.sessions&&S.sessions.length);   // PROT-A : sans séance locale, la restauration suit la preuve (comme avant)
 }
 function openRestoreAccount(){
   const ov=document.getElementById('ov-restore-account');
@@ -4365,6 +4367,8 @@ async function doRestoreAccount(){
   if(!S.url){toast('URL Apps Script manquante','error');return;}
   const btn=document.getElementById('restore-account-btn');
   const st=document.getElementById('restore-status');
+  const refus=_refusAutreCompte(email);   // PROT-A : refus avant tout échange, rien n'est écrit
+  if(refus){ if(st){st.style.display='block';st.style.color='var(--orange)';st.textContent='🔒 '+refus;} toast(refus,'error'); if(btn){btn.disabled=false;btn.textContent='🔄 Restaurer';} return; }
   if(btn){btn.disabled=true;btn.textContent='Restauration en cours…';}
   if(st){st.style.display='block';st.style.color='var(--t2)';st.textContent='⏳ Lecture du cloud…';}
   try{
@@ -4386,7 +4390,8 @@ async function doRestoreAccount(){
       /* 🔐 AUTH-NEW-DEVICE-01 — on bascule sur un compte EXISTANT pas encore récupéré : si c'est un autre email que celui
          de l'appareil, ou que l'appareil n'a rien, ses instantanés locaux ne doivent pas partir vers ce compte. */
       const _prevEmail=String(S.email||'').trim().toLowerCase();
-      if(_prevEmail!==email||!(S.sessions&&S.sessions.length))_restauPoser();
+      const _monCompteRempli=_prevEmail===email&&_telephoneRempli();   // PROT-A : abandonner ne doit rien laisser
+      if(!_monCompteRempli&&(_prevEmail!==email||!(S.sessions&&S.sessions.length)))_restauPoser();
       S.email=email;
       if(data.needsCode&&st){
         st.style.display='block';st.style.color='var(--orange)';
@@ -4479,6 +4484,8 @@ async function doRestoreAccount(){
 }
 
 async function restoreFromEmail(){
+  const champ=document.getElementById('email-inp'), saisi=String((champ&&champ.value)||'').trim();
+  const refus=_refusAutreCompte(saisi||S.email); if(refus){ toast(refus,'error'); if(champ)champ.value=S.email||''; return; }   // PROT-A
   if(!S.email){toast('Entre ton email dans le champ Email Admin','error');return;}
   if(!S.url){toast('URL Apps Script manquante','error');return;}
   toast('Restauration en cours…','info');
