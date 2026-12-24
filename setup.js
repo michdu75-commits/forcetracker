@@ -4370,8 +4370,7 @@ async function doRestoreAccount(){
   const refus=_refusAutreCompte(email);   // PROT-A : refus avant tout échange, rien n'est écrit
   if(refus){
     if(st){ st.style.display='block';st.style.color='var(--orange)';st.textContent='🔒 '+refus;
-      // PROT-A (A2) : réservé par une récupération commencée (pas par le compte du téléphone) → sortie pour qui s'est trompé d'adresse
-      if(!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML('beforeend',' <span onclick="_restauAbandonner()" style="text-decoration:underline;cursor:pointer;">Ce n\'est pas mon compte</span>'); }
+      _sortieReservation(st); }   // PROT-A (A2) : sortie pour qui s'est trompé d'adresse
     toast(refus,'error'); if(btn){btn.disabled=false;btn.textContent='🔄 Restaurer';} return; }
   if(btn){btn.disabled=true;btn.textContent='Restauration en cours…';}
   if(st){st.style.display='block';st.style.color='var(--t2)';st.textContent='⏳ Lecture du cloud…';}
@@ -4396,7 +4395,7 @@ async function doRestoreAccount(){
       const _prevEmail=String(S.email||'').trim().toLowerCase();
       const _monCompteRempli=_prevEmail===email&&_telephoneRempli();   // PROT-A : abandonner ne doit rien laisser
       if(!_monCompteRempli&&(_prevEmail!==email||!(S.sessions&&S.sessions.length)))_restauPoser();
-      if(!data.needsCode)_restauNoter(email);   // PROT-A (A2) : compte protégé → il reste réservé même si l'écran est fermé
+      _restauNoter(email,data.needsCode);   // PROT-A (A2) : le compte visé reste réservé même si l'écran est fermé
       S.email=email;
       if(data.needsCode&&st){
         st.style.display='block';st.style.color='var(--orange)';

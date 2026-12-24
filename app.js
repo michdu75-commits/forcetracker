@@ -9707,8 +9707,8 @@ async function obDoRestore(){
   toast('Restauration en cours…','info');
   try{
     const data=await _fetchRestoreRaw(email,_OB_DELAI_MS);   // ONBOARDING-QUICK-01 : borné, comme COMMENCER
-    if(_authEstVerrou(data)||_authEstIndispo(data)){ if(_authEstVerrou(data))_restauNoter(email); toast(_authVerrouTexte(data),'error'); return; }   // F3 : un verrou / une panne n'est pas un « code incorrect » — le code rangé reste, le compte reste en attente
-    if(data&&data.error==='auth'){ if(!data.needsCode)_restauNoter(email); const hadCode=!!_authCode(); if(hadCode)_setAuthCode(''); _obShowCodePrompt(hadCode&&!data.needsCode,!!data.needsCode); return; }
+    if(_authEstVerrou(data)||_authEstIndispo(data)){ toast(_authVerrouTexte(data),'error'); return; }   // F3 : un verrou / une panne n'est pas un « code incorrect » — le code rangé reste, le compte reste en attente
+    if(data&&data.error==='auth'){ const hadCode=!!_authCode(); if(hadCode)_setAuthCode(''); _obShowCodePrompt(hadCode&&!data.needsCode,!!data.needsCode); return; }
     if(data&&data.status==='not_found')_restauResolue();   // vraiment introuvable : l'absence est résolue
     if(!data||data.error||data.status==='not_found'){toast(data&&data.error?data.error:'Aucun profil trouvé pour cet email. Enregistre d\'abord ton profil depuis l\'appli.','error');return;}
     _obDataRestored=true;
@@ -9823,7 +9823,7 @@ async function obCheckEmailAndFinish(){
     }else if(_authEstVerrou(data)){
       /* 🔒 F3 — VERROUILLÉ par trop d'essais : le compte EXISTE (on ne le crée pas par-dessus), on le garde EN ATTENTE comme le refus ci-dessous, mais ce
          n'est pas un code incorrect : on le dit avec son délai et le code rangé n'est pas touché. */
-      _attendreCompte(emailFinal); _restauNoter(emailFinal);
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       _obEmailMsg('🔒 '+_authVerrouTexte(data)+' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.');
     }else if(data&&data.error==='auth'){
@@ -9831,7 +9831,7 @@ async function obCheckEmailAndFinish(){
          COMPTE NEUF → `saveProfile` de bienvenue puis instantanés à l'email seul (transition S1 encore ouverte) : 20 séances
          en ligne → 1, mesuré sur le vrai Code.js. Le compte EXISTE : on le garde en attente (aucune écriture cloud, garde
          central COOKIE-PROFILE-01), on ne termine PAS l'inscription, et on propose la seule sortie qui le récupère. */
-      _attendreCompte(emailFinal); if(!data.needsCode)_restauNoter(emailFinal);
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       const hadCode=!!_authCode(); if(hadCode)_setAuthCode('');
       const autre=' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.';
@@ -11522,7 +11522,7 @@ function _compteTelephone(){
   }catch(e){}
   return String(S.email||'').trim().toLowerCase();
 }
-// Pour un REFUS : le compte du téléphone, sinon celui qu'une récupération protégée pas terminée lui réserve (A2).
+// Pour un REFUS : le compte du téléphone, sinon celui qu'une récupération pas terminée lui réserve (A2).
 function _compteReserve(){ return _compteTelephone()||_restauCompte(); }
 // Le refus, en une phrase (l'adresse en place est masquée : première lettre seulement).
 function _messageCompteEnPlace(){
@@ -11536,21 +11536,25 @@ function _refusAutreCompte(email){
   if(!e||!c||e===c||!_telephoneRempli()) return '';
   return _messageCompteEnPlace();
 }
+// La sortie, proposée à côté du refus quand c'est une récupération commencée (pas le compte du téléphone) qui refuse.
+function _sortieReservation(st){
+  if(st&&!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML('beforeend',' <span onclick="_restauAbandonner(this.parentNode)" style="text-decoration:underline;cursor:pointer;">Ce n\'est pas mon compte</span>');
+}
 // « Ce n'est pas mon compte » : on renonce à la récupération commencée. Aucune donnée n'est effacée, seulement l'adresse et l'attente.
-function _restauAbandonner(){
+function _restauAbandonner(ou){
   if(!_restauCompte()) return;
   S.email=''; _oublierEmailLocal(); _restauResolue();
   try{ localStorage.removeItem('ft4_auth_refus'); }catch(e){}
   window._ftAuthRefusee=false;
   const inp=document.getElementById('restore-email-inp'); if(inp) inp.value='';
-  const st=document.getElementById('restore-status');
+  const st=ou||document.getElementById('restore-status');
   if(st){ st.style.display='block'; st.style.color='var(--t2)'; st.textContent='Récupération abandonnée. Les données de ce téléphone restent ici.'; }
 }
 // « Ce compte attend d'être récupéré » SANS toucher à un téléphone plein déjà sur CE compte : abandonner ne doit rien laisser.
 function _attendreCompte(email){
   const e=String(email||'').trim().toLowerCase(), s=String(S.email||'').trim().toLowerCase();
   if((!s||s===e)&&_telephoneRempli()&&!_restauAttendue()&&_compteTelephone()===e){ if(!s) S.email=email; return; }   // vieille fenêtre : mémoire seule, rien d'écrit
-  S.email=email;_restauPoser();persist();
+  S.email=email;_restauPoser();_restauNoter(e);persist();   // PROT-A (A2) : l'adresse visée est réservée, quelle que soit la réponse
 }
 // Champ « Email Admin » : on n'écrit qu'à la VALIDATION (une saisie abandonnée ne laisse rien) ; vider, c'est aussi changer de compte.
 function _validerEmailAdmin(inp){
@@ -11618,7 +11622,7 @@ async function _silentCloudRestore(email){
       if(_telephoneRempli()){ if(_ftToken())_restauResolue(); }
       else { S.email='';try{localStorage.removeItem('ft4_email');}catch(e){} _restauResolue(); }
       return false; }
-    if(d.status==='error'&&((d.error==='auth'&&!d.needsCode)||_authEstVerrou(d))) _restauNoter(email);   // PROT-A (A2) : sans effet hors récupération attendue
+    if(d.status==='error'&&(d.error==='auth'||_authEstVerrou(d))) _restauNoter(email,d.needsCode);   // PROT-A (A2) : sans effet hors récupération attendue
     if(d.status!=='ok'||!d.profile)return false;
     S.email=email;
     try{localStorage.setItem('ft4_email',email);localStorage.setItem('ft4_ob2','1');document.documentElement.classList.add('ob-done');}catch(e){}
@@ -11641,7 +11645,7 @@ window.doReconnect=async function(){
   if(!email||!email.includes('@')){toast('Email invalide','error');return;}
   const btn=document.getElementById('reconnect-btn');const st=document.getElementById('reconnect-status');
   const refus=_refusAutreCompte(email);   // PROT-A
-  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus;} toast(refus,'error'); return; }
+  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st);} toast(refus,'error'); return; }
   if(btn){btn.disabled=true;btn.textContent='🔄 Recherche…';}
   if(st){st.style.display='block';st.textContent='Connexion en cours…';}
   const ok=await _silentCloudRestore(email);
@@ -13548,7 +13552,7 @@ async function _ftBootstrapJeton(){
         // elle est AVEUGLE par construction et ne verra jamais un refus. Ce contrôle-ci tourne à
         // CHAQUE ouverture : c'est notre unique canari.
         window._premiumPending=false;
-        if((d2.error==='auth'&&!d2.needsCode)||_authEstVerrou(d2)) _restauNoter(S.email);   // PROT-A (A2) : sans effet hors récupération attendue
+        if(d2.error==='auth'||_authEstVerrou(d2)) _restauNoter(S.email,d2.needsCode);   // PROT-A (A2) : sans effet hors récupération attendue
         /* 🔒 F3 — VERROUILLÉ OU INDISPONIBLE : le code rangé est BON, ce n'est pas un refus d'authentification. On le dit (avec son délai), on garde le
            repli Premium, mais on ne pose NI le drapeau de refus NI le bandeau « saisis ton code » — ils réclameraient un code que la personne a déjà. */
         const _verrou=_authEstVerrou(d2)||_authEstIndispo(d2);

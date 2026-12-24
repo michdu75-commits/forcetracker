@@ -9,7 +9,8 @@
    affiché, les séances et les données serveur. ⛔ 0 appel réel, adresses fictives (@example.com).
    DEUX FENÊTRES : seulement la LECTURE (une vieille fenêtre ne contourne pas le refus). NE COUVRE PAS : Safari iOS,
    l'ÉCRITURE d'une vieille fenêtre par `persist()` (non modifié), le vrai déploiement Apps Script, un téléphone rempli
-   SANS aucune adresse (non protégé, limite écrite).
+   SANS aucune adresse (non protégé, limite écrite), « Profil → Restaurer » pendant que le serveur est muet (rien n'est réservé :
+   limite écrite), le secours IndexedDB réel (inerte aujourd'hui).
    Banc : tools/banc_protection_comptes.js · contrôle négatif : tools/mut_protection_comptes.py
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path = require('path');
@@ -55,6 +56,7 @@ module.exports.ecran = async function (t, b, PORT) {
       const H = { loadProfile: 'handleLoadProfilePost_', saveProfile: 'handleSaveProfile_', sendConfirmCode: 'handleSendConfirmCode_', verifyConfirmCode: 'handleVerifyConfirmCode_',
         setAccessCode: 'handleSetAccessCode_', issueTokenByCode: 'handleIssueTokenByCode_', authStatus: 'handleAuthStatus_' }[c.action];
       let body = '{"status":"ok"}';
+      if (o.muet && c.action === 'loadProfile' && o.muet.includes(em)) return r.abort();   // serveur muet (réseau)
       if (o.forcer && c.action === 'loadProfile' && o.forcer[em]) body = JSON.stringify(o.forcer[em]);   // réponse imposée (compte verrouillé)
       else if (H) { try { body = srv.ctx[H](c).t; } catch (e) { body = JSON.stringify({ status: 'error', error: 'harnais:' + e.message }); } }
       else if (c.action === 'logSession') body = '{"status":"ok","count":1}';
@@ -465,8 +467,9 @@ module.exports.ecran = async function (t, b, PORT) {
       refusNet(r, 'restore-status') && r.apres.ls.ft4_contra === 'pilule' && r.apres.ls.ft4_diet_notes === 'allergie arachide', det(r));
     await X.cx.close();
   }
-  /* ═══════════ PC-21 à PC-26 — A2 : LA RÉCUPÉRATION D'UN COMPTE PROTÉGÉ, ABANDONNÉE, RÉSERVE LE TÉLÉPHONE À CE COMPTE ═══════════ */
+  /* ═══════════ PC-21 à PC-26 — A2 : UNE RÉCUPÉRATION ABANDONNÉE RÉSERVE LE TÉLÉPHONE AU COMPTE VISÉ (protégé, sans code ou serveur muet) ═══════════ */
   const PROTEGES = { [A]: { nom: 'Alice', n: 8, base: 100, code: '111111' }, [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } };
+  const SANSCODE = { [A]: { nom: 'Alice', n: 8, base: 100 }, [B]: PROTEGES[B] };   // le cas le plus courant : aucun code posé
   const neuf = () => ({ ft4_ob2: '1', ft4_guide_shown: '1', ft4_wn_seen: '999' });
   const restaurer = async (X, m, code) => {   // Profil → Restaurer, puis le code si l'écran le demande
     await X.pg.evaluate(async ({ m, code }) => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; await doRestoreAccount();
@@ -494,11 +497,37 @@ module.exports.ecran = async function (t, b, PORT) {
   }
   {
     const X = await ouvrir({ comptes: PROTEGES, stock: () => Object.assign(neuf(), { ft4_sessions: JSON.stringify(seances(2, 700)) }) });
-    await restaurer(X, T1, null);                                   // adresse sans compte protégé (faute de frappe)
+    await restaurer(X, T1, null);                                   // faute de frappe : le serveur répond comme pour un compte sans code
     await abandonner(X);
     await restaurer(X, B, '222222');
     const e = await etat(X);
-    t('PC-22 adresse sans compte protégé (faute de frappe) puis son vrai compte : jamais bloqué, ses séances gardées', e.email === B && e.n === 10 && !e.att && !e.compte, js(e));
+    t('PC-22 téléphone déjà plein : faute de frappe puis son vrai compte → jamais bloqué, ses séances gardées',
+      e.email === B && e.n === 10 && !e.att && !e.compte, js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: neuf });
+    await restaurer(X, T1, null); await abandonner(X); await seanceLocale(X);   // téléphone vide au moment de la faute de frappe
+    await restaurer(X, B, '222222');
+    const r = await etat(X);
+    await X.pg.evaluate(() => { const l = [...document.querySelectorAll('#restore-status [onclick]')].find(x => /pas mon compte/.test(x.textContent)); if (l) l.click(); });
+    await X.pg.waitForTimeout(700);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-22c téléphone vide : faute de frappe, séance, puis son vrai compte → un refus avec « Ce n\'est pas mon compte », puis restauré avec la séance (jamais enfermé)',
+      r.compte === T1 && /pas mon compte/.test(r.msg) && e.email === B && e.n === 9 && e.loc && !e.att && !e.compte, js({ r, e }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: SANSCODE, stock: neuf });
+    await restaurer(X, A, null);                                    // compte SANS code : « protège ton compte » est demandé
+    await abandonner(X); await seanceLocale(X);
+    await X.pg.reload(); await X.pg.waitForTimeout(2800);
+    const t0 = X.st.envois.length;
+    await restaurer(X, B, '222222');
+    const e = await etat(X), versB = X.st.envois.slice(t0).filter(v => v.email === B);
+    t('PC-22b ⛔⛔ compte SANS code abandonné, séance, redémarrage : un autre compte est refusé, rien ne part chez lui (le cas courant)',
+      versB.length === 0 && X.srv.db[B].sessions.length === 8 && e.loc && e.compte === A && /attend le compte a…@…/.test(e.msg), js({ e, versB, sB: X.srv.db[B].sessions.length }));
     await X.cx.close();
   }
   {
@@ -562,11 +591,41 @@ module.exports.ecran = async function (t, b, PORT) {
     await X.cx.close();
   }
   {
+    const X = await ouvrir({ comptes: PROTEGES, muet: [A] });       // inscription neuve, réseau muet pendant « Restaurer mes données »
+    await X.pg.evaluate(x => { obShowRestore(); document.getElementById('ob-email').value = x; obDoRestore(); }, A);
+    await X.pg.waitForTimeout(1800);
+    const e = await etat(X);
+    t('PC-25e serveur muet pendant « Restaurer mes données » : le compte visé est réservé quand même', e.compte === A && e.att === '1', js(e));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, stock: neuf });
+    await restaurer(X, T1, null); await abandonner(X); await seanceLocale(X);
+    await X.pg.evaluate(async x => { const i = document.getElementById('reconnect-email-inp'); i.value = x; await doReconnect(); }, B);
+    await X.pg.waitForTimeout(900);
+    const m = await X.pg.evaluate(() => (document.getElementById('reconnect-status') || {}).textContent || '');
+    await X.pg.evaluate(() => { const l = [...document.querySelectorAll('#reconnect-status [onclick]')].find(x => /pas mon compte/.test(x.textContent)); if (l) l.click(); });
+    await X.pg.waitForTimeout(700);
+    const g = await etat(X);
+    t('PC-25f « reconnecter » refusé par une récupération commencée : la sortie est là et libère, rien n\'est effacé',
+      /pas mon compte/.test(m) && !g.att && !g.compte && g.n === 1 && g.loc, js({ m: m.slice(0, 140), g }));
+    await X.cx.close();
+  }
+  {
     const X = await ouvrir({ comptes: PROTEGES, cookie: A, stock: () => ({}) });   // stockage purgé, cookie de secours
     await seanceLocale(X);
     await restaurer(X, B, '222222');
     const e = await etat(X);
     t('PC-26 adresse reprise du cookie (stockage purgé), compte protégé : un autre compte est refusé, rien ne part chez lui',
+      e.compte === A && X.srv.db[B].sessions.length === 8 && e.n === 1 && !X.st.envois.some(v => v.email === B), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: PROTEGES, muet: [A], cookie: A, stock: () => ({}) });   // stockage purgé, cookie, serveur muet au démarrage
+    await seanceLocale(X);
+    await restaurer(X, B, '222222');
+    const e = await etat(X);
+    t('PC-26b adresse reprise du cookie, serveur muet au démarrage : le compte est réservé quand même, un autre est refusé',
       e.compte === A && X.srv.db[B].sessions.length === 8 && e.n === 1 && !X.st.envois.some(v => v.email === B), js({ e, envois: X.st.envois.map(v => v.action + ':' + v.email) }));
     await X.cx.close();
   }
