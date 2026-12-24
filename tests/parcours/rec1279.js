@@ -233,6 +233,11 @@ async function nonCochees(t, b, PORT) {
   t('B-REC N5 ⭐⭐ l\'écran de la séance suivante ne propose pas les 105 kg dans « Précédent » ni dans les champs', !/105/.test(ecranPrec), ecranPrec.slice(0, 240));
   t('B-REC N6 ⭐⭐⭐ ANCIENNE SÉANCE sans « done » : enregistrée à l\'identique (rien réécrit) et toujours lue (charge max 70, courbe, « Précédent » précédent)',
     ancienneAvant === ancienneApres && l.courbe.includes(70) && JSON.stringify(l.prec[1]) === J([70, 60]), J({ egal: ancienneAvant === ancienneApres, courbe: l.courbe, prec: l.prec }));
+  /* Paliers d'échauffement : l'app les recale sur les charges « déjà faites » (±8 %). Ici 105 kg ont été tapés sans être cochés. */
+  const P = await X.pg.evaluate((ex) => ({ faites: _chargesDejaFaites(ex), de102: _snapCharge(ex, 102), de68: _snapCharge(ex, 68) }), EX);
+  t('B-REC N16 ⭐⭐⭐ paliers d\'échauffement : les 105 kg jamais cochés ne sont pas une charge « déjà faite » ; un palier de 102 kg n\'est pas recalé dessus',
+    J(P.faites) === J([50, 60, 70]) && P.de102 === 102, J(P));
+  t('B-REC N17 ⭐⭐⭐ paliers : l\'ancienne séance SANS « done » compte toujours (un palier de 68 kg reste recalé sur 70)', P.de68 === 70, J(P));
   t('B-REC N7 aucune erreur pendant la carte « type de séance »', X.errs.length === 0, J(X.errs));
   await X.cx.close();
 
@@ -272,6 +277,23 @@ async function nonCochees(t, b, PORT) {
     !/Développé Couché/.test(M.toutNon) && /Squat à la Barre/.test(M.toutNon), M.toutNon);
   t('B-REC N14 ⭐⭐ exercice personnalisé : même règle (non coché : rien ; coché : jugé)', !/1RM estimé/.test(M.perso) && /2×5 à 95 kg/.test(M.persoCoche), J({ perso: M.perso, coche: M.persoCoche }));
   t('B-REC N15 aucune erreur pendant ces bilans', X.errs.length === 0, J(X.errs));
+  await X.cx.close();
+
+  /* D. La montée en charge que l'app COMPLÈTE sur une séance de Milo (`_completerMonteeEnCharge`) : mêmes paliers qu'en l'absence
+        de la charge jamais cochée, posée à 1 kg d'un palier. */
+  const SQ = 'Squat à la Barre';
+  X = await ouvrir(b, PORT, []);
+  const pur = await X.pg.evaluate((sq) => _monteeEnCharge(120, _pasCharge(sq)).map((s) => s.kg), SQ);
+  const u = pur[pur.length - 2] + 1;
+  const H = [sess(8, { exs: [{ name: SQ, sets: [{ kg: 160, reps: 3, type: 'N', done: true }, { kg: 170, reps: 2, type: 'N', done: true }] }] }),
+    sess(6, { exs: [{ name: SQ, sets: [{ kg: u, reps: 5, type: 'É', done: false }, { kg: 180, reps: 1, type: 'N', done: true }] }] })];
+  await X.pg.evaluate((H) => localStorage.setItem('ft4_sessions', JSON.stringify(H)), H);
+  await recharger(X);
+  const mo = await X.pg.evaluate((sq) => { const s = () => ({ kg: 120, reps: 5, type: 'N' });
+    return _completerMonteeEnCharge({ exs: [{ name: sq, sets: [s(), s(), s()] }] }).exs[0].sets.filter((x) => x.type === 'É').map((x) => x.kg); }, SQ);
+  t('B-REC N18 ⭐⭐⭐ séance de Milo : la montée en charge complétée par l\'app ne prend pas la charge jamais cochée',
+    mo.length >= 2 && J(mo) === J(pur) && !mo.includes(u), J({ pur, u, mo }));
+  t('B-REC N19 aucune erreur pendant cette montée en charge', X.errs.length === 0, J(X.errs));
   await X.cx.close();
 }
 

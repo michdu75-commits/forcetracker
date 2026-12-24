@@ -2888,7 +2888,8 @@ function _chargesDejaFaites(nom){
     (S.sessions||[]).forEach(function(se){ (se&&se.exs||[]).forEach(function(e){
       if(!e||!e.name) return;
       const a=_chargesVues[e.name]||(_chargesVues[e.name]=[]);
-      (e.sets||[]).forEach(function(x){ const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
+      // 24/12/2026 (D-209) : une charge tapée et jamais cochée (`done:false`) n'a pas été « déjà mise » ; les très anciennes séries sans `done` comptent toujours
+      (e.sets||[]).forEach(function(x){ if(x&&x.done===false) return; const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
     });});
     for(const k in _chargesVues) _chargesVues[k].sort(function(x,y){return x-y;});
   }

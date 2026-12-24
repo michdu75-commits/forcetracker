@@ -82,6 +82,12 @@ MUT = [
     ('M22 la courbe de Progres ne trace plus les anciennes series sans `done` (performance historique disparue)',
      [(ST, "filter(s=>s.done!==false&&s.kg&&s.reps&&", "filter(s=>s.done&&s.kg&&s.reps&&")],
      G('N3')),
+    ('M23 les paliers d echauffement se recalent de nouveau sur des charges jamais cochees',
+     [(LG, "if(x&&x.done===false) return; const k=+((x||{}).kg)||0;", "const k=+((x||{}).kg)||0;")],
+     G('N16', 'N18')),
+    ('M24 les charges connues oublient les anciennes series sans `done` (performance historique disparue)',
+     [(LG, "if(x&&x.done===false) return; const k=+((x||{}).kg)||0;", "if(!x||!x.done) return; const k=+((x||{}).kg)||0;")],
+     G('N17')),
 ]
 
 
