@@ -126,6 +126,11 @@ module.exports.ecran = async function (t, b, PORT) {
       q.includes(T1) && q.includes(T2) && !/contient déjà/.test(m2) && e.ob2 === '1' && !e.email && /genou/.test(e.notes), js({ q, m2: m2.slice(0, 80), e }));
     const rempli = await X.pg.evaluate(() => (typeof _telephoneRempli === 'function' ? _telephoneRempli() : 'fonction absente'));   // absente = rouge, pas un plantage
     t('PC-01c après la VRAIE inscription (prénom, sexe, objectif, niveau, zone fragile, entraînement), le téléphone n\'est pas « rempli »', rempli === false, js({ rempli }));
+    /* … même après avoir visité tous les onglets puis enregistré : aucun écran ne doit « remplir » un nouveau venu tout seul. */
+    await X.pg.evaluate(async () => { for (const s of ['home', 'progress', 'log', 'nutrition', 'coach', 'setup']) { const n = document.getElementById('nb-' + s); if (n) n.click(); await new Promise(f => setTimeout(f, 250)); } });
+    await X.pg.waitForTimeout(800);
+    const onglets = await X.pg.evaluate(() => { persist(); return typeof _telephoneRempli === 'function' ? _telephoneRempli() : 'fonction absente'; });
+    t('PC-01d … et après avoir visité tous les onglets puis enregistré, il n\'est toujours pas « rempli »', onglets === false, js({ onglets }));
     await X.cx.close();
   }
   /* ═══════════ PC-12b — rempli SANS aucun compte : le champ Admin accepte une adresse (rien à protéger contre) ═══════════ */
@@ -396,6 +401,62 @@ module.exports.ecran = async function (t, b, PORT) {
     await prouver(X);
     const e = await X.pg.evaluate(() => ({ n: (S.sessions || []).length, att: localStorage.getItem('ft4_restau_attendue') || '', code: !!localStorage.getItem('ft4_authcode') }));
     t('PC-17 après un abandon, activer la protection depuis le menu ne restaure rien par surprise (le code est bien posé)', !!bouton && e.code && e.n === 0 && !e.att, js({ e, envois: X.st.envois.map(v => v.action + ':' + v.rep) }));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-20 — TOUTE donnée personnelle déclarée APRÈS l'inscription « remplit » (dans la fenêtre comme sur le téléphone) ═══════════ */
+  {
+    const X = await ouvrir({ comptes: {}, stock: () => ({ ft4_ob2: '1', ft4_name: 'Nina', ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    const r = await X.pg.evaluate(() => {
+      if (typeof _telephoneRempli !== 'function') return { absent: true };
+      const raz = () => { S.sessions = []; S.prs = {}; S.foodLog = []; S.weightLog = []; S.bodyScans = []; S.healthProfile = null; localStorage.removeItem('ft4_coach_hist');
+        Object.assign(S, { wkt: null, mensCycleStart: '', contraception: '', smoker: false, targetWeight: 0, manualKcal: 0, creatDose: null, diet: '', dietRestrictions: [], dietNotes: '', foodMode: '', fasting: '',
+          hiddenFoods: [], foodSupprimes: [], goal2: '', priorities: [], discipline: 'muscu', activityLevel: null, activitySrc: null, workType: null, coachQuiz: null, coachQuizPro: null, exSwaps: {}, bodyStudy: null, testerIdeas: [] }); };
+      const poser = (cle, v) => { const av = localStorage.getItem(cle); if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, v); return av; };
+      // [nom, champ en fenêtre (null = écrit sur le téléphone seulement), valeur, clé, texte écrit, compagnon en fenêtre, compagnon écrit]
+      const CAS = [['cycle', 'mensCycleStart', '2026-09-20', 'ft4_mcstart', '2026-09-20'], ['contraception', 'contraception', 'pilule', 'ft4_contra', 'pilule'],
+        ['tabac', 'smoker', true, 'ft4_smoker', '1'], ['poids visé', 'targetWeight', 62, 'ft4_target', '62'], ['calories fixées', 'manualKcal', 1800, 'ft4_manualkcal', '1800'],
+        ['créatine', 'creatDose', 5, 'ft4_creatdose', '5'], ['régime', 'diet', 'vegetarien', 'ft4_diet', 'vegetarien'], ['restriction', 'dietRestrictions', ['halal'], 'ft4_diet_restr', '["halal"]'],
+        ['note repas', 'dietNotes', 'allergie', 'ft4_diet_notes', 'allergie'], ['mode alimentaire', 'foodMode', 'keto', 'ft4_foodmode', 'keto'], ['jeûne', 'fasting', '16-8', 'ft4_fasting', '16-8'],
+        ['aliment masqué', 'hiddenFoods', [{ k: 'riz', t: 1 }], 'ft4_hiddenfoods', '[{"k":"riz","t":1}]'], ['repas supprimé', 'foodSupprimes', [{ i: 'a', t: 1 }], 'ft4_food_supprimes', '[{"i":"a","t":1}]'],
+        ['second objectif', 'goal2', 'force', 'ft4_goal2', 'force'], ['priorités', 'priorities', ['dos'], 'ft4_priorities', '["dos"]'], ['discipline', 'discipline', 'force', 'ft4_discipline', 'force'],
+        ['activité choisie', 'activityLevel', 1.55, 'ft4_act', '1.55', { activitySrc: 'choisi' }, ['ft4_act_src', 'choisi']],
+        ['activité non par défaut', 'activityLevel', 1.725, 'ft4_act', '1.725'], ['métier', 'workType', 'debout', 'ft4_work', 'debout'],
+        ['séance en cours', 'wkt', { exs: [{ name: 'Squat à la Barre' }] }, 'ft4_wkt', '{"exs":[{"name":"Squat à la Barre"}]}'],
+        ['cardio seul', 'wkt', { exs: [], cardio: { duration: 20 } }, 'ft4_wkt', '{"exs":[],"cardio":{"duration":20}}'],
+        ['échauffement cardio seul', 'wkt', { exs: [], cardioAvant: { duration: 10 } }, 'ft4_wkt', '{"exs":[],"cardioAvant":{"duration":10}}'],
+        ['autre réponse de questionnaire', 'coachQuiz', { answers: { exp: '2 ans' } }, 'ft4_coachquiz', '{"answers":{"exp":"2 ans"}}'],
+        ['questionnaire pro', 'coachQuizPro', { answers: { charge: 'x' } }, 'ft4_coachquizpro', '{"answers":{"charge":"x"}}'],
+        ['échange d\'exercice', 'exSwaps', { Squat: { to: 'Presse' } }, 'ft4_exswaps', '{"Squat":{"to":"Presse"}}'],
+        ['étude corporelle', 'bodyStudy', { date: '2026-09-20' }, 'ft4_bodystudy', '{"date":"2026-09-20"}'], ['idée testeur', 'testerIdeas', [{ t: 'x' }], 'ft4_tester_ideas', '[{"t":"x"}]'],
+        ['séance de secours', null, null, 'ft4_wkt_draft', '{"exs":[{"name":"Squat à la Barre"}]}']];
+      const o = { memoire: [], disque: [] };
+      CAS.forEach(([nom, champ, val, cle, brut, compagnon, ecrit]) => {
+        if (champ) { raz(); S[champ] = val; Object.assign(S, compagnon || {}); if (!_telephoneRempli()) o.memoire.push(nom); }
+        raz(); const av = poser(cle, brut), av2 = ecrit ? poser(ecrit[0], ecrit[1]) : null; if (!_telephoneRempli()) o.disque.push(nom); poser(cle, av); if (ecrit) poser(ecrit[0], av2);
+      });
+      /* Les valeurs par DÉFAUT et les réponses de l'inscription ne remplissent jamais (sinon un nouvel inscrit serait bloqué). */
+      raz();
+      const NEG = [['discipline par défaut', 'ft4_discipline', 'muscu'], ['non fumeur', 'ft4_smoker', '0'], ['durée de cycle par défaut', 'ft4_mcdur', '28'], ['poids visé nul', 'ft4_target', '0'],
+        ['priorités vides', 'ft4_priorities', '[]'], ['échanges vides', 'ft4_exswaps', '{}'], ['réponses de l\'inscription', 'ft4_coachquiz', '{"answers":{"place":"salle","time":"60","freq":"3"},"done":false}'],
+        ['questionnaire pro ouvert sans réponse', 'ft4_coachquizpro', '{"answers":{},"done":false}'], ['séance vide (onglet Séance ouvert)', 'ft4_wkt', '{"date":"2026-12-24","exs":[],"startHour":17}'],
+        ['ancien 1,55 écrit d\'office', 'ft4_act', '1.55'], ['questionnaire rouvert sans réponse nouvelle', 'ft4_coachquiz', '{"answers":{"place":"salle","exp":""},"done":true}']];
+      o.aTort = NEG.filter(([, cle, v]) => { const av = poser(cle, v); const x = _telephoneRempli(); poser(cle, av); return x; }).map(x => x[0]);
+      S.mensCycleDur = 28; S.coachQuiz = { answers: { place: 'salle', time: '60', freq: '3' }, done: false }; S.wkt = { date: '2026-12-24', exs: [] }; S.activityLevel = 1.55;
+      if (_telephoneRempli()) o.aTort.push('fenêtre : inscription et défauts');
+      raz(); return o;
+    });
+    t('PC-20 ⛔⛔ santé, repas, objectifs, questionnaire… chaque donnée déclarée après l\'inscription « remplit » (fenêtre ET téléphone) ; les défauts et les réponses d\'inscription jamais',
+      !r.absent && r.memoire.length === 0 && r.disque.length === 0 && r.aTort.length === 0, js(r));
+    await X.cx.close();
+  }
+  /* ═══════════ PC-20b — santé et repas SEULS (aucune séance) : un autre compte est refusé, rien ne part chez lui ═══════════ */
+  {
+    const sante = { ft4_mcstart: '2026-09-20', ft4_contra: 'pilule', ft4_diet_restr: '["halal"]', ft4_diet_notes: 'allergie arachide', ft4_smoker: '1', ft4_target: '62' };
+    const X = await ouvrir({ comptes: { [B]: COMPTES[B] }, stock: srv => Object.assign({ ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_devtoken: srv.ctx._jetonPoser_(A, 'tel'), ft4_devtoken_compte: A,
+      ft4_guide_shown: '1', ft4_wn_seen: '999' }, sante) });
+    const r = await tenter(X, restaurerProfil, B);
+    t('PC-20b ⛔⛔ santé et repas seuls (aucune séance) : Profil → Restaurer un autre compte refusé, rien ne part à son nom, les données restent',
+      refusNet(r, 'restore-status') && r.apres.ls.ft4_contra === 'pilule' && r.apres.ls.ft4_diet_notes === 'allergie arachide', det(r));
     await X.cx.close();
   }
   /* ═══════════ PC-16 — LA RÈGLE « rempli » : les réponses d'inscription ne comptent pas, chaque vraie donnée compte ═══════════ */

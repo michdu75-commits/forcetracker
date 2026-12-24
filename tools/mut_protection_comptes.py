@@ -49,6 +49,13 @@ MUT = [
     ('M33', 'deux fenetres : adresse ecrite ignoree', AP, "    if(ecrit) return ecrit;\n", "    if(false) return ecrit;\n", 'PC-19 PC-19b'),
     ('M34', 'deux fenetres : mon compte juge sur la fenetre seule (ancien)', AP, "&&_compteTelephone()===e){ if(!s) S.email=email; return; }", "&&s===e){ return; }", 'PC-19c'),
     ('M35', 'deux fenetres : une cle de stockage mal nommee', AP, "foodLog:'foodlog',", "foodLog:'food_log',", 'PC-16'),
+    ('M36', 'sante (cycle, contraception, tabac) ignoree', AP, "'mensCycleStart','contraception','smoker',", "", 'PC-20'),
+    ('M37', 'discipline par defaut comptee', AP, "(E.discipline&&E.discipline!=='muscu')", "E.discipline", 'PC-01c PC-20'),
+    ('M38', 'reponses d\'inscription du questionnaire comptees', AP, "quiz(E.coachQuiz,['place','time','freq'])", "quiz(E.coachQuiz,[])", 'PC-01c PC-20'),
+    ('M39', 'une nouvelle cle de stockage mal nommee', AP, "dietRestrictions:'diet_restr',", "dietRestrictions:'dietrestr',", 'PC-20'),
+    ('M40', 'seance VIDE comptee (ancien)', AP, "if([E.wkt,E.wktDraft].some(w=>w&&(plein(w.exs)||cardio(w.cardio)||cardio(w.cardioAvant)))) return true;", "if(E.wkt||E.wktDraft) return true;", 'PC-01d PC-20'),
+    ('M41', 'ancien 1,55 sans provenance compte', AP, "&&(E.activitySrc==='choisi'||act!==1.55)", "", 'PC-20'),
+    ('M42', 'seance cardio seul ignoree', AP, "||cardio(w.cardio)||cardio(w.cardioAvant)", "", 'PC-20'),
 ]
 
 

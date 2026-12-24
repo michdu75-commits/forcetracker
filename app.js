@@ -11461,17 +11461,27 @@ function finalImportMeal(){
 /* ⛔ AVANT : à toutes les portes (restauration, inscription, reconnexion, champ Admin), taper l'adresse d'un AUTRE compte sur
    un téléphone plein mélangeait les deux personnes (mesuré : profil santé envoyé à l'autre compte, code mémorisé effacé,
    adresse changée même en abandonnant). Maintenant : refus AVANT tout échange avec le serveur, et rien n'est écrit.
-   « REMPLI » = autre chose que les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, questionnaire).
+   « REMPLI » = autre chose que les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, lieu/durée/
+   fréquence) et que les réglages par défaut. Santé, repas, objectifs, questionnaire comptent ; une séance VIDE, un niveau
+   d'activité 1,55 sans provenance (ancien défaut, D-021), « muscu », non-fumeur, cycle de 28 jours ne comptent pas.
+   Écartés exprès : réglages de l'app (thème, repos…), compteurs, badges et calculs dérivés.
    « LE COMPTE DU TÉLÉPHONE » = celui de son jeton (preuve), sinon son adresse ; une adresse seulement « en attente » n'est pas
    prouvée (une faute de frappe ne doit pas enfermer la personne). Limite écrite : rempli SANS aucune adresse = non protégé.
    DEUX FENÊTRES : la règle lit la fenêtre ET ce qui est écrit sur le téléphone (une vieille fenêtre restée ouverte ne la
    contourne pas). LECTURE SEULE : `persist()` n'est pas touché. */
 function _donneesSaisies(E){
   const plein=v=>Array.isArray(v)?v.length>0:(v&&typeof v==='object')?Object.keys(v).length>0:!!v;
-  if(['sessions','prs','foodLog','savedFoods','weightLog','mensLog','sleepLog','programmes','customExercises','exPhotos','bodyScans','bodySeries','bloodTests','bodyStudies','coachConversations','dayStateLog','healthDaily','healthInbox','strengthGoals','goalLog','missedLog']
-     .some(k=>plein(E[k]))) return true;
-  if(['wkt','cycle','mealPlan','coachMemory','beginnerJourney','nextPlanned','morpho','morphotype','bday'].some(k=>!!E[k])) return true;
-  if(['bw','age','height','neck','waist','hip'].some(k=>Number(E[k])>0)) return true;
+  if(['sessions','prs','foodLog','savedFoods','weightLog','mensLog','sleepLog','programmes','customExercises','exPhotos','bodyScans','bodySeries','bloodTests','bodyStudies','coachConversations','dayStateLog','healthDaily','healthInbox','strengthGoals','goalLog','missedLog',
+      'dietRestrictions','priorities','exSwaps','hiddenFoods','foodSupprimes','testerIdeas'].some(k=>plein(E[k]))) return true;
+  if(['cycle','mealPlan','coachMemory','beginnerJourney','nextPlanned','morpho','morphotype','bday','bodyStudy','mensCycleStart','contraception','smoker','diet','foodMode','fasting','goal2','workType'].some(k=>!!E[k])) return true;
+  if(['bw','age','height','neck','waist','hip','targetWeight','manualKcal','creatDose'].some(k=>Number(E[k])>0)) return true;
+  if(String(E.dietNotes||'').trim()||(E.discipline&&E.discipline!=='muscu')) return true;
+  const act=_activiteValide(E.activityLevel); if(act!=null&&(E.activitySrc==='choisi'||act!==1.55)) return true;
+  // Une séance VIDE (créée en ouvrant l'onglet Séance) ne compte pas : il faut un exercice ou un cardio.
+  const cardio=c=>Number((c||{}).duration)>0;
+  if([E.wkt,E.wktDraft].some(w=>w&&(plein(w.exs)||cardio(w.cardio)||cardio(w.cardioAvant)))) return true;
+  const quiz=(q,sauf)=>Object.entries((q||{}).answers||{}).some(([k,v])=>sauf.indexOf(k)<0&&plein(v));
+  if(quiz(E.coachQuiz,['place','time','freq'])||quiz(E.coachQuizPro,[])) return true;
   const jour=E.dayState; if(jour&&(jour.energy!=null||jour.mood!=null||plein(jour.pains)||String(jour.note||'').trim())) return true;
   if(plein((E.registre||{}).observations)) return true;
   if(Object.values(E.adn||{}).some(v=>!!v)) return true;
@@ -11484,9 +11494,13 @@ function _donneesDuDisque(){
   const cles={sessions:'sessions',prs:'prs',foodLog:'foodlog',savedFoods:'savedfoods',weightLog:'wlog',mensLog:'mens',sleepLog:'sleep',programmes:'progs',
     customExercises:'cuex',exPhotos:'exphotos',bodyScans:'bodyscans',bodySeries:'body_series',bloodTests:'bloodtests',bodyStudies:'bodystudies',
     coachConversations:'coach_convs',dayStateLog:'dayslog',healthDaily:'healthd',healthInbox:'healthbox',strengthGoals:'strgoals',goalLog:'goallog',
-    missedLog:'missed',wkt:'wkt',cycle:'cycle',mealPlan:'mealplan',coachMemory:'coach_mem',beginnerJourney:'bjourney',nextPlanned:'nextplanned',
+    missedLog:'missed',wkt:'wkt',wktDraft:'wkt_draft',cycle:'cycle',mealPlan:'mealplan',coachMemory:'coach_mem',beginnerJourney:'bjourney',nextPlanned:'nextplanned',
     morpho:'morpho',morphotype:'morphot',bday:'bday',bw:'bw',age:'age',height:'ht',neck:'neck',waist:'waist',hip:'hip',dayState:'daystate',
-    registre:'registre',adn:'adn',healthProfile:'health'};
+    registre:'registre',adn:'adn',healthProfile:'health',bodyStudy:'bodystudy',mensCycleStart:'mcstart',contraception:'contra',smoker:'smoker',
+    targetWeight:'target',manualKcal:'manualkcal',creatDose:'creatdose',diet:'diet',dietRestrictions:'diet_restr',dietNotes:'diet_notes',
+    foodMode:'foodmode',fasting:'fasting',hiddenFoods:'hiddenfoods',foodSupprimes:'food_supprimes',goal2:'goal2',priorities:'priorities',
+    discipline:'discipline',activityLevel:'act',activitySrc:'act_src',workType:'work',coachQuiz:'coachquiz',coachQuizPro:'coachquizpro',
+    exSwaps:'exswaps',testerIdeas:'tester_ideas'};
   const d={};
   Object.keys(cles).forEach(k=>{ const v=localStorage.getItem('ft4_'+cles[k]); if(v===null) return; try{ d[k]=JSON.parse(v); }catch(e){ d[k]=v; } });
   return d;
