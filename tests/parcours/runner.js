@@ -11439,6 +11439,8 @@ console.log('\n═══ VIII. Temps de repos réglés par exercice ═══');
     o.coachHeaderBas=cs('.coach-header','paddingBottom');
     o.coachHeaderHaut=cs('.coach-header','paddingTop');
     o.sousTitre=cs('.coach-header-sub','fontSize');
+    o.sousTitreMarge=cs('.coach-header-sub','marginTop');
+    o.sousTitreLigne=cs('.coach-header-sub','lineHeight');
     const q=document.querySelector('.coach-quota');
     o.quotaPad=q?getComputedStyle(q).padding:null;
     o.headerH=Math.round(document.querySelector('.coach-header').getBoundingClientRect().height);
@@ -11466,9 +11468,14 @@ console.log('\n═══ VIII. Temps de repos réglés par exercice ═══');
   t('⛔⛔ LA BARRE DU HAUT EST REELLEMENT COMPACTEE (style CALCULE, pas le fichier)',
     parseFloat(R.topbarBas)<=8 && parseFloat(R.topbarHaut)<=38 && parseFloat(R.topbarHaut)>0,
     'haut='+R.topbarHaut+' bas='+R.topbarBas+' (attendu : haut ≤ 38, bas ≤ 8, et jamais 0)');
+  /* ↪️ SOUS-TITRE RE-VISÉ le 25/12/2026 (GO B de Michel) : 11px → 12px. 11px est la taille écrite par la règle compactée
+     (ft-v977) ; le lot LISIBILITÉ (GO de Michel du 23/12 : « les tailles de caractères ») pose un plancher de lecture de
+     12px qui l'emporte (témoin B-LIS). La taille ne dit donc plus si la règle compactée s'applique (le plancher la masque) :
+     on lit aussi sa marge et son interligne (1px ; 1.25 × 12 = 15px), pour que sa disparition rougisse toujours.
+     Le libellé est gardé tel quel (une identité de témoin = son libellé). */
   t('⛔⛔ ... ET LE HEADER DE MILO AUSSI — les 3 regles redefinies plus bas GAGNENT bien',
-    R.coachHeaderHaut==='2px' && R.coachHeaderBas==='6px' && R.sousTitre==='11px' && R.quotaPad==='4px 10px',
-    'haut='+R.coachHeaderHaut+' bas='+R.coachHeaderBas+' sous-titre='+R.sousTitre+' badge='+R.quotaPad);
+    R.coachHeaderHaut==='2px' && R.coachHeaderBas==='6px' && R.sousTitre==='12px' && R.sousTitreMarge==='1px' && R.sousTitreLigne==='15px' && R.quotaPad==='4px 10px',
+    'haut='+R.coachHeaderHaut+' bas='+R.coachHeaderBas+' sous-titre='+R.sousTitre+' marge='+R.sousTitreMarge+' interligne='+R.sousTitreLigne+' badge='+R.quotaPad);
   /* ↪️ SEUIL RE-VISÉ le 22/11/2026 (Séance V4, décision de Michel, R30) : 60 → 70 px. Cause MESURÉE : le « ? » d'écran `#ctx-help` (lot A, 17/11) réserve 40 px à droite de la 1ʳᵉ rangée ; à 390 px de large le
      sous-titre de Milo passe sur DEUX lignes → 64 px (50 sur le master publié ; à 375 px il faisait déjà 64). Michel accepte les 64 px. Le seuil reste SOUS les 83 px d'avant la compaction : une régression y rougit.
      Le libellé est gardé tel quel (une identité de témoin = son libellé). */
