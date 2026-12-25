@@ -15,7 +15,7 @@ CO = 'constants.js'
 
 MUT = [
     ('M1 D1 reintroduit : « continuer sans email » vide S.email mais laisse cookie + IndexedDB',
-     [(AP, "if(!emailFinal.trim()){S.email='';_oublierEmailLocal();} _restauResolue(); }", "if(!emailFinal.trim()){S.email='';} _restauResolue(); }")], 'GARDE'),
+     [(AP, "if(!emailFinal.trim()&&!enPlace){S.email='';_oublierEmailLocal();}", "if(!emailFinal.trim()&&!enPlace){S.email='';}")], 'GARDE'),
     ('M2 le jeton de A survit au passage a B (le compte du jeton n\'est plus verifie)',
      [(CO, "    return own===cur ? t : '';   // jeton d'un AUTRE compte", "    return t;   // jeton d'un AUTRE compte")], 'GARDE'),
     ('M3 (nuit du 06/10) le jeton d\'un autre compte est EFFACE au lieu d\'etre seulement tenu a l\'ecart (lien de A perdu, MILO-AUTH1)',

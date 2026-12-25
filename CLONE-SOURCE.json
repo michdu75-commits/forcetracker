@@ -1,8 +1,8 @@
 {
-  "ref": "641932fb",
-  "sha": "641932fbb8a082ead328468dd17b49faa6465718",
+  "ref": "f10e319b",
+  "sha": "f10e319bdf0671e85eab43d4e5903c3bfd16ab91",
   "mode": "distincte",
-  "genere_le": "2026-12-24 00:02 UTC",
+  "genere_le": "2026-12-25 10:42 UTC",
   "sw_cache": "ft-v1279",
   "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1",
   "prefixe_caches": "",
@@ -37,5 +37,5 @@
   ],
   "banc_isolation": "sans objet (origine distincte)",
   "banc_sw_fidele": "20 OK / 0 rouge",
-  "empreinte": "37464ad67248a0b69883a213553eed81bc300c16c13ddafedb47adeb5e7f7944"
+  "empreinte": "23f03b27afa17352466f030b052cf518fe365cae7a6725f93c7b7734cac95c06"
 }

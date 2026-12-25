@@ -631,7 +631,7 @@ function lancerTypeSeance(d){
     _dateSeanceReelle();                       // S-01 : une séance vide d'un autre jour prend la date du jour
     S.wkt.exs=modele.map(function(x){
       const sets=[];
-      for(let i=0;i<(x.sets||3);i++) sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120});   // 18/11/2026 (lot Z) : la carte « type de séance » ne connaît AUCUNE charge → inconnue (`null`), plus un « 0 écrit »
+      for(let i=0;i<(x.sets||3);i++) sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120,done:false});   // 18/11/2026 (lot Z) : la carte « type de séance » ne connaît AUCUNE charge → inconnue (`null`), plus un « 0 écrit » · 24/12/2026 : `done:false` dès la naissance, une série n'est faite que si on la coche
       /* ⚠️ Le nom passe par le résolveur (ft-v996) : si un exercice est renommé au catalogue,
          la séance générée suit au lieu de porter un nom périmé (la dette de ft-v1023). */
       return {name:(typeof exNomCatalogue==='function')?exNomCatalogue(x.n):x.n, sets:sets};
@@ -2890,7 +2890,8 @@ function _chargesDejaFaites(nom){
     (S.sessions||[]).forEach(function(se){ (se&&se.exs||[]).forEach(function(e){
       if(!e||!e.name) return;
       const a=_chargesVues[e.name]||(_chargesVues[e.name]=[]);
-      (e.sets||[]).forEach(function(x){ const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
+      // 24/12/2026 (D-209) : une charge tapée et jamais cochée (`done:false`) n'a pas été « déjà mise » ; les très anciennes séries sans `done` comptent toujours
+      (e.sets||[]).forEach(function(x){ if(x&&x.done===false) return; const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
     });});
     for(const k in _chargesVues) _chargesVues[k].sort(function(x,y){return x-y;});
   }
@@ -5590,6 +5591,10 @@ async function finishWorkout(){
      à 0 — la valeur « vide » que tous les lecteurs de l'historique connaissent déjà (volume, records et 1RM l'ignorent). Une série validée
      ne peut pas en être là : `toggleSet` exige un nombre. ⛔ Ni 10 ni 5 : on n'écrit pas dans l'historique une répétition qui n'a pas eu lieu. */
   S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(s&&s.reps===null)s.reps=0; }));
+  /* 🟢 SÉRIES NON COCHÉES (Michel, 24/12/2026) — une série de la séance EN COURS qui n'a pas été cochée s'enregistre `done:false`, explicitement : les
+     lecteurs d'anciens historiques tiennent « pas de `done` » pour « faite ». Filet pour une séance « type » commencée avec la version d'avant.
+     ⛔ Les séances DÉJÀ enregistrées ne sont jamais réécrites. */
+  S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(s&&!s.done)s.done=false; }));
   // ⚠️ UNE SEULE règle de volume, et elle vit dans `_workVol` (R2). La copie qui était
   // écrite ici disait exactement la même chose… jusqu'au jour où l'unilatéral est arrivé :
   // deux calculs du même chiffre finissent toujours par diverger, la seule question est
@@ -5920,14 +5925,16 @@ function _debriefLocal(sess, prCount, opts){
        force jamais à parler. */
     const points=[];
     (sess.exs||[]).forEach(ex=>{
-      const sets=ex.sets||[];
+      /* 🟢 SÉRIES NON COCHÉES (Michel, 24/12/2026) — le bilan ne juge QUE ce qui a été coché, échauffements compris. Des échauffements remplis
+         mais non cochés ne sont ni jugés ni réclamés ; sans AUCUN échauffement, « aucune montée en charge » reste dit. */
+      const tous=ex.sets||[], sets=tous.filter(x=>x&&x.done);
       const trav=sets.filter(x=>x&&x.done&&x.type!=='É'&&x.type!=='W'&&+x.kg>0);
       if(!trav.length) return;
       const kgMax=Math.max.apply(null,trav.map(x=>+x.kg));
       try{
         const ech=sets.filter(x=>x&&x.type==='É');
         /* la 1ʳᵉ série de travail RÉELLEMENT faite ferme la chaîne (voir `_monteeDefauts`) */
-        (( typeof _monteeDefauts==='function')?_monteeDefauts(ech,kgMax,+trav[0].kg):[])
+        (( typeof _monteeDefauts==='function'&&(ech.length||!tous.some(x=>x&&x.type==='É')))?_monteeDefauts(ech,kgMax,+trav[0].kg):[])
           .forEach(d=>points.push({ex:ex.name, txt:d, quoi:'échauffement'}));
       }catch(e){}
       try{

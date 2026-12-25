@@ -253,6 +253,7 @@ const _HELP_DATA={
       {i:'🧬',t:'Remplis ta morphologie (H/A/V/X/O) et ton morphotype (ecto/méso/endo) pour des conseils Coach IA vraiment personnalisés. Bouton 📸 pour analyse IA sur 3 photos.'},
       {i:'🩺',t:'Section Santé (optionnelle) : coche tes conditions médicales et blessures — le Coach IA les prend en compte pour éviter les mouvements à risque. 🔒 Privé : visible seulement par toi (ton téléphone + ta sauvegarde perso).'},
       {i:'🎂',t:'Renseigne ta date d\'anniversaire (JJ/MM) pour débloquer le badge spécial si tu t\'entraînes le jour J.'},
+      {i:'🔒',t:'<b>Tes données restent avec ton compte</b> : sur un téléphone qui contient déjà des séances, des repas ou des pesées, on ne peut pas charger un autre compte — l\'app le dit et ne touche à rien. Ton propre compte se restaure comme avant.'},
     ],
     female:[
       {i:'🌸',t:'La date de tes premières règles permet à l\'app d\'adapter tes macros et conseils selon ta phase de cycle.'},

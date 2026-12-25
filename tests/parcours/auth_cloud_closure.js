@@ -99,14 +99,17 @@ module.exports.ecran = async function (t, b, PORT) {
       && X.srv.db[A].profile.name === 'Alice' && X.srv.db[A].sessions.length === 5, js({ envois: X.st.envois, A: { n: X.srv.db[A].profile.name, s: X.srv.db[A].sessions.length } }));
     await X.cx.close();
   }
-  /* ═════════ AC-03 / AC-04 / AC-06 — T-JETON : téléphone de A (jeton A), on passe à B (sans code) par Profil → Restaurer ═════════ */
+  /* ═════════ AC-03 / AC-04 / AC-06 — T-JETON : téléphone de A (jeton A), on passe à B (sans code) par Profil → Restaurer ═════════
+     🔒 PROT-A (24/12/2026) : un téléphone REMPLI refuse désormais un autre compte (B-PC) ; le passage à B n'est plus possible que
+     depuis un téléphone de A VIDE (séances pas encore chargées) — c'est là que le jeton de A doit rester à l'écart. Côté serveur, le compte A
+     garde ses 5 séances (contre-lecture N°3, 25/12) : sans elles, un effacement du compte A passerait inaperçu (0 → 0). */
   {
     let tokA = '';
     /* A SANS code perso : son jeton vient de la vérification de l'email (`verifyConfirmCode`, 2ᵉ preuve S1). C'est le cas
        DANGEREUX — avec un code, le serveur refuserait l'écriture au code (« 555555 » n'est pas celui de A) et masquerait le défaut. */
     const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 5, base: 100 }, [B]: { nom: 'Bob', n: 8, base: 500 } },
       stock: srv => { tokA = srv.ctx._jetonPoser_(A, 'tel'); return { ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_devtoken: tokA,
-        ft4_sessions: JSON.stringify(seances(5, 100)), ft4_guide_shown: '1', ft4_wn_seen: '999' }; } });
+        ft4_guide_shown: '1', ft4_wn_seen: '999' }; } });
     const t0 = X.st.envois.length, w0 = X.st.worker.length;
     await X.pg.evaluate(m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; doRestoreAccount(); }, B); await X.pg.waitForTimeout(2000);
     await proteger(X, '#restore-status button', '555555');

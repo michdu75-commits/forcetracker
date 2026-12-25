@@ -25,7 +25,7 @@
    fichier, posée par le générateur) refuse de démarrer et le dit à l'écran.
    ⚠️ Les gardes `window.__FT_CLONE__` du code de l'app (cookie ft_email, identité IDB) en
    dépendent : le drapeau est posé en premier, quoi qu'il arrive.
-   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "641932fb", "sha": "641932fbb8a082ead328468dd17b49faa6465718", "mode": "distincte", "genere_le": "2026-12-24 00:02 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true}` sont remplacés par le
+   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "f10e319b", "sha": "f10e319bdf0671e85eab43d4e5903c3bfd16ab91", "mode": "distincte", "genere_le": "2026-12-25 10:42 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true}` sont remplacés par le
    générateur. Ne pas éditer clone/index.html à la main — régénérer.
    ============================================================================================ */
 (function(){
@@ -46,7 +46,7 @@
   var PROPRES = ["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"];                                // fichiers servis PAR le clone
   var echecs = [];
   function echec(r){ echecs.push(r); }
-  window.__FT_CLONE_SOURCE__ = {"ref": "641932fb", "sha": "641932fbb8a082ead328468dd17b49faa6465718", "mode": "distincte", "genere_le": "2026-12-24 00:02 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true};
+  window.__FT_CLONE_SOURCE__ = {"ref": "f10e319b", "sha": "f10e319bdf0671e85eab43d4e5903c3bfd16ab91", "mode": "distincte", "genere_le": "2026-12-25 10:42 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true};
 
   /* 1. localStorage / sessionStorage — le prototype commun aux deux. */
   try {
@@ -192,7 +192,7 @@ window._premiumPending=false;
 window._deferredInstall=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window._deferredInstall=e;});
 // Récupération email depuis cookie si localStorage vidé par iOS Safari (synchrone, avant load())
-(function(){if(window.__FT_CLONE__)return;try{var ck={};document.cookie.split(';').forEach(function(c){var p=c.trim().indexOf('=');if(p>0)ck[c.trim().slice(0,p)]=decodeURIComponent(c.trim().slice(p+1));});var ce=String(ck.ft_email||'').trim();if(ce&&/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(ce)&&!localStorage.getItem('ft4_email')){localStorage.setItem('ft4_email',ce);localStorage.setItem('ft4_restau_attendue','1');window._emailRestoredFromCookie=true;}}catch(e){}})();
+(function(){if(window.__FT_CLONE__)return;try{var ck={};document.cookie.split(';').forEach(function(c){var p=c.trim().indexOf('=');if(p>0)ck[c.trim().slice(0,p)]=decodeURIComponent(c.trim().slice(p+1));});var ce=String(ck.ft_email||'').trim();var tp=localStorage.getItem('ft4_devtoken')?String(localStorage.getItem('ft4_devtoken_compte')||'').toLowerCase():'';/* PROT-A : un cookie d'un autre compte que celui du jeton n'est pas adopté */if(ce&&/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(ce)&&(!tp||tp===ce.toLowerCase())&&!localStorage.getItem('ft4_email')){localStorage.setItem('ft4_email',ce);localStorage.setItem('ft4_restau_attendue','1');localStorage.setItem('ft4_restau_compte',ce.toLowerCase());/* PROT-A (A2) : le compte de ce téléphone est réservé même si le serveur ne répond pas */window._emailRestoredFromCookie=true;}}catch(e){}})();
 if(localStorage.getItem('ft4_ob2')==='1')document.documentElement.classList.add('ob-done');
 // Apparence : halo bleu (defaut) ou fond uni -- applique au plus tot pour eviter le flash (cle ft4_halo)
 try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classList.add('no-halo');}catch(e){}
@@ -1520,7 +1520,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="card cp" style="display:flex;flex-direction:column;gap:12px;">
       <div class="fg">
         <label>Email Admin</label>
-        <input type="email" id="email-inp" placeholder="ton@email.com" inputmode="email" oninput="S.email=this.value.trim();persist();">
+        <input type="email" id="email-inp" placeholder="ton@email.com" inputmode="email" onchange="_validerEmailAdmin(this)">
       </div>
       <button class="btn btn-bg2" onclick="restoreFromEmail()" style="padding:13px;font-size:15px;">☁️ Restaurer depuis mon email</button>
       <button class="btn btn-red" onclick="testConn()" style="padding:13px;font-size:15px;">🔌 Tester la connexion</button>

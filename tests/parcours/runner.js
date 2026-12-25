@@ -11439,6 +11439,8 @@ console.log('\n═══ VIII. Temps de repos réglés par exercice ═══');
     o.coachHeaderBas=cs('.coach-header','paddingBottom');
     o.coachHeaderHaut=cs('.coach-header','paddingTop');
     o.sousTitre=cs('.coach-header-sub','fontSize');
+    o.sousTitreMarge=cs('.coach-header-sub','marginTop');
+    o.sousTitreLigne=cs('.coach-header-sub','lineHeight');
     const q=document.querySelector('.coach-quota');
     o.quotaPad=q?getComputedStyle(q).padding:null;
     o.headerH=Math.round(document.querySelector('.coach-header').getBoundingClientRect().height);
@@ -11466,9 +11468,14 @@ console.log('\n═══ VIII. Temps de repos réglés par exercice ═══');
   t('⛔⛔ LA BARRE DU HAUT EST REELLEMENT COMPACTEE (style CALCULE, pas le fichier)',
     parseFloat(R.topbarBas)<=8 && parseFloat(R.topbarHaut)<=38 && parseFloat(R.topbarHaut)>0,
     'haut='+R.topbarHaut+' bas='+R.topbarBas+' (attendu : haut ≤ 38, bas ≤ 8, et jamais 0)');
+  /* ↪️ SOUS-TITRE RE-VISÉ le 25/12/2026 (GO B de Michel) : 11px → 12px. 11px est la taille écrite par la règle compactée
+     (ft-v977) ; le lot LISIBILITÉ (GO de Michel du 23/12 : « les tailles de caractères ») pose un plancher de lecture de
+     12px qui l'emporte (témoin B-LIS). La taille ne dit donc plus si la règle compactée s'applique (le plancher la masque) :
+     on lit aussi sa marge et son interligne (1px ; 1.25 × 12 = 15px), pour que sa disparition rougisse toujours.
+     Le libellé est gardé tel quel (une identité de témoin = son libellé). */
   t('⛔⛔ ... ET LE HEADER DE MILO AUSSI — les 3 regles redefinies plus bas GAGNENT bien',
-    R.coachHeaderHaut==='2px' && R.coachHeaderBas==='6px' && R.sousTitre==='11px' && R.quotaPad==='4px 10px',
-    'haut='+R.coachHeaderHaut+' bas='+R.coachHeaderBas+' sous-titre='+R.sousTitre+' badge='+R.quotaPad);
+    R.coachHeaderHaut==='2px' && R.coachHeaderBas==='6px' && R.sousTitre==='12px' && R.sousTitreMarge==='1px' && R.sousTitreLigne==='15px' && R.quotaPad==='4px 10px',
+    'haut='+R.coachHeaderHaut+' bas='+R.coachHeaderBas+' sous-titre='+R.sousTitre+' marge='+R.sousTitreMarge+' interligne='+R.sousTitreLigne+' badge='+R.quotaPad);
   /* ↪️ SEUIL RE-VISÉ le 22/11/2026 (Séance V4, décision de Michel, R30) : 60 → 70 px. Cause MESURÉE : le « ? » d'écran `#ctx-help` (lot A, 17/11) réserve 40 px à droite de la 1ʳᵉ rangée ; à 390 px de large le
      sous-titre de Milo passe sur DEUX lignes → 64 px (50 sur le master publié ; à 375 px il faisait déjà 64). Michel accepte les 64 px. Le seuil reste SOUS les 83 px d'avant la compaction : une régression y rougit.
      Le libellé est gardé tel quel (une identité de témoin = son libellé). */
@@ -18467,7 +18474,10 @@ console.log('\n-- CLXIII. La virgule décimale — retour d\'Eline (ft-v1057) --
   let K={};
   if(sinp.length>=2){
     await sinp[0].click(); await pg.keyboard.type('8');
-    await sinp[1].click(); await pg.keyboard.type('62,5');
+    /* ↪️ 25/12/2026 (GO B de Michel) : ft-v1279 (B5, « SEL », 20/12) a posé sur les champs de SÉANCE la sélection de l'éditeur (`_peSel`) — tout de suite PUIS au tour suivant. Une frappe AUTOMATISÉE arrivée dans ce tour
+       est écrasée (« 62,5 » → « 2,5 »). Tranché le 21/12 (A09) : fragilité du TEST, pas défaut utilisateur (frappe à moins de ~2 ms du focus, hors de portée d'un doigt). On attend donc la re-sélection (deux minuteries
+       chaînées dans la page, comme `seance_v78`, jamais un sommeil en ms) avant de taper. Libellés des témoins inchangés. */
+    await sinp[1].click(); await pg.evaluate(()=>new Promise(r=>setTimeout(()=>setTimeout(r,0),0))); await pg.keyboard.type('62,5');
     await pg.keyboard.press('Tab');
     await pg.waitForTimeout(200);
     K=await pg.evaluate(()=>({ type:document.querySelectorAll('.sinp')[1].type,
@@ -39404,6 +39414,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
   /* 🔐 AUTH-SIGNUP-STRICT-01 (session-B, 06/10/2026) — lecture stricte : un email inconnu reçoit needsCode ; l'app dit « confirme
      cet e-mail » (jamais « ce compte existe déjà ») et, après la preuve, restaure ou crée le compte seule. Banc : tools/banc_auth_signup_strict.js. */
   await require('./auth_signup_strict.js').ecran(t, b, PORT);
+  /* 🔒 PROT-A (Claude N°1, 24/12/2026, GO de Michel) — un téléphone qui contient déjà des données refuse tout autre compte, à
+     toutes les portes, même depuis une vieille fenêtre restée ouverte ; abandonner ne laisse rien. Blocs B-PC (vrai Code.js en
+     local). Banc : tools/banc_protection_comptes.js · contrôle négatif : tools/mut_protection_comptes.py. */
+  await require('./protection_comptes.js').ecran(t, b, PORT);
   /* 📥 IMPORT-ECH-01 (session-B, 06/10/2026) — un bloc continu « échauffement + travail » du même exercice canonique redevient
      UN exercice même quand le Worker rend des noms nus (échauffement en note / en type) ; jamais de fusion sans preuve.
      Banc : tools/banc_import_echauffement.js. */

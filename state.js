@@ -1466,7 +1466,14 @@ function _assurerRunIdSeance(){
    « introuvable » explicite, une inscription terminée avec vérification. Jamais par une erreur réseau. */
 function _restauAttendue(){ try{ return localStorage.getItem('ft4_restau_attendue')==='1'; }catch(e){ return false; } }
 function _restauPoser(){ try{ localStorage.setItem('ft4_restau_attendue','1'); }catch(e){} }
-function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); }catch(e){} }
+function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); localStorage.removeItem('ft4_restau_compte'); }catch(e){} }
+/* 🔒 PROT-A (A2) — pendant une récupération pas terminée, le compte visé reste celui de ce téléphone (sinon fermer la fenêtre suffisait à en
+   laisser entrer un autre). La sortie « Ce n'est pas mon compte » libère (aucune donnée n'est effacée). Sans code, le serveur répond comme pour
+   une adresse inconnue : elle n'est réservée que si le téléphone était encore vide (sur un téléphone plein, une faute de frappe ne bloque personne). */
+function _restauCompte(){ try{ return _restauAttendue()?String(localStorage.getItem('ft4_restau_compte')||''):''; }catch(e){ return ''; } }
+function _restauNoter(email, sansCode){
+  try{ if(_restauAttendue()&&!(sansCode&&_telephoneRempli())) localStorage.setItem('ft4_restau_compte',String(email||'').trim().toLowerCase()); }catch(e){}
+}
 function persist(){
   // Mode démo : on ne sauvegarde RIEN (ni local, ni cloud) — les vraies données restent figées telles quelles
   if(window._demoMode)return;

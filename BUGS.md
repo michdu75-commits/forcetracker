@@ -7477,3 +7477,141 @@ Compteurs R17 : code applicatif **inchangé** (0 donnée, 0 fichier applicatif, 
 **Restes connus, non corrigés (préexistants)** : grille de l'éditeur de programme à 320 px · « Précédent » à 320 px et charge à 4 chiffres qui déborde sa colonne · changer la durée dans le détail d'un cardio seul n'ajoute pas le cardio · carte de proposition du Coach inchangée.
 
 **À vérifier sur un vrai iPhone** : zoom réel de Safari et retour à l'affichage après le clavier ; rendu WebKit des polices ; gris éclaircis et séries validées dans toute l'app ; onglet « Corps & santé » (non reproduit coupé sous Chromium).
+
+### Addendum du 23-24/12 — clone TEST mis à jour, décisions A et B, anomalie nouvelle, réserves
+
+**Clone TEST** (GO de Michel du 23/12, 23:58 UTC, clone seul) : branche `claude/test-v1279` = `45e4807b`, construite depuis le candidat relu `641932fb` plus les gardes du clone (15 fichiers, +241 −5, aucune autre différence), poussée le 24/12 à 00:05 UTC. Vérifié en ligne : 1495 fichiers identiques au commit ; Apps Script, Worker, Supabase et production refusés ; envoi en arrière-plan refusé ; ouverture hors ligne correcte ; 0 erreur. Bandeau : « 🧪 CLONE DE TEST · 641932fb · données de test · IA simulée ». Même numéro de cache (ft-v1279) : aucun message « Mise à jour prête ». `master` = `316c02bc` inchangé, production ft-v1278 intacte, aucune D-031.
+
+**Décisions A et B validées par Michel (D-208)**, rejouées avec les vrais boutons sur le candidat : A — 1×5 à 95 kg avec 1 répétition en réserve → « … 106 % de ton 1RM estimé (90 kg) — au-dessus de ton maximum estimé pour 5 reps » ; B — 3×5 à 85 kg, réponses 2, 2, Échec → aucune ligne « UNE série max ».
+
+**⚠️ Anomalie nouvelle, PRÉEXISTANTE (identique en production ft-v1278), NON corrigée** : le bilan de fin de séance juge aussi les séries préremplies **non cochées** (1×95 cochée + 2×80 non cochées → « 2×5 à 80 kg = 89 % … tenable sur UNE série max, pas sur 2 »). Cause : la séance enregistrée garde toutes les séries (`finishWorkout`, `log.js` ≈ 5597) et le bilan passe `sets` à `_intensiteDefauts` (`log.js` ≈ 5932) ; `coach.js` ne passe que les séries faites (Milo n'est pas touché). Correctif proposé, **non appliqué** : passer les seules séries `done` ; il attend le GO de Michel et l'accord de N°2 (D-193).
+
+**Réserves de la contre-lecture de N°3 (conservées)** : (a) 10 min avant + 12 min après avec chrono : « dont 10 min cardio » (seule la part ajoutée est annoncée, figé par B-REC D1) · (b) 95×5 (RIR 1) puis 95×6 (RIR 1) : chaque série unique reste signalée « au-dessus du maximum estimé », à l'écran et à Milo · (c) `_estCardioSeul` lit « faite » par `x.done` (cas théorique) · (d) séries saisies jamais cochées + cardio : affichées « Cardio » · (e) grille de l'éditeur de programme à 320 px · (f) « Précédent ▾ » coupé à 320 px, « Nutrition » agrandie coupée.
+
+**Autres réserves** : Chromium seulement, jamais Safari/WebKit, rien vérifié sur iPhone ; affichage agrandi à 320 px (« Séance en cours », « Supprimer », « Pescétarien » coupés) ; mélange théorique d'un même cache après un téléchargement partiel. **D-031 complète non lancée. Avant la prochaine D-031 : recalibrer les identités des témoins** (libellés renommés et témoins ajoutés par cette version).
+
+**Retour de N°3 (24/12, 00:33 UTC)** : branche du clone à `45e4807b`, site servant le candidat `641932fb`, `master` inchangé ; anomalie des séries non cochées **confirmée par lecture** (même chose sur `master`, non bloquante selon lui). ⚠️ Il **n'a pas signé** la comparaison des fichiers applicatifs clone / candidat (commande refusée par la protection de confidentialité, non contournée). Vérifié par N°1 : dans les 12 fichiers de script, seules les 2 lignes de garde du clone sont ajoutées, aucune retirée ; les autres écarts sont dans `index.html`, `manifest.json` et `CLONE-SOURCE.json`.
+
+**Retour de N°2 (24/12, 01:09 UTC), vérifié par N°1** :
+- Le correctif proposé par N°1 pour les séries non cochées (filtrer au seul appel `_intensiteDefauts`) est **KO** : il laisse le jumeau échauffement (`_debriefLocal` passe aussi les paliers É non cochés à `_monteeDefauts`, qui ne filtre pas) et casse l'ancre du mutant M12 de `tools/mut_session_integrity.py`. Variante que N°2 accepterait (**non appliquée**) : filtrer les séries cochées à la source dans `_debriefLocal`, et n'analyser la montée en charge que si un palier est coché ou s'il n'y a aucun palier. **Décision de Michel attendue** : des paliers remplis mais non cochés, le bilan doit-il les commenter ? (recommandation : non).
+- **Second défaut, distinct, présent en production** (`SEANCE-TYPE-SANS-COCHE`) : la carte « pars d'un type de séance » (`lancerTypeSeance`) crée des séries sans indicateur `done` ; les lecteurs en `done!==false` les prennent pour faites. Reproduit par N°1 sur le candidat et sur `master` : une charge tapée et jamais cochée devient « Charge max soulevée » dans Progrès et revient comme charge de la dernière fois (« Précédent ») ; aucun record n'est créé. Correctif proposé : `done:false` à la création (essayé par N°2 sur sa copie) ; les séances déjà enregistrées ne changent pas. **Non corrigé, attend un GO.**
+
+### Addendum du 24/12 — décision D-209 : les deux défauts corrigés (en local, non publiés)
+
+**Décision de Michel (D-209)** : une série non cochée n'est pas réalisée, échauffements compris ; une charge seulement saisie n'alimente ni les performances réalisées ni « Précédent » ; les charges prévisionnelles des programmes gardent leur fonctionnement ; aucune disparition ni réécriture de l'historique.
+
+- **`SEANCE-TYPE-SANS-COCHE`** — famille **une absence lue comme un « oui »** : la carte « type de séance » créait ses séries sans la propriété `done`, et les lecteurs d'historique (`done!==false`) la prennent pour « faite », convention voulue pour les très anciennes séances. Correctif : `done:false` dès la création, et à « Terminer » toute série non cochée de la séance EN COURS s'enregistre `done:false` (filet pour une séance commencée avec la version d'avant). ⛔ Aucune séance déjà enregistrée n'est réécrite.
+- **`REC1279-SERIES-NON-COCHEES`** — le bilan jugeait aussi les séries préremplies non cochées, et les paliers d'échauffement non cochés. Correctif (diff proposé par N°2) : seules les séries cochées sont jugées ; si des échauffements existent mais qu'aucun n'est coché, la montée en charge n'est pas commentée ; sans aucun échauffement, « aucune montée en charge » reste dit.
+
+**Reconnaître** : une propriété que certains lecteurs tiennent pour « faux » quand elle manque (`if(s.done)`) et d'autres pour « vrai » (`s.done!==false`) — tout créateur qui l'omet fabrique une série faite pour les uns, non faite pour les autres.
+
+**Preuves** : témoins permanents `B-REC N1` à `N19` (10 rouges avant les deux premiers correctifs, 2 avant le troisième `N16`/`N18`, tous verts après) et mutants `M15` à `M24` de `tools/mut_rec1279.py`. Chromium seulement.
+
+**Limites, assumées** : une charge tapée et jamais cochée d'une séance « type » déjà enregistrée avant ce correctif reste affichée (Progrès, « Précédent ») : la corriger voudrait dire réécrire l'historique, ce qui est exclu.
+
+**Vu pendant l'audit, NON corrigé** (lu dans le code) : ① le bilan « N exercices » compte aussi les exercices sans aucune série cochée ; ② l'export Google Sheets écrit le type « N » pour un échauffement (« É » n'est pas dans sa liste `['N','W','E','D']`, `tracking.js`) ; ③ le détail d'une séance, les exports PDF/CSV/Sheets et les comptes par semaine ignorent les séries des très anciennes séances sans `done`, alors que Progrès et « Précédent » les lisent.
+
+**④ `PALIERS-CHARGE-NON-COCHEE` — signalé par Claude N°2 à la relecture, confirmé en faisant tourner l'app, puis CORRIGÉ en local le 24/12 (GO de Michel, ajouté au périmètre D-209)** : la liste des « charges déjà faites » (`log.js::_chargesDejaFaites`, qui recale les paliers d'échauffement que l'app fabrique) ne regardait jamais la coche. Mesuré sur un historique fictif : 42,5 kg tapé et jamais coché entrait dans la liste, et un palier de 42 kg était recalé sur 42,5 ; même résultat sur le code en production (antérieur à ce chantier). Portée réduite : un palier à moins de 8 % de cette charge, sous la charge de travail, avec au moins 3 charges connues. Correctif d'une ligne : une série marquée `done:false` est ignorée ; les très anciennes séances sans `done` comptent toujours ; les paliers que Milo a écrits lui-même ne sont pas touchés. Aucune séance enregistrée n'est réécrite.
+
+**①②③** : conservés au registre pour le chantier de consolidation d'après v1279, sauf risque majeur (**décision de Michel, 24/12**).
+
+**⑤ Outil de test, NON corrigé** : deux mutations de `tools/mut_debrief_provenance.py` (M07 et M08, « les questions disent de quel exercice ») visent un texte qui n'existe plus dans `log.js`, y compris sur le code en production : elles ne contrôlent plus rien. Les 15 autres sont conformes, dont celle qui vise le bilan modifié ici.
+
+## §203 — SEC-01 : UN AUTRE COMPTE POUVAIT SE CHARGER PAR-DESSUS LES DONNÉES D'UN TÉLÉPHONE, Y COMPRIS DEPUIS UNE VIEILLE FENÊTRE *(24/12/2026 ; GO de Michel : version réduite A, local seulement, D-210 ; branche locale `claude/ft-v1279-recette-corr-2026-12-23`, non poussée, non publiée)*
+
+**Constaté en local** (comptes fictifs, vrai `Code.js`) — présent en production `ft-v1278` :
+- restaurer un autre compte (Profil, inscription, reconnexion, champ Email Admin) sur un téléphone qui contient des données : les deux historiques se mélangeaient et le code mémorisé du compte en place était effacé ;
+- le cookie d'e-mail faisait partir le code du compte A vers le compte B (`issueTokenByCode`) ;
+- la fin d'inscription envoyait le profil de A à B (`saveProfile`) avec un e-mail de confirmation ;
+- « introuvable » au démarrage effaçait l'adresse, le cookie et la mémoire de secours, même avec un jeton valide ;
+- un abandon après « code requis » sur son propre compte laissait la sauvegarde en pause ;
+- **nouveau** : une vieille fenêtre ouverte à vide pouvait restaurer un autre compte sur un téléphone rempli par une autre fenêtre — les séances de A partaient dans le cloud de B.
+
+**Famille** : deux sources pour une même question (R2) — « ce téléphone a-t-il des données, et à qui sont-elles ? » était jugé sur la mémoire d'UNE fenêtre, pas sur le téléphone.
+
+**Correctif** : une seule règle (`_refusAutreCompte`) — un téléphone « rempli » (cette fenêtre OU ce qui est écrit sur le téléphone ; autre chose que les réponses de l'inscription) n'accepte que son propre compte (celui du jeton, sinon l'adresse écrite). Appelée à chaque porte **avant tout échange** avec le serveur ; abandonner n'écrit rien. Lecture seule du stockage : `persist()` n'est **pas** modifié, aucun blocage des nouvelles inscriptions, aucune pause.
+
+**Reconnaître** : un contrôle d'identité qui lit la mémoire d'une fenêtre alors que le téléphone peut avoir été rempli par une autre.
+
+**Preuves** : témoins `B-PC` (`tests/parcours/protection_comptes.js`, banc `tools/banc_protection_comptes.js`), mutations `tools/mut_protection_comptes.py` ; `B-AC-E` AC-03/04/06 adaptés (le passage A → B ne se fait plus que depuis un téléphone vide). Chromium seulement.
+
+**Limites (assumées, inscrites en priorité après v1279 avec la protection complète)** : téléphone rempli SANS aucune adresse (ou en pause sans jeton) non protégé · vieilles versions de l'app restées ouvertes · téléphones déjà mélangés laissés tels quels · changement d'adresse impossible sur un téléphone rempli · faute de frappe dans l'Email Admin d'un téléphone rempli sans compte → cette adresse devient la référence · jeton hérité d'une autre adresse : le jeton prime · un mauvais code efface toujours le code mémorisé · chemin de secours IndexedDB mort (`_getEmailFromIDB` rend toujours `null`) · **écriture d'une vieille fenêtre** : son prochain enregistrement réécrit ses anciens réglages (adresse vide comprise) par-dessus ceux de l'autre fenêtre, les listes étant fusionnées — `persist()` volontairement non touché (analyse remise à Michel avant toute intégration).
+
+### Addendum §203 (24/12) — le côté ÉCRITURE entre deux fenêtres n'est PAS protégé (mesuré, non intégré)
+
+Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; le compte change ensuite dans une autre fenêtre (permis : téléphone vide) ; une saisie dans la vieille fenêtre réécrit l'adresse X sur le téléphone, et la vieille fenêtre tente d'envoyer au serveur, sous X et sans jeton, la séance enregistrée par le nouveau compte (d'après `Code.js`, un compte sans code l'accepte). Présent aussi en production. La garde de ce lot porte sur les changements de compte, pas sur l'enregistrement : elle n'y peut rien. Une parade sans toucher à l'écriture des séances existe (ne plus réécrire l'adresse depuis une fenêtre périmée, ne plus envoyer depuis elle) : NON intégrée, soumise à Michel.
+
+### Addendum 2 §203 (24/12, soir) — la réserve de N°3 sur la santé et les repas (A1) est levée ; un défaut du candidat trouvé et corrigé
+
+**Réserve de N°3** : « rempli » ne comptait ni la santé, ni les repas, ni les objectifs, ni le questionnaire — un téléphone qui ne contenait que cela acceptait un autre compte. **Corrigé** (`37348bcd`, `3c550b3b`) : comptent aussi les champs de santé (âge, taille, poids, mensurations, cycle, contraception, tabac, poids visé, profil santé), les repas et aliments (journal, favoris, masqués, supprimés), le régime et ses notes, les calories et la créatine réglées à la main, les objectifs, le questionnaire hors réponses d'inscription, la phase nutrition choisie, la mémoire et les débriefs de Milo. **Ne comptent pas, exprès** : les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, lieu, durée, fréquence) ; les valeurs par défaut (discipline « muscu », phase « charge », non-fumeur, cycle de 28 jours, ancienne activité 1,55 sans provenance — `D-021`, séance vide) ; les réglages de l'app (thème, repos, barre, ton de Milo, échelle RIR/RPE, balance, accessibilité, gaucher) ; compteurs, badges, valeurs calculées.
+
+**Défaut propre au candidat, trouvé en écrivant le témoin** : ouvrir l'onglet Séance crée une séance du jour VIDE, qui rendait « rempli » un téléphone où rien n'avait été saisi — un nouvel inscrit ne pouvait plus restaurer son compte. La séance du jour ne compte plus que si elle a un exercice ou un cardio avec une durée.
+
+**Preuves** : témoins ajoutés avant la correction : 41 OK / 3 rouges (`PC-01d`, `PC-20`, `PC-20b`) ; après : 44 OK / 0 ; mutations `M36` à `M45` (45/45) ; N°3 a rejoué le code final (44/0) : réserve levée, aucun nouvel inscrit « rempli » sans saisie (mutations non rejouées par N°3).
+
+### Addendum 3 §203 (24/12, nuit) — récupération abandonnée (A2) corrigée ; jeton et adresse en contradiction (A3) NON intégré
+
+**A2** (N°3 : fermer « Restaurer » sans donner le code laissait accepter ensuite un autre compte, les séances se mélangeaient). Corrigé en deux temps : `e7480f02` (compte protégé seulement), puis `be81359a` après le constat de N°3 que cette première version était **partielle** (compte sans code — le cas le plus courant — et serveur muet restaient ouverts). Le compte visé est **réservé** (`ft4_restau_compte`, levé avec l'attente) : à l'inscription (« Restaurer mes données », même serveur muet ; « COMMENCER » quand le serveur dit protégé, verrouillé ou code requis), à la reprise par cookie (stockage vidé, serveur muet compris) ; à Profil → Restaurer, reconnexion et démarrage : compte protégé ou verrouillé toujours, compte sans code seulement si le téléphone était encore vide. Sortie « Ce n'est pas mon compte » (Restaurer et reconnexion) : aucune donnée effacée. **Cause de la version partielle** : le serveur répond « code requis » aussi pour une adresse sans compte ; j'avais supposé qu'une adresse sans code n'était pas un compte. **Preuves** : témoins `PC-21` à `PC-26b` (rouges avant : 46/6 ; puis `PC-26b` rouge avant le correctif du cookie), banc `B-PC` 60/0.
+
+**Limites écrites** : Profil → Restaurer et « COMMENCER » pendant un serveur muet ne réservent rien (rien n'est écrit) ; téléphone plein sans aucun compte + compte sans code abandonné : non réservé (ses données n'appartiennent à aucun compte, règle de la version A ; une faute de frappe le bloquerait sinon) ; faute de frappe sur un téléphone vide : le vrai compte est refusé une fois, un appui le libère ; secours IndexedDB inerte aujourd'hui (`_getEmailFromIDB` lit `r.result` au lieu de `r.target.result`, non corrigé). **Relecture N°2 (24/12, diff `e7480f02`→`be81359a`)** : non bloquant, sous une vérification (faute de frappe sur téléphone vide, avec et sans fermeture) — jouée par N°1 : 11 OK / 0 (compte à code et sans code, fenêtre fermée et app rouverte : lien présent, rien envoyé, la bonne adresse passe et la séance est gardée). **Relecture N°3 (24/12, `be81359a`)** : NON BLOQUANT, partie A2 levée — rejoué (données fictives, Chromium, pas d'iPhone) : empreintes conformes, `B-PC` 60/0, abandon puis autre compte refusé (compte protégé et sans code), faute de frappe puis bonne adresse, reprise par cookie avec serveur muet ; précision « COMMENCER + serveur muet » reportée dans les limites ci-dessous ; mutations et bancs voisins non rejoués par N°3.
+
+**A3 — refus ciblé NON intégré** : refuser quand le jeton et l'adresse se contredisent bloquerait la restauration du vrai compte quand c'est l'adresse affichée qui est fausse, sans sortie dans l'app (régression). **Risque résiduel** : un téléphone qui avait changé de compte avant la v1279 peut restaurer l'ancien compte ; les séances saisies ensuite sous le nouveau vont dedans (reproduit avec des données fictives, rien n'est supprimé). N°3 : non bloquant. Proposition : après la v1279, avec une confirmation plutôt qu'un refus. **Arbitrage de Michel attendu.** ↪️ *24/12 au soir : Michel accepte A3 comme risque résiduel pour la v1279, avec traitement prioritaire après publication (`D-211`).*
+
+**Mutations (24/12, nuit)** : sur `be81359a`, les 58 erreurs volontaires rejouées, 56 détectées ; **M49** (le démarrage ne réserve plus : cas d'une récupération laissée en attente par la version précédente, sans compte noté) et **M54** (compte noté alors qu'aucune récupération n'est en cours) **passaient inaperçues — une lacune des témoins, pas un défaut du code**. Ajoutés, tests seuls : `PC-26c` ; et `PC-13`/`PC-13b` exigent en plus qu'aucun compte ne soit noté (l'écriture faite dès le démarrage échappait à la photo « avant/après »). Rejeu : arbre sain 61/0, M49 rouge par `PC-26c`, M54 rouge par `PC-13b` ; les 56 autres non rejouées (leurs témoins sont inchangés ou plus stricts). ⚠️ *Leçon : « rien n'a changé entre avant et après » ne voit pas ce qui est écrit avant la première photo.*
+
+**Publication (24/12, porte D-192)** : un commit intermédiaire (préparation cardio) portait encore un identifiant de fichier Drive privé, retiré ensuite de l'arbre mais pas de l'historique. La publication passe par la branche `claude/publication-ft-v1279`, historique réécrit, **arbre identique octet pour octet** (`be81359a` → `c11e3d1c`, 61 commits, 5 fusions, messages et dates inchangés). Les témoins ajoutés après les mutations sont posés sur cette branche seule. Les empreintes citées dans ce fichier restent celles de la branche de travail, conservée localement et **jamais à pousser**.
+
+## §204 — DEUX FENÊTRES : UNE SAISIE DANS LA VIEILLE EFFACE LA SÉANCE EN COURS ET LES PROGRAMMES ÉCRITS PAR L'AUTRE *(24/12/2026 ; mesuré, NON corrigé ; présent en production `ft-v1278` ; rapporté à Michel)*
+
+**Mesuré** (Chromium, données fictives, deux pages sur le même stockage, production `316c02bc` et candidat, même résultat) :
+- vieille fenêtre ouverte avant, sans saisie (8 s d'attente, retour au premier plan, changement d'onglet) : aucun enregistrement, rien d'effacé ;
+- une saisie dans la vieille fenêtre (une pesée) : son `persist()` écrit SA mémoire, la séance en cours, son brouillon et les programmes disparaissent du stockage ;
+- si la bonne fenêtre enregistre de nouveau, elle les remet ; si elle est fermée avant, au redémarrage la séance en cours et les programmes sont perdus.
+
+**Cause** : `_fusionnerAvecLeDisque()` (state.js) réunit les séances, pesées, cycle, sommeil, journal alimentaire et records, pas la séance en cours ni les programmes, qui sont écrits tels quels depuis la mémoire.
+
+**Famille** : une écriture complète depuis une copie périmée. Les séances TERMINÉES sont réunies et ne se perdent pas.
+
+**Borne** : non vérifié sur un appareil réel ; je n'ai pas mesuré si l'application installée et le navigateur d'un téléphone partagent le même stockage.
+
+**Suite** : à traiter avec le contrôle d'écriture entre deux fenêtres ; décision de Michel attendue sur le moment (avant ou après la v1279).
+
+## §205 — DEUX FONCTIONS DU MÊME NOM : LA RECHERCHE TOLÉRANTE A CHANGÉ LE RATTACHEMENT DES NOMS « À GENOUX » *(24/12/2026 ; signalé par N°2, mesuré par N°1 ; NON corrigé ; propre au candidat v1279, absent de la production)*
+
+**Constaté** : `log.js` déclare deux fois `function _exStem` (lignes 2605 et 7166 ; la seconde est arrivée avec la recherche tolérante, commit `de593ac8` du 21/12). En JavaScript la dernière déclaration remplace la première **partout** : le rattachement (`_exTokens`, `_movNorm`) utilise la version de la recherche, qui retire aussi le « x » final. « genoux » devient « genou », un mot de la liste des positions du corps (`_EX_MODGROUPS`), et le garde-fou « positions différentes » se déclenche.
+
+**Mesuré** (données fictives, 8 noms contenant « genou(x) ») : 5 noms proposés « à confirmer » en production deviennent « nouveaux » (« crunch à genoux », « pompes sur les genoux », « leg raise genoux », « relevé de genoux suspendu », « tractions assistées à genoux ») ; 1 nom devient au contraire automatique (« écarté poulie haute à genou » → « Écarté Poulie Haute à Genoux »). Recherche faite sur les 12 scripts chargés par l'application : c'est le seul nom de fonction déclaré deux fois (2 345 déclarations).
+
+**Famille** : collision de noms (scripts sans modules) ; aucun témoin ne croise la recherche et le rattachement.
+
+**Reconnaître** : une recherche de `function X(` qui rend deux lignes.
+
+**Correction proposée, NON appliquée (GO de Michel, accord de N°2 pour `log.js`)** : renommer la seconde (`_exStemTol`) et ses 3 appels. Essayé sur une copie jetable : 0 écart avec la production sur les 8 noms.
+
+### Addendum §205 (24/12, soir) — mesuré plus large : reporté après la v1279
+
+N°3 a comparé 1 280 noms (production contre candidat) : 7 différences, 5 favorables au candidat, 1 petit recul (« relevé de genoux » n'est plus proposé comme « Relevé de Jambes »), 1 artificielle. N°2 : le renommage proposé donne 0 écart avec la production sur 16 458 noms, mais rétablirait aussi des propositions douteuses (« Extension genoux » → « Extension Triceps ») et retirerait des rattachements justes. L'avis initial de N°1 (corriger avant la D-031) est **retiré**. **Décision de Michel (24/12)** : les anomalies non bloquantes sont reportées après la v1279 ; le correctif se fera avec `tools/mut_recherche_tolerante.py` (ligne 44) dans le même commit.
+
+## §206 — LA MÊME SÉANCE TERMINÉE DANS DEUX FENÊTRES : LA PRODUCTION PERD DES SÉRIES, LE CANDIDAT FAIT UN DOUBLON *(24/12/2026 ; signalé par N°2, mesuré par N°1 ; NON corrigé)*
+
+**Mesuré** (Chromium, données fictives, deux pages, séance en cours ouverte dans les deux ; la bonne fenêtre ajoute une 3ᵉ série et termine ; puis la vieille termine) :
+- production `316c02bc` : 1 séance à l'arrivée, **avec 2 séries** — la vieille fenêtre a écrasé la bonne, la 3ᵉ série est **perdue** ;
+- candidat (ARCH-DATA-02) : **2 séances** de même `runId` (2 et 3 séries) — rien de perdu, mais le volume de cette séance est compté deux fois.
+
+**À NE PAS FAIRE** : « remplacer la séance de même `runId` » ramènerait la perte de la production dès que la vieille fenêtre termine en dernier.
+
+**Correction possible (à décider, avec le contrôle d'écriture entre deux fenêtres, §204)** : si une séance de même `runId` existe déjà, garder celle qui a le plus de séries cochées, ou demander.
+
+### Addendum §206 (24/12, soir) — la piste « garder la plus remplie » est écartée
+
+N°2 l'a essayée sur copie : elle perd une charge corrigée dans l'autre fenêtre, une note ajoutée, et fait revenir une série décochée. « Refuser la seconde de même `runId` » perd la série si la vieille fenêtre termine d'abord. **Proposition de N°2** : n'ignorer la seconde que si son contenu est identique (date, heure de début, programme, exercices avec notes et RIR, cardio), garder les deux sinon, et ouvrir l'écran de fin sur la séance gardée (sinon « Analyser avec Milo » répond « Séance introuvable »). La production peut aussi garder deux séances. Rien codé ; reporté après la v1279.
+
+## §207 — « + AJOUTER UNE SÉRIE » DANS L'HISTORIQUE RECOPIE UNE CHARGE JAMAIS COCHÉE ET LA MARQUE FAITE *(B1 ; 24/12/2026 ; trouvé par Claude N°3 ; NON corrigé ; présent en production)*
+
+**Constaté** (N°3, données fictives) : dans une séance de l'historique dont aucune série n'est cochée, « + Ajouter une série » recopie la dernière ligne, charge comprise, et la marque faite : « Précédent » et le record la prennent (147 kg reproduit).
+
+**Cause** : `addSessSet` (`setup.js`) prend la dernière série faite, sinon la dernière tout court.
+
+**Famille** : `D-209` / §202 — une série non cochée n'est pas une série faite.
+
+**Correction proposée, NON appliquée** : ne recopier qu'une série faite (`done!==false` : les anciennes séances sans cette marque comptent), sinon ne reprendre aucune charge. **Décision de Michel (24/12)** : reporté après la v1279.
