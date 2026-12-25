@@ -102,9 +102,28 @@ def nettoyer(texte):
 LIBELLES_A_HORLOGE = (re.compile(r"l'heure de consultation"),)
 
 
+# ⭐ DEUX LIBELLÉS QUI CHANGENT PAR CONSTRUCTION — NOMMÉS UN PAR UN, JAMAIS UNE RÈGLE GÉNÉRALE (25/12/2026). L'identité ne porte plus ce qui change ; le témoin, son assertion et son détail sont inchangés.
+# ① QA-R4-HORLOGE-01 (BUGS §209) : D031S-VIII ② et ⑧ disent une chose différente à l'heure réelle et à l'heure virtuelle, mais c'est le MÊME témoin. Le manifeste est calibré en virtuel : le libellé RÉEL est
+#   ramené au libellé VIRTUEL, au texte exact (un libellé modifié dans le test ne correspond plus : l'identité manque, et ça bloque).
+_D8_2_VIRTUEL = "D031S-VIII ② au départ, la passe voit l'heure VIRTUELLE DE RÉFÉRENCE : la date de Paris du lancement réel, au plus 10 min après la référence (un export périmé décale l'heure ou la date : il rougit ici)"
+_D8_2_REEL = "D031S-VIII ② à l'heure RÉELLE, aucun décalage n'est appliqué (la passe voit l'horloge de la machine)"
+_D8_8_VIRTUEL = "D031S-VIII ⑧ à la fin de la passe : le même jour de Paris, le MÊME RÉGIME HORAIRE qu'au départ (aucune bascule de l'application franchie), un écoulement virtuel égal à l'écoulement réel (0,5 s), tous les contextes calés"
+_D8_8_REEL = "D031S-VIII ⑧ à la fin de la passe à l'heure RÉELLE : aucun contexte n'a été calé, et la passe n'a pas franchi minuit de Paris (créneau d'exploitation)"
+LIBELLES_DEUX_MODES = {_D8_2_REEL: _D8_2_VIRTUEL, _D8_8_REEL: _D8_8_VIRTUEL}
+# ② PS-E44 (N-Q1) : le libellé compte les mois écoulés depuis une date FIXE (10 en décembre 2026, 11 en janvier 2027…). Ce nombre est ramené à la forme calibrée « 10 » : une constante, sans autre sens (elle garde
+#   l'identité déjà écrite au manifeste). L'assertion compare toujours le nombre de flèches réellement cliquées à ce nombre de mois.
+RE_MOIS_PSE44 = re.compile(r'^(PS-E44 calendrier → )\d+( mois en arrière → )')
+
+
+def canoniser(libelle):
+    """Le libellé qui porte l'identité : inchangé, sauf pour les seuls témoins nommés ci-dessus."""
+    return RE_MOIS_PSE44.sub(r'\g<1>10\g<2>', LIBELLES_DEUX_MODES.get(libelle, libelle))
+
+
 def squelette(libelle, jour):
     """(texte sans dates ni heures de date, [(littéral, décalage en jours)…]). Une date impossible (31/02) n'a pas de décalage : '?' (jamais égal à un autre '?'). L'heure collée à une date est un jeton (heure, heure) :
     jamais jetée, sauf pour un libellé qui déclare porter l'horloge de la passe."""
+    libelle = canoniser(libelle)
     jetons = []
     horloge = any(rx.search(libelle) for rx in LIBELLES_A_HORLOGE)
     def r(m):

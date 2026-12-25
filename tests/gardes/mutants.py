@@ -163,6 +163,9 @@ MUT_TEM = [
     ('CM10', TEM, "    return j or _jour_horloge_virtuelle() or datetime.date.today()", "    return j or datetime.date.today()", '⏱️ le JOUR de la passe suit l\'horloge virtuelle déclarée (Paris), pas le jour UTC de la machine'),
     ('CM11', TEM, "    if e.get('FT_HORLOGE') == 'reel' or not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", "    if not e.get('FT_HORLOGE_DECALAGE_MS') or not e.get('FT_HORLOGE_LANCEMENT_REEL_MS'):", '⏱️ FT_HORLOGE=reel (le comportement d\'avant) garde le jour de la machine'),
     ('CM12', CMP, "RE_INFRA = re.compile(r'^D031S-(?:II?|VIII) ')", "RE_INFRA = re.compile(r'^D031S-II? ')", '⏱️ le comparateur classique ↔ répartie compte l\'horloge (D031S-VIII) comme l\'infrastructure du garde : UNE fois en référence, une fois par processus'),
+    ('CM13', TEM, "LIBELLES_DEUX_MODES.get(libelle, libelle))", "libelle)", '⏱️ QA-R4-HORLOGE-01 : sans l\'équivalence, l\'heure réelle et l\'heure virtuelle donnent deux identités'),
+    ('CM14', TEM, "return RE_MOIS_PSE44.sub(r'\\g<1>10\\g<2>', LIBELLES_DEUX_MODES.get(libelle, libelle))", "return LIBELLES_DEUX_MODES.get(libelle, libelle)", 'PS-E44 : sans la normalisation, l\'identité change avec le mois'),
+    ('CM15', TEM, "RE_MOIS_PSE44 = re.compile(r'^(PS-E44 calendrier → )", "RE_MOIS_PSE44 = re.compile(r'^(PS-E4[0-9] calendrier → )", 'PS-E44 : la normalisation ne doit toucher AUCUN autre témoin'),
 ]
 
 

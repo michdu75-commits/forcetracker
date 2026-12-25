@@ -602,7 +602,7 @@ def arene_temoins(nom, sortie_dir, etape):
     elif etape == 'positif': r = cli('calibrer', base + '/j.log', '--commit', 'arene', '--croiser', base + '/croiser', '--manifeste', m)
     elif etape == 'journal_rouge':
         r = cli('calibrer', _ecrit_rouge(base, j), '--commit', 'arene', '--croiser', base + '/croiser', '--manifeste', m)
-    elif etape in ('ecriture_invalide', 'annexe_vide', 'annexe_sans_principal', 'ancien_intact', 'annexe_retrait', 'annexe_retrait_accepte', 'prov_incoherente', 'fusion_infra', 'jour_virtuel', 'comparer_infra'):
+    elif etape in ('ecriture_invalide', 'annexe_vide', 'annexe_sans_principal', 'ancien_intact', 'annexe_retrait', 'annexe_retrait_accepte', 'prov_incoherente', 'fusion_infra', 'jour_virtuel', 'comparer_infra', 'libelles_modes', 'libelle_mois'):
         sys.path.insert(0, base + '/tools')
         import importlib; T = importlib.import_module('temoins'); importlib.reload(T)
         ok_pre = json.dumps({'version': 2, 'calibre': {'commit': 'x', 'n': 2}, 'passe': {'a' * 12: 2}})
@@ -640,6 +640,23 @@ def arene_temoins(nom, sortie_dir, etape):
                 if c.returncode != 0 or 'IDENTIQUE témoin par témoin : OUI' not in c.stdout:
                     raise SystemExit("comparateur : l'infrastructure jouée dans chaque processus (garde ET horloge) n'est pas comptée UNE fois (code %d) : %s" % (c.returncode, ' | '.join(c.stdout.strip().split('\n')[-3:])[:260]))
                 open(m, 'w', encoding='utf-8').write('{"comparateur": "infrastructure comptée une fois"}')      # le harnais lit « ÉCRIT » = succès
+            elif etape == 'libelles_modes':    # QA-R4-HORLOGE-01 (§209) : D031S-VIII ② et ⑧ changent de libellé entre heure réelle et virtuelle ; même témoin = même identité
+                src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'parcours', 'garde_reseau.js'), encoding='utf-8').read()      # le fichier de test du dépôt de l'arène (une copie mutée des outils n'en a pas)
+                libs = [x.replace("\\'", "'") for x in re.findall(r"\bt{1,2}\('(D031S-VIII [②⑧] (?:[^'\\]|\\.)*)'", src)]
+                if len(libs) != 4: raise SystemExit('libellés D031S-VIII ②/⑧ lus dans garde_reseau.js : %d au lieu de 4' % len(libs))
+                paires = {n: [x for x in libs if x.startswith('D031S-VIII ' + n)] for n in '②⑧'}
+                jr = lambda reel: T.analyser('\n'.join('  ✅ ' + next(x for x in paires[n] if ('RÉELLE' in x) == reel) for n in '②⑧'))['ids']
+                if jr(True) != jr(False): raise SystemExit('heure réelle et heure virtuelle : identités différentes pour D031S-VIII ②/⑧')
+                if len(jr(True)) != 2: raise SystemExit('② et ⑧ confondus : %d identité(s) au lieu de 2' % len(jr(True)))
+                open(m, 'w', encoding='utf-8').write('{"modes": "meme identite en reel et en virtuel"}')
+            elif etape == 'libelle_mois':      # PS-E44 (N-Q1) : le libellé compte les mois depuis une date fixe (10 en décembre, 11 en janvier) : même témoin = même identité
+                L = lambda pre, n: pre + " calendrier → %d mois en arrière → le jour d'une séance hors des 20 dernières → « Revoir la séance » → Séances, CETTE carte visible, seule marquée, à l'écran" % n
+                k = lambda lib: T.cle(lib, _dt_jour)
+                import datetime as _d; _dt_jour = _d.date(2027, 1, 5)
+                if len({k(L('PS-E44', n)) for n in (1, 10, 11, 23)}) != 1: raise SystemExit('PS-E44 : l\'identité dépend encore du nombre de mois')
+                if k(L('PS-E43', 10)) == k(L('PS-E43', 11)): raise SystemExit('normalisation trop large : un autre témoin perd son nombre')
+                if k(L('PS-E44', 11).replace('seule marquée', 'marquée')) == k(L('PS-E44', 11)): raise SystemExit('PS-E44 : le reste du libellé n\'est plus distingué')
+                open(m, 'w', encoding='utf-8').write('{"mois": "identite independante du mois"}')
             elif etape == 'jour_virtuel':      # ⏱️ D-196 → D-199 : le JOUR de la passe suit l'horloge DÉCLARÉE (le « maintenant » de départ des tests, à Paris), jamais le jour UTC de la machine
                 import datetime as _dt
                 # lancement RÉEL : 15/06/2026 23:09 UTC = 16/06/2026 01:09 à Paris (été) ; référence 08:00 → décalage 6 h 51 : les tests voient le 16/06, la machine (UTC) dit encore le 15/06 — et ni l'un ni l'autre n'est « aujourd'hui »
@@ -693,6 +710,8 @@ SC_TEM = [
     ('TC12', '⏱️ fusion_repartie : l\'infrastructure du garde (D031S-I/II) ET de l\'horloge (D031S-VIII), jouée dans les 3 processus, n\'est comptée qu\'UNE fois dans l\'équivalent séquentiel', 'ECRIT', 'fusion_infra', ''),
     ('TC13', '⏱️ jour_passe : sous une horloge virtuelle déclarée, c\'est le jour de PARIS du « maintenant » de départ des tests (lancement réel + décalage), jamais le jour UTC de la machine ; FT_HORLOGE=reel, un décalage illisible : le jour de la machine ; FT_JOUR_PASSE explicite l\'emporte', 'ECRIT', 'jour_virtuel', ''),
     ('TC14', '⏱️ comparer_passes : l\'infrastructure du garde (D031S-I/II) ET de l\'horloge (D031S-VIII), jouée dans chacun des 3 processus de la répartie, est comptée UNE fois comme dans la classique de référence : IDENTIQUE témoin par témoin', 'ECRIT', 'comparer_infra', ''),
+    ('TC15', 'QA-R4-HORLOGE-01 : D031S-VIII ② et ⑧ ont la MÊME identité à l\'heure réelle et à l\'heure virtuelle (libellés lus dans garde_reseau.js), et restent deux témoins distincts', 'ECRIT', 'libelles_modes', ''),
+    ('TC16', 'PS-E44 : l\'identité ne dépend plus du nombre de mois écoulés ; aucun autre libellé n\'est normalisé et le reste du texte compte toujours', 'ECRIT', 'libelle_mois', ''),
 ]
 
 
