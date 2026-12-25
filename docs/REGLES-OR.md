@@ -591,15 +591,16 @@ diverger).
 
 ---
 
-**20. 📨 UN SEUL RAPPORT — N°1 EST L'UNIQUE POINT DE REMONTÉE.**
+**20. 📨 UN SEUL RAPPORT — CLAUDE PRINCIPAL EST L'UNIQUE POINT DE REMONTÉE.**
 
 *Consigne permanente de Michel, 22/12/2026 : « réduire le nombre d'échanges et de copier-coller nécessaires entre Michel et GPT »,
 « sans diminuer le niveau d'exigence, de contrôle ou de traçabilité ». Elle complète sa consigne du même jour (moins d'échanges
 intermédiaires, pas de confirmation redemandée pour une décision déjà actée).*
 
+↪️ 25/12/2026 (D-215) : le rapporteur passe de N°1 à Claude Principal ; le reste de la règle est inchangé.
+
 ### ① COORDINATION INTERNE
-- N°1 travaille avec N°2, N°3 et les autres intervenants concernés ; **ils lui rendent leurs rapports** (et non à Michel).
-- Il **attend l'ensemble** des vérifications, contre-vérifications et confirmations requises.
+- Claude Principal travaille avec N°1, N°2, N°3, N°4 et les autres intervenants ; ils lui rendent leurs rapports (et non à Michel). Il attend l'ensemble des vérifications, contre-vérifications et confirmations requises.
 - Il **fait traiter les anomalies et les désaccords avant** de produire le rapport final.
 
 ### ② LE RAPPORT UNIQUE
@@ -626,6 +627,9 @@ existant (#18, #19), **le dire** et fournir une nouvelle version ou le bloc prê
   rapport original est référencé ; Michel peut toujours les interroger directement, et ils lui répondent.
 - ⛔ **Aucune autorisation existante n'est contournée** (push, fusion, mise en production).
 - ⛔ **Un verdict GO technique n'est pas une autorisation de déploiement.**
+
+### ⑥ PILOTAGE (D-215)
+Avant chaque bilan consolidé et chaque passation, rapprochement du registre, des audits, des décisions et des travaux en cours. Chaque chantier a un responsable, un statut, une priorité, une prochaine action. Les demandes à Michel sont centralisées par Claude Principal, sans relances répétées. Chaque mission nomme les skills applicables. N°1 conserve intégration, qualification technique et publication sur GO de Michel ; N°3 reste indépendant.
 
 ### ↪️ CE QUE CETTE RÈGLE REMPLACE (R30)
 La consigne du 13/09/2026 « un PDF pour GPT à chaque livraison » : le PDF pour GPT est désormais celui du **rapport consolidé**,
