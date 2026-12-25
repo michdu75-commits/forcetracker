@@ -18474,7 +18474,10 @@ console.log('\n-- CLXIII. La virgule décimale — retour d\'Eline (ft-v1057) --
   let K={};
   if(sinp.length>=2){
     await sinp[0].click(); await pg.keyboard.type('8');
-    await sinp[1].click(); await pg.keyboard.type('62,5');
+    /* ↪️ 25/12/2026 (GO B de Michel) : ft-v1279 (B5, « SEL », 20/12) a posé sur les champs de SÉANCE la sélection de l'éditeur (`_peSel`) — tout de suite PUIS au tour suivant. Une frappe AUTOMATISÉE arrivée dans ce tour
+       est écrasée (« 62,5 » → « 2,5 »). Tranché le 21/12 (A09) : fragilité du TEST, pas défaut utilisateur (frappe à moins de ~2 ms du focus, hors de portée d'un doigt). On attend donc la re-sélection (deux minuteries
+       chaînées dans la page, comme `seance_v78`, jamais un sommeil en ms) avant de taper. Libellés des témoins inchangés. */
+    await sinp[1].click(); await pg.evaluate(()=>new Promise(r=>setTimeout(()=>setTimeout(r,0),0))); await pg.keyboard.type('62,5');
     await pg.keyboard.press('Tab');
     await pg.waitForTimeout(200);
     K=await pg.evaluate(()=>({ type:document.querySelectorAll('.sinp')[1].type,
