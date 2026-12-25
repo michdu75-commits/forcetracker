@@ -18441,3 +18441,18 @@ Aucun rejeu inutile. Respect de D-190. ». **Vérifiée sur iPhone : NON** — r
 - **R17 (code applicatif, tout le candidat)** : 11 fichiers applicatifs, +938 −238 lignes ; protection des comptes : 1 clé de stockage ajoutée (`ft4_restau_compte`), 0 ancien chemin supprimé.
 - **Qualification** : contrôles ciblés sur `be81359a` ; D-031 complète sur le candidat final NON faite (GO de Michel attendu), identités des témoins à recalibrer.
 - **Après v1279** : protection complète des comptes, §204 à §207.
+
+↪️ **Complément du 25/12/2026 à l'entrée `ft-v1279` — PUBLIÉE EN PRODUCTION** (rien d'effacé au-dessus ; les « non publiée » plus haut décrivent leur date).
+
+- **GO officiel de Michel** (25/12, vers 13:00 UTC, D-213) : publication immédiate de `f10e319b` ; dérogation exceptionnelle à la règle d'or n°6 ; choix A sur le contrôle à l'heure réelle (D-212) ; réserves documentées acceptées ; périmètre gelé ; GitHub Pages seulement ; une seule relance autorisée ; second push documentaire autorisé.
+- **Identité** : `f10e319b`, arbre `ace55f30785c` ; application = `be81359a` plus témoins de qualification.
+- **Confidentialité (D-192)** : diff `316c02bc..f10e319b` (9 995 lignes ajoutées, 68 commits) : 0 secret, 0 identifiant Drive, 0 adresse de déploiement ; les 6 adresses nouvelles sont sur des domaines d'exemple ou de test ; 136/136 identités de commit `noreply`. Contrôle éprouvé sur un dépôt jetable piégé.
+- **Sauvegarde** : `backup-prod-ft-v1278-avant-publication-ft-v1279-2026-12-25` = `316c02bc97fafde88c159a831c7306651fd6abdf` (13:06:54 UTC).
+- **Push** : `316c02bc..f10e319b` sur `master`, avance rapide, sans `--force` (13:07:02 à 13:07:12 UTC).
+- **Déploiements** : GitHub Pages n°1413 ✅ sans relance ; aucun run Apps Script ni Worker ; construction Cloudflare Pages automatique (préexistante, connue depuis `ft-v847`) ✅.
+- **Fichiers servis** : 1500 fichiers suivis ; 1496 identiques au commit (empreintes git) ; 4 non servis, tous cachés ; `sw.js` et `app.js` = `ft-v1279`.
+- **Fonctionnement** (navigateur neuf, sans compte, serveurs bloqués par un relais local, rien d'écrit nulle part) : version `ft-v1279`, service worker actif, cache du code complet (32 sur 32 ; les images se remplissent en arrière-plan, mécanisme inchangé), ouverture depuis le cache réseau coupé, 6 écrans affichés, tuile Cardio présente, aucune erreur JavaScript. 11 contrôles sur 12 verts ; le 12ᵉ exigeait « aucune séance avant le démarrage » alors que l'écran Séance crée un brouillon vide dès qu'on l'ouvre (identique en `ft-v1278`) : condition fausse du script, non rejouée.
+- **iPhone (Michel)** : `ft-v1279` affichée en production le 25/12 à 14 h 13 (Paris).
+- **Réserves** : mise à jour depuis `ft-v1278` non rejouée à part sur un téléphone (couverte par les témoins de mise à jour de la D-031, en Chromium) ; en production, seule la version affichée est confirmée sur iPhone ; deux rouges annexes hérités (`dates`, `discussions`, identiques en production) ; A3 (D-211) ; §204 à §207 ; §209 (QA-R4-HORLOGE-01) ; §210 (UX-ADMIN-01/02).
+- **Retour arrière (non exécuté)** : remettre les fichiers de `316c02bc` (branche de sauvegarde) sous une NOUVELLE clé de cache ; seulement sur décision de Michel. Aucune étiquette stable posée (l'envoi d'étiquettes a été refusé, HTTP 403, les fois précédentes).
+- **Après publication** : pause des nouvelles versions (D-214), aucun `ft-v1280` sans nouveau GO.

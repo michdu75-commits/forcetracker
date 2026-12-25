@@ -7615,3 +7615,29 @@ N°2 l'a essayée sur copie : elle perd une charge corrigée dans l'autre fenêt
 **Famille** : `D-209` / §202 — une série non cochée n'est pas une série faite.
 
 **Correction proposée, NON appliquée** : ne recopier qu'une série faite (`done!==false` : les anciennes séances sans cette marque comptent), sinon ne reprendre aucune charge. **Décision de Michel (24/12)** : reporté après la v1279.
+
+
+## §208 — `ft-v1279` PUBLIÉE : états de §142, §194, §197 à §203, D-209 et D-210 *(25/12/2026)*
+
+Les mentions « non publié » plus haut décrivent leur date ; rien n'y est effacé.
+
+| État | Valeur |
+|---|---|
+| Corrigé sur branche | OUI (`be81359a`, plus témoins de qualification) |
+| Intégré | OUI — `f10e319b` sur `master` |
+| Publié | OUI — `ft-v1279`, 25/12/2026 13:07 UTC, GitHub Pages n°1413, fichiers servis = commit |
+| Vérifié iPhone | Clone TEST : recettes des 22, 23 et 25/12 (25/12, clone `f10e319b` : protections de compte et séries non cochées CONFORMES). Production : version `ft-v1279` affichée le 25/12 à 14 h 13 (Michel) ; aucun autre scénario rejoué en production |
+
+Restent ouverts : A3 (D-211), §204 à §207, la protection complète des comptes.
+
+## §209 — QA-R4-HORLOGE-01 : LE CONTRÔLE À L'HEURE RÉELLE LIT DEUX TÉMOINS DU GARDE D'HORLOGE COMME « MANQUANTS » *(25/12/2026 ; constaté, NON corrigé)*
+
+- **Ce qu'on voit** : passe à l'heure réelle (`FT_HORLOGE=reel`) sur `f10e319b` : 10 877 ✅ · 0 ❌, mais NON VALIDE sur la condition ⑨ (identités) : 2 manquants (`22d9704fe2c2`, `ed3b6c067521`), 2 en plus.
+- **Cause** : les témoins `D031S-VIII ②` et `⑧` changent de libellé selon le mode (heure réelle / heure virtuelle) ; le manifeste des identités attendues est calibré en mode virtuel.
+- **À faire après publication** : rendre ces deux libellés stables entre les deux modes (ou calibrer les deux), **sans affaiblir la condition ⑨** ; rouge avant, vert après, puis mutation.
+- **Décision** : accepté pour `ft-v1279` seulement (D-212). La règle R4 (au moins une passe par semaine à l'heure réelle quand on publie) rencontrera ce défaut tant qu'il n'est pas corrigé.
+
+## §210 — DEUX OBSERVATIONS DE LA RECETTE IPHONE EN MODE ADMINISTRATEUR (UX-ADMIN-01 et 02) *(25/12/2026 ; hors v1279, NON corrigées)*
+
+- **UX-ADMIN-01** — « Surveillance » s'ouvre toute seule en mode administrateur : le bloc est déclaré ouvert (`<details class="adm-grp" open>`, `index.html`), choix posé en `ft-v955` ; identique en `ft-v1278`. Comportement voulu à l'époque : à re-décider seulement si Michel le veut.
+- **UX-ADMIN-02** — la carte « Premium » affiche « Email app vide » alors que l'adresse vient d'être saisie dans le profil : le texte n'est calculé qu'à l'ouverture de l'onglet « Connexion » (`_showAdminPremiumStatic`, `setup.js`) ; identique en `ft-v1278`. Admin seulement, aucune donnée touchée.
