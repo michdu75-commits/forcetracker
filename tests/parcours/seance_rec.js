@@ -424,6 +424,10 @@ module.exports.ecran = async function (t, b, PORT) {
     e = await ex(0); const r = await refsDe(0);
     t('N2REC-I03 ⭐⭐ au passage de la 1ʳᵉ série en échauffement (aucune saisie), les charges AUTOMATIQUES suivent les références — la série ajoutée comprise (14 · 18 · 24) ; sans référence d\'échauffement, la 1ʳᵉ est VIDÉE (choix A), jamais inventée', e.kg === ',14,18,24' && r === ',14,18,24', js({ e, r }));
 
+    /* Contre-lecture N°3 (25/12) : D-205 avait ôté du point de départ l'échauffement d'en tête ; « + série » AVEC un échauffement (référence par RÔLE, pas par position) n'était plus gardé par aucun banc. */
+    await raz([], HIST4()); await ajout(N_INC); await cycle(0, 0); await plus(0); e = await ex(0);
+    t('N2REC-I08 ⭐⭐ échauffement présent puis « + série » : la série ajoutée prend la 3ᵉ référence de travail (24), jamais la 4ᵉ (28)', e.types === 'É,N,N,N' && e.kg === ',14,18,24', js(e));
+
     await preparer(); await pg.evaluate(() => { upSet(0, 3, 'kg', '20'); }); await cycle(0, 0);
     e = await ex(0);
     t('N2REC-I04 ⭐⭐ ⛔ une charge TAPÉE À LA MAIN sur la série ajoutée (20) n\'est JAMAIS réécrite ; les charges automatiques voisines suivent (14 · 18)', e.kg === ',14,18,20', js(e));

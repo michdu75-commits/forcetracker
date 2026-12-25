@@ -101,12 +101,13 @@ module.exports.ecran = async function (t, b, PORT) {
   }
   /* ═════════ AC-03 / AC-04 / AC-06 — T-JETON : téléphone de A (jeton A), on passe à B (sans code) par Profil → Restaurer ═════════
      🔒 PROT-A (24/12/2026) : un téléphone REMPLI refuse désormais un autre compte (B-PC) ; le passage à B n'est plus possible que
-     depuis un téléphone de A VIDE (compte sans séance) — c'est là que le jeton de A doit rester à l'écart. */
+     depuis un téléphone de A VIDE (séances pas encore chargées) — c'est là que le jeton de A doit rester à l'écart. Côté serveur, le compte A
+     garde ses 5 séances (contre-lecture N°3, 25/12) : sans elles, un effacement du compte A passerait inaperçu (0 → 0). */
   {
     let tokA = '';
     /* A SANS code perso : son jeton vient de la vérification de l'email (`verifyConfirmCode`, 2ᵉ preuve S1). C'est le cas
        DANGEREUX — avec un code, le serveur refuserait l'écriture au code (« 555555 » n'est pas celui de A) et masquerait le défaut. */
-    const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 0, base: 100 }, [B]: { nom: 'Bob', n: 8, base: 500 } },
+    const X = await ouvrir({ comptes: { [A]: { nom: 'Alice', n: 5, base: 100 }, [B]: { nom: 'Bob', n: 8, base: 500 } },
       stock: srv => { tokA = srv.ctx._jetonPoser_(A, 'tel'); return { ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_devtoken: tokA,
         ft4_guide_shown: '1', ft4_wn_seen: '999' }; } });
     const t0 = X.st.envois.length, w0 = X.st.worker.length;
@@ -118,8 +119,8 @@ module.exports.ecran = async function (t, b, PORT) {
     const e = await X.pg.evaluate(() => ({ email: S.email, jeton: localStorage.getItem('ft4_devtoken') || '', compte: localStorage.getItem('ft4_devtoken_compte') || '', nbSess: (S.sessions || []).length }));
     t('AC-03 ⛔⛔ T-JETON : après le passage à B, AUCUNE requête (Apps Script ou Worker) ne part avec le jeton de A',
       apres.length > 0 && apres.every(v => v.token !== tokA) && wApres.every(w => w.token !== tokA), js({ apres: apres.map(v => v.email + ':' + (v.token === tokA ? 'tokA' : (v.token ? 'autre' : '-'))), w: wApres.map(w => w.action + ':' + w.compte) }));
-    t('AC-04 ⛔⛔ vrai Code.js : A INCHANGÉ (Alice, aucune séance reçue) ; B reçoit SES données (Bob, ses 8 séances au moins)',
-      X.srv.db[A].profile.name === 'Alice' && X.srv.db[A].sessions.length === 0 && X.srv.db[B].profile.name === 'Bob' && X.srv.db[B].sessions.length >= 8
+    t('AC-04 ⛔⛔ vrai Code.js : A INCHANGÉ (Alice, 5 séances) ; B reçoit SES données (Bob, ses 8 séances au moins)',
+      X.srv.db[A].profile.name === 'Alice' && X.srv.db[A].sessions.length === 5 && X.srv.db[B].profile.name === 'Bob' && X.srv.db[B].sessions.length >= 8
       && X.srv.db[B].sessions.some(s => s.id === 500), js({ A: { n: X.srv.db[A].profile.name, s: X.srv.db[A].sessions.map(s => s.id) }, B: { n: X.srv.db[B].profile.name, s: X.srv.db[B].sessions.length } }));
     const idB = e.jeton ? X.srv.ctx._jetonIdentite_(e.jeton) : { ok: false };
     const coach = wApres.filter(w => w.action === 'coach').pop() || {};
