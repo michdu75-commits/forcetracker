@@ -682,6 +682,18 @@ module.exports.ecran = async function (t, b, PORT) {
     await X.cx.close();
   }
   {
+    /* Trou trouvé par N°3 : l'accord, le code demandé, puis l'app refermée SANS le code. La récupération reste « en attente » sur le compte du
+       jeton ; l'accord, lui, a disparu avec la fenêtre → la question doit revenir. */
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB({ ft4_authcode: '' }) });
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(700);
+    await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(1800);
+    const m = await lu(X);
+    await X.pg.reload(); await X.pg.waitForTimeout(2800);
+    const d = await lu(X), r = await tenter(X, restaurerProfil, A);
+    t('PC-28b ⛔⛔ A3 : le code demandé puis l\'app refermée : la question revient, 0 requête, rien d\'écrit', m.code && questionNette(r, 'restore-status'), js({ avant: { disque: d.disque, att: d.att }, r: det(r) }));
+    await X.cx.close();
+  }
+  {
     const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
     const a = await tenter(X, m => { const i = document.getElementById('email-inp'); i.value = m; _validerEmailAdmin(i); }, A);
     t('PC-29 ⛔⛔ A3, champ « Email Admin » : l\'adresse du jeton n\'est pas reprise en silence, 0 requête, rien d\'écrit', questionNette(a, 'toast') && a.apres.email === B, det(a));
@@ -701,17 +713,20 @@ module.exports.ecran = async function (t, b, PORT) {
     const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
     const r = await X.pg.evaluate(([a, acap, bb]) => {
       const o = {}, pose = (jeton, adresse, fenetre, att) => { jeton ? (localStorage.setItem('ft4_devtoken', 'x'), localStorage.setItem('ft4_devtoken_compte', jeton)) : (localStorage.removeItem('ft4_devtoken'), localStorage.removeItem('ft4_devtoken_compte'));
-        adresse ? localStorage.setItem('ft4_email', adresse) : localStorage.removeItem('ft4_email'); S.email = fenetre; att ? localStorage.setItem('ft4_restau_attendue', '1') : localStorage.removeItem('ft4_restau_attendue'); return _refusAutreCompte(a); };
+        adresse ? localStorage.setItem('ft4_email', adresse) : localStorage.removeItem('ft4_email'); S.email = fenetre; att ? localStorage.setItem('ft4_restau_attendue', '1') : localStorage.removeItem('ft4_restau_attendue');
+        att && att !== '?' ? localStorage.setItem('ft4_restau_compte', att) : localStorage.removeItem('ft4_restau_compte'); return _refusAutreCompte(a); };
       o.contraires = pose(a, bb, bb); o.disqueSeul = pose(a, bb, a); o.fenetreSeule = pose(a, a, bb);
-      o.concordants = pose(a, a, a); o.majuscules = pose(a, acap, ' ' + acap + ' '); o.sansAdresse = pose(a, '', ''); o.sansJeton = pose('', a, a); o.enAttente = pose(a, bb, bb, true);
+      o.concordants = pose(a, a, a); o.majuscules = pose(a, acap, ' ' + acap + ' '); o.sansAdresse = pose(a, '', ''); o.sansJeton = pose('', a, a); localStorage.setItem('ft4_devtoken', 'x'); o.jetonSansCompte = _refusAutreCompte(a); o.enAttente = pose(a, bb, bb, bb); o.attenteJeton = pose(a, bb, bb, a); o.attenteInconnue = pose(a, bb, bb, '?');
       const g = S.sessions; S.sessions = []; localStorage.setItem('ft4_sessions', '[]'); const autres = ['ft4_prs', 'ft4_foodlog', 'ft4_wlog']; autres.forEach(k => localStorage.removeItem(k)); S.prs = {}; S.bw = 0; localStorage.removeItem('ft4_bw');
       o.rempli = _telephoneRempli(); o.vide = pose(a, bb, bb); S.sessions = g; localStorage.setItem('ft4_sessions', JSON.stringify(g));
       pose(a, bb, bb); _setFtToken('jeton-de-bob'); o.bobProuve = _refusAutreCompte(bb); o.aliceEnsuite = _refusAutreCompte(a);
       return o;
     }, [A, Acap, B]);
     t('PC-30 A3 : la question se pose si le téléphone OU la fenêtre porte une autre adresse que celle du jeton', [r.contraires, r.disqueSeul, r.fenetreSeule].every(v => DEUX.test(v)), js(r));
-    t('PC-30b ⛔ aucune question dans les parcours normaux : concordants, majuscules, sans adresse, sans jeton, adresse seulement en attente, téléphone vide',
-      ['concordants', 'majuscules', 'sansAdresse', 'sansJeton', 'enAttente', 'vide'].every(k => r[k] === '') && r.rempli === false, js(r));
+    t('PC-30d ⛔ A3 : une récupération en attente ne fait taire la question que si elle vise l\'AUTRE adresse (pas le compte du jeton, ni un compte inconnu)',
+      DEUX.test(r.attenteJeton) && DEUX.test(r.attenteInconnue) && r.enAttente === '', js(r));
+    t('PC-30b ⛔ aucune question dans les parcours normaux : concordants, majuscules, sans adresse, sans jeton, jeton sans compte connu, adresse seulement en attente, téléphone vide',
+      ['concordants', 'majuscules', 'sansAdresse', 'sansJeton', 'jetonSansCompte', 'enAttente', 'vide'].every(k => r[k] === '') && r.rempli === false, js(r));
     t('PC-30c l\'autre sortie existe : Bob prouve son adresse (jeton) → son compte est permis, celui d\'Alice refusé', r.bobProuve === '' && REFUS_B.test(r.aliceEnsuite), js(r));
     await X.cx.close();
   }

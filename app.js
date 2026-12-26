@@ -11535,13 +11535,15 @@ function _messageCompteEnPlace(){
    séances faites ensuite sous l'adresse de Bob partaient chez elle (mesuré : 8 séances → 11 dans son compte).
    ⛔ UN REFUS SEC SERAIT PIRE (D-211) : si c'est l'adresse qui est fausse (faute de frappe), il enfermerait la personne hors de son
    vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, rien ne part et rien n'est écrit.
-   Une adresse seulement « en attente » n'est pas prouvée et n'a rien envoyé : pas de question. L'autre compte reste refusé comme avant ;
+   Si la récupération « en attente » vise cette AUTRE adresse, elle n'est pas prouvée et n'a rien envoyé : pas de question. En attente sur le
+   compte du jeton, ou sur un compte inconnu, la question reste (trou trouvé par N°3 : code demandé, app refermée). L'autre compte reste refusé ;
    sa sortie est « Protéger mon compte » (son jeton remplace l'ancien). L'accord vit en mémoire, pour CETTE paire de comptes. */
 function _autreAdresse(){   // '' = rien à trancher
   try{
-    if(!localStorage.getItem('ft4_devtoken')||(typeof _restauAttendue==='function'&&_restauAttendue())) return '';
+    if(!localStorage.getItem('ft4_devtoken')) return '';
     const net=v=>String(v||'').trim().toLowerCase(), jeton=net(localStorage.getItem('ft4_devtoken_compte'));
-    return jeton ? [net(localStorage.getItem('ft4_email')),net(S.email)].find(a=>a&&a!==jeton)||'' : '';   // le téléphone ET cette fenêtre
+    const autre=jeton ? [net(localStorage.getItem('ft4_email')),net(S.email)].find(a=>a&&a!==jeton)||'' : '';   // le téléphone ET cette fenêtre
+    return autre&&_restauCompte()===autre ? '' : autre;
   }catch(e){ return ''; }
 }
 function _reunionATrancher(e){

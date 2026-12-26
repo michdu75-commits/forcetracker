@@ -77,7 +77,9 @@ MUT = [
     ('M61', 'A3 : « Ne rien changer » vaut accord', AP, "  if(oui&&autre){", "  if(autre){", 'PC-27c PC-27d'),
     ('M62', 'A3 : l\'accord n\'est pas retenu (question en boucle)', AP, "window._ftReunionOk!==e+'|'+autre&&", "", 'PC-27e PC-28 PC-29e'),
     ('M63', 'A3 : la question aussi sur un telephone vide', AP, "window._ftReunionOk!==e+'|'+autre&&_telephoneRempli();", "window._ftReunionOk!==e+'|'+autre;", 'PC-30b'),
-    ('M64', 'A3 : la question aussi pour une adresse seulement en attente', AP, "if(!localStorage.getItem('ft4_devtoken')||(typeof _restauAttendue==='function'&&_restauAttendue())) return '';\n    const net", "if(!localStorage.getItem('ft4_devtoken')) return '';\n    const net", 'PC-30b'),
+    ('M64', 'A3 : la question aussi pour une adresse seulement en attente', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return autre;", 'PC-30b'),
+    ('M73', 'A3 : toute recuperation en attente fait taire la question (trou N3)', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return _restauAttendue() ? '' : autre;", 'PC-28b PC-30d'),
+    ('M74', 'A3 : attente sur un compte inconnu : question sautee', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return _restauAttendue()&&_restauCompte()!==jeton ? '' : autre;", 'PC-30d'),
     ('M65', 'A3 : adresse de la fenetre ignoree', AP, "[net(localStorage.getItem('ft4_email')),net(S.email)].find", "[net(localStorage.getItem('ft4_email'))].find", 'PC-30'),
     ('M66', 'A3 : adresse du telephone ignoree (vieille fenetre)', AP, "[net(localStorage.getItem('ft4_email')),net(S.email)].find", "[net(S.email)].find", 'PC-30'),
     ('M67', 'A3 : majuscules prises pour un autre compte', AP, "const net=v=>String(v||'').trim().toLowerCase(), jeton", "const net=v=>String(v||''), jeton", 'PC-30b PC-11 PC-11b'),
@@ -85,7 +87,7 @@ MUT = [
     ('M69', 'A3 : sortie absente de « Restaurer »', SE, "      _sortieReservation(st,email); }", "      _sortieReservation(st); }", 'PC-27c PC-27e PC-28'),
     ('M70', 'A3 : sortie absente de « reconnecter »', AP, "st.textContent='🔒 '+refus; _sortieReservation(st,email);}", "st.textContent='🔒 '+refus; _sortieReservation(st);}", 'PC-29e'),
     ('M71', 'A3 : l\'accord de « reconnecter » relance l\'autre fenetre', AP, "relancer=(ou&&ou.id==='reconnect-status')?doReconnect:doRestoreAccount;", "relancer=doRestoreAccount;", 'PC-29e'),
-    ('M72', 'A3 : jeton sans compte connu : question posee a tort', AP, "return jeton ? [net", "return true ? [net", 'PC-30b'),
+    ('M72', 'A3 : jeton sans compte connu : question posee a tort', AP, "const autre=jeton ? [net", "const autre=true ? [net", 'PC-30b'),
 ]
 
 
