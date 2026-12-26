@@ -251,6 +251,9 @@ async function ecranVue(t, b, PORT) {
       toggleExBlock(2); toggleExBlock(0); window.persist = p; const d = JSON.parse(localStorage.getItem('ft4_wkt')); return { runId: d.runId, vue: d.vue || null, nbPersist }; });
     t('B-S2NAV-VUE-7 une autre séance sur le disque (autre onglet) n\'est jamais écrasée, et ouvrir une carte n\'appelle pas `persist()` (aucune synchronisation)', r.runId === 'autre-onglet' && r.vue === null && r.nbPersist === 0, _det(r)); }
   // VUE-7b : la MÊME séance sur le disque — la vue s'y écrit (champ seul), et toujours sans `persist()` (donc sans relancer la synchronisation)
+  /* §204 (26/12) : le pas VUE-7 vient de laisser sur le disque la séance « d'un autre onglet » ; la synchronisation la GARDE désormais (la neuve irait de côté).
+     Le précondition du témoin — le disque porte LA séance de cette fenêtre — s'établit donc explicitement. */
+  await X.pg.evaluate(() => localStorage.removeItem('ft4_wkt'));
   await seance();
   // ⭐ « champ seul » se MESURE sur tout le contenu : `ft4_wkt` avant/après, SANS le champ `vue`, doit être identique octet pour octet (une valeur de série, un nom, un drapeau modifiés par l'écriture de la vue font rougir)
   { const r = await X.pg.evaluate(() => { const sansVue = (txt) => { const o = JSON.parse(txt); delete o.vue; return JSON.stringify(o); };

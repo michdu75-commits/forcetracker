@@ -7655,3 +7655,13 @@ Restent ouverts : A3 (D-211), §204 à §207, la protection complète des compte
 
 - **UX-ADMIN-01** — « Surveillance » s'ouvre toute seule en mode administrateur : le bloc est déclaré ouvert (`<details class="adm-grp" open>`, `index.html`), choix posé en `ft-v955` ; identique en `ft-v1278`. Comportement voulu à l'époque : à re-décider seulement si Michel le veut.
 - **UX-ADMIN-02** — la carte « Premium » affiche « Email app vide » alors que l'adresse vient d'être saisie dans le profil : le texte n'est calculé qu'à l'ouverture de l'onglet « Connexion » (`_showAdminPremiumStatic`, `setup.js`) ; identique en `ft-v1278`. Admin seulement, aucune donnée touchée.
+
+## §211 — UNE ÉCRITURE DE CETTE FENÊTRE PRISE POUR UNE AUTRE FENÊTRE : SÉANCE SUPPRIMÉE REVENUE, SÉANCE NEUVE REMPLACÉE *(candidat, jamais publié ; 26/12/2026)*
+
+- **Famille** : deux sources qui se contredisent — un nouveau mécanisme (§204, synchroniser avec le disque) suppose que **tous** les écrivains le préviennent.
+- **Symptômes** : après que l'app a noté la **vue** ouverte ou le **repos** (écritures directes de `ft4_wkt`), une séance supprimée **revenait** au `persist()` suivant, et une séance **neuve** pouvait être **remplacée par l'ancienne** (mesuré par la session Séance).
+- **Trouvé par** : le banc `cor_recette_1222` joué seul (B-COR22 COR-08h / 08u : 96/0 sur la version publiée, 94/2 sur le candidat). ⚠️ Aucun banc des deux fenêtres ne le voyait.
+- **Correctif** (session Séance, `a42a115f`) : une seule porte d'écriture, `_ftEcrire(cle,str)` (state.js), pour les 6 écritures directes (vue, repos, migration ×2, repli stockage plein, brouillon repris).
+- **Témoins** : F204-19 à 22 (rouges sans le correctif) et mutations de `tools/mut_seance_fenetres.py`.
+- **Au passage** : `s2_nav` B-S2NAV-VUE-7b rouge sur le candidat dès le §204 (47/1 ; 48/0 publié) — le pas précédent laissait sur le disque la séance « d'un autre onglet », que §204 garde **exprès**. Témoin corrigé (le disque est vidé avant le pas), pas le code.
+- **Réflexe** : quand un mécanisme lit « quelqu'un d'autre a écrit », compter **tous** les écrivains, y compris les écritures partielles.
