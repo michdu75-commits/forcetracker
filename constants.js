@@ -545,6 +545,8 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
+  /* 📂 POINT ROUGE sur PROGRÈS (SEANCE-DECOTE-N2, 26/12/2026, règle d'or #11, point 2) — les versions mises de côté se voient et s'échangent. ⛔ Sans `spot` : le bandeau n'existe que s'il y a une version (un ancrage absent = une annonce jamais faite). ⛔ PAS DE POP-UP (R25). */
+  {id:'versions-de-cote', screen:'progress', desc:'Nouveau : quand <b>deux versions différentes</b> ont été enregistrées (deux fenêtres, ou téléphone et sauvegarde), <b>une seule compte</b> — et tu peux voir l\'autre, l\'<b>échanger</b> ou la <b>supprimer</b> en haut de <b>Progrès → Séances</b>.'},
   /* 🔀 POINT ROUGE sur le PROFIL (A3, 26/12/2026, règle d'or #11, point 2) — un téléphone qui a servi à deux comptes : l'app demande avant de les réunir. ⛔ Sans `spot`. ⛔ PAS DE POP-UP (R25) : rien à faire, aucun repère n'a bougé ; la question s'affiche au moment où elle compte. */
   {id:'compte-deux-adresses', screen:'setup', desc:'Nouveau : si ce téléphone a servi à <b>deux comptes</b>, l\'app te le <b>dit avant de les mélanger</b> et te laisse choisir. Sans ta réponse, rien ne part et rien n\'est écrit.'},
   /* 🏃 POINT ROUGE sur SÉANCE (CARDIO A, GO de Michel du 20/12/2026, règle d'or #11, point 2) — une 4ᵉ tuile « Cardio » (séance exclusivement cardio, UN SEUL bouton qui enregistre) et, pendant une séance de musculation,
