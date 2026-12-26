@@ -1539,7 +1539,8 @@ async function blocJ(c) {
     'setup.js::exportHistoPdf', 'setup.js::goSessionsHistory', 'setup.js::openHistoExport',
     'setup.js::openSessDetail', 'setup.js::renderSessions', 'setup.js::nomM',
     'setup.js::saveSessEdits', 'setup.js::setSessCardioKcal', 'setup.js::showChartTooltip',
-    'setup.js::showSessMuscleMap', 'setup.js::_dbfFenetre'
+    'setup.js::showSessMuscleMap', 'setup.js::_dbfFenetre',
+    'setup.js::addSessSet'   /* §207 : relit la séance ÉDITÉE par son identifiant (ses séries marquées) — détail et édition */
     ],
     'parcourent des EXERCICES, des blocs cardio ou des check-ins (une activité n\'en a pas : ni série, ni charge, ni bloc `cardio`, ni check-in à lire)': [
     'dashboard.js::renderDashboard', 'coach.js::ligneEvo', 'log.js::_chargesDejaFaites', 'log.js::_exUsageMap',
