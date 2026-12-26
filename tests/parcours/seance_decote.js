@@ -280,7 +280,10 @@ async function ecran(t, b, PORT) {
     const K = await ouvrir({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_draft: JSON.stringify(WKT()) });
     const vieille = await K.page(), bonne = await K.page(); await geler(vieille);
     await finir(bonne); await attendre(vieille);
-    await bonne.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft4_sessions')); delete l[0].refAvant; delete l[0].recAvant; localStorage.setItem('ft4_sessions', JSON.stringify(l)); });
+    /* Effacées en MÉMOIRE puis écrites : effacées sur le seul disque, un enregistrement tardif de `bonne` les rétablissait (échec 1 fois
+       sur 7 sous charge, vu par N°3 le 26/12). Le second `persist()` force ce cas à chaque passe. */
+    await bonne.evaluate(() => { delete S.sessions[0].refAvant; delete S.sessions[0].recAvant; persist(); });
+    await bonne.evaluate(() => persist());
     await vieille.evaluate(() => { toggleSet(0, 2); }); await finir(vieille);
     const r = await vieille.evaluate(dc => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; return { n: s.exs[0].sets.filter(x => x.done).length, ref: s.refAvant && s.refAvant[dc], rec: s.recAvant && s.recAvant[dc] }; }, DC);
     t('D-39 ⭐⭐ version plus complète qui remplace une séance sans note : le record de la version remplacée n\'est pas noté « d\'avant »', r.n === 3 && r.ref === undefined && !r.rec, det(r));
