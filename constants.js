@@ -545,6 +545,8 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
+  /* 🔀 POINT ROUGE sur le PROFIL (A3, 26/12/2026, règle d'or #11, point 2) — un téléphone qui a servi à deux comptes : l'app demande avant de les réunir. ⛔ Sans `spot`. ⛔ PAS DE POP-UP (R25) : rien à faire, aucun repère n'a bougé ; la question s'affiche au moment où elle compte. */
+  {id:'compte-deux-adresses', screen:'setup', desc:'Nouveau : si ce téléphone a servi à <b>deux comptes</b>, l\'app te le <b>dit avant de les mélanger</b> et te laisse choisir. Sans ta réponse, rien ne part et rien n\'est écrit.'},
   /* 🏃 POINT ROUGE sur SÉANCE (CARDIO A, GO de Michel du 20/12/2026, règle d'or #11, point 2) — une 4ᵉ tuile « Cardio » (séance exclusivement cardio, UN SEUL bouton qui enregistre) et, pendant une séance de musculation,
      « ＋ Cardio avant » / « ＋ Cardio après » COLLÉS EN HAUT de l'écran. ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⚖️ UNE POP-UP COURTE (v82) — elle se mérite : UN REPÈRE A BOUGÉ (la rangée « Cardio · optionnel » du bas de l'écran
      et le bouton « ✓ C'est noté » n'existent plus). La pop-up ANNONCE, l'aide EXPLIQUE (R25). */
