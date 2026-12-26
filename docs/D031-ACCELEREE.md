@@ -141,6 +141,8 @@ Décision de Michel (transmise par Claude Principal le 26/12) : gagner du temps 
 
 La classique rejouée sur le commit du manifeste **disparaît**. ⛔ Conditions : le commit du manifeste ne change **que** `tests/recette/temoins-attendus.json` (sinon, classique) ; tout rouge ou écart → classique (R2) ; hors recalibrage, rien ne change (R1 → R4). Gain mesuré sur la passe de `ft-v1279` : **135 min** (419 → 284).
 
+**G2 (26/12, même décision)** : 11 modules lourds qui tombaient tous dans le processus 0 sont répartis (`repartition-3.json`, découpe vérifiée par `tools/verifier_decoupe.js`). Estimation d'après les bancs joués seuls : une répartie **≈ 50 min au lieu de 75** (processus 0 ≈ 48 · 1 ≈ 48 · 2 ≈ 48). ⚠️ À **mesurer** à la prochaine D-031 (comme la durée par module) ; la répartition a changé, donc **R1** s'applique à cette prochaine passe (répartie + classique sur le même commit).
+
 **Ce qui ne change pas** : `D-031` (sur quel arbre la passe doit avoir tourné ; ce qu'on peut ajouter après elle),
 le sélecteur de recette, les bancs à part, les petits bancs pendant le travail.
 

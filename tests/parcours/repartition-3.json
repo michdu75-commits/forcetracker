@@ -92,5 +92,16 @@
 "./session_integrity.js": 1,
 "./travail_existant.js": 2,
 "./ux_d086.js": 1,
-"./ux_integration.js": 2
+"./ux_integration.js": 2,
+"./protection_comptes.js": 2,
+"./seance_repos.js": 2,
+"./seance_ce_m.js": 2,
+"./cor_recette_1222.js": 2,
+"./e23_lancement.js": 1,
+"./seance_fenetres.js": 1,
+"./nut2_parcours.js": 1,
+"./seance_chiffres.js": 1,
+"./sec_f2f3.js": 1,
+"./seance_ui.js": 1,
+"./e23_plein_ecran.js": 1
 }

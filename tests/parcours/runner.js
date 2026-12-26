@@ -39255,8 +39255,7 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      contrôle négatif : tools/mut_pdf_securite.py) ; branché APRÈS la régénération du clone (le témoin P5 exige que clone/ porte la correction).
      F2 + F3 / SECU-05 + SECU-03 : l'identité vérifiée avant le quota, plafonds affichés tels qu'appliqués, verrou d'essais du code perso, nouveaux codes à
      exactement 6 chiffres — 79 témoins B-F2IDENT-* · B-F3VERROU-* (le vrai Code.js dans un vm) · B-F3CLIENT-* (la vraie app contre un faux serveur)
-     (banc : tools/banc_sec_f2f3.js · contrôle négatif : tools/mut_sec_f2f3.py). Hors répartition (aucune entrée dans repartition-3.json) : joués par le
-     processus 0 (docs/D031-ACCELEREE.md §7), comme S4-GARDE et les modules Nutrition V2. */
+     (banc : tools/banc_sec_f2f3.js · contrôle négatif : tools/mut_sec_f2f3.py). Processus 1 depuis le 26/12 (repartition-3.json, G2). */
   await require('./pdf_securite.js').tout(t, b, PORT);
   require('./sec_f2f3.js').serveurTests(t);
   await require('./sec_f2f3.js').ecran(t, b, PORT);
@@ -39306,7 +39305,7 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      Hors répartition (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-CAUT. */
   await require('./cardio_synchro.js').ecran(t, b, PORT);
   /* 🛠️ CORRECTIFS DE LA RECETTE iPHONE DU 22/12/2026 (Claude N°2, périmètre validé par Michel, relayé par N°1) : COR-01 à COR-07, un commit par correction, sur la base commune dc7b1066. Banc : tools/banc_cor_recette_1222.js · contrôle
-     négatif : tools/mut_cor_recette_1222.py. Hors répartition (aucune entrée dans repartition-3.json) : joués par le processus 0 (docs/D031-ACCELEREE.md §7). Préfixe d'identité, jamais renommé : B-COR22. */
+     négatif : tools/mut_cor_recette_1222.py. Processus 2 depuis le 26/12 (repartition-3.json, G2). Préfixe d'identité, jamais renommé : B-COR22. */
   await require('./cor_recette_1222.js').ecran(t, b, PORT);
   /* 📥 IMPORTS DE PROGRAMME (Claude N°1, 20/12/2026) — création fiable des exercices (B-IMPFIAB, ids IMPF-*) et fenêtre de décision (IMPD-*, spec N°3). Branchés le 23/12 pour la qualification du candidat ft-v1279.
      Bancs : tools/banc_import_fiabilite.js · tools/banc_import_decision.js ; contrôles négatifs : tools/mut_import_fiabilite.py · tools/mut_import_decision.py. Hors répartition : joués par le processus 0. Identités NON calibrées. */
