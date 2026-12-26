@@ -1196,11 +1196,30 @@ function _ftCouvre(grand,petit){
 }
 /* Une séance « vide » (celle que l'écran Séance crée tout seul) vaut « pas de séance » : sinon elle écraserait celle d'à côté. */
 const _ftSeanceVide=w=>!w||!(w.startTs||(w.exs&&w.exs.length)||(w.cardio&&w.cardio.duration)||(w.cardioAvant&&w.cardioAvant.duration));
-/* ⚠️ Aucun écran ne lit encore ces versions rangées (comme `ft4_sessions_conflits`) : elles sont conservées, pas visibles. */
+/* 📂 Les versions mises de côté se voient et s'échangent dans Progrès → Séances (setup.js, `ouvrirDecote`). Elles
+   appartiennent au compte du téléphone : un changement de compte les efface (jamais une adresse seulement en attente). */
+const _FT_DECOTE=['ft4_sessions_conflits','ft4_wkt_conflit','ft4_progs_conflit'];
+function _ftDecoteProprietaire(){
+  try{
+    const e=String((typeof _compteTelephone==='function'?_compteTelephone():S.email)||'').trim().toLowerCase(); if(!e) return;
+    const o=localStorage.getItem('ft4_decote_compte');
+    if(o&&o!==e) _FT_DECOTE.forEach(k=>localStorage.removeItem(k));
+    if(o!==e&&_FT_DECOTE.some(k=>localStorage.getItem(k))) localStorage.setItem('ft4_decote_compte',e);
+    else if(o&&o!==e) localStorage.removeItem('ft4_decote_compte');
+  }catch(e){}
+}
+/* Range des versions perdantes [{quand, version}]. ⛔ On n'annonce que ce qui est réellement écrit (AUD-06), et une liste
+   illisible n'est jamais écrasée (AUD-08). */
 function _ftMettreDeCote(cle,versions){
-  try{ let l=JSON.parse(localStorage.getItem(cle)||'[]'); if(!Array.isArray(l)) l=[l];
-    l.push(Object.assign({quand:Date.now()},versions)); localStorage.setItem(cle,JSON.stringify(l.slice(-10))); }catch(e){}
-  try{ if(typeof toast==='function') toast('Modifié dans deux fenêtres à la fois : une version est gardée, l\'autre est mise de côté','info'); }catch(e){}
+  if(!versions||!versions.length) return true;
+  _ftDecoteProprietaire();
+  try{ const brut=localStorage.getItem(cle), l=brut?JSON.parse(brut):[]; if(!Array.isArray(l)) throw new Error('liste illisible');
+    versions.forEach(v=>{ if(!l.some(x=>x&&_ftStable(x.version)===_ftStable(v))) l.push({quand:Date.now(),version:v}); });
+    localStorage.setItem(cle,JSON.stringify(l.slice(-10)));
+  }catch(e){ try{ toast('Impossible de garder l\'autre version (stockage plein ?)','error'); }catch(_){} return false; }
+  _ftDecoteProprietaire();
+  try{ if(typeof toast==='function') toast('Deux versions différentes : une compte, l\'autre est à retrouver dans Progrès → Séances','info'); }catch(e){}
+  return true;
 }
 function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); }catch(e){} }
 /* ⛔ Toute écriture directe de `ft4_wkt` / `ft4_progs` par CETTE fenêtre passe ici. Sinon la synchro la prend pour celle d'une
@@ -1228,7 +1247,7 @@ function _ftSynchroniser(){
       if(autre){
         const rangee=_seanceDejaSurDisque(m.runId);
         if(!(rangee&&_ftCouvre(rangee,m))&&_ftStable(m)!==_ftStable(b)){
-          if(rangee&&typeof _rangerAPart==='function') _rangerAPart(m); else _ftMettreDeCote('ft4_wkt_conflit',{memoire:m});
+          if(rangee&&typeof _rangerAPart==='function') _rangerAPart(m); else _ftMettreDeCote('ft4_wkt_conflit',[m]);
         }
         r=d;
       } else if(deja){
@@ -1242,29 +1261,29 @@ function _ftSynchroniser(){
         if(m.vue!==undefined) r.vue=m.vue; }
       if(r&&_ftObjet(S.wkt)) { if(r!==S.wkt) _ftAppliquer(S.wkt,r); }
       else S.wkt=r;
-      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',{memoire:m,disque:dW});   // les DEUX versions entières
+      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',[m,d].filter(v=>v&&!_ftSeanceVide(v)&&!_ftMemeSeance(v,S.wkt)));
       _ftDisqueWkt=dW; _ftBaseWkt=dW;   // la base est le DISQUE : un changement d'ici pas encore écrit reste « le nôtre »
       /* La fusion a apporté autre chose que ce que l'écran montre (ex. une série prise entière) : on le redessine. */
       if(_ftStable(S.wkt)!==_ftStable(m)) setTimeout(()=>{ try{ if(window._curScreen==='log'&&typeof renderLog==='function'&&!_ftSaisieEnCours()) renderLog(); }catch(e){} },0);
     }
     const dP=localStorage.getItem('ft4_progs');
     if(dP!==null&&dP!==_ftDisqueProgs){
-      const d=JSON.parse(dP)||[], b=_ftBaseProgs?JSON.parse(_ftBaseProgs):[], m=S.programmes||[], avantP=JSON.stringify(m);
+      const d=JSON.parse(dP)||[], b=_ftBaseProgs?JSON.parse(_ftBaseProgs):[], m=S.programmes||[];
       const cle=p=>String(p&&(p.id!=null?p.id:p.name));
       const par=l=>new Map((l||[]).map(p=>[cle(p),p]));
-      const B=par(b),M=par(m),D=par(d), etat={conflit:false}, sortie=[];
+      const B=par(b),M=par(m),D=par(d), etat={conflit:false}, sortie=[], perdus=[];
       [...new Set([...M.keys(),...D.keys()])].forEach(k=>{
         const pb=B.get(k), pm=M.get(k), pd=D.get(k);
         let r;
         if(_ftStable(pm)===_ftStable(pd)) r=pm;
         else if(_ftStable(pm)===_ftStable(pb)) r=pd;                          // changé seulement à côté (ou supprimé à côté)
         else if(_ftStable(pd)===_ftStable(pb)) r=pm;                          // changé seulement ici
-        else { etat.conflit=true; r=pm||pd; }                                 // modifié des deux côtés, ou supprimé d'un seul : on garde
+        else { etat.conflit=true; r=pm||pd; const perdu=r===pm?pd:pm; if(perdu) perdus.push(perdu); }   // des deux côtés : on garde, l'autre rangée
         if(r) sortie.push(r===pm?pm:r);
       });
       if(!Array.isArray(S.programmes)) S.programmes=[];
       S.programmes.length=0; sortie.forEach(p=>S.programmes.push(p));
-      if(etat.conflit) _ftMettreDeCote('ft4_progs_conflit',{memoire:avantP,disque:dP});
+      if(etat.conflit) _ftMettreDeCote('ft4_progs_conflit',perdus);
       _ftDisqueProgs=dP; _ftBaseProgs=dP;
     }
   }catch(e){ console.warn('[FT deux fenêtres]',e); }
@@ -1718,6 +1737,7 @@ function persist(){
       localStorage.removeItem('ft4_wkt_draft');
     }
     localStorage.setItem('ft4_email',S.email);localStorage.setItem('ft4_ok',S.connected?'1':'0');
+    _ftDecoteProprietaire();   // changement de compte → les versions mises de côté du compte précédent sont effacées
     // Stockage redondant email (cookie + IDB) — silencieux si _saveEmailRedundant pas encore chargé
     if(S.email&&typeof _saveEmailRedundant==='function')_saveEmailRedundant(S.email);
     // Flag "l'utilisateur a eu des données" — survit aux purges partielles

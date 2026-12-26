@@ -2082,6 +2082,7 @@ function deleteSessOrConfirm(){
      identifiant canonique (`_dbfCle`, coach.js), jamais par date : pas de débrief orphelin. */
   const _parties=S.sessions.filter(s=>(s.ts||s.id)===_sessId);
   S.sessions=S.sessions.filter(s=>(s.ts||s.id)!==_sessId);
+  _decoteOublierSeances(_parties);
   if(typeof _dbfOublier==='function') _parties.forEach(s=>_dbfOublier(_dbfCle(s)));
   persist();_cloudSyncSessions();renderSessions();closeSessDetail();
   toast('Séance supprimée','info');
@@ -2229,7 +2230,164 @@ function setSessFilter(code){
   else _sessFiltres=_sessFiltres.indexOf(code)>=0?_sessFiltres.filter(m=>m!==code):_sessFiltres.concat([code]);
   renderSessions();
 }
+/* 📂 LES VERSIONS MISES DE CÔTÉ (26/12, décision de Michel : rien de gardé sans pouvoir être vu ni récupéré). Un seul endroit,
+   Progrès → Séances. « Échanger » met la version de côté à la place de la version COMPTÉE, qui passe de côté : jamais un
+   ajout, donc jamais de double comptage (volume, records, statistiques, Milo lisent `S.sessions`, dont la longueur ne change
+   pas). Clés : `ft4_sessions_conflits` (séances), `ft4_wkt_conflit`, `ft4_progs_conflit` (state.js). */
+function _decoteLire(cle){ try{ const l=JSON.parse(localStorage.getItem(cle)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function _decoteEcrire(cle,l){
+  try{ if(l.length) localStorage.setItem(cle,JSON.stringify(l)); else localStorage.removeItem(cle); return true; }
+  catch(e){ toast('Impossible d\'enregistrer (stockage plein ?)','error'); return false; }
+}
+function _decoteItems(){
+  _ftDecoteProprietaire();
+  return [].concat(
+    _decoteLire('ft4_sessions_conflits').map((v,i)=>({type:'seance',cle:'ft4_sessions_conflits',i,v})),
+    _decoteLire('ft4_wkt_conflit').map((x,i)=>({type:'encours',cle:'ft4_wkt_conflit',i,v:x&&x.version})),
+    _decoteLire('ft4_progs_conflit').map((x,i)=>({type:'programme',cle:'ft4_progs_conflit',i,v:x&&x.version}))
+  ).filter(it=>it.v&&typeof it.v==='object');
+}
+const _decoteProg=p=>String(p&&(p.id!=null?p.id:p.name));
+/* Ce que la version de côté peut remplacer : la séance en cours, une séance enregistrée, un programme — ou rien. */
+function _decoteCible(it){
+  if(it.type==='programme'){ const j=(S.programmes||[]).findIndex(p=>_decoteProg(p)===_decoteProg(it.v)); return {type:'programme',j,actuel:j>=0?S.programmes[j]:null}; }
+  const j=(S.sessions||[]).findIndex(s=>(it.v.runId&&s.runId===it.v.runId)||(it.v.id!=null&&String(s.id)===String(it.v.id)));
+  if(it.type==='encours'){
+    const w=S.wkt, ouverte=!_ftSeanceVide(w);
+    if(ouverte&&(!it.v.runId||w.runId===it.v.runId||j<0)) return {type:'encours',actuel:w};
+    if(j>=0) return {type:'seance',j,actuel:S.sessions[j]};
+    return {type:'reprendre',actuel:null};
+  }
+  return {type:'seance',j,actuel:j>=0?S.sessions[j]:null};
+}
+/* La séance comptée APRÈS l'échange : le contenu mis de côté, l'identité (id, ts) de la comptée ; volume et calories par les
+   mêmes règles que la correction d'une séance passée. */
+function _decoteSeanceDepuis(v,old,depuisEnCours){
+  let c;
+  if(depuisEnCours){
+    c=JSON.parse(JSON.stringify(old)); c.exs=JSON.parse(JSON.stringify(v.exs||[]));
+    c.exs.forEach(e=>(e.sets||[]).forEach(s=>{ if(s.reps===null)s.reps=0; s.done=!!s.done; }));
+    c.date=v.date||old.date; if(v.progLabel!=null) c.progLabel=v.progLabel;
+    ['cardio','cardioAvant'].forEach(k=>{ if(v[k]&&v[k].duration) c[k]=JSON.parse(JSON.stringify(v[k])); else delete c[k]; });
+  } else c=JSON.parse(JSON.stringify(v));
+  c.id=old.id; c.ts=old.ts; if(old.runId) c.runId=old.runId; c.synced=false;
+  if(c.duration==null) c.duration=old.duration; if(c.startHour==null) c.startHour=old.startHour;
+  if(c.uniConv==null&&old.uniConv!=null) c.uniConv=old.uniConv; if(!c.refAvant&&old.refAvant) c.refAvant=old.refAvant;
+  c.exs=c.exs||[]; c.exercises=c.exs.map(e=>({name:e.name,sets:e.sets}));
+  c.volume=Math.round(_workVol(c));
+  const k=_kcalApresEdition(old,c); c.calories=k.calories; c.calData=k.calData;
+  return c;
+}
+function echangerDecote(cle,i){
+  const it=_decoteItems().find(x=>x.cle===cle&&x.i===i); if(!it) return;
+  const c=_decoteCible(it), v=JSON.parse(JSON.stringify(it.v));
+  const liste=_decoteLire(cle), avantListe=liste.slice();
+  const ranger=old=>{ if(cle==='ft4_sessions_conflits'&&old) liste[i]=old; else if(old) liste[i]={quand:Date.now(),version:old}; else liste.splice(i,1); return _decoteEcrire(cle,liste); };
+  const echec=()=>{ _decoteEcrire(cle,avantListe); toast('Échange impossible (stockage plein ?) : rien n\'a changé','error'); _decoteRafraichir(); };
+  if(c.type==='seance'){
+    if(c.j<0) return;
+    const old=c.actuel, neuve=_decoteSeanceDepuis(v,old,it.type==='encours');
+    const autres=_decoteLire('ft4_sessions_conflits');
+    if(cle==='ft4_sessions_conflits'){ if(!ranger(old)) return; }
+    else {
+      try{ if(!Array.isArray(JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]'))) throw 0; }catch(e){ echec(); return; }   // illisible : jamais écrasée
+      if(!_decoteEcrire('ft4_sessions_conflits',autres.concat([old]))) return; if(!ranger(null)) return; }
+    const prsAvant=JSON.parse(JSON.stringify(S.prs||{}));
+    S.sessions[c.j]=neuve;
+    neuve.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(_serieFaitFoiPourPR(s)){ s.rm1=bz(s.kg,s.reps); const cur=S.prs[ex.name]; if(!cur||s.rm1>cur.rm1) S.prs[ex.name]={kg:s.kg,reps:s.reps,rm1:s.rm1,date:neuve.date}; } }));
+    _trierSeances(S.sessions); persist();
+    const surDisque=_decoteLire('ft4_sessions').find(s=>s&&s.id===neuve.id);
+    if(!surDisque||!_ftMemeSeance(surDisque,neuve)){
+      const k=S.sessions.indexOf(neuve); if(k>=0) S.sessions[k]=old; S.prs=prsAvant; if(cle!=='ft4_sessions_conflits') _decoteEcrire('ft4_sessions_conflits',autres); echec(); persist(); return; }
+    _cloudSyncSessions(); toast('Échange fait : la version choisie compte, l\'autre est de côté','success');
+    _decoteRafraichir(); _proposerRecordsRecalcules(_recordsVenantDe(old,neuve));
+  } else if(c.type==='programme'){
+    const old=c.actuel;
+    if(!ranger(old)) return;
+    if(c.j>=0) S.programmes[c.j]=v; else S.programmes.push(v);
+    persist();
+    const ecrit=_decoteLire('ft4_progs').find(p=>_decoteProg(p)===_decoteProg(v));
+    if(!ecrit||_ftStable(ecrit)!==_ftStable(v)){ const k=S.programmes.indexOf(v); if(k>=0){ if(old) S.programmes[k]=old; else S.programmes.splice(k,1); } echec(); persist(); return; }
+    toast(old?'Échange fait : c\'est cette version du programme qui est gardée':'Programme remis','success'); _decoteRafraichir();
+  } else {
+    const old=c.actuel?JSON.parse(JSON.stringify(c.actuel)):null;
+    if(!ranger(old)) return;
+    if(old){ v.vue=old.vue; if(typeof restStartTs!=='undefined'&&restStartTs){ if(old.repos===undefined) delete v.repos; else v.repos=old.repos; } }
+    S.wkt=v; persist();
+    try{ const d=JSON.parse(localStorage.getItem('ft4_wkt')||'null'); if(!d||!_ftMemeSeance(d,v)){ S.wkt=old; persist(); echec(); return; } }catch(e){ echec(); return; }
+    try{ renderLog(); }catch(e){}
+    toast(old?'Échange fait : c\'est cette version qui est en cours':'Séance reprise : termine-la pour qu\'elle compte','success'); _decoteRafraichir();
+  }
+}
+let _decoteASupprimer=null;
+function supprimerDecote(cle,i,btn){
+  const jeton=cle+'#'+i;
+  if(_decoteASupprimer!==jeton){ _decoteASupprimer=jeton; if(btn){ btn.textContent='⚠️ Confirmer ?'; btn.style.color='var(--orange)'; }
+    setTimeout(()=>{ if(_decoteASupprimer===jeton){ _decoteASupprimer=null; if(btn){ btn.textContent='🗑️ Supprimer'; btn.style.color='var(--red)'; } } },3000); return; }
+  _decoteASupprimer=null;
+  const l=_decoteLire(cle); l.splice(i,1); if(_decoteEcrire(cle,l)) toast('Version mise de côté supprimée','info'); _decoteRafraichir();
+}
+/* Une séance supprimée de l'historique emporte ses versions de côté. */
+function _decoteOublierSeances(parties){
+  const vise=v=>v&&parties.some(s=>(v.runId&&s.runId===v.runId)||(v.id!=null&&String(v.id)===String(s.id)));
+  const l=_decoteLire('ft4_sessions_conflits'), r=l.filter(v=>!vise(v)); if(r.length!==l.length) _decoteEcrire('ft4_sessions_conflits',r);
+}
+function _decoteResume(x){
+  if(!x) return '<div style="color:var(--t3)">—</div>';
+  const serie=s=>(s.kg||0)+' × '+(s.reps||0)+(s.done===false?' <span style="color:var(--t3)">(non cochée)</span>':' ✓');
+  const bloc=e=>'<div style="margin-top:3px"><b>'+_escNote(e.name||'?')+'</b> <span>'+(e.sets||[]).map(serie).join(' · ')+'</span>'+(e.note?'<div style="color:var(--t2)">'+_escNote(e.note)+'</div>':'')+'</div>';
+  if(x.days) return x.days.map(d=>'<div style="margin-top:3px"><b>'+_escNote(d.name||'Jour')+'</b> : '+(d.exs||d.exercises||[]).map(e=>_escNote(e.name||'?')).join(', ')+'</div>').join('')||'<div>(vide)</div>';
+  const ex=(x.exs||x.exercises||[]).map(bloc).join('');
+  const card=[['cardioAvant','Cardio avant'],['cardio','Cardio après']].filter(a=>x[a[0]]&&x[a[0]].duration).map(a=>'<div style="margin-top:3px">'+a[1]+' : '+x[a[0]].duration+' min</div>').join('');
+  return (ex+card)||'<div>(vide)</div>';
+}
+function _decoteCarte(it){
+  const c=_decoteCible(it), jour=d=>d?fmtD(d):'';
+  const titre=it.type==='programme'?'Programme « '+_escNote(it.v.name||'')+' »':it.type==='encours'?'Séance en cours du '+jour(it.v.date):'Séance du '+jour(it.v.date);
+  const gauche=c.type==='seance'?'Comptée aujourd\'hui':c.type==='encours'?'En cours':'Actuel';
+  const col=(t,h)=>'<div style="background:var(--bg3);border-radius:12px;padding:10px;margin-top:8px;font-size:13px;line-height:1.45;color:var(--t1)"><div style="font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.04em">'+t+'</div>'+h+'</div>';
+  const btn=(txt,act,style)=>'<button onclick="'+act+'" style="flex:1;padding:11px;border-radius:12px;border:none;font-family:inherit;font-weight:800;font-size:14px;'+style+'">'+txt+'</button>';
+  const dates=c.type==='seance'&&c.actuel&&c.actuel.date!==it.v.date?' · date '+jour(c.actuel.date)+' → '+jour(it.v.date):'';
+  let echange='';
+  if(c.type==='seance') echange=c.j<0?'':btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else if(c.type==='encours') echange=btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else if(c.type==='reprendre') echange=btn('↩ Reprendre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else echange=btn(c.actuel?'⇄ Échanger':'↩ Remettre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  return '<div class="decote-item" style="border-top:1px solid var(--sep);padding:12px 0">'
+    +'<div style="font-weight:800;color:var(--t1)">'+titre+'<span style="font-weight:600;color:var(--t2);font-size:12px">'+dates+'</span></div>'
+    +(c.type==='seance'&&c.j<0?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">La séance comptée a été supprimée : cette version ne peut qu\'être effacée.</div>':'')
+    +(c.actuel?col(gauche,_decoteResume(c.actuel)):'')
+    +col('Mise de côté (non comptée)',_decoteResume(it.v))
+    +'<div style="display:flex;gap:8px;margin-top:10px">'+echange
+    +btn('🗑️ Supprimer','supprimerDecote(\''+it.cle+'\','+it.i+',this)','background:var(--bg3);color:var(--red)')+'</div></div>';
+}
+function ouvrirDecote(){
+  let ov=document.getElementById('ov-decote');
+  if(!ov){ ov=document.createElement('div'); ov.className='overlay'; ov.id='ov-decote'; ov.onclick=e=>{ if(e.target===ov) fermerDecote(); }; document.body.appendChild(ov); }
+  const items=_decoteItems();
+  ov.innerHTML='<div class="modal" style="max-width:420px;max-height:88dvh;overflow-y:auto">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:17px;font-weight:800;color:var(--t1)">📂 Versions mises de côté</div>'
+    +'<button onclick="fermerDecote()" aria-label="Fermer" style="background:var(--bg3);border:none;border-radius:10px;width:36px;height:36px;color:var(--t1);font-size:18px">✕</button></div>'
+    +'<div style="font-size:13px;color:var(--t2);line-height:1.45;margin:8px 0 2px">Deux versions différentes ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde). Une seule compte. « Échanger » met l\'autre à sa place ; rien n\'est additionné.</div>'
+    +(items.length?items.map(_decoteCarte).join(''):'<div class="empty">Plus aucune version mise de côté.</div>')+'</div>';
+  ov.classList.add('open');
+}
+function fermerDecote(){ const ov=document.getElementById('ov-decote'); if(ov) ov.classList.remove('open'); _decoteASupprimer=null; }
+function _decoteRafraichir(){
+  try{ renderSessions(); }catch(e){}
+  const ov=document.getElementById('ov-decote'); if(ov&&ov.classList.contains('open')){ if(_decoteItems().length) ouvrirDecote(); else fermerDecote(); }
+}
+function _decoteBandeau(){
+  const n=_decoteItems().length; let b=document.getElementById('decote-bandeau');
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){ const ref=document.getElementById('sess-filter-acc'); if(!ref) return;
+    b=document.createElement('button'); b.id='decote-bandeau'; b.className='card';
+    b.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:left;padding:12px 16px;border:1px solid var(--gold);color:var(--t1);font-family:inherit;font-size:14px;margin-bottom:10px;cursor:pointer';
+    b.onclick=ouvrirDecote; ref.parentNode.insertBefore(b,ref); }
+  b.innerHTML='📂 <b>'+n+' version'+(n>1?'s':'')+' mise'+(n>1?'s':'')+' de côté</b><div style="font-size:12px;color:var(--t2);margin-top:2px">Non comptée'+(n>1?'s':'')+' — voir, échanger ou supprimer ›</div>';
+}
 function renderSessions(){
+  _decoteBandeau();
   const el=document.getElementById('sess-list');
   const fEl=document.getElementById('sess-filter');
   const fAcc=document.getElementById('sess-filter-acc'), fRes=document.getElementById('sess-filter-resume');
@@ -4267,13 +4425,17 @@ function _applyRestoreData(raw){
     const _r=_fusionnerSeancesRestauration(S.sessions, sessions);
     S.sessions=_r.liste;
     if(_r.conflits.length){
-      let _anc=[]; try{ _anc=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]'); }catch(e){ _anc=[]; }
-      if(!Array.isArray(_anc)) _anc=[];
-      const _vus=new Set(_anc.map(_empreinteSeance));
-      _r.conflits.forEach(c=>{ const e=_empreinteSeance(c); if(!_vus.has(e)){ _vus.add(e); _anc.push(c); } });
-      try{ localStorage.setItem('ft4_sessions_conflits',JSON.stringify(_anc)); }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
+      /* ⛔ Liste illisible jamais écrasée (AUD-08) ; « mise de côté » annoncé seulement si c'est écrit (AUD-06). */
+      let _ecrit=false;
+      try{ _ftDecoteProprietaire();
+        const _anc=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]');
+        if(!Array.isArray(_anc)) throw new Error('liste illisible');
+        const _vus=new Set(_anc.map(_empreinteSeance));
+        _r.conflits.forEach(c=>{ const e=_empreinteSeance(c); if(!_vus.has(e)){ _vus.add(e); _anc.push(c); } });
+        localStorage.setItem('ft4_sessions_conflits',JSON.stringify(_anc)); _ecrit=true; _ftDecoteProprietaire();
+      }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
       const _n=_r.conflits.length;
-      setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée, celle du cloud est mise de côté.','info'); }catch(e){} },3000);
+      setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée'+(_ecrit?', celle du cloud est à retrouver dans Progrès → Séances.':' ; celle du cloud n\'a pas pu être gardée (stockage plein ?).'),'info'); }catch(e){} },3000);
     }
     console.log('[FT restore] sessions : '+S.sessions.length+' ('+_r.ajoutees+' ajoutée(s) depuis le cloud, '+_r.conflits.length+' en deux versions)');
   }catch(e){console.warn('[FT restore] sessions',e);}

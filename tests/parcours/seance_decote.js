@@ -1,0 +1,220 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════
+   📂 SEANCE-DECOTE-N2 — LES VERSIONS MISES DE CÔTÉ SE VOIENT ET S'ÉCHANGENT (décision de Michel, 26/12)
+   Écran conduit, données fictives, réseau coupé. Les versions de côté sont produites par de vraies fenêtres en désaccord.
+   Banc : tools/banc_seance_decote.js · contrôle négatif : tools/mut_seance_decote.py
+   ═══════════════════════════════════════════════════════════════════════════════════════ */
+const T0 = Date.parse('2026-12-26T15:00:00+01:00');
+const SQ = 'Squat à la Barre', DC = 'Développé Couché';
+const BASE = { ft4_bw: '80', ft4_age: '40', ft4_ht: '178', ft4_gender: 'H', ft4_goal: 'force', ft4_ob2: '1', ft4_name: 'Test',
+  ft4_email: 'test@example.invalid', ft4_devtoken: 'f'.repeat(64), ft4_tester_eq_v1: '1', ft4_ok: '1', ft4_stmig1: '1',
+  ft4_exmig2: '1', ft4_pressmig1: '1', ft4_fragmig1: '1', ft4_guide_shown: '1', ft4_wn_seen: '999', ft4_sessions: '[]' };
+const serie = (kg, done) => ({ kg, reps: 5, type: 'N', done: !!done });
+const WKT = () => ({ date: '2026-12-26', startHour: 15, startTs: T0 - 20 * 60000, runId: 'run-decote-1',
+  exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1), serie(102, 0)] }] });
+const PROG = () => ({ id: 'p1', name: 'Force', date: '2026-12-01', days: [{ id: 'd1', name: 'Jour A', exs: [{ name: DC, sets: [] }] }] });
+const det = o => JSON.stringify(o).slice(0, 320);
+
+async function ecran(t, b, PORT) {
+  console.log('\n═══ SEANCE-DECOTE-N2 — versions mises de côté : voir, échanger, supprimer ═══');
+  const ouvrir = async (ls, theme) => {
+    const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris', locale: 'fr-FR', hasTouch: true });
+    await cx.route(u => !/^http:\/\/localhost:/.test(String(u)), rt => rt.abort());
+    const p0 = await cx.newPage(); await p0.goto('http://localhost:' + PORT + '/__vide__');
+    await p0.evaluate(D => { localStorage.clear(); Object.keys(D).forEach(k => localStorage.setItem(k, D[k])); }, Object.assign({}, BASE, theme ? { ft4_theme: theme } : {}, ls || {}));
+    await p0.close();
+    const errs = [];
+    const page = async () => {
+      const pg = await cx.newPage(); pg.on('pageerror', x => errs.push(String(x.message).slice(0, 160)));
+      await pg.clock.setFixedTime(new Date(T0)); await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(1200);
+      await pg.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+        const ob = document.getElementById('onboarding'); if (ob) ob.style.display = 'none'; goScreen('log', document.getElementById('nb-log')); renderLog(); });
+      await pg.waitForTimeout(150); return pg;
+    };
+    return { cx, errs, page };
+  };
+  const attendre = pg => pg.waitForTimeout(350);
+  const geler = pg => pg.evaluate(() => { window._ftActualiser = function () {}; });
+  const finir = pg => pg.evaluate(() => finishWorkout()).then(() => pg.waitForTimeout(600));
+  const historique = async pg => { await pg.evaluate(() => { document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+    goScreen('progress', document.getElementById('nb-progress')); switchProgTab('seances', document.getElementById('ptab-seances')); }); await pg.waitForTimeout(350); };
+  const ouvrirDecoteUI = async pg => { await historique(pg); await pg.click('#decote-bandeau'); await pg.waitForTimeout(300); };
+  const bandeau = pg => pg.evaluate(() => (document.getElementById('decote-bandeau') || {}).innerText || '');
+  const etat = pg => pg.evaluate(() => {
+    const j = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return localStorage.getItem(k); } };
+    const lignes = x => (x.exs || []).map(e => (e.sets || []).map(z => z.kg + (z.done ? '✓' : '✗')).join(' ')).join(' | ');
+    const s = j('ft4_sessions') || [], c = j('ft4_sessions_conflits') || [], w = j('ft4_wkt'), wc = j('ft4_wkt_conflit') || [], p = j('ft4_progs') || [], pc = j('ft4_progs_conflit') || [];
+    return { n: s.length, seances: s.map(lignes), vol: s.map(x => x.volume), ids: s.map(x => x.id), aPart: Array.isArray(c) ? c.map(lignes) : c, wkt: w && w.exs ? lignes(w) : null,
+      wc: Array.isArray(wc) ? wc.map(x => lignes(x.version)) : wc, progs: p.map(x => x.name + ':' + (x.days || []).map(d => d.name).join('+')), pc: pc.map(x => x.version.name + ':' + (x.version.days || []).map(d => d.name).join('+')),
+      prs: (j('ft4_prs') || {}) };
+  });
+  const fab = pg => pg.evaluate(() => { const r = document.getElementById('nb-log').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(','); });
+  /* §206 : la vieille fenêtre (gelée) corrige la charge après la fin, puis termine → version de côté. */
+  const divergence = async (kg, theme) => {
+    const K = await ouvrir({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_draft: JSON.stringify(WKT()) }, theme);
+    const vieille = await K.page(), bonne = await K.page(); await geler(vieille);
+    await finir(bonne); await attendre(vieille);
+    await vieille.evaluate(k => { upSet(0, 1, 'kg', String(k)); }, kg); await finir(vieille);
+    await vieille.close();
+    return { K, pg: bonne };
+  };
+
+  {
+    const { K, pg } = await divergence(187.5);
+    // la version de côté porte SON identifiant (dans la vraie vie, la 2e fin a lieu plus tard) : l'échange ne doit pas le reprendre
+    await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft4_sessions_conflits')); l[0].id = 111; l[0].ts = 111; localStorage.setItem('ft4_sessions_conflits', JSON.stringify(l)); });
+    await pg.reload(); await pg.waitForTimeout(1200);
+    const fab0 = await fab(pg);
+    await historique(pg);
+    const bn = await bandeau(pg), e0 = await etat(pg);
+    t('D-1 la version de côté se voit dans Progrès → Séances (bandeau « 1 version »)', /1 version mise de côté/.test(bn), bn);
+    const ctx0 = await pg.evaluate(() => buildCoachContext());
+    t('D-2 Milo ne reçoit que la version comptée', !String(ctx0).includes('187.5') && !String(ctx0).includes('187,5'), '');
+    await pg.click('#decote-bandeau'); await pg.waitForTimeout(300);
+    const txt = await pg.evaluate(() => (document.getElementById('ov-decote') || {}).innerText || '');
+    t('D-3 l\'écran montre la version comptée et la version de côté', /Comptée aujourd'hui/i.test(txt) && /101 × 5/.test(txt) && /Mise de côté/i.test(txt) && /187\.5 × 5/.test(txt) && /rien n'est additionné/i.test(txt), det(txt));
+    await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500);
+    const e1 = await etat(pg);
+    t('D-4 ⭐ échanger : la version de côté compte, la séance comptée passe de côté, aucune séance ajoutée', e1.n === e0.n && e1.seances[0] === '100✓ 187.5✓ 102✗' && e1.aPart[0] === '100✓ 101✓ 102✗', det([e0.seances, e0.aPart, e1.seances, e1.aPart]));
+    t('D-5 même identité de séance, volume recalculé (une seule fois)', e1.ids[0] === e0.ids[0] && e1.vol[0] === Math.round(100 * 5 + 187.5 * 5), det([e0.ids, e1.ids, e1.vol]));
+    t('D-6 le record suit la version comptée', e1.prs[DC] && e1.prs[DC].kg === 187.5, det(e1.prs));
+    const ctx1 = await pg.evaluate(() => buildCoachContext());
+    t('D-7 après l\'échange, Milo reçoit la nouvelle version comptée', /187[.,]5/.test(String(ctx1)), '');
+    await ouvrirDecoteUI(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500);
+    const prop = await pg.evaluate(() => { const o = document.getElementById('ov-confirm'); return o && o.classList.contains('open') ? o.innerText : ''; });
+    t('D-8 un record qui venait de la version remplacée est PROPOSÉ à la mise à jour, jamais abaissé sans geste', /Record/.test(prop), det(prop));
+    await pg.click('#confirm-ok'); await pg.waitForTimeout(300);
+    const e2 = await etat(pg);
+    t('D-9 deux échanges ramènent exactement la version d\'origine, records compris', det([e2.seances, e2.aPart, e2.vol, e2.prs[DC] && e2.prs[DC].kg]) === det([e0.seances, e0.aPart, e0.vol, e0.prs[DC] && e0.prs[DC].kg]), det([e0, e2]));
+    const fab1 = await fab(pg);
+    t('D-10 le bouton central « + » n\'a pas bougé', fab0 === fab1, fab0 + ' / ' + fab1);
+    await ouvrirDecoteUI(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Supprimer")'); await pg.waitForTimeout(150);
+    const avant = await etat(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Confirmer")'); await pg.waitForTimeout(400);
+    const e3 = await etat(pg), bn3 = await bandeau(pg);
+    t('D-11 supprimer en deux tapes : la version de côté disparaît, la comptée reste', avant.aPart.length === 1 && e3.aPart.length === 0 && e3.seances[0] === e0.seances[0] && bn3 === '' && !K.errs.length, det([avant.aPart, e3, bn3, K.errs]));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await pg.reload(); await pg.waitForTimeout(1200);   // (une suppression juste après l'écriture d'une autre fenêtre peut revenir : F2-B, hors de ce témoin)
+    await historique(pg);
+    await pg.evaluate(() => { const id = S.sessions[0].ts || S.sessions[0].id; openSessDetail(id); deleteSessOrConfirm(); deleteSessOrConfirm(); });
+    await pg.waitForTimeout(400);
+    const e = await etat(pg);
+    t('D-12 supprimer la séance comptée emporte ses versions de côté', e.n === 0 && e.aPart.length === 0, det(e));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await historique(pg);
+    await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft4_sessions_conflits')); l.push(Object.assign({}, l[0], { runId: 'sans-comptee', id: 999 })); localStorage.setItem('ft4_sessions_conflits', JSON.stringify(l)); });
+    await ouvrirDecoteUI(pg);
+    const r = await pg.evaluate(() => [...document.querySelectorAll('#ov-decote .decote-item')].map(x => [/supprimée/.test(x.innerText), /Échanger/.test(x.innerText)]));
+    t('D-13 sans séance comptée : pas d\'échange (on n\'ajoute jamais), seulement supprimer', r.length === 2 && r[0][1] === true && r[1][0] === true && r[1][1] === false, det(r));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await historique(pg);
+    const e0 = await etat(pg);
+    await pg.evaluate(() => { const si = Storage.prototype.setItem; window.__si = si; Storage.prototype.setItem = function (k, v) { if (k === 'ft4_sessions') throw new DOMException('plein', 'QuotaExceededError'); return si.apply(this, arguments); }; window.__msgs = []; window.toast = m => window.__msgs.push(String(m)); });
+    await pg.evaluate(() => echangerDecote('ft4_sessions_conflits', 0)); await pg.waitForTimeout(500);
+    const e1 = await etat(pg), msgs = await pg.evaluate(() => window.__msgs);
+    t('D-14 écriture refusée : rien ne change et on ne l\'annonce pas fait (AUD-06)', det([e1.seances, e1.aPart]) === det([e0.seances, e0.aPart]) && !msgs.some(m => /Échange fait/.test(m)) && msgs.some(m => /rien n'a changé/.test(m)), det([e0, e1, msgs]));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await pg.evaluate(() => { _restauPoser(); S.email = 'autre@example.invalid'; persist(); });
+    const e1 = await etat(pg);
+    t('D-15 une adresse seulement en attente (faute de frappe) n\'efface rien', e1.aPart.length === 1, det(e1.aPart));
+    await pg.evaluate(() => { _restauResolue(); S.email = 'autre@example.invalid'; localStorage.setItem('ft4_devtoken_compte', 'autre@example.invalid'); persist(); });
+    const e2 = await etat(pg);
+    t('D-16 changement de compte : les versions de côté du compte précédent sont effacées', e2.aPart.length === 0, det(e2.aPart));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_draft: JSON.stringify(WKT()) });
+    const vieille = await K.page(), bonne = await K.page(); await geler(vieille);
+    await bonne.evaluate(() => { upSet(0, 2, 'kg', '105'); }); await attendre(vieille);
+    await vieille.evaluate(() => { upSet(0, 2, 'kg', '107'); }); await attendre(vieille);
+    const e0 = await etat(vieille);
+    await ouvrirDecoteUI(vieille);
+    const txt = await vieille.evaluate(() => (document.getElementById('ov-decote') || {}).innerText || '');
+    await vieille.click('#ov-decote .decote-item button:has-text("Échanger")'); await vieille.waitForTimeout(500);
+    const e1 = await etat(vieille);
+    t('D-17 séance en cours en désaccord : on voit et on échange les deux versions', e0.wc.length === 1 && /En cours/i.test(txt) && e1.wkt === e0.wc[0] && e1.wc[0] === e0.wkt && e1.n === 0, det([e0, e1]));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({ ft4_progs: JSON.stringify([PROG()]) });
+    const a = await K.page(), c = await K.page(); await geler(a);
+    await a.evaluate(() => { S.programmes[0].days[0].name = 'Jour lourd'; });
+    await c.evaluate(() => { S.programmes[0].days[0].name = 'Jour léger'; persist(); }); await attendre(a);
+    await a.evaluate(() => persist()); await attendre(a);
+    const e0 = await etat(a);
+    await ouvrirDecoteUI(a);
+    await a.click('#ov-decote .decote-item button:has-text("Échanger")'); await a.waitForTimeout(500);
+    const e1 = await etat(a);
+    t('D-18 programme en désaccord : on voit et on échange les deux versions', e0.pc.length === 1 && e1.progs[0] === e0.pc[0] && e1.pc[0] === e0.progs[0] && e1.progs.length === 1, det([e0.progs, e0.pc, e1.progs, e1.pc]));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_conflit: 'illisible{' });
+    const pg = await K.page(), bonne = await K.page(); await geler(pg);
+    await bonne.evaluate(() => { upSet(0, 2, 'kg', '105'); }); await attendre(pg);
+    await pg.evaluate(() => { upSet(0, 2, 'kg', '107'); }); await attendre(pg);
+    const v = await pg.evaluate(() => localStorage.getItem('ft4_wkt_conflit'));
+    t('D-19 une liste illisible n\'est jamais écrasée (AUD-08)', v === 'illisible{', String(v).slice(0, 80));
+    await K.cx.close();
+  }
+  /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */
+  const comptee = () => ({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
+    exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }], exercises: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] });
+  const rangee = () => { const w = WKT(); w.exs[0].sets[2] = serie(120, 1); return [{ quand: T0, version: w }]; };
+  {
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([comptee()]), ft4_wkt_conflit: JSON.stringify(rangee()) });
+    const pg = await K.page();
+    await ouvrirDecoteUI(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500);
+    const e = await etat(pg);
+    t('D-20 « en cours » face à une séance déjà comptée : échange dans la séance, sans en ajouter', e.n === 1 && e.seances[0] === '100✓ 101✓ 120✓' && e.ids[0] === 1798290000000 && e.vol[0] === 1605 && e.aPart[0] === '100✓ 101✓' && e.wc.length === 0, det(e));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([comptee()]), ft4_wkt_conflit: JSON.stringify(rangee()), ft4_sessions_conflits: 'illisible{' });
+    const pg = await K.page();
+    await historique(pg);
+    await pg.evaluate(() => echangerDecote('ft4_wkt_conflit', 0)); await pg.waitForTimeout(400);
+    const e = await etat(pg), v = await pg.evaluate(() => localStorage.getItem('ft4_sessions_conflits'));
+    t('D-21 cet échange n\'écrase pas une liste illisible et ne change rien', v === 'illisible{' && e.seances[0] === '100✓ 101✓' && e.wc.length === 1, det([v, e]));
+    await K.cx.close();
+  }
+  {
+    const absent = Object.assign(PROG(), { id: 'p2', name: 'Ancien' });
+    const K = await ouvrir({ ft4_wkt_conflit: JSON.stringify(rangee()), ft4_progs_conflit: JSON.stringify([{ quand: T0, version: absent }]) });
+    const pg = await K.page();
+    await pg.evaluate(() => { S.wkt = null; persist(); });
+    await ouvrirDecoteUI(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Reprendre")'); await pg.waitForTimeout(500);
+    await ouvrirDecoteUI(pg);
+    await pg.click('#ov-decote .decote-item button:has-text("Remettre")'); await pg.waitForTimeout(500);
+    const e = await etat(pg);
+    t('D-22 sans rien en face : « Reprendre » la séance et « Remettre » le programme, rien de compté', e.wkt === '100✓ 101✓ 120✓' && e.n === 0 && e.progs.join() === 'Ancien:Jour A' && e.wc.length === 0 && e.pc.length === 0 && !K.errs.length, det([e, K.errs]));
+    await K.cx.close();
+  }
+  {
+    const autre = PROG(); autre.days[0].name = 'Jour B';
+    const K = await ouvrir({ ft4_progs: JSON.stringify([PROG()]), ft4_progs_conflit: JSON.stringify([{ quand: T0, version: autre }]) });
+    const pg = await K.page();
+    await historique(pg);
+    await pg.evaluate(() => { const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'ft4_progs') throw new DOMException('plein', 'QuotaExceededError'); return si.apply(this, arguments); }; window.__msgs = []; window.toast = m => window.__msgs.push(String(m)); });
+    await pg.evaluate(() => echangerDecote('ft4_progs_conflit', 0)); await pg.waitForTimeout(400);
+    const e = await etat(pg), r = await pg.evaluate(() => [window.__msgs, S.programmes[0].days[0].name]);
+    t('D-23 programme, écriture refusée : rien ne change et on ne l\'annonce pas fait', e.progs[0] === 'Force:Jour A' && r[1] === 'Jour A' && e.pc[0] === 'Force:Jour B' && !r[0].some(m => /Échange fait/.test(m)), det([e.progs, e.pc, r]));
+    await K.cx.close();
+  }
+}
+module.exports.ecran = ecran;

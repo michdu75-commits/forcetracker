@@ -845,6 +845,7 @@ const _OVERLAY_CLOSERS={
   'ov-milo-rate':'_miloRaterFermer',
   'ov-imp-inconnus':'impFenFermer',   // fenêtre de décision des exercices non reconnus (import de programme) — R15 : fermer = retour à l'aperçu, rien n'est créé
   'ov-ev-histo':'closeEvalHistorique',             // ft-v1141 (R15 : tout chemin de fermeture)
+  'ov-decote':'fermerDecote',                      // 📂 versions mises de côté (R15 : fermer n'échange ni ne supprime rien)
   'ov-histo-export':'closeHistoExport',            // ft-v1048 (R15 : tout chemin de fermeture)
   'ov-debrief-milo':'fermerDebriefMilo',           // SESSION-INTEGRITY-01 (R15 : tout chemin de fermeture)
   'ov-whatsnew':'closeWhatsNew',                   // marque les nouveautés comme vues
