@@ -303,17 +303,17 @@ function _setFtToken(t){ try{ if(t){ localStorage.setItem(FT_TOKEN_KEY,String(t)
    Un seul point de passage, comme pour le jeton (R2) : synchro, inscription, séances vers le classeur, miroir. Un envoi refusé se lit
    comme « réseau absent » chez tous les appelants : rien n'est confirmé, les séances restent en file, rien n'est effacé ici.
    ⛔ Passent toujours : lire, prouver son compte (codes, jeton), Milo, et la sonde Admin (elle impose son jeton et n'écrit rien). */
-const FT_ENVOIS_COMPTE=['saveProfile','logSession','cloudSave'];
-function _ftEnvoiEnPause(corps){
-  try{
-    if(typeof corps!=='string'||typeof _autreAdresse!=='function'||!_autreAdresse()) return false;
-    const o=JSON.parse(corps);
-    return !!o&&!o.token&&(FT_ENVOIS_COMPTE.indexOf(o.action)>=0||!!o.p_data);   // `p_data` : l'ancienne voie du miroir
-  }catch(e){ return false; }
-}
 (function _ftPoserInjecteurJeton(){
   try{
     if(typeof fetch!=='function'||typeof AI_PROXY_URL==='undefined'||!AI_PROXY_URL) return;
+    const FT_ENVOIS_COMPTE=['saveProfile','logSession','cloudSave'];
+    function _ftEnvoiEnPause(corps){
+      try{
+        if(typeof corps!=='string'||typeof _autreAdresse!=='function'||!_autreAdresse()) return false;
+        const o=JSON.parse(corps);
+        return !!o&&!o.token&&(FT_ENVOIS_COMPTE.indexOf(o.action)>=0||!!o.p_data);   // `p_data` : l'ancienne voie du miroir
+      }catch(e){ return false; }
+    }
     const _origine=fetch;
     self.fetch=function(cible,opts){
       if(opts&&_ftEnvoiEnPause(opts.body)) return Promise.reject(new Error('en pause (deux comptes sur ce téléphone)'));   // A3
