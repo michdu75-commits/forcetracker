@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTION (D-031-SÉCURITÉ-01 — migration vérifiée avant/après : tools/migrer_garde.py)
 /* BANC — SEANCE-FENETRES-N2 (§204, §206, §207). Branché dans la passe complète (tests/parcours/runner.js).
    Contrôle négatif : `python3 tools/mut_seance_fenetres.py`.
    Usage : node tools/banc_seance_fenetres.js   (depuis la racine du dépôt ou d'un clone) */

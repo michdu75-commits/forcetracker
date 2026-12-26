@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require('../tests/_garde_reseau.js');   // ⛔ GARDE RÉSEAU EN 1ʳᵉ INSTRUCTION (D-031-SÉCURITÉ-01 — migration vérifiée avant/après : tools/migrer_garde.py)
 /* BANC — SEANCE-DECOTE-N2 (versions mises de côté). Non branché dans la passe complète (à l'intégration).
    Contrôle négatif : `python3 tools/mut_seance_decote.py`. Usage : node tools/banc_seance_decote.js */
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
