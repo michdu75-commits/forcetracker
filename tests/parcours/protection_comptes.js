@@ -639,6 +639,83 @@ module.exports.ecran = async function (t, b, PORT) {
     await X.cx.close();
   }
 
+  /* ═══════════ PC-27 à PC-30 — A3 : LE JETON ET L'ADRESSE DU TÉLÉPHONE DÉSIGNENT DEUX COMPTES (26/12/2026) ═══════════
+     État laissé par un changement de compte d'avant la v1279 : jeton d'Alice, adresse de Bob, séances des deux. Restaurer Alice versait
+     sans un mot les séances de Bob dans son compte. Maintenant : question AVANT tout échange, et rien ne bouge sans la réponse. */
+  const MELEES = JSON.stringify(seances(5, 100).concat(seances(3, 900)));   // 5 d'Alice, 3 faites ensuite sous l'adresse de Bob
+  const telAB = (extra) => telA(Object.assign({ ft4_email: B, ft4_sessions: MELEES }, extra || {}));
+  const DEUX = /deux comptes/, REFUS_B = /contient déjà les données de b…@…/;
+  const questionNette = (r, porte) => r.envois.filter(v => v.action !== 'authStatus').length === 0 && r.diff.length === 0 && new RegExp(porte + ':[^|]*' + DEUX.source).test(r.msg) && !/alice\.a@|bob\.b@/.test(r.msg);
+  const cliquer = (X, zone, motif) => X.pg.evaluate(([z, m]) => { const l = [...document.querySelectorAll('#' + z + ' [onclick]')].find(x => new RegExp(m).test(x.textContent)); if (l) l.click(); return !!l; }, [zone, motif]);
+  const lu = X => X.pg.evaluate(() => ({ email: String(S.email || '').toLowerCase(), disque: localStorage.getItem('ft4_email') || '', ids: (S.sessions || []).map(s => s.id).sort((x, y) => x - y), att: localStorage.getItem('ft4_restau_attendue') || '',
+    code: !!document.getElementById('restore-code-inp'), msg: (document.getElementById('restore-status') || {}).textContent || '' }));
+  const idsDe = (X, e) => X.srv.db[e].sessions.map(s => s.id);
+  const DESBOB = [900, 901, 902];
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
+    const r = await tenter(X, restaurerProfil, A);
+    t('PC-27 ⛔⛔ A3 : jeton d\'Alice, adresse de Bob : Profil → Restaurer Alice pose la question, 0 requête, rien d\'écrit', questionNette(r, 'restore-status') && r.apres.nb === 8 && r.apres.email === B, det(r));
+    await X.pg.waitForTimeout(5500);   // la synchro différée part après 4 s : avant, c'est elle qui versait les séances de Bob chez Alice
+    t('PC-27b ⛔⛔ A3 : aucune séance faite sous l\'adresse de Bob n\'arrive chez Alice sans réponse', !idsDe(X, A).some(i => DESBOB.includes(i)), js(idsDe(X, A)));
+    const non = await tenter(X, () => { const l = [...document.querySelectorAll('#restore-status [onclick]')].find(x => /Ne rien changer/.test(x.textContent)); window._nrc = !!l; if (l) l.click(); });
+    t('PC-27c « Ne rien changer » : 0 requête, rien d\'écrit, la question s\'efface', await X.pg.evaluate(() => window._nrc === true) && non.envois.length === 0 && non.diff.length === 0 && non.apres.nb === 8 && !DEUX.test((non.msg.match(/restore-status:([^|]*)/) || [])[1] || ''), det(non));
+    const r2 = await tenter(X, restaurerProfil, A);
+    t('PC-27d après « Ne rien changer », la question revient (le refus n\'est pas retenu comme un accord)', questionNette(r2, 'restore-status'), det(r2));
+    const bobAvant = js(idsDe(X, B));   // déjà mêlé au démarrage par la synchro d'avant (limite écrite) : on mesure ce que l'accord y change
+    const oui = await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(7500);
+    const e = await lu(X);
+    t('PC-27e « Tout est à moi » : le vrai compte se restaure (aucune régression), les 8 séances du téléphone et les 8 du compte réunies, aucune perdue',
+      oui && e.email === A && !e.att && [100, 101, 102, 103, 104, 105, 106, 107, 900, 901, 902].every(i => e.ids.includes(i)) && e.ids.length === 11, js({ oui, e }));
+    t('PC-27f après l\'accord, la réunion arrive bien chez Alice et le compte de Bob n\'est pas modifié', DESBOB.every(i => idsDe(X, A).includes(i)) && js(idsDe(X, B)) === bobAvant, js({ a: idsDe(X, A), b: idsDe(X, B).length }));
+    const apres = await X.pg.evaluate(m => { openRestoreAccount(); document.getElementById('restore-email-inp').value = m; return _refusAutreCompte(m); }, A);
+    t('PC-27g une fois réuni, le jeton et l\'adresse concordent : plus aucune question', apres === '', js({ apres }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB({ ft4_authcode: '' }) });   // le code d'Alice n'est plus sur le téléphone
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(700);
+    await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(1800);
+    const m = await lu(X);
+    await X.pg.evaluate(() => { const c = document.getElementById('restore-code-inp'); if (c) { c.value = '111111'; _restoreSubmitCode(); } }); await X.pg.waitForTimeout(2200);
+    const e = await lu(X);
+    t('PC-28 l\'accord puis le code demandé : la question n\'est pas reposée, le compte se restaure', m.code && !DEUX.test(m.msg) && e.email === A && e.ids.length === 11 && !e.att, js({ m: { code: m.code, msg: m.msg.slice(0, 90) }, e }));
+    await X.cx.close();
+  }
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
+    const a = await tenter(X, m => { const i = document.getElementById('email-inp'); i.value = m; _validerEmailAdmin(i); }, A);
+    t('PC-29 ⛔⛔ A3, champ « Email Admin » : l\'adresse du jeton n\'est pas reprise en silence, 0 requête, rien d\'écrit', questionNette(a, 'toast') && a.apres.email === B, det(a));
+    const s = await tenter(X, async m => { window._sil = await _silentCloudRestore(m); }, A);
+    t('PC-29b ⛔⛔ A3, restauration silencieuse : refusée, 0 requête', s.envois.length === 0 && s.diff.length === 0 && await X.pg.evaluate(() => window._sil === false), det(s));
+    const b1 = await tenter(X, restaurerProfil, B);
+    t('PC-29c l\'autre compte reste refusé comme avant (protection de la v1279 inchangée)', refusNet(b1, 'restore-status'), det(b1));
+    const c = await tenter(X, m => { const i = document.getElementById('reconnect-email-inp'); i.value = m; doReconnect(); }, A);
+    t('PC-29d ⛔⛔ A3, fenêtre « reconnecter » : même question, 0 requête, rien d\'écrit', questionNette(c, 'reconnect-status'), det(c));
+    const oui = await cliquer(X, 'reconnect-status', 'Tout est à moi'); await X.pg.waitForTimeout(2600);
+    const e = await lu(X);
+    t('PC-29e … et l\'accord y fait la restauration', oui && e.email === A && e.ids.length === 11, js({ oui, e }));
+    await X.cx.close();
+  }
+  {
+    /* La règle seule : quand la question se pose, et surtout quand elle ne se pose PAS (aucun parcours normal ralenti). */
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
+    const r = await X.pg.evaluate(([a, acap, bb]) => {
+      const o = {}, pose = (jeton, adresse, fenetre, att) => { jeton ? (localStorage.setItem('ft4_devtoken', 'x'), localStorage.setItem('ft4_devtoken_compte', jeton)) : (localStorage.removeItem('ft4_devtoken'), localStorage.removeItem('ft4_devtoken_compte'));
+        adresse ? localStorage.setItem('ft4_email', adresse) : localStorage.removeItem('ft4_email'); S.email = fenetre; att ? localStorage.setItem('ft4_restau_attendue', '1') : localStorage.removeItem('ft4_restau_attendue'); return _refusAutreCompte(a); };
+      o.contraires = pose(a, bb, bb); o.disqueSeul = pose(a, bb, a); o.fenetreSeule = pose(a, a, bb);
+      o.concordants = pose(a, a, a); o.majuscules = pose(a, acap, ' ' + acap + ' '); o.sansAdresse = pose(a, '', ''); o.sansJeton = pose('', a, a); o.enAttente = pose(a, bb, bb, true);
+      const g = S.sessions; S.sessions = []; localStorage.setItem('ft4_sessions', '[]'); const autres = ['ft4_prs', 'ft4_foodlog', 'ft4_wlog']; autres.forEach(k => localStorage.removeItem(k)); S.prs = {}; S.bw = 0; localStorage.removeItem('ft4_bw');
+      o.rempli = _telephoneRempli(); o.vide = pose(a, bb, bb); S.sessions = g; localStorage.setItem('ft4_sessions', JSON.stringify(g));
+      pose(a, bb, bb); _setFtToken('jeton-de-bob'); o.bobProuve = _refusAutreCompte(bb); o.aliceEnsuite = _refusAutreCompte(a);
+      return o;
+    }, [A, Acap, B]);
+    t('PC-30 A3 : la question se pose si le téléphone OU la fenêtre porte une autre adresse que celle du jeton', [r.contraires, r.disqueSeul, r.fenetreSeule].every(v => DEUX.test(v)), js(r));
+    t('PC-30b ⛔ aucune question dans les parcours normaux : concordants, majuscules, sans adresse, sans jeton, adresse seulement en attente, téléphone vide',
+      ['concordants', 'majuscules', 'sansAdresse', 'sansJeton', 'enAttente', 'vide'].every(k => r[k] === '') && r.rempli === false, js(r));
+    t('PC-30c l\'autre sortie existe : Bob prouve son adresse (jeton) → son compte est permis, celui d\'Alice refusé', r.bobProuve === '' && REFUS_B.test(r.aliceEnsuite), js(r));
+    await X.cx.close();
+  }
+
   /* ═══════════ PC-16 — LA RÈGLE « rempli » : les réponses d'inscription ne comptent pas, chaque vraie donnée compte ═══════════ */
   {
     const X = await ouvrir({ comptes: {}, stock: () => ({ ft4_ob2: '1', ft4_name: 'Nina', ft4_guide_shown: '1', ft4_wn_seen: '999' }) });

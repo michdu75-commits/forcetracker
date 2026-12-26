@@ -4370,7 +4370,7 @@ async function doRestoreAccount(){
   const refus=_refusAutreCompte(email);   // PROT-A : refus avant tout échange, rien n'est écrit
   if(refus){
     if(st){ st.style.display='block';st.style.color='var(--orange)';st.textContent='🔒 '+refus;
-      _sortieReservation(st); }   // PROT-A (A2) : sortie pour qui s'est trompé d'adresse
+      _sortieReservation(st,email); }   // PROT-A (A2) : sortie pour qui s'est trompé d'adresse ; A3 : deux comptes à trancher
     toast(refus,'error'); if(btn){btn.disabled=false;btn.textContent='🔄 Restaurer';} return; }
   if(btn){btn.disabled=true;btn.textContent='Restauration en cours…';}
   if(st){st.style.display='block';st.style.color='var(--t2)';st.textContent='⏳ Lecture du cloud…';}

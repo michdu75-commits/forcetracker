@@ -7561,6 +7561,16 @@ Une fenêtre ouverte alors que le téléphone était vide, sur une adresse X ; l
 
 **Publication (24/12, porte D-192)** : un commit intermédiaire (préparation cardio) portait encore un identifiant de fichier Drive privé, retiré ensuite de l'arbre mais pas de l'historique. La publication passe par la branche `claude/publication-ft-v1279`, historique réécrit, **arbre identique octet pour octet** (`be81359a` → `c11e3d1c`, 61 commits, 5 fusions, messages et dates inchangés). Les témoins ajoutés après les mutations sont posés sur cette branche seule. Les empreintes citées dans ce fichier restent celles de la branche de travail, conservée localement et **jamais à pousser**.
 
+### Addendum 4 §203 (26/12) — jeton et adresse en contradiction (A3) : CORRIGÉ SUR BRANCHE LOCALE, non intégré, non publié
+
+**Cause** : le compte d'un téléphone est celui de son jeton. Après un changement de compte d'avant la v1279, le jeton désigne Alice et l'adresse Bob : « Restaurer Alice » était permis sans un mot, et les séances faites ensuite sous l'adresse de Bob partaient chez Alice (mesuré sur la version publiée, comptes fictifs : 8 séances dans son compte, puis 11).
+
+**Correctif** (branche `claude/a3-jeton-adresse-2026-12-26`, base `fa2bbe23` ; Claude N°4) : l'app ne peut pas savoir laquelle des deux adresses est la bonne. Elle le dit et la personne tranche : « Ne rien changer » (rien n'est envoyé ni écrit, la question revient la fois suivante) ou « Tout est à moi : réunir dans a…@… » (la restauration habituelle). L'accord ne vaut que pour cette paire de comptes et disparaît à la fermeture de l'app. Aucun refus sec : c'est la raison pour laquelle A3 avait été écartée de la v1279 (`D-211`). Restauration silencieuse et champ « Email Admin » : refus avec le même message. L'autre compte reste refusé comme avant ; sa sortie est « Protéger mon compte ». Aucune donnée ni clé de stockage ajoutée.
+
+**Preuves** (Chromium, données fictives) : 16 témoins neufs `PC-27` à `PC-30c` ; sur la version publiée 11 rouges ; après, banc entier 77 OK / 0 rouge. Mutations : voir le message du commit.
+
+**Limites** : la question ne porte que sur la restauration. Au démarrage, la synchronisation sous l'adresse affichée continue comme avant ; ce qui était déjà mélangé avant la v1279 le reste (protection complète et coffre individuel). « Réunir » porte aussi sur les repas et les réglages. Ni Safari ni iPhone. Identités D-031 des 16 témoins non calibrées. Textes et règle n°11 à valider avec la version qui portera ce correctif.
+
 ## §204 — DEUX FENÊTRES : UNE SAISIE DANS LA VIEILLE EFFACE LA SÉANCE EN COURS ET LES PROGRAMMES ÉCRITS PAR L'AUTRE *(24/12/2026 ; mesuré, NON corrigé ; présent en production `ft-v1278` ; rapporté à Michel)*
 
 **Mesuré** (Chromium, données fictives, deux pages sur le même stockage, production `316c02bc` et candidat, même résultat) :

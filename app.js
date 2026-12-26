@@ -11530,14 +11530,46 @@ function _messageCompteEnPlace(){
   return c ? 'Ce téléphone contient déjà les données de '+c.charAt(0)+'…@…, elles restent en place.'
     : 'Ce téléphone attend le compte '+_restauCompte().charAt(0)+'…@… (récupération commencée), ses données restent en place.';
 }
+/* 🔀 A3 (26/12/2026) — LE JETON ET L'ADRESSE DU TÉLÉPHONE DÉSIGNENT DEUX COMPTES. État laissé par un changement de compte d'avant la
+   v1279 (jeton d'Alice, adresse de Bob) : le compte du téléphone étant celui du jeton, « Restaurer Alice » passait sans un mot et les
+   séances faites ensuite sous l'adresse de Bob partaient chez elle (mesuré : 8 séances → 11 dans son compte).
+   ⛔ UN REFUS SEC SERAIT PIRE (D-211) : si c'est l'adresse qui est fausse (faute de frappe), il enfermerait la personne hors de son
+   vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, rien ne part et rien n'est écrit.
+   Une adresse seulement « en attente » n'est pas prouvée et n'a rien envoyé : pas de question. L'autre compte reste refusé comme avant ;
+   sa sortie est « Protéger mon compte » (son jeton remplace l'ancien). L'accord vit en mémoire, pour CETTE paire de comptes. */
+function _autreAdresse(){   // '' = rien à trancher
+  try{
+    if(!localStorage.getItem('ft4_devtoken')||(typeof _restauAttendue==='function'&&_restauAttendue())) return '';
+    const net=v=>String(v||'').trim().toLowerCase(), jeton=net(localStorage.getItem('ft4_devtoken_compte'));
+    return jeton ? [net(localStorage.getItem('ft4_email')),net(S.email)].find(a=>a&&a!==jeton)||'' : '';   // le téléphone ET cette fenêtre
+  }catch(e){ return ''; }
+}
+function _reunionATrancher(e){
+  const autre=_autreAdresse();
+  return !!autre&&e===_compteTelephone()&&window._ftReunionOk!==e+'|'+autre&&_telephoneRempli();
+}
+function _reunirComptes(ou,oui){
+  const autre=_autreAdresse(), relancer=(ou&&ou.id==='reconnect-status')?doReconnect:doRestoreAccount;
+  if(ou){ ou.style.display='none'; ou.textContent=''; }
+  if(oui&&autre){ window._ftReunionOk=_compteTelephone()+'|'+autre; relancer(); }
+}
 // '' = ce compte est permis sur ce téléphone.
 function _refusAutreCompte(email){
   const e=String(email||'').trim().toLowerCase(), c=_compteReserve();
+  if(e&&_reunionATrancher(e)) return 'Ce téléphone a servi à deux comptes ('+e.charAt(0)+'…@… et '+_autreAdresse().charAt(0)+'…@…) : leurs données peuvent être mêlées. Rien n\'a changé. Pour choisir : Profil → Restaurer mon compte.';   // A3
   if(!e||!c||e===c||!_telephoneRempli()) return '';
   return _messageCompteEnPlace();
 }
-// La sortie, proposée à côté du refus quand c'est une récupération commencée (pas le compte du téléphone) qui refuse.
-function _sortieReservation(st){
+// La sortie, proposée à côté du refus : deux comptes à trancher (A3), ou une récupération commencée (pas le compte du téléphone).
+function _sortieReservation(st,email){
+  const e=String(email||'').trim().toLowerCase();
+  if(st&&e&&_reunionATrancher(e)){
+    const b='width:100%;margin-top:8px;padding:11px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;', l=e.charAt(0)+'…@…';
+    st.innerHTML='🔀 Ce téléphone a servi à deux comptes : celui que tu demandes ('+l+') et celui de ton profil ('+_autreAdresse().charAt(0)+'…@…). Les séances, repas et réglages présents ici peuvent venir des deux. Continuer les réunirait dans '+l+'.'
+      +'<button onclick="_reunirComptes(this.parentNode,false)" style="'+b+'border:none;background:var(--red);color:#fff;">Ne rien changer</button>'
+      +'<button onclick="_reunirComptes(this.parentNode,true)" style="'+b+'border:1.5px solid var(--sep);background:var(--bg3);color:var(--t2);">Tout est à moi : réunir dans '+l+'</button>';
+    return;
+  }
   if(st&&!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML('beforeend',' <span onclick="_restauAbandonner(this.parentNode)" style="text-decoration:underline;cursor:pointer;">Ce n\'est pas mon compte</span>');
 }
 // « Ce n'est pas mon compte » : on renonce à la récupération commencée. Aucune donnée n'est effacée, seulement l'adresse et l'attente.
@@ -11645,7 +11677,7 @@ window.doReconnect=async function(){
   if(!email||!email.includes('@')){toast('Email invalide','error');return;}
   const btn=document.getElementById('reconnect-btn');const st=document.getElementById('reconnect-status');
   const refus=_refusAutreCompte(email);   // PROT-A
-  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st);} toast(refus,'error'); return; }
+  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st,email);} toast(refus,'error'); return; }
   if(btn){btn.disabled=true;btn.textContent='🔄 Recherche…';}
   if(st){st.style.display='block';st.textContent='Connexion en cours…';}
   const ok=await _silentCloudRestore(email);
