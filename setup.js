@@ -2073,7 +2073,9 @@ function deleteSessOrConfirm(){
   if(!_sdDelConfirm){
     _sdDelConfirm=true;
     const btn=document.getElementById('sd-del-btn');
-    btn.textContent='⚠️ Confirmer ?';btn.style.color='#FF9500';
+    const s=S.sessions.find(x=>(x.ts||x.id)===_sessId);   // ses versions de côté partent avec elle : la confirmation le dit
+    const aCote=s&&_decoteLire('ft4_sessions_conflits').some(v=>v&&((v.runId&&s.runId===v.runId)||(v.id!=null&&String(v.id)===String(s.id))));
+    btn.textContent=aCote?'⚠️ Confirmer ? (versions de côté aussi)':'⚠️ Confirmer ?';btn.style.color='#FF9500';
     _sdDelTimer=setTimeout(()=>{_sdDelConfirm=false;btn.textContent='🗑️ Supprimer';btn.style.color='var(--red)';},3000);
     return;
   }
@@ -2299,6 +2301,7 @@ function echangerDecote(cle,i){
     const surDisque=_decoteLire('ft4_sessions').find(s=>s&&s.id===neuve.id);
     if(!surDisque||!_ftMemeSeance(surDisque,neuve)){
       const k=S.sessions.indexOf(neuve); if(k>=0) S.sessions[k]=old; S.prs=prsAvant; if(cle!=='ft4_sessions_conflits') _decoteEcrire('ft4_sessions_conflits',autres); echec(); persist(); return; }
+    if(typeof _dbfSuivreVersion==='function') _dbfSuivreVersion(_dbfCle(neuve),old,neuve);
     _cloudSyncSessions(); toast('Échange fait : la version choisie compte, l\'autre est de côté','success');
     _decoteRafraichir(); _proposerRecordsRecalcules(_recordsVenantDe(old,neuve));
   } else if(c.type==='programme'){

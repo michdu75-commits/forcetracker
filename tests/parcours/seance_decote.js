@@ -69,6 +69,8 @@ async function ecran(t, b, PORT) {
     t('D-1 la version de côté se voit dans Progrès → Séances (bandeau « 1 version »)', /1 version mise de côté/.test(bn), bn);
     const ctx0 = await pg.evaluate(() => buildCoachContext());
     t('D-2 Milo ne reçoit que la version comptée', !String(ctx0).includes('187.5') && !String(ctx0).includes('187,5'), '');
+    const dbf = () => pg.evaluate(() => { const e = _dbfTexteDe(_dbfCle(S.sessions[0])); return e ? e.texte : null; });
+    await pg.evaluate(() => _dbfEnregistrer(_dbfCle(S.sessions[0]), 'Analyse de la version d origine', 'test'));
     await pg.click('#decote-bandeau'); await pg.waitForTimeout(300);
     const txt = await pg.evaluate(() => (document.getElementById('ov-decote') || {}).innerText || '');
     t('D-3 l\'écran montre la version comptée et la version de côté', /Comptée aujourd'hui/i.test(txt) && /101 × 5/.test(txt) && /Mise de côté/i.test(txt) && /187\.5 × 5/.test(txt) && /rien n'est additionné/i.test(txt), det(txt));
@@ -79,12 +81,18 @@ async function ecran(t, b, PORT) {
     t('D-6 le record suit la version comptée', e1.prs[DC] && e1.prs[DC].kg === 187.5, det(e1.prs));
     const ctx1 = await pg.evaluate(() => buildCoachContext());
     t('D-7 après l\'échange, Milo reçoit la nouvelle version comptée', /187[.,]5/.test(String(ctx1)), '');
+    const courbe = await pg.evaluate(dc => { _progEx = dc; _progRange = 'all'; renderChart(); return (document.getElementById('chart-box') || {}).textContent || ''; }, DC);
+    t('D-24 après l\'échange, la courbe de progression montre la version comptée', /187[.,]5/.test(courbe), det(courbe.slice(0, 200)));
+    const d1 = await dbf();
     await ouvrirDecoteUI(pg);
     await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500);
     const prop = await pg.evaluate(() => { const o = document.getElementById('ov-confirm'); return o && o.classList.contains('open') ? o.innerText : ''; });
     t('D-8 un record qui venait de la version remplacée est PROPOSÉ à la mise à jour, jamais abaissé sans geste', /Record/.test(prop), det(prop));
     await pg.click('#confirm-ok'); await pg.waitForTimeout(300);
     const e2 = await etat(pg);
+    t('D-8b après « Mettre à jour », le record redescend à la version comptée', e2.prs[DC] && e2.prs[DC].kg === 101, det(e2.prs));
+    const d2 = await dbf();
+    t('D-25 le débrief de Milo suit SA version : absent sur l\'autre (« Analyser »), revenu avec la première, jamais effacé', d1 === null && d2 === 'Analyse de la version d origine', det([d1, d2]));
     t('D-9 deux échanges ramènent exactement la version d\'origine, records compris', det([e2.seances, e2.aPart, e2.vol, e2.prs[DC] && e2.prs[DC].kg]) === det([e0.seances, e0.aPart, e0.vol, e0.prs[DC] && e0.prs[DC].kg]), det([e0, e2]));
     const fab1 = await fab(pg);
     t('D-10 le bouton central « + » n\'a pas bougé', fab0 === fab1, fab0 + ' / ' + fab1);
@@ -132,7 +140,12 @@ async function ecran(t, b, PORT) {
     t('D-15 une adresse seulement en attente (faute de frappe) n\'efface rien', e1.aPart.length === 1, det(e1.aPart));
     await pg.evaluate(() => { _restauResolue(); S.email = 'autre@example.invalid'; localStorage.setItem('ft4_devtoken_compte', 'autre@example.invalid'); persist(); });
     const e2 = await etat(pg);
-    t('D-16 changement de compte : les versions de côté du compte précédent sont effacées', e2.aPart.length === 0, det(e2.aPart));
+    const garde = () => pg.evaluate(() => (JSON.parse(localStorage.getItem('ft4_sessions_conflits|test@example.invalid') || '[]')).length);
+    const g2 = await garde();
+    t('D-16 changement de compte : les versions de côté du compte précédent ne sont plus visibles, mais rien n\'est effacé', e2.aPart.length === 0 && g2 === 1, det([e2.aPart, g2]));
+    await pg.evaluate(() => { S.email = 'test@example.invalid'; localStorage.setItem('ft4_devtoken_compte', 'test@example.invalid'); persist(); _decoteItems(); });
+    const e3 = await etat(pg), g3 = await garde();
+    t('D-16b elles reviennent avec leur compte', e3.aPart.length === 1 && g3 === 0, det([e3.aPart, g3]));
     await K.cx.close();
   }
   {
@@ -214,6 +227,40 @@ async function ecran(t, b, PORT) {
     await pg.evaluate(() => echangerDecote('ft4_progs_conflit', 0)); await pg.waitForTimeout(400);
     const e = await etat(pg), r = await pg.evaluate(() => [window.__msgs, S.programmes[0].days[0].name]);
     t('D-23 programme, écriture refusée : rien ne change et on ne l\'annonce pas fait', e.progs[0] === 'Force:Jour A' && r[1] === 'Jour A' && e.pc[0] === 'Force:Jour B' && !r[0].some(m => /Échange fait/.test(m)), det([e.progs, e.pc, r]));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({});
+    const pg = await K.page();
+    const n = await pg.evaluate(() => { for (let i = 0; i < 12; i++) _ftMettreDeCote('ft4_progs_conflit', [{ id: 'p' + i, name: 'P' + i, days: [] }]);
+      for (let i = 0; i < 52; i++) _rangerAPart({ id: 1000 + i, runId: 'r' + i, date: '2026-12-01', exs: [] });
+      return [JSON.parse(localStorage.getItem('ft4_progs_conflit')).length, JSON.parse(localStorage.getItem('ft4_sessions_conflits')).length]; });
+    t('D-26 aucun plafond : au-delà de 10 programmes et de 50 séances, aucune version ne tombe sans un geste', n[0] === 12 && n[1] === 52, det(n));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await pg.reload(); await pg.waitForTimeout(1200);
+    await historique(pg);
+    const r = await pg.evaluate(() => { const cle = _dbfCle(S.sessions[0]); _dbfEnregistrer(cle, 'A', 'test'); echangerDecote('ft4_sessions_conflits', 0);
+      _dbfEnregistrer(cle, 'B', 'test'); const avant = localStorage.getItem('ft4_debriefs');
+      const id = S.sessions[0].ts || S.sessions[0].id; openSessDetail(id); deleteSessOrConfirm(); deleteSessOrConfirm(); return { cle, avant }; });
+    await pg.waitForTimeout(400);
+    const m = await pg.evaluate(() => JSON.parse(localStorage.getItem('ft4_debriefs') || '{}'));
+    const restes = Object.keys(m.seances || {}).concat(Object.keys(m.aPart || {})).filter(k => k === r.cle || k.indexOf(r.cle + '|') === 0);
+    t('D-27 supprimer la séance emporte ses débriefs, y compris ceux des versions de côté', /"A"/.test(r.avant) && /"B"/.test(r.avant) && restes.length === 0, det([r, restes]));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await divergence(110);
+    await pg.reload(); await pg.waitForTimeout(1200);
+    await historique(pg);
+    const lib = () => pg.evaluate(() => { openSessDetail(S.sessions[0].ts || S.sessions[0].id); deleteSessOrConfirm(); const x = document.getElementById('sd-del-btn').textContent; return x; });
+    const avec = await lib();
+    await pg.waitForTimeout(3200);   // la confirmation retombe
+    await pg.evaluate(() => { closeSessDetail(); localStorage.removeItem('ft4_sessions_conflits'); });
+    const sans = await lib();
+    t('D-28 la confirmation de suppression dit que les versions de côté partent aussi (et seulement s\'il y en a)', /versions de côté aussi/.test(avec) && /Confirmer/.test(sans) && !/côté/.test(sans), det([avec, sans]));
     await K.cx.close();
   }
 }

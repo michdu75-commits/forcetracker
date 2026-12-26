@@ -8,7 +8,7 @@ Usage : python3 tools/mut_seance_decote.py [numéro …]
 import os, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ST, SU = 'state.js', 'setup.js'
+ST, SU, LG, CO = 'state.js', 'setup.js', 'log.js', 'coach.js'
 MUT = [
     ('N01 pas de bandeau', SU, "  _decoteBandeau();\n  const el=document.getElementById('sess-list');", "  const el=document.getElementById('sess-list');"),
     ('N02 échanger AJOUTE une séance', SU, "    S.sessions[c.j]=neuve;\n", "    S.sessions.push(neuve);\n"),
@@ -19,7 +19,7 @@ MUT = [
     ('N07 record remplacé jamais proposé', SU, "_decoteRafraichir(); _proposerRecordsRecalcules(_recordsVenantDe(old,neuve));", "_decoteRafraichir();"),
     ('N08 annoncé sans vérifier l\'écriture', SU, "    if(!surDisque||!_ftMemeSeance(surDisque,neuve)){", "    if(false){"),
     ('N09 une adresse en attente efface', ST, "const e=String((typeof _compteTelephone==='function'?_compteTelephone():S.email)||'').trim().toLowerCase(); if(!e) return;", "const e=String(S.email||'').trim().toLowerCase(); if(!e) return;"),
-    ('N10 changement de compte sans purge', ST, "    if(o&&o!==e) _FT_DECOTE.forEach(k=>localStorage.removeItem(k));\n", ""),
+    ('N10 changement de compte sans rangement', ST, "if(o) _ftDecoteDeplacer(k,k+'|'+o); ", ""),
     ('N11 suppression qui garde les versions', SU, "  _decoteOublierSeances(_parties);\n", ""),
     ('N12 échange proposé sans séance comptée', SU, "  if(c.type==='seance') echange=c.j<0?'':btn(", "  if(c.type==='seance') echange=btn("),
     ('N13 séance en cours : rien rangé', ST, "      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',", "      if(false) _ftMettreDeCote('ft4_wkt_conflit',"),
@@ -29,7 +29,14 @@ MUT = [
     ('N17 liste illisible écrasée à l\'échange', SU, "throw 0; }catch(e){ echec(); return; }   // illisible : jamais écrasée", "throw 0; }catch(e){}"),
     ('N18 reprendre retire sans reprendre', SU, "    S.wkt=v; persist();\n", "    persist();\n"),
     ('N19 programme annoncé sans vérifier', SU, "    if(!ecrit||_ftStable(ecrit)!==_ftStable(v)){", "    if(!ecrit){"),
-    ('[negatif] commentaire seul',SU, "  _decoteOublierSeances(_parties);", "  _decoteOublierSeances(_parties);   // témoin"),
+    ('N20 plafond de 10 rétabli', ST, "localStorage.setItem(cle,JSON.stringify(l));   //", "localStorage.setItem(cle,JSON.stringify(l.slice(-10)));   //"),
+    ('N21 plafond de 50 rétabli', LG, "localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l)); _ftDecoteProprietaire();", "localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l.slice(-50))); _ftDecoteProprietaire();"),
+    ('N22 débrief qui ne suit pas la version', SU, "    if(typeof _dbfSuivreVersion==='function') _dbfSuivreVersion(_dbfCle(neuve),old,neuve);\n", ""),
+    ('N23 débrief rangé jamais rendu', CO, "  if(part[b]){ m.seances[k]=part[b]; delete part[b]; }\n", ""),
+    ('N24 suppression qui garde les débriefs rangés', CO, "  part.forEach(c=>delete m.aPart[c]);\n", ""),
+    ('N25 listes du compte jamais rendues', ST, " _ftDecoteDeplacer(k+'|'+e,k); });", " });"),
+    ('N26 confirmation muette sur les versions', SU, "btn.textContent=aCote?'⚠️ Confirmer ? (versions de côté aussi)':'⚠️ Confirmer ?';", "btn.textContent='⚠️ Confirmer ?';"),
+    ('[negatif] commentaire seul',SU,"  _decoteOublierSeances(_parties);", "  _decoteOublierSeances(_parties);   // témoin"),
 ]
 
 

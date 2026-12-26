@@ -1197,13 +1197,22 @@ function _ftCouvre(grand,petit){
 /* Une séance « vide » (celle que l'écran Séance crée tout seul) vaut « pas de séance » : sinon elle écraserait celle d'à côté. */
 const _ftSeanceVide=w=>!w||!(w.startTs||(w.exs&&w.exs.length)||(w.cardio&&w.cardio.duration)||(w.cardioAvant&&w.cardioAvant.duration));
 /* 📂 Les versions mises de côté se voient et s'échangent dans Progrès → Séances (setup.js, `ouvrirDecote`). Elles
-   appartiennent au compte du téléphone : un changement de compte les efface (jamais une adresse seulement en attente). */
+   appartiennent au compte du téléphone. ⛔ Rien ne s'efface sans un geste (décision de Michel, 26/12) : ni plafond, ni
+   changement de compte — les listes d'un autre compte sont RANGÉES à son nom, invisibles, et reviennent avec lui. */
 const _FT_DECOTE=['ft4_sessions_conflits','ft4_wkt_conflit','ft4_progs_conflit'];
+/* Déplace une liste sans place supplémentaire ; si l'écriture échoue, elle reste où elle était. */
+function _ftDecoteDeplacer(de,vers){
+  const s=localStorage.getItem(de); if(s===null) return;
+  const v=localStorage.getItem(vers);
+  const neuf=v===null?s:JSON.stringify(JSON.parse(v).concat(JSON.parse(s)));
+  localStorage.removeItem(de);
+  try{ localStorage.setItem(vers,neuf); }catch(e){ localStorage.setItem(de,s); throw e; }
+}
 function _ftDecoteProprietaire(){
   try{
     const e=String((typeof _compteTelephone==='function'?_compteTelephone():S.email)||'').trim().toLowerCase(); if(!e) return;
     const o=localStorage.getItem('ft4_decote_compte');
-    if(o&&o!==e) _FT_DECOTE.forEach(k=>localStorage.removeItem(k));
+    if(o!==e) _FT_DECOTE.forEach(k=>{ if(o) _ftDecoteDeplacer(k,k+'|'+o); _ftDecoteDeplacer(k+'|'+e,k); });
     if(o!==e&&_FT_DECOTE.some(k=>localStorage.getItem(k))) localStorage.setItem('ft4_decote_compte',e);
     else if(o&&o!==e) localStorage.removeItem('ft4_decote_compte');
   }catch(e){}
@@ -1215,7 +1224,7 @@ function _ftMettreDeCote(cle,versions){
   _ftDecoteProprietaire();
   try{ const brut=localStorage.getItem(cle), l=brut?JSON.parse(brut):[]; if(!Array.isArray(l)) throw new Error('liste illisible');
     versions.forEach(v=>{ if(!l.some(x=>x&&_ftStable(x.version)===_ftStable(v))) l.push({quand:Date.now(),version:v}); });
-    localStorage.setItem(cle,JSON.stringify(l.slice(-10)));
+    localStorage.setItem(cle,JSON.stringify(l));   // sans plafond : rien ne tombe sans un geste
   }catch(e){ try{ toast('Impossible de garder l\'autre version (stockage plein ?)','error'); }catch(_){} return false; }
   _ftDecoteProprietaire();
   try{ if(typeof toast==='function') toast('Deux versions différentes : une compte, l\'autre est à retrouver dans Progrès → Séances','info'); }catch(e){}
@@ -1737,7 +1746,7 @@ function persist(){
       localStorage.removeItem('ft4_wkt_draft');
     }
     localStorage.setItem('ft4_email',S.email);localStorage.setItem('ft4_ok',S.connected?'1':'0');
-    _ftDecoteProprietaire();   // changement de compte → les versions mises de côté du compte précédent sont effacées
+    _ftDecoteProprietaire();   // changement de compte → les versions de côté du compte précédent sont rangées à son nom (rien d'effacé)
     // Stockage redondant email (cookie + IDB) — silencieux si _saveEmailRedundant pas encore chargé
     if(S.email&&typeof _saveEmailRedundant==='function')_saveEmailRedundant(S.email);
     // Flag "l'utilisateur a eu des données" — survit aux purges partielles

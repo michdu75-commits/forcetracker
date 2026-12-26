@@ -5567,7 +5567,7 @@ function _serieFaitFoiPourPR(s){
 function _rangerAPart(sess){
   try{ _ftDecoteProprietaire(); const l=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]')||[];
     if(!l.some(x=>x&&x.runId===sess.runId&&_ftMemeSeance(x,sess))) l.push(sess);
-    localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l.slice(-50))); _ftDecoteProprietaire(); return true;
+    localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l)); _ftDecoteProprietaire(); return true;
   }catch(e){ console.warn('[FT §206]',e); return false; }
 }
 /* 🪟 §204 — fermer LA séance `runId` sans toucher une autre séance commencée entre-temps dans une autre fenêtre : dans ce cas

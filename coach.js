@@ -6243,9 +6243,23 @@ function _dbfOublier(id){
   const k=String(id);
   _dbfVolRetirer(k);
   const m=_dbfMagasin();
-  if(!Object.prototype.hasOwnProperty.call(m.seances, k)) return false;   // aucun débrief : rien à écrire
+  const part=Object.keys(m.aPart||{}).filter(c=>c.indexOf(k+'|')===0);   // les débriefs des versions de côté partent avec la séance
+  if(!part.length && !Object.prototype.hasOwnProperty.call(m.seances, k)) return false;   // aucun débrief : rien à écrire
+  part.forEach(c=>delete m.aPart[c]);
   delete m.seances[k];
   try{ localStorage.setItem(_DBF_TEXTES, JSON.stringify(m)); return true; }catch(e){ return false; }
+}
+/* 🔁 Après « Échanger » (Progrès → Séances), le débrief suit SA version : celui de la version écartée est rangé à part,
+   celui de la version revenue reprend sa place. Rien n'est effacé ; une version sans débrief propose « Analyser ». */
+function _dbfSuivreVersion(id, avant, apres){
+  if(id==null || id==='') return;
+  const k=String(id), cle=s=>{ const t=_ftStable(_ftSeanceNormale(s)); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return k+'|'+(h>>>0)+'.'+t.length; };
+  const a=cle(avant), b=cle(apres); if(a===b) return;
+  const m=_dbfMagasin(), part=m.aPart||{};
+  if(m.seances[k]){ part[a]=m.seances[k]; delete m.seances[k]; }
+  if(part[b]){ m.seances[k]=part[b]; delete part[b]; }
+  m.aPart=part;
+  try{ localStorage.setItem(_DBF_TEXTES, JSON.stringify(m)); }catch(e){}
 }
 /* ⛔ UN SEUL PROPRIÉTAIRE POUR POSER LE DÉBRIEF DANS LE FIL DU COACH (R2). Appelé par l'analyse
    demandée (`_runSeDebrief`, log.js) — le rattrapage au démarrage qui l'appelait aussi est retiré

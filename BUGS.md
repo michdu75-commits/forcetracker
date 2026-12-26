@@ -7680,4 +7680,8 @@ adresses ne concordent pas (données et comptes : Claude N°4 / Michel).
 **Autres limites relevées par la même contre-vérification (non corrigées, connues)** :
 - **Versions mises de côté** : après la suppression d'une séance dans l'historique, sa version « en cours » reste proposée avec « Reprendre » (elle peut revenir).
 - **Deux fenêtres, records (AUD-09)** : inchangé, un record 105 peut retomber à 100, comme en ligne.
-- **Listes plafonnées** (10 versions en cours ou de programmes, 50 séances) : au-delà, la plus ancienne disparaît sans message.
+- **Listes plafonnées** (10 versions en cours ou de programmes, 50 séances) : au-delà, la plus ancienne disparaissait sans message.
+  ✅ **Corrigé le même jour** (décision de Michel : *toute suppression définitive doit être confirmée*) : plus de plafond (quelques Ko par
+  désaccord entre fenêtres ; une écriture refusée est déjà dite et ne détruit rien) ; un changement de compte **range** les listes au nom de
+  leur compte au lieu de les effacer ; le débrief Milo suit sa version après « Échanger » ; la confirmation de suppression d'une séance dit
+  qu'elle emporte aussi ses versions de côté. Témoins D-8b, D-16/16b, D-24 à D-28.
