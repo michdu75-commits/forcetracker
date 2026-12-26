@@ -7665,3 +7665,19 @@ Restent ouverts : A3 (D-211), §204 à §207, la protection complète des compte
 - **Témoins** : F204-19 à 22 (rouges sans le correctif) et mutations de `tools/mut_seance_fenetres.py`.
 - **Au passage** : `s2_nav` B-S2NAV-VUE-7b rouge sur le candidat dès le §204 (47/1 ; 48/0 publié) — le pas précédent laissait sur le disque la séance « d'un autre onglet », que §204 garde **exprès**. Témoin corrigé (le disque est vidé avant le pas), pas le code.
 - **Réflexe** : quand un mécanisme lit « quelqu'un d'autre a écrit », compter **tous** les écrivains, y compris les écritures partielles.
+
+---
+
+## §212 — A3 : LES ANNONCES PROMETTAIENT « SANS RÉPONSE, RIEN NE PART » ; C'EST VRAI DE LA RESTAURATION SEULEMENT *(candidat, jamais publié ; 26/12/2026 ; mesuré par Claude N°3)*
+
+**Mesuré** : jeton du compte A + adresse du compte B sur le téléphone → terminer une séance envoie tout le téléphone au compte B,
+**sans jeton**, et le serveur répond « ok » (compte sans code). Comportement **identique en production** (`ft-v1279`) : ce n'est pas une
+régression, mais les textes du candidat disaient le contraire.
+**Corrigé** : point rouge, aide « ? », aide détaillée et diapo du Guide disent que la question porte sur une **restauration**, et que la
+**sauvegarde habituelle continue vers le compte du profil**. ⛔ **Non fait, décision à prendre** : bloquer l'envoi tant que les deux
+adresses ne concordent pas (données et comptes : Claude N°4 / Michel).
+
+**Autres limites relevées par la même contre-vérification (non corrigées, connues)** :
+- **Versions mises de côté** : après la suppression d'une séance dans l'historique, sa version « en cours » reste proposée avec « Reprendre » (elle peut revenir).
+- **Deux fenêtres, records (AUD-09)** : inchangé, un record 105 peut retomber à 100, comme en ligne.
+- **Listes plafonnées** (10 versions en cours ou de programmes, 50 séances) : au-delà, la plus ancienne disparaît sans message.
