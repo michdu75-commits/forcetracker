@@ -70,9 +70,13 @@ module.exports.source = function (t, ROOT, fs, path) {
   t('K0 ⛔ l\'écriture d\'un débrief n\'efface JAMAIS rien (aucun plafond, aucune éviction, à aucun seuil)',
     enr && !/delete\s|\.splice\(|\.slice\(|\.sort\(/.test(enr), enr.slice(0, 160));
   const oub = corps(co, '_dbfOublier'), del = corps(se, 'deleteSessOrConfirm');
-  t('Z0 UN seul propriétaire de l\'effacement (`_dbfOublier`, déclaré une fois), appelé par la suppression d\'une séance',
+  /* 26/12 : `_dbfSuivreVersion` (« Échanger ») DÉPLACE un débrief sous sa version — rangé d'abord, retiré ensuite. Ce n'est pas un
+     effacement : le seul `delete` qu'il porte doit suivre immédiatement la mise à l'abri, et aucun autre n'existe. */
+  const mouv = corps(co, '_dbfSuivreVersion') || '';
+  t('Z0 UN seul propriétaire de l\'effacement (`_dbfOublier`, déclaré une fois), appelé par la suppression d\'une séance ; « Échanger » déplace sans effacer',
     oub && (tout.match(/function _dbfOublier\(/g) || []).length === 1 && /_dbfOublier\(/.test(del)
-    && (tout.match(/delete\s+[\w.]*seances\[/g) || []).length === 1 && /delete\s+[\w.]*seances\[/.test(oub), del.slice(0, 200));
+    && (tout.match(/delete\s+[\w.]*seances\[/g) || []).length === 2 && /delete\s+[\w.]*seances\[/.test(oub)
+    && /part\[a\]=m\.seances\[k\]; delete m\.seances\[k\];/.test(mouv), del.slice(0, 120) + ' / ' + mouv.slice(0, 160));
 };
 
 /* 📄 LIRE UN PDF COMME UN LECTEUR LE MONTRERA (finition, 04/10). jsPDF n'est pas compressé ici : on relève les
