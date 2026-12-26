@@ -7674,8 +7674,8 @@ Restent ouverts : A3 (D-211), §204 à §207, la protection complète des compte
 **sans jeton**, et le serveur répond « ok » (compte sans code). Comportement **identique en production** (`ft-v1279`) : ce n'est pas une
 régression, mais les textes du candidat disaient le contraire.
 **Corrigé** : point rouge, aide « ? », aide détaillée et diapo du Guide disent que la question porte sur une **restauration**, et que la
-**sauvegarde habituelle continue vers le compte du profil**. ⛔ **Non fait, décision à prendre** : bloquer l'envoi tant que les deux
-adresses ne concordent pas (données et comptes : Claude N°4 / Michel).
+**sauvegarde habituelle continue vers le compte du profil**. ⛔ **Non fait dans ce candidat** : bloquer l'envoi tant que les deux
+adresses ne concordent pas. Michel l'a **décidé** le 26/12 (D-222) ; la correction est écrite à part (`1cfb23a0`), pas encore testée.
 
 **Autres limites relevées par la même contre-vérification (non corrigées, connues)** :
 - **Versions mises de côté** : après la suppression d'une séance dans l'historique, sa version « en cours » reste proposée avec « Reprendre » (elle peut revenir).
