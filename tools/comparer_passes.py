@@ -16,6 +16,8 @@ une valeur d'HORLOGE affichée dans un libellé, et seulement si la règle a ét
 (R0 ↔ R1) — jamais pour faire disparaître un écart de la passe répartie. Chaque libellé touché est compté dans la sortie.
 Usage : python3 tools/comparer_passes.py <référence : journal ou dossier> <candidat : dossier ou journal> [--normaliser regles.json] [--json sortie.json]   (code 0 = identique)"""
 import collections, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temoins import LIBELLES_DEUX_MODES
 
 RE_T = re.compile(r'^\s+(✅|❌) (.*)$')
 RE_B = re.compile(r'^\s+(OK|!!)\s+(.*?)(?:\s{3}.*)?$')
@@ -55,6 +57,34 @@ def passe(d):
     return [temoins(os.path.join(d, f)) for f in fs], {b[5:-4]: banc(os.path.join(d, b)) for b in bs}
 
 
+def mode_horloge(procs):
+    """'reel' · 'virtuel' · 'mixte', d'après les deux témoins D031S-VIII ② / ⑧ que CHAQUE processus doit porter."""
+    modes = set()
+    for P in procs:
+        libs = {l for l, _ in P}
+        r, v = bool(libs & set(LIBELLES_DEUX_MODES)), bool(libs & set(LIBELLES_DEUX_MODES.values()))
+        modes.add('reel' if r and not v else 'virtuel' if v and not r else 'mixte')
+    return modes.pop() if len(modes) == 1 else 'mixte'
+
+
+def equivaloir_horloge(R, PC):
+    """G1 (contrôle R4) : une passe ENTIÈREMENT à l'heure réelle se compare à une passe ENTIÈREMENT virtuelle — les deux libellés
+    qui disent le mode valent alors le même témoin (`temoins.LIBELLES_DEUX_MODES`, seul propriétaire de la liste). ⛔ Un côté « mixte »
+    (un processus parti à une autre heure que les autres) n'est JAMAIS rapproché : l'écart reste visible."""
+    a, b = mode_horloge([R]), mode_horloge(PC)
+    if {a, b} != {'reel', 'virtuel'}: return R, PC, 0
+    n = [0]
+    def conv(P):
+        out = []
+        for l, v in P:
+            if l in LIBELLES_DEUX_MODES: n[0] += 1; l = LIBELLES_DEUX_MODES[l]
+            out.append((l, v))
+        return out
+    if a == 'reel': R = conv(R)
+    else: PC = [conv(P) for P in PC]
+    return R, PC, n[0]
+
+
 def ecarts(A, B):
     CA, CB = collections.Counter(A), collections.Counter(B)
     LA, LB = collections.Counter(l for l, _ in A), collections.Counter(l for l, _ in B)
@@ -75,6 +105,8 @@ def main():
     PR, BR = passe(ref); PC, BC = passe(cand)
     if len(PR) != 1: print('la référence doit être une passe classique (un seul processus)'); return 2
     R = PR[0]; K = len(PC)
+    R, PC, rapproches = equivaloir_horloge(R, PC)
+    if rapproches: print('horloge : une passe à l\'heure RÉELLE face à une passe virtuelle — %d libellé(s) D031S-VIII ②/⑧ tenus pour le même témoin' % rapproches)
     infra_ref = collections.Counter(x for x in R if RE_INFRA.match(x[0]))
     res = {'reference': ref, 'candidat': cand, 'K': K,
            'ref': {'temoins': len(R), 'ok': sum(v == 'ok' for _, v in R), 'ko': sum(v == 'ko' for _, v in R), 'infra_garde': sum(infra_ref.values())}}

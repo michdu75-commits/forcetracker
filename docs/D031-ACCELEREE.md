@@ -133,6 +133,14 @@ python3 tools/comparer_passes.py <réf> <cand> --normaliser tests/parcours/compa
   départ ≥ 03 h 30, fin ≤ 23 h 30) : c'est lui qui voit ce que l'horloge virtuelle ne peut pas voir — une dépendance à l'heure réelle de la machine. **Sa première occurrence
   est à jouer à la prochaine publication** (le contrôle de dérive A12 n'a pas été joué dans la qualification du 05/12).
 
+### 5 bis. ⏱️ G1 — la classique de calibrage joue aussi le R4, le contrôle final est la répartie (26/12/2026, `D-218`)
+Décision de Michel (transmise par Claude Principal le 26/12) : gagner du temps **sans perdre aucun contrôle**. Quand une passe recalibre les identités :
+1. **répartie** sur le commit du code (découverte, comme avant) ;
+2. **classique par tranches, à l'heure RÉELLE** (`FT_HORLOGE=reel`, créneau sûr du §5), **comparée** à la répartie du même commit (`tools/comparer_passes.py`, qui tient les libellés `D031S-VIII ②/⑧` « heure réelle » et « heure virtuelle » pour le même témoin, et eux seuls) : elle est à la fois le calibrage croisé **et** le R4 ;
+3. commit du manifeste seul, puis **répartie de contrôle** sur ce commit.
+
+La classique rejouée sur le commit du manifeste **disparaît**. ⛔ Conditions : le commit du manifeste ne change **que** `tests/recette/temoins-attendus.json` (sinon, classique) ; tout rouge ou écart → classique (R2) ; hors recalibrage, rien ne change (R1 → R4). Gain mesuré sur la passe de `ft-v1279` : **135 min** (419 → 284).
+
 **Ce qui ne change pas** : `D-031` (sur quel arbre la passe doit avoir tourné ; ce qu'on peut ajouter après elle),
 le sélecteur de recette, les bancs à part, les petits bancs pendant le travail.
 
