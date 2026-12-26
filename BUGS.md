@@ -7637,6 +7637,8 @@ Restent ouverts : A3 (D-211), §204 à §207, la protection complète des compte
 - **À faire après publication** : rendre ces deux libellés stables entre les deux modes (ou calibrer les deux), **sans affaiblir la condition ⑨** ; rouge avant, vert après, puis mutation.
 - **Décision** : accepté pour `ft-v1279` seulement (D-212). La règle R4 (au moins une passe par semaine à l'heure réelle quand on publie) rencontrera ce défaut tant qu'il n'est pas corrigé.
 
+**↪️ 26/12/2026 — corrigé sur une branche d'intégration LOCALE (`claude/integ-outils-qualif-2026-12-26`, depuis `fa2bbe23`), NON poussé, NON publié.** `tools/temoins.py` rend le même squelette d'identité pour les deux libellés `D031S-VIII ②` / `⑧` (heure réelle et virtuelle) et pour le mois affiché par `PS-E44` (même famille : le libellé « N mois en arrière » changeait le 1ᵉʳ du mois). Seuls ces 3 libellés nommés sont touchés ; condition ⑨ et manifeste inchangés. Preuves : arène 181 / 0 (TC15 et TC16 rouges avant), mutations 15 / 15, journaux réels `ft-v1279` rejoués : 2 manquants avant, 0 après. **Reste** : intégration sur `master` avec la prochaine publication (R1 : classique et répartie sur le même commit) ; `tools/comparer_passes.py` signale encore ces 2 libellés entre une classique à l'heure réelle et une répartie virtuelle.
+
 ## §210 — DEUX OBSERVATIONS DE LA RECETTE IPHONE EN MODE ADMINISTRATEUR (UX-ADMIN-01 et 02) *(25/12/2026 ; hors v1279, NON corrigées)*
 
 - **UX-ADMIN-01** — « Surveillance » s'ouvre toute seule en mode administrateur : le bloc est déclaré ouvert (`<details class="adm-grp" open>`, `index.html`), choix posé en `ft-v955` ; identique en `ft-v1278`. Comportement voulu à l'époque : à re-décider seulement si Michel le veut.
