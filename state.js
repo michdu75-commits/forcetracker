@@ -1110,6 +1110,19 @@ function _ftStable(v){
 }
 const _ftCopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const _ftObjet=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* En cas de désaccord, on garde le côté qui porte le plus de travail FAIT (à égalité, celui de la fenêtre) ; les deux
+   versions sont rangées par l'appelant, rien n'est jeté. */
+const _ftFaites=x=>Array.isArray(x)?x.reduce((n,y)=>n+_ftFaites(y),0):_ftObjet(x)?(x.done===true?1:0)+_ftFaites(x.sets)+_ftFaites(x.exs):0;
+const _ftPreferee=(m,d)=>_ftFaites(d)>_ftFaites(m)?d:m;
+/* ⛔ UNE SÉRIE SE PREND EN ENTIER : fusionner champ par champ fabriquait une série que personne n'a faite (les reps tapées
+   d'un côté sur la charge validée de l'autre). Si les deux l'ont changée différemment : la faite d'abord, entière. */
+function _ftBloc(b,m,d,etat){
+  const sans=t=>_ftObjet(t)?_ftStable(Object.assign({},t,{at:undefined,rm1:undefined})):_ftStable(t);
+  if(sans(m)===sans(d)) return m;
+  if(_ftStable(m)===_ftStable(b)) return d;
+  if(_ftStable(d)===_ftStable(b)) return m;
+  etat.conflit=true; return _ftPreferee(m,d);
+}
 /* Fusion à trois sources. `etat.conflit` passe à vrai si les deux côtés ont changé la même chose différemment. */
 function _ftFusion3(b,m,d,etat){
   if(_ftStable(m)===_ftStable(d)) return m;
@@ -1117,21 +1130,28 @@ function _ftFusion3(b,m,d,etat){
   if(_ftStable(d)===_ftStable(b)) return m;
   if(_ftObjet(b)&&_ftObjet(m)&&_ftObjet(d)){
     /* Un exercice REMPLACÉ d'un côté pendant que l'autre le modifiait : on ne verse pas ses séries dans le nouveau. */
-    if(Array.isArray(b.sets)&&(m.name!==b.name||d.name!==b.name)&&m.name!==d.name){ etat.conflit=true; return m; }
+    if(Array.isArray(b.sets)&&(m.name!==b.name||d.name!==b.name)&&m.name!==d.name){ etat.conflit=true; return _ftPreferee(m,d); }
     const r={};
-    new Set([...Object.keys(b),...Object.keys(m),...Object.keys(d)]).forEach(k=>{ const v=_ftFusion3(b[k],m[k],d[k],etat); if(v!==undefined) r[k]=v; });
+    new Set([...Object.keys(b),...Object.keys(m),...Object.keys(d)]).forEach(k=>{
+      const v=(k==='sets'&&Array.isArray(b[k])&&Array.isArray(m[k])&&Array.isArray(d[k]))?_ftFusionListe(b[k],m[k],d[k],etat,_ftBloc):_ftFusion3(b[k],m[k],d[k],etat);
+      if(v!==undefined) r[k]=v; });
     return r;
   }
-  if(Array.isArray(b)&&Array.isArray(m)&&Array.isArray(d)){
-    const lb=b.length, lm=m.length, ld=d.length;
-    if(lm===lb&&ld>=lb) return d.map((x,i)=>i<lb?_ftFusion3(b[i],m[i],x,etat):x);
-    if(ld===lb&&lm>=lb) return m.map((x,i)=>i<lb?_ftFusion3(b[i],x,d[i],etat):x);
-    if(lm>lb&&ld>lb){   // les deux ont AJOUTÉ (une série de chaque côté) : les deux ajouts sont gardés, sauf s'ils sont identiques
-      const commun=b.map((x,i)=>_ftFusion3(x,m[i],d[i],etat)), ajoutsD=d.slice(lb), vus=new Set(ajoutsD.map(_ftStable));
-      return commun.concat(ajoutsD, m.slice(lb).filter(x=>!vus.has(_ftStable(x))));
-    }
+  if(Array.isArray(b)&&Array.isArray(m)&&Array.isArray(d)) return _ftFusionListe(b,m,d,etat,_ftFusion3);
+  etat.conflit=true; return _ftPreferee(m,d);
+}
+function _ftFusionListe(b,m,d,etat,element){
+  const lb=b.length, lm=m.length, ld=d.length;
+  if(_ftStable(m)===_ftStable(d)) return m;
+  if(_ftStable(m)===_ftStable(b)) return d;
+  if(_ftStable(d)===_ftStable(b)) return m;
+  if(lm===lb&&ld>=lb) return d.map((x,i)=>i<lb?element(b[i],m[i],x,etat):x);
+  if(ld===lb&&lm>=lb) return m.map((x,i)=>i<lb?element(b[i],x,d[i],etat):x);
+  if(lm>lb&&ld>lb){   // les deux ont AJOUTÉ (une série de chaque côté) : les deux ajouts sont gardés, sauf s'ils sont identiques
+    const commun=b.map((x,i)=>element(x,m[i],d[i],etat)), ajoutsD=d.slice(lb), vus=new Set(ajoutsD.map(_ftStable));
+    return commun.concat(ajoutsD, m.slice(lb).filter(x=>!vus.has(_ftStable(x))));
   }
-  etat.conflit=true; return m;
+  etat.conflit=true; return _ftPreferee(m,d);
 }
 function _ftAppliquer(cible,src){   // recopie `src` DANS `cible`, en gardant les objets existants
   if(Array.isArray(cible)&&Array.isArray(src)){
@@ -1176,9 +1196,11 @@ function _ftCouvre(grand,petit){
 }
 /* Une séance « vide » (celle que l'écran Séance crée tout seul) vaut « pas de séance » : sinon elle écraserait celle d'à côté. */
 const _ftSeanceVide=w=>!w||!(w.startTs||(w.exs&&w.exs.length)||(w.cardio&&w.cardio.duration)||(w.cardioAvant&&w.cardioAvant.duration));
-function _ftMettreDeCote(cle,contenu){
-  try{ localStorage.setItem(cle,JSON.stringify({quand:Date.now(),disque:contenu})); }catch(e){}
-  try{ if(typeof toast==='function') toast('Modifié aussi dans une autre fenêtre : ta saisie est gardée, l\'autre version est mise de côté','info'); }catch(e){}
+/* ⚠️ Aucun écran ne lit encore ces versions rangées (comme `ft4_sessions_conflits`) : elles sont conservées, pas visibles. */
+function _ftMettreDeCote(cle,versions){
+  try{ let l=JSON.parse(localStorage.getItem(cle)||'[]'); if(!Array.isArray(l)) l=[l];
+    l.push(Object.assign({quand:Date.now()},versions)); localStorage.setItem(cle,JSON.stringify(l.slice(-10))); }catch(e){}
+  try{ if(typeof toast==='function') toast('Modifié dans deux fenêtres à la fois : une version est gardée, l\'autre est mise de côté','info'); }catch(e){}
 }
 function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); }catch(e){} }
 function _ftSynchroniser(){
@@ -1198,7 +1220,7 @@ function _ftSynchroniser(){
       if(autre){
         const rangee=_seanceDejaSurDisque(m.runId);
         if(!(rangee&&_ftCouvre(rangee,m))&&_ftStable(m)!==_ftStable(b)){
-          if(rangee&&typeof _rangerAPart==='function') _rangerAPart(m); else _ftMettreDeCote('ft4_wkt_conflit',JSON.stringify(m));
+          if(rangee&&typeof _rangerAPart==='function') _rangerAPart(m); else _ftMettreDeCote('ft4_wkt_conflit',{memoire:m});
         }
         r=d;
       } else if(deja){
@@ -1212,12 +1234,14 @@ function _ftSynchroniser(){
         if(m.vue!==undefined) r.vue=m.vue; }
       if(r&&_ftObjet(S.wkt)) { if(r!==S.wkt) _ftAppliquer(S.wkt,r); }
       else S.wkt=r;
-      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',dW);
+      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',{memoire:m,disque:dW});   // les DEUX versions entières
       _ftDisqueWkt=dW; _ftBaseWkt=dW;   // la base est le DISQUE : un changement d'ici pas encore écrit reste « le nôtre »
+      /* La fusion a apporté autre chose que ce que l'écran montre (ex. une série prise entière) : on le redessine. */
+      if(_ftStable(S.wkt)!==_ftStable(m)) setTimeout(()=>{ try{ if(window._curScreen==='log'&&typeof renderLog==='function'&&!_ftSaisieEnCours()) renderLog(); }catch(e){} },0);
     }
     const dP=localStorage.getItem('ft4_progs');
     if(dP!==null&&dP!==_ftDisqueProgs){
-      const d=JSON.parse(dP)||[], b=_ftBaseProgs?JSON.parse(_ftBaseProgs):[], m=S.programmes||[];
+      const d=JSON.parse(dP)||[], b=_ftBaseProgs?JSON.parse(_ftBaseProgs):[], m=S.programmes||[], avantP=JSON.stringify(m);
       const cle=p=>String(p&&(p.id!=null?p.id:p.name));
       const par=l=>new Map((l||[]).map(p=>[cle(p),p]));
       const B=par(b),M=par(m),D=par(d), etat={conflit:false}, sortie=[];
@@ -1232,7 +1256,7 @@ function _ftSynchroniser(){
       });
       if(!Array.isArray(S.programmes)) S.programmes=[];
       S.programmes.length=0; sortie.forEach(p=>S.programmes.push(p));
-      if(etat.conflit) _ftMettreDeCote('ft4_progs_conflit',dP);
+      if(etat.conflit) _ftMettreDeCote('ft4_progs_conflit',{memoire:avantP,disque:dP});
       _ftDisqueProgs=dP; _ftBaseProgs=dP;
     }
   }catch(e){ console.warn('[FT deux fenêtres]',e); }

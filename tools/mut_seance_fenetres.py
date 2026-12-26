@@ -27,6 +27,8 @@ MUT = [
     ('M15 une autre séance fusionnée avec l\'ancienne', ST, "      if(autre){\n", "      if(false){\n", 'GARDE'),
     ('M16 « Terminer » sans vérifier que c\'est la même séance', LG, "  if(_runAvant&&(!S.wkt||_ftSeanceVide(S.wkt)||(S.wkt.runId&&S.wkt.runId!==_runAvant))){", "  if(false){", 'GARDE'),
     ('M17 la fermeture efface une autre séance', LG, "  if(d&&!_ftSeanceVide(d)&&d.runId&&runId&&d.runId!==runId){", "  if(false){", 'GARDE'),
+    ('M18 séries fusionnées champ par champ', ST, "?_ftFusionListe(b[k],m[k],d[k],etat,_ftBloc):", "?_ftFusionListe(b[k],m[k],d[k],etat,_ftFusion3):", 'GARDE'),
+    ('M19 désaccord : toujours la fenêtre courante', ST, "const _ftPreferee=(m,d)=>_ftFaites(d)>_ftFaites(m)?d:m;", "const _ftPreferee=(m,d)=>m;", 'GARDE'),
     ('[negatif] commentaire seul', ST, "  _ftSynchroniser();   // §204", "  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 

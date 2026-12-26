@@ -146,6 +146,31 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  {
+    const K = await ouvrir(avecSeance());
+    const vieille = await K.page(), bonne = await K.page();
+    await ouvrirEx(vieille);
+    await vieille.locator('#sr-0-2 input.sinp').first().click(); await vieille.keyboard.press('Control+A'); await vieille.keyboard.type('6');   // reps tapées, champ pas quitté
+    await cocher(bonne, 0, 2); await attendre(vieille);                  // l'autre valide la même série : 102 × 5
+    await vieille.keyboard.press('Tab'); await attendre(vieille);
+    const r = await vieille.evaluate(() => ({ s: JSON.parse(localStorage.getItem('ft4_wkt')).exs[0].sets[2], c: localStorage.getItem('ft4_wkt_conflit') || '' }));
+    t('F204-16 ⭐ une même série changée des deux côtés n\'est jamais recomposée : la série faite reste entière, l\'autre est gardée de côté',
+      r.s.kg === 102 && r.s.reps === 5 && r.s.done === true && /\\?"reps\\?":6/.test(r.c), det(r).slice(0, 300));
+    const vu = await vieille.locator('#sr-0-2 input.sinp').first().inputValue().catch(() => '');
+    t('F204-17 l\'écran montre la série gardée, pas la saisie écartée', vu === '5' || vu === '', det(vu));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir(avecSeance());
+    const vieille = await K.page(), bonne = await K.page(); await geler(vieille);
+    await cocher(bonne, 0, 2); await attendre(vieille);
+    await vieille.evaluate(n => { S.wkt.exs[0].name = n; persist(); }, SQ); await attendre(vieille);   // remplacement ici
+    const r = await vieille.evaluate(() => ({ e: JSON.parse(localStorage.getItem('ft4_wkt')).exs[0], c: localStorage.getItem('ft4_wkt_conflit') || '' }));
+    t('F204-18 exercice remplacé ici pendant qu\'une série était validée ailleurs : le travail fait reste, le remplacement est gardé de côté',
+      r.e.name === DC && r.e.sets[2].done === true && r.c.includes(SQ), det(r).slice(0, 300));
+    await K.cx.close();
+  }
+
   /* ── §206 ─────────────────────────────────────────────────────────────────────────── */
   const deux = async (prepare) => {
     const K = await ouvrir(avecSeance(prepare && prepare.ls));
