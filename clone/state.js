@@ -648,7 +648,7 @@ function load(){
     // ne court-circuite plus le chargement de tout le reste (l'app semblait « vidée » sans raison).
     S.sessions=_trierSeances(_lsJson('ft4_sessions',[]));   // LOT 3 : un historique écrit dans le désordre (F03b) est remis dans l'ordre des dates
     S.prs=_lsJson('ft4_prs',{});
-    S.wkt=_lsJson('ft4_wkt',null);
+    S.wkt=_lsJson('ft4_wkt',null); _ftNoterDisque(); _ftBaseWkt=JSON.stringify(S.wkt);   // §204 : ce que cette fenêtre a lu
     S.nextPlanned=_lsJson('ft4_nextplanned',null); // séance annoncée à Milo (ft-v601) : {date:'YYYY-MM-DD',label}
     S.missedLog=_lsJson('ft4_missed',[]); // séances prévues qui n'ont pas eu lieu (ft-v1050) : [{date,label,raison,repondu}]
     S.url=DEFAULT_URL;
@@ -717,7 +717,7 @@ function load(){
     S.goalLog=_lsJson('ft4_goallog',[]);
     S.strengthGoals=_lsJson('ft4_strgoals',{}); // objectif de 1RM par exercice {nom:kg}
     S.name=localStorage.getItem('ft4_name')||'';
-    S.programmes=_lsJson('ft4_progs',[]);
+    S.programmes=_lsJson('ft4_progs',[]); _ftNoterDisque(); _ftBaseProgs=JSON.stringify(S.programmes||[]);
     S.progExos=_lsJson('ft4_progexos',null)||[...BIG4];
     S.seenFeatures=JSON.parse(localStorage.getItem('ft4_seen_ft')||'[]');
     S.menuAck=JSON.parse(localStorage.getItem('ft4_menu_ack')||'[]'); // features setup « vues au niveau onglet Menu » (le point onglet s'éteint à l'ouverture du Menu ; les points de ligne restent)
@@ -940,7 +940,7 @@ function load(){
       localStorage.setItem('ft4_pressmig1','1');
       localStorage.setItem('ft4_prs',JSON.stringify(S.prs||{}));
       localStorage.setItem('ft4_sessions',JSON.stringify(S.sessions||[]));
-      localStorage.setItem('ft4_progs',JSON.stringify(S.programmes||[]));
+      _ftEcrire('ft4_progs',JSON.stringify(S.programmes||[]));
       localStorage.setItem('ft4_cuex',JSON.stringify(S.customExercises||[]));
     }
     // Migration : « zones fragiles » déplacées de l'ADN sportif → Profil Santé (séparation ADN/Santé, cf. Gardien 6A).
@@ -953,7 +953,7 @@ function load(){
       if(S.wkt&&S.wkt.exs)S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(_migSet));
       localStorage.setItem('ft4_stmig1','1');
       localStorage.setItem('ft4_sessions',JSON.stringify(S.sessions));
-      if(S.wkt)localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt));
+      if(S.wkt)_ftEcrire('ft4_wkt',JSON.stringify(S.wkt));
     }
     // Registre Athlète (brique 2) : recalcule les faits mesurés au démarrage.
     try{if(typeof computeRegistreFacts==='function')computeRegistreFacts();}catch(e){}
@@ -1093,7 +1093,240 @@ let _ftAutreOnglet = false;
 try{
   window.addEventListener('storage', e=>{
     if(e && typeof e.key==='string' && e.key.indexOf('ft4_')===0) _ftAutreOnglet = true;
+    if(e && (e.key==='ft4_wkt'||e.key==='ft4_progs')) setTimeout(_ftActualiser,0);   // §204 : l'écran d'une autre fenêtre suit
   });
+}catch(e){}
+
+/* 🪟 §204 — LA SÉANCE EN COURS ET LES PROGRAMMES NE S'ÉCRASENT PLUS ENTRE DEUX FENÊTRES (BUGS.md §204).
+   `persist()` écrivait `ft4_wkt` et `ft4_progs` depuis la mémoire de SA fenêtre, même périmée. Désormais une fusion à TROIS
+   sources : ce que la fenêtre avait au dernier échange (`base`), sa mémoire, et le disque. Ce qu'un seul côté a changé est
+   gardé ; si les deux ont changé la MÊME chose, la mémoire de la fenêtre (le dernier geste) reste et la version du disque est
+   mise de côté (`ft4_wkt_conflit` / `ft4_progs_conflit`) — rien n'est effacé sans trace.
+   ⛔ La fusion modifie les objets EN PLACE : un geste en cours garde ses références (`const s=S.wkt.exs[i]…; persist()`).
+   ⛔ Le repos (`repos`) d'une fenêtre dont le minuteur tourne reste le sien, et sa vue (`vue`) aussi : ce sont des réglages
+   de fenêtre — reprendre ceux de l'autre faisait effacer son repos en cours (témoin C-REP-K2). */
+let _ftBaseWkt=null, _ftDisqueWkt=null, _ftBaseProgs=null, _ftDisqueProgs=null, _ftEnAttente=false;
+function _ftStable(v){
+  const tri=x=>Array.isArray(x)?x.map(tri):(x&&typeof x==='object')?Object.keys(x).filter(k=>x[k]!==undefined).sort().reduce((o,k)=>{o[k]=tri(x[k]);return o;},{}):x;
+  return JSON.stringify(tri(v===undefined?null:v));
+}
+const _ftCopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+const _ftObjet=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* En cas de désaccord, on garde le côté qui porte le plus de travail FAIT (à égalité, celui de la fenêtre) ; les deux
+   versions sont rangées par l'appelant, rien n'est jeté. */
+const _ftFaites=x=>Array.isArray(x)?x.reduce((n,y)=>n+_ftFaites(y),0):_ftObjet(x)?(x.done===true?1:0)+_ftFaites(x.sets)+_ftFaites(x.exs):0;
+const _ftPreferee=(m,d)=>_ftFaites(d)>_ftFaites(m)?d:m;
+/* ⛔ UNE SÉRIE SE PREND EN ENTIER : fusionner champ par champ fabriquait une série que personne n'a faite (les reps tapées
+   d'un côté sur la charge validée de l'autre). Si les deux l'ont changée différemment : la faite d'abord, entière. */
+function _ftBloc(b,m,d,etat){
+  const sans=t=>_ftObjet(t)?_ftStable(Object.assign({},t,{at:undefined,rm1:undefined})):_ftStable(t);
+  if(sans(m)===sans(d)) return m;
+  if(_ftStable(m)===_ftStable(b)) return d;
+  if(_ftStable(d)===_ftStable(b)) return m;
+  etat.conflit=true; return _ftPreferee(m,d);
+}
+/* Fusion à trois sources. `etat.conflit` passe à vrai si les deux côtés ont changé la même chose différemment. */
+function _ftFusion3(b,m,d,etat){
+  if(_ftStable(m)===_ftStable(d)) return m;
+  if(_ftStable(m)===_ftStable(b)) return d;
+  if(_ftStable(d)===_ftStable(b)) return m;
+  if(_ftObjet(b)&&_ftObjet(m)&&_ftObjet(d)){
+    /* Un exercice REMPLACÉ d'un côté pendant que l'autre le modifiait : on ne verse pas ses séries dans le nouveau. */
+    if(Array.isArray(b.sets)&&(m.name!==b.name||d.name!==b.name)&&m.name!==d.name){ etat.conflit=true; return _ftPreferee(m,d); }
+    const r={};
+    new Set([...Object.keys(b),...Object.keys(m),...Object.keys(d)]).forEach(k=>{
+      const v=(k==='sets'&&Array.isArray(b[k])&&Array.isArray(m[k])&&Array.isArray(d[k]))?_ftFusionListe(b[k],m[k],d[k],etat,_ftBloc):_ftFusion3(b[k],m[k],d[k],etat);
+      if(v!==undefined) r[k]=v; });
+    return r;
+  }
+  if(Array.isArray(b)&&Array.isArray(m)&&Array.isArray(d)) return _ftFusionListe(b,m,d,etat,_ftFusion3);
+  etat.conflit=true; return _ftPreferee(m,d);
+}
+function _ftFusionListe(b,m,d,etat,element){
+  const lb=b.length, lm=m.length, ld=d.length;
+  if(_ftStable(m)===_ftStable(d)) return m;
+  if(_ftStable(m)===_ftStable(b)) return d;
+  if(_ftStable(d)===_ftStable(b)) return m;
+  if(lm===lb&&ld>=lb) return d.map((x,i)=>i<lb?element(b[i],m[i],x,etat):x);
+  if(ld===lb&&lm>=lb) return m.map((x,i)=>i<lb?element(b[i],x,d[i],etat):x);
+  if(lm>lb&&ld>lb){   // les deux ont AJOUTÉ (une série de chaque côté) : les deux ajouts sont gardés, sauf s'ils sont identiques
+    const commun=b.map((x,i)=>element(x,m[i],d[i],etat)), ajoutsD=d.slice(lb), vus=new Set(ajoutsD.map(_ftStable));
+    return commun.concat(ajoutsD, m.slice(lb).filter(x=>!vus.has(_ftStable(x))));
+  }
+  etat.conflit=true; return _ftPreferee(m,d);
+}
+function _ftAppliquer(cible,src){   // recopie `src` DANS `cible`, en gardant les objets existants
+  if(Array.isArray(cible)&&Array.isArray(src)){
+    src.forEach((x,i)=>{ const y=cible[i]; if((_ftObjet(x)&&_ftObjet(y))||(Array.isArray(x)&&Array.isArray(y))) _ftAppliquer(y,x); else cible[i]=x; });
+    cible.length=src.length; return;
+  }
+  Object.keys(cible).forEach(k=>{ if(src[k]===undefined) delete cible[k]; });
+  Object.keys(src).forEach(k=>{ const x=src[k], y=cible[k]; if((_ftObjet(x)&&_ftObjet(y))||(Array.isArray(x)&&Array.isArray(y))) _ftAppliquer(y,x); else cible[k]=x; });
+}
+/* 🪟 §206 — LA MÊME SÉANCE TERMINÉE DANS DEUX FENÊTRES. On compare TOUT ce que la personne peut modifier : date, ordre,
+   noms, supersets, notes, séries (charge, reps, type, coche, réserve, note) et cardio ; pas les calculs (volume, calories,
+   records, horodatages). */
+function _seanceDejaSurDisque(runId){
+  if(!runId) return null;
+  try{ return (JSON.parse(localStorage.getItem('ft4_sessions')||'[]')||[]).find(x=>x&&x.runId===runId)||null; }catch(e){ return null; }
+}
+function _ftSeanceNormale(s){
+  const c=_ftCopie({date:(s&&s.date)||today(),startHour:s&&s.startHour,progLabel:(s&&s.progLabel)||'',progId:s&&s.progId,progDayId:s&&s.progDayId,exs:(s&&s.exs)||[],cardio:s&&s.cardio,cardioAvant:s&&s.cardioAvant});
+  ['cardio','cardioAvant'].forEach(k=>{ const b=c[k]; if(!b||!b.duration){ delete c[k]; return; } delete b.kcalEst; delete b.kcalPoids; });
+  (c.exs||[]).forEach(e=>(e.sets||[]).forEach(t=>{ if(t.reps===null) t.reps=0; t.done=!!t.done; delete t.rm1; delete t.at; }));
+  return c;
+}
+function _ftMemeSeance(a,b){ return _ftStable(_ftSeanceNormale(a))===_ftStable(_ftSeanceNormale(b)); }
+/* `grand` contient-il tout ce que porte `petit` ? (même date, mêmes exercices dans le même ordre et avec les mêmes réglages,
+   toutes les séries qui portent quelque chose, même cardio). */
+function _ftCouvre(grand,petit){
+  const G=_ftSeanceNormale(grand), P=_ftSeanceNormale(petit);
+  if(G.date!==P.date) return false;
+  if(['cardio','cardioAvant'].some(k=>P[k]&&_ftStable(P[k])!==_ftStable(G[k]))) return false;
+  /* « Porte quelque chose » : faite, annotée ou notée. Une charge seulement prévue sur une série non cochée n'est pas réalisée (D-209). */
+  const porte=t=>!!t.done||!!t.note||t.rir!=null||t.rpe!=null;
+  const reglages=e=>_ftStable(Object.assign({},e,{sets:undefined}));
+  let j=0;
+  return (P.exs||[]).every(e=>{
+    for(let k=j;k<(G.exs||[]).length;k++){
+      const g=G.exs[k]; if(reglages(g)!==reglages(e)) continue;
+      const reste=(g.sets||[]).map(_ftStable);
+      if((e.sets||[]).filter(porte).every(t=>{ const i=reste.indexOf(_ftStable(t)); if(i<0) return false; reste.splice(i,1); return true; })){ j=k+1; return true; }
+    }
+    return false;
+  });
+}
+/* Une séance « vide » (celle que l'écran Séance crée tout seul) vaut « pas de séance » : sinon elle écraserait celle d'à côté. */
+const _ftSeanceVide=w=>!w||!(w.startTs||(w.exs&&w.exs.length)||(w.cardio&&w.cardio.duration)||(w.cardioAvant&&w.cardioAvant.duration));
+/* 📂 Les versions mises de côté se voient et s'échangent dans Progrès → Séances (setup.js, `ouvrirDecote`). Elles
+   appartiennent au compte du téléphone. ⛔ Rien ne s'efface sans un geste (décision de Michel, 26/12) : ni plafond, ni
+   changement de compte — les listes d'un autre compte sont RANGÉES à son nom, invisibles, et reviennent avec lui. */
+const _FT_DECOTE=['ft4_sessions_conflits','ft4_wkt_conflit','ft4_progs_conflit'];
+/* Déplace une liste sans place supplémentaire ; si l'écriture échoue, elle reste où elle était. */
+function _ftDecoteDeplacer(de,vers){
+  const s=localStorage.getItem(de); if(s===null) return;
+  const v=localStorage.getItem(vers);
+  const neuf=v===null?s:JSON.stringify(JSON.parse(v).concat(JSON.parse(s)));
+  localStorage.removeItem(de);
+  try{ localStorage.setItem(vers,neuf); }catch(e){ localStorage.setItem(de,s); throw e; }
+}
+function _ftDecoteProprietaire(){
+  try{
+    const e=String((typeof _compteTelephone==='function'?_compteTelephone():S.email)||'').trim().toLowerCase(); if(!e) return;
+    const o=localStorage.getItem('ft4_decote_compte');
+    if(o!==e) _FT_DECOTE.forEach(k=>{ if(o) _ftDecoteDeplacer(k,k+'|'+o); _ftDecoteDeplacer(k+'|'+e,k); });
+    if(o!==e&&_FT_DECOTE.some(k=>localStorage.getItem(k))) localStorage.setItem('ft4_decote_compte',e);
+    else if(o&&o!==e) localStorage.removeItem('ft4_decote_compte');
+  }catch(e){}
+}
+/* Range des versions perdantes [{quand, version}]. ⛔ On n'annonce que ce qui est réellement écrit (AUD-06), et une liste
+   illisible n'est jamais écrasée (AUD-08). */
+function _ftMettreDeCote(cle,versions){
+  if(!versions||!versions.length) return true;
+  _ftDecoteProprietaire();
+  try{ const brut=localStorage.getItem(cle), l=brut?JSON.parse(brut):[]; if(!Array.isArray(l)) throw new Error('liste illisible');
+    versions.forEach(v=>{ if(!l.some(x=>x&&_ftStable(x.version)===_ftStable(v))) l.push({quand:Date.now(),version:v}); });
+    localStorage.setItem(cle,JSON.stringify(l));   // sans plafond : rien ne tombe sans un geste
+  }catch(e){ try{ toast('Impossible de garder l\'autre version (stockage plein ?)','error'); }catch(_){} return false; }
+  _ftDecoteProprietaire();
+  try{ if(typeof toast==='function') toast('Deux versions différentes : une compte, l\'autre est à retrouver dans Progrès → Séances','info'); }catch(e){}
+  return true;
+}
+function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); }catch(e){} }
+/* ⛔ Toute écriture directe de `ft4_wkt` / `ft4_progs` par CETTE fenêtre passe ici. Sinon la synchro la prend pour celle d'une
+   autre fenêtre : une séance abandonnée revient, une séance neuve est remplacée par l'ancienne. Si le disque portait déjà un
+   changement pas encore lu, on ne note rien : la synchro doit encore le voir. */
+function _ftEcrire(cle,str){
+  const avant=localStorage.getItem(cle); localStorage.setItem(cle,str);
+  if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){ _ftDisqueWkt=str; _ftBaseWkt=str; } }
+  else if(avant===_ftDisqueProgs){ _ftDisqueProgs=str; _ftBaseProgs=str; }
+}
+function _ftSynchroniser(){
+  if(window._demoMode) return;
+  try{
+    const dW=localStorage.getItem('ft4_wkt');
+    if(dW!==null&&dW!==_ftDisqueWkt){
+      const d=JSON.parse(dW), b=_ftBaseWkt?JSON.parse(_ftBaseWkt):null, m=_ftCopie(S.wkt===undefined?null:S.wkt);
+      const vide=x=>_ftSeanceVide(x)?null:x, etat={conflit:false};
+      /* La séance a été TERMINÉE ailleurs : on ne l'abandonne ici que si cette fenêtre n'a rien de différent à dire.
+         Sinon on la garde — la terminer ici range la version la plus complète, l'autre à part (voir `finishWorkout`). */
+      const deja=(vide(d)===null&&vide(m)!==null&&m.runId)?_seanceDejaSurDisque(m.runId):null;
+      /* UNE AUTRE SÉANCE a pris la place (runId différent) : le disque porte la séance en cours, on ne la remplace jamais par
+         l'ancienne. La nôtre, si elle avait quelque chose de plus, est rangée à part. */
+      const autre=vide(m)!==null&&vide(d)!==null&&!!m.runId&&!!d.runId&&m.runId!==d.runId;
+      let r;
+      if(autre){
+        const rangee=_seanceDejaSurDisque(m.runId);
+        if(!(rangee&&_ftCouvre(rangee,m))&&_ftStable(m)!==_ftStable(b)){
+          if(rangee&&typeof _rangerAPart==='function') _rangerAPart(m); else _ftMettreDeCote('ft4_wkt_conflit',[m]);
+        }
+        r=d;
+      } else if(deja){
+        const intact=_ftStable(m)===_ftStable(b);
+        if(_ftMemeSeance(deja,m)||(intact&&_ftCouvre(deja,m))) r=d;
+        else { r=m; try{ if(typeof toast==='function') toast('Terminée dans une autre fenêtre avec un contenu différent : termine-la ici pour garder ta version','info'); }catch(e){} }
+      } else r=_ftFusion3(vide(b),vide(m),vide(d),etat);
+      if(!r&&S.wkt&&_ftSeanceVide(S.wkt)) r=S.wkt;                          // rien à prendre : on garde l'objet vide de l'écran
+      if(r&&m){ const tourne=(typeof restStartTs!=='undefined'&&restStartTs);
+        if(tourne){ if(m.repos===undefined) delete r.repos; else r.repos=m.repos; }
+        if(m.vue!==undefined) r.vue=m.vue; }
+      if(r&&_ftObjet(S.wkt)) { if(r!==S.wkt) _ftAppliquer(S.wkt,r); }
+      else S.wkt=r;
+      if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',[m,d].filter(v=>v&&!_ftSeanceVide(v)&&!_ftMemeSeance(v,S.wkt)));
+      _ftDisqueWkt=dW; _ftBaseWkt=dW;   // la base est le DISQUE : un changement d'ici pas encore écrit reste « le nôtre »
+      /* La fusion a apporté autre chose que ce que l'écran montre (ex. une série prise entière) : on le redessine. */
+      if(_ftStable(S.wkt)!==_ftStable(m)) setTimeout(()=>{ try{ if(window._curScreen==='log'&&typeof renderLog==='function'&&!_ftSaisieEnCours()) renderLog(); }catch(e){} },0);
+    }
+    const dP=localStorage.getItem('ft4_progs');
+    if(dP!==null&&dP!==_ftDisqueProgs){
+      const d=JSON.parse(dP)||[], b=_ftBaseProgs?JSON.parse(_ftBaseProgs):[], m=S.programmes||[];
+      const cle=p=>String(p&&(p.id!=null?p.id:p.name));
+      const par=l=>new Map((l||[]).map(p=>[cle(p),p]));
+      const B=par(b),M=par(m),D=par(d), etat={conflit:false}, sortie=[], perdus=[];
+      [...new Set([...M.keys(),...D.keys()])].forEach(k=>{
+        const pb=B.get(k), pm=M.get(k), pd=D.get(k);
+        let r;
+        if(_ftStable(pm)===_ftStable(pd)) r=pm;
+        else if(_ftStable(pm)===_ftStable(pb)) r=pd;                          // changé seulement à côté (ou supprimé à côté)
+        else if(_ftStable(pd)===_ftStable(pb)) r=pm;                          // changé seulement ici
+        else { etat.conflit=true; r=pm||pd; const perdu=r===pm?pd:pm; if(perdu) perdus.push(perdu); }   // des deux côtés : on garde, l'autre rangée
+        if(r) sortie.push(r===pm?pm:r);
+      });
+      if(!Array.isArray(S.programmes)) S.programmes=[];
+      S.programmes.length=0; sortie.forEach(p=>S.programmes.push(p));
+      if(etat.conflit) _ftMettreDeCote('ft4_progs_conflit',perdus);
+      _ftDisqueProgs=dP; _ftBaseProgs=dP;
+    }
+  }catch(e){ console.warn('[FT deux fenêtres]',e); }
+}
+/* L'écran d'une fenêtre qu'on n'utilise pas suit l'autre tout de suite. ⛔ Pas pendant une saisie commencée ni sous une boîte
+   ouverte (la séance changerait sous elle) : on retente à la sortie du champ, à la fermeture de la boîte et au retour à
+   l'écran. Un champ seulement sélectionné, sans rien de tapé, ne bloque pas. */
+function _ftSaisieEnCours(){
+  try{
+    const f=document.activeElement;
+    if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&f.dataset&&f.dataset.ftModifie) return true;
+    return !!document.querySelector('.overlay.open');
+  }catch(e){ return false; }
+}
+function _ftActualiser(){
+  if(window._demoMode) return;
+  if(_ftSaisieEnCours()){ _ftEnAttente=true; return; }
+  _ftEnAttente=false;
+  const avant=_ftStable(S&&S.wkt);
+  _ftSynchroniser();
+  try{ if(_ftStable(S.wkt)!==avant&&window._curScreen==='log'&&typeof renderLog==='function') renderLog(); }catch(e){}
+}
+try{
+  document.addEventListener('input',e=>{ if(e.target&&e.target.dataset) e.target.dataset.ftModifie='1'; },true);
+  document.addEventListener('change',e=>{ if(e.target&&e.target.dataset) delete e.target.dataset.ftModifie; },true);
+  document.addEventListener('focusin',e=>{ if(e.target&&e.target.dataset) delete e.target.dataset.ftModifie; },true);
+  const retenter=()=>{ if(_ftEnAttente) setTimeout(_ftActualiser,150); };
+  document.addEventListener('focusout',retenter,true);
+  document.addEventListener('click',retenter,true);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(_ftActualiser,0); });
+  window.addEventListener('focus',()=>setTimeout(_ftActualiser,0));
+  window.addEventListener('pageshow',()=>setTimeout(_ftActualiser,0));
 }catch(e){}
 
 /* 🗂️ LOT 3 / F03 + F03b (28/09/2026) — L'ORDRE TEMPOREL DES SÉANCES A UN SEUL PROPRIÉTAIRE.
@@ -1466,12 +1699,20 @@ function _assurerRunIdSeance(){
    « introuvable » explicite, une inscription terminée avec vérification. Jamais par une erreur réseau. */
 function _restauAttendue(){ try{ return localStorage.getItem('ft4_restau_attendue')==='1'; }catch(e){ return false; } }
 function _restauPoser(){ try{ localStorage.setItem('ft4_restau_attendue','1'); }catch(e){} }
-function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); }catch(e){} }
+function _restauResolue(){ try{ localStorage.removeItem('ft4_restau_attendue'); localStorage.removeItem('ft4_restau_compte'); }catch(e){} }
+/* 🔒 PROT-A (A2) — pendant une récupération pas terminée, le compte visé reste celui de ce téléphone (sinon fermer la fenêtre suffisait à en
+   laisser entrer un autre). La sortie « Ce n'est pas mon compte » libère (aucune donnée n'est effacée). Sans code, le serveur répond comme pour
+   une adresse inconnue : elle n'est réservée que si le téléphone était encore vide (sur un téléphone plein, une faute de frappe ne bloque personne). */
+function _restauCompte(){ try{ return _restauAttendue()?String(localStorage.getItem('ft4_restau_compte')||''):''; }catch(e){ return ''; } }
+function _restauNoter(email, sansCode){
+  try{ if(_restauAttendue()&&!(sansCode&&_telephoneRempli())) localStorage.setItem('ft4_restau_compte',String(email||'').trim().toLowerCase()); }catch(e){}
+}
 function persist(){
   // Mode démo : on ne sauvegarde RIEN (ni local, ni cloud) — les vraies données restent figées telles quelles
   if(window._demoMode)return;
   // ⛔ un autre onglet a écrit depuis notre dernière sauvegarde → on ajoute, on n'écrase pas
   if(_ftAutreOnglet){ _ftAutreOnglet=false; _fusionnerAvecLeDisque(); }
+  _ftSynchroniser();   // §204 : séance en cours et programmes écrits par une autre fenêtre (vérifié sur le disque, événement reçu ou non)
   _assurerRunIdSeance();   // LOT 3C : AVANT toute écriture de `ft4_wkt` et du brouillon
   const _rep={fait:false};   // le repli quota ne joue qu'UNE fois par appel, quelle que soit la phase qui échoue
   try{
@@ -1486,7 +1727,7 @@ function persist(){
     else localStorage.removeItem('ft4_act_src');
     localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500)));
     localStorage.setItem('ft4_prs',JSON.stringify(S.prs));
-    localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt));
+    localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt)); _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftBaseWkt=_ftDisqueWkt;
     localStorage.setItem('ft4_nextplanned',JSON.stringify(S.nextPlanned||null)); // séance annoncée à Milo (ft-v601)
     /* ⛔ PLAFOND À 12, et ce n'est pas un garde-fou de taille — c'est un garde-fou de TON.
        Un historique sans fin des séances manquées deviendrait un registre de fautes, et
@@ -1507,6 +1748,7 @@ function persist(){
       localStorage.removeItem('ft4_wkt_draft');
     }
     localStorage.setItem('ft4_email',S.email);localStorage.setItem('ft4_ok',S.connected?'1':'0');
+    _ftDecoteProprietaire();   // changement de compte → les versions de côté du compte précédent sont rangées à son nom (rien d'effacé)
     // Stockage redondant email (cookie + IDB) — silencieux si _saveEmailRedundant pas encore chargé
     if(S.email&&typeof _saveEmailRedundant==='function')_saveEmailRedundant(S.email);
     // Flag "l'utilisateur a eu des données" — survit aux purges partielles
@@ -1556,7 +1798,7 @@ function persist(){
     localStorage.setItem('ft4_goallog',JSON.stringify(S.goalLog||[]));
     localStorage.setItem('ft4_strgoals',JSON.stringify(S.strengthGoals||{}));
     localStorage.setItem('ft4_name',S.name||'');
-    localStorage.setItem('ft4_progs',JSON.stringify(S.programmes||[]));
+    localStorage.setItem('ft4_progs',JSON.stringify(S.programmes||[])); _ftDisqueProgs=localStorage.getItem('ft4_progs'); _ftBaseProgs=_ftDisqueProgs;
     localStorage.setItem('ft4_tester_ideas',JSON.stringify(S.testerIdeas||[]));
     /* 👎 ft-v1059 — PLAFOND À 40, et c'est un garde-fou de TAILLE autant que de TON.
        Un registre sans fin des ratés de Milo grossirait pour rien (la leçon du réservoir
@@ -1653,7 +1895,7 @@ function _persistRepli(e, rep){
       catch(eD){ try{console.warn('[FT persist] drapeau ft4_hist_tronque refusé : les séances ne sont PAS réduites',eD);}catch(_){} }
       if(drapeau) localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,50)));
       localStorage.setItem('ft4_prs',JSON.stringify(S.prs));
-      localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt));
+      _ftEcrire('ft4_wkt',JSON.stringify(S.wkt));
       if(drapeau&&typeof toast==='function')toast('⚠️ Stockage du téléphone plein — seules tes 50 dernières séances restent SUR LE TÉLÉPHONE. Ta sauvegarde en ligne est intacte et protégée : fais « Restaurer » dans Profil pour tout récupérer.','error');
     }catch(e2){}
   }else{

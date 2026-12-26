@@ -253,6 +253,7 @@ const _HELP_DATA={
       {i:'🧬',t:'Remplis ta morphologie (H/A/V/X/O) et ton morphotype (ecto/méso/endo) pour des conseils Coach IA vraiment personnalisés. Bouton 📸 pour analyse IA sur 3 photos.'},
       {i:'🩺',t:'Section Santé (optionnelle) : coche tes conditions médicales et blessures — le Coach IA les prend en compte pour éviter les mouvements à risque. 🔒 Privé : visible seulement par toi (ton téléphone + ta sauvegarde perso).'},
       {i:'🎂',t:'Renseigne ta date d\'anniversaire (JJ/MM) pour débloquer le badge spécial si tu t\'entraînes le jour J.'},
+      {i:'🔒',t:'<b>Tes données restent avec ton compte</b> : sur un téléphone qui contient déjà des séances, des repas ou des pesées, on ne peut pas charger un autre compte — l\'app le dit et ne touche à rien. Si ce téléphone a servi à <b>deux comptes</b>, une restauration te <b>demande avant de les réunir</b> : sans réponse, elle ne se fait pas. En attendant ton choix, la <b>sauvegarde en ligne est en pause</b> et tout reste sur ce téléphone : le bandeau de cet onglet propose les deux solutions.'},
     ],
     female:[
       {i:'🌸',t:'La date de tes premières règles permet à l\'app d\'adapter tes macros et conseils selon ta phase de cycle.'},
@@ -405,6 +406,8 @@ const _HELP_DATA={
          des % partout alors que j'ai noté des kg et des cm ? ». L'aide RÉPOND à ça — c'est
          le seul point qui n'est pas devinable en regardant l'écran (R25). */
       {i:'📐',t:'<b>« Sur N jours — X % de poids · Y % de tour de taille »</b> (sous-onglet <b>Corps &amp; santé</b>, sous le graphique). ⭐ <b>Pourquoi des % et pas des kg et des cm ?</b> Parce que −3 kg et −4 cm ne se comparent pas : ce sont deux grandeurs différentes. Chaque mesure est donc affichée en <b>% d\'elle-même</b> — et là, elles tiennent sur la même barre. ⛔ « −8 % » sur la masse grasse veut dire <b>« 8 % de sa propre valeur »</b> (20 % → 18,4 %), <b>jamais</b> « 8 % de ce que tu as perdu était du gras » — ce chiffre-là, personne ne sait le calculer honnêtement. ⭐ La lecture qui compte : si ton <b>tour de taille descend plus vite que ton poids</b>, ce qui part est surtout du gras. Si ton <b>poids ne bouge pas et que ta taille descend</b>, c\'est la recomposition — le pèse-personne est aveugle à ça. Et si ton poids baisse sans que ta taille bouge, la carte te dit <b>qu\'on ne sait pas</b> plutôt que d\'inventer. ⚠️ Il faut <b>2 tours de taille à 14 jours d\'écart au moins</b> : plus rapproché, on mesure l\'imprécision du mètre-ruban, pas ton corps.'},
+      /* 📂 SEANCE-DECOTE-N2 (26/12) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une seule version compte et qu'échanger n'additionne rien. */
+      {i:'📂',t:'<b>Versions mises de côté</b> (sous-onglet <b>Séances</b>) : si deux versions différentes ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde), <b>une seule compte</b>. L\'autre attend en haut : compare-les, puis <b>Échanger</b> (rien n\'est additionné) ou <b>Supprimer</b>.'},
       /* 📏 EN TÊTE : c'est ce qui change dans cet onglet aujourd'hui, et la première question
          devant l'écran est « pourquoi seulement trois cases ? ». L'aide RÉPOND, la pop-up
          s'est contentée d'annoncer (R25). */
@@ -846,6 +849,7 @@ const _OVERLAY_CLOSERS={
   'ov-milo-rate':'_miloRaterFermer',
   'ov-imp-inconnus':'impFenFermer',   // fenêtre de décision des exercices non reconnus (import de programme) — R15 : fermer = retour à l'aperçu, rien n'est créé
   'ov-ev-histo':'closeEvalHistorique',             // ft-v1141 (R15 : tout chemin de fermeture)
+  'ov-decote':'fermerDecote',                      // 📂 versions mises de côté (R15 : fermer n'échange ni ne supprime rien)
   'ov-histo-export':'closeHistoExport',            // ft-v1048 (R15 : tout chemin de fermeture)
   'ov-debrief-milo':'fermerDebriefMilo',           // SESSION-INTEGRITY-01 (R15 : tout chemin de fermeture)
   'ov-whatsnew':'closeWhatsNew',                   // marque les nouveautés comme vues

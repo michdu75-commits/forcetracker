@@ -823,7 +823,7 @@ function openProgExoEditor(){
       +`<div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Emplacement ${i+1}</div>`
       +`<button id="progslot-btn-${i}" onclick="_toggleProgSlot(${i})" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-size:14px;font-family:var(--font);cursor:pointer;text-align:left;touch-action:manipulation;"><span>${_escNote(n)}</span><span style="color:var(--t3);margin-left:8px;">▾</span></button>`
       +`<div id="progslot-box-${i}" style="display:none;margin-top:6px;">`
-        +`<input id="progslot-inp-${i}" type="text" autocomplete="off" oninput="_filterProgSlot(${i},this.value)" placeholder="🔍 Rechercher un exercice…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-family:var(--font);">`
+        +`<input id="progslot-inp-${i}" type="text" autocomplete="off" oninput="_filterProgSlot(${i},this.value)" placeholder="🔍 Rechercher un exercice…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">`
         +`<div id="progslot-res-${i}" style="max-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;margin-top:4px;"></div>`
       +`</div>`
       +`</div>`).join('')
@@ -1523,10 +1523,9 @@ function _sdEntete(sess){
      qu'à la 1ʳᵉ série de muscu, elle arrivait ici avec `duration = 0` et affichait « ajouter la
      durée » alors que la personne venait de faire 30 minutes de vélo. */
   let _dtot=_dm, _cardioTxt='';
-  if(typeof _dureeTotaleMin==='function'){
-    let _ns=0;(sess.exs||[]).forEach(e=>(e.sets||[]).forEach(x=>{if(x&&x.done)_ns++;}));
-    const _t=_dureeTotaleMin(sess,_ns,0);
-    if(_t&&_t.cardioMin>0){ _dtot=Math.max(1,Math.round(_t.min)); _cardioTxt=` <i>(dont ${_t.cardioMin} min de cardio)</i>`; }
+  if(typeof _dureeAffichee==='function'){
+    const _t=_dureeAffichee(sess);   // LE même calcul que la carte de l'historique et l'écran de fin (app.js)
+    _dtot=_t.min; if(_t.cardioMin>0) _cardioTxt=` <i>(dont ${_t.cardioMin} min de cardio)</i>`;
   }
   const duree=_dtot
     ? ` · <span class="sd-dur${_dout?' douteuse':''}" onclick="editSessDuree()" title="${_dout?'Durée douteuse — appuie pour la corriger':'Modifier la durée'}">⏱️ ${_fmtD(_dtot)}${sess.durationDite?' <i>(saisie)</i>':(_dout?' ⚠️':'')}${_cardioTxt}</span>`
@@ -1557,7 +1556,14 @@ function _sdEntete(sess){
      moitié sur des séances unilatérales éditées — le détail disait alors 300 kg là où les séries en faisaient 600. */
   const _vTrav=_volTravail(sess), _vEch=(typeof _workVol==='function')?Math.max(0,Math.round(_workVol(sess,true)-_workVol(sess))):0;
   const _kgfr=n=>n.toLocaleString('fr-FR');
-  document.getElementById('sd-sub').innerHTML=`${_kgfr(_vTrav+_vEch)} kg total${_vEch>0?' · dont '+_kgfr(_vTrav)+' kg de travail':''}${duree}${cals}${eff}${estim}`;
+  let _debut=`${_kgfr(_vTrav+_vEch)} kg total${_vEch>0?' · dont '+_kgfr(_vTrav)+' kg de travail':''}`, _dur=duree, _cal=cals;
+  if(typeof _estCardioSeul==='function'&&_estCardioSeul(sess)){   // 🏃 l'activité et son intensité à la place d'un volume de 0 kg (Michel, 23/12)
+    const _I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{}, _prov=_cardioProvenance(sess);
+    _debut=_escNote([sess.cardioAvant,sess.cardio].filter(c=>c&&+c.duration>0).map(c=>_cardioNom(c)+(c.intensity?' ('+(_I[c.intensity]||c.intensity)+')':'')).join(' + '));
+    _dur=duree.replace(_cardioTxt,'');   // « dont 20 min de cardio » n'a pas de sens quand il n'y a que ça
+    _cal=(sess.calories||_prov!=='estimation')?` · 🔥 ${sess.calories||0} kcal (${_prov})${_fc?` <i>dont environ ${_fc.kcal} kcal pour l'échauffement et le retour au calme</i>`:''}`:'';
+  }
+  document.getElementById('sd-sub').innerHTML=`${_debut}${_dur}${_cal}${eff}${estim}`;
 }
 
 function openSessDetail(id){
@@ -1784,9 +1790,9 @@ function _renderSessDetailContent(){
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${ex.note?'4':'8'}px">
         <div style="font-weight:700;font-size:14px">${_escNote(ex.name)}</div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--gold)" onclick="openExHistory('${_escNote(ex.name).replace(/'/g,"\\'")}')" title="Voir mes perfs sur cet exercice">📊</button>
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--blue)" onclick="replaceSessEx(${ei})" title="Remplacer l'exercice">🔄</button>
-          <button class="btn btn-bg2" style="padding:3px 10px;font-size:12px;color:var(--red)" onclick="deleteSessEx(${ei})">✕</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--gold)" onclick="openExHistory('${_escNote(ex.name).replace(/'/g,"\\'")}')" title="Voir mes perfs sur cet exercice">📊</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--blue)" onclick="replaceSessEx(${ei})" title="Remplacer l'exercice">🔄</button>
+          <button class="btn btn-bg2" style="width:auto;padding:3px 10px;font-size:12px;color:var(--red)" onclick="deleteSessEx(${ei})">✕</button>
         </div>
       </div>
       ${ex.note?`<div style="font-size:12px;color:var(--gold);font-style:italic;line-height:1.4;margin-bottom:8px;">💬 ${ex.note}</div>`:''}
@@ -1801,15 +1807,15 @@ function _renderSessDetailContent(){
         <span class="sd-num" style="font-size:11px;color:var(--t3);min-width:14px">${_n}</span>
         <span class="sd-type" style="font-size:11px;background:var(--bg3);padding:2px 5px;border-radius:4px;color:var(--t2);min-width:22px;text-align:center">${s.type||'N'}</span>
         <input type="number" min="1" inputmode="numeric" value="${_champNum(s.reps)}"
-               style="width:46px;padding:6px 4px;font-size:14px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
+               style="width:46px;padding:6px 4px;font-size:16px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
                onchange="updateSessSet(${ei},${si},'reps',this.value)">
         <span style="color:var(--t2);font-size:12px">reps ×</span>
         <input type="text" step="0.5" min="0" inputmode="decimal" value="${_pdcDe(s)!==null?'':_champNum(s.kg)}"${_pdcDe(s)!==null?` placeholder="${_pdcTxt(s.pdc)}" title="Charge au poids du corps : taper des kilos la remplace"`:''}
-               style="width:58px;padding:6px 4px;font-size:14px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
+               style="width:${_pdcDe(s)!==null?86:58}px;padding:6px 4px;font-size:16px;text-align:center;border:1px solid var(--bg3);border-radius:6px;background:var(--bg2);color:var(--t1)"
                onchange="updateSessSet(${ei},${si},'kg',this.value)">
         <span style="color:var(--t2);font-size:12px">kg</span>
         ${s.kg&&s.reps?`<span style="font-size:12px;color:var(--t1);font-weight:600;margin-left:2px" title="1RM potentiel estimé de cette série">~${fmt(s.rm1||bz(s.kg,s.reps))}kg</span>`:''}
-        <button class="btn btn-bg2" style="padding:3px 7px;font-size:11px;color:var(--red);margin-left:auto" onclick="deleteSessSet(${ei},${si})">✕</button>
+        <button class="btn btn-bg2" style="width:auto;flex-shrink:0;padding:3px 7px;font-size:11px;color:var(--red);margin-left:auto" onclick="deleteSessSet(${ei},${si})">✕</button>
       </div>${_rt?`<div class="sd-rir"${_rt.indexOf('ou échec')>=0?' title="Noté avant la mise à jour du 19/10 : l\'ancien bouton « échec » enregistrait un 0"':''}>${_rt}</div>`:''}</div>`; }).join(''); })()}
       ${done.length===0?'<div style="font-size:12px;color:var(--t3);text-align:center;padding:4px 0">Aucune série — ajoutes-en une</div>':''}
       <button class="btn btn-bg2" style="width:100%;margin-top:4px;padding:6px;font-size:12px;color:var(--t2)" onclick="addSessSet(${ei})">+ Ajouter une série</button>
@@ -1824,7 +1830,7 @@ function _renderSessDetailContent(){
      d'affichage que `docs/AUTRE-ACTIVITE-CALORIES.md` F3 décrit) — ou l'estimation figée / la valeur saisie pour un bloc récent. */
   const _aff=kcalCardioAffichage(_sessEdits,(S.sessions||[]).find(x=>(x.ts||x.id)===_sessId));
   const ckTot=_aff.total;
-  const selSty='padding:6px 8px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:13px;font-family:var(--font)';
+  const selSty='padding:6px 8px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font)';
   const voletSess=(moment,titre)=>{
     const c=(moment==='avant'?_sessEdits.cardioAvant:_sessEdits.cardio)||null;
     const kb=(c&&c.duration)?(moment==='avant'?_aff.avant:_aff.apres):null;
@@ -1839,7 +1845,7 @@ function _renderSessDetailContent(){
         <select onchange="setSessCardio('intensity',this.value,'${moment}')" style="${selSty}">
           ${[['leger','Léger'],['modere','Modéré'],['intense','Intense']].map(([v,l])=>`<option value="${v}" ${(c?c.intensity:'modere')===v?'selected':''}>${l}</option>`).join('')}
         </select>
-        <input type="number" min="0" max="300" inputmode="numeric" value="${c&&c.duration?c.duration:''}" placeholder="min" onchange="setSessCardio('duration',this.value,'${moment}')" style="width:56px;padding:6px 4px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:14px;text-align:center;font-family:var(--font)">
+        <input type="number" min="0" max="300" inputmode="numeric" value="${c&&c.duration?c.duration:''}" placeholder="min" onfocus="_peSel(this)" onchange="setSessCardio('duration',this.value,'${moment}')" style="width:56px;padding:6px 4px;border-radius:8px;border:1px solid var(--bg3);background:var(--bg2);color:var(--t1);font-size:16px;text-align:center;font-family:var(--font)">
         <span style="font-size:12px;color:var(--t3)">min</span>
         ${c&&c.duration?`<button class="btn btn-bg2" style="padding:3px 9px;font-size:11px;color:var(--red)" onclick="setSessCardio('duration',0,'${moment}')">Retirer</button>`:''}
       </div>
@@ -1856,7 +1862,12 @@ function _renderSessDetailContent(){
 function addSessSet(ei){
   if(!_sessEdits||!_sessEdits.exs[ei])return;
   const sets=_sessEdits.exs[ei].sets;
-  const last=sets.filter(s=>s.done).slice(-1)[0]||sets.slice(-1)[0];
+  /* §207 — on ne recopie qu'une série FAITE. Si la séance ENREGISTRÉE porte au moins une série marquée faite, seules les
+     marquées comptent (séances « type » d'avant ft-v1279 : des charges saisies jamais cochées y restent sans marque) ;
+     sinon, l'ancienne règle « sans marque = faite ». Rien de fait → charge et répétitions à 0. */
+  const orig=(S.sessions||[]).find(s=>(s.ts||s.id)===_sessId);
+  const marquee=!!(orig&&(orig.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done===true)));
+  const last=sets.filter(s=>s&&(marquee?s.done===true:s.done!==false)).slice(-1)[0];
   sets.push({kg:last?last.kg:0,reps:last?last.reps:0,type:'N',done:true,rm1:0,..._pdcRepris(last)});   // D-164 : une série ajoutée copie aussi le PDC de la précédente
   _renderSessDetailContent();
 }
@@ -2036,6 +2047,40 @@ function _recordsVenantDe(avant, apres){
   });
   return out;
 }
+/* 🏅 RECORDS D'UNE VERSION ÉCARTÉE (échange, restauration — décision de Michel, 26/12). Un record dont la seule source certaine
+   est la version écartée est recalculé SANS question quand c'est sûr : la séance a noté « aucun record avant » (`refAvant` 0),
+   ou l'ancien record entier (`recAvant`), ou l'historique porte au moins la valeur d'avant. Sinon la question reste.
+   Ne persiste rien : rend `{fait, doute}`. */
+/* 🏅 Une série supprimée, corrigée ou écartée emporte la note « ancien record » qui la recopiait ailleurs : on ne remettra
+   pas ce record sans demander. Les records importés (aucune séance ne les porte) gardent leur note. */
+function _oublierNotes(avant, apres){
+  const d=avant&&avant.date; if(!d) return;
+  const porte=(l,n,no)=>((l&&(l.exs||l.exercises))||[]).some(e=>e&&e.name===n&&(e.sets||[]).some(st=>_serieFaitFoiPourPR(st)&&+st.kg===+no.kg&&+st.reps===+no.reps));
+  const noms=(avant.exs||avant.exercises||[]).map(e=>e&&e.name);
+  const oublier=s=>{ let fait=false; noms.forEach(n=>{ const no=s&&s.recAvant&&s.recAvant[n];
+    if(no&&no.date===d&&porte(avant,n,no)&&!porte(apres,n,no)){ delete s.recAvant[n]; fait=true; } }); return fait; };
+  (S.sessions||[]).forEach(oublier);
+  const cote=_decoteLire('ft4_sessions_conflits'); let ecrire=false; cote.forEach(s=>{ if(oublier(s)) ecrire=true; });
+  if(ecrire) _decoteEcrire('ft4_sessions_conflits',cote);
+}
+function _recalculerRecordsEcartes(ecartee, gardee){
+  const out={fait:0,doute:[]};
+  const noms=_recordsVenantDe(ecartee,gardee); if(!noms.length) return out;
+  const r=_prsDepuisSeances();
+  noms.forEach(n=>{
+    const src=[ecartee,gardee].find(s=>s&&s.refAvant&&s.refAvant[n]!==undefined);
+    const ref=src?+src.refAvant[n]:null;
+    const note=[ecartee,gardee].map(s=>s&&s.recAvant&&s.recAvant[n]).find(Boolean);
+    const calc=r.calc[n]?Object.assign({},r.calc[n]):null;
+    if(calc&&r.premiere[n]===calc.date) calc.premiere=true;                     // une 1ʳᵉ fois reste une 1ʳᵉ fois (D-045)
+    const sur=ref===0||!!note||(ref>0&&!!calc&&calc.rm1>=ref-0.05);
+    if(!sur){ out.doute.push(n); return; }
+    const apres=(note&&(!calc||+note.rm1>calc.rm1))?Object.assign({},note):calc;
+    if(apres) S.prs[n]=apres; else delete S.prs[n];
+    out.fait++;
+  });
+  return out;
+}
 function _proposerRecordsRecalcules(noms){
   if(!noms||!noms.length) return;
   const r=_prsDepuisSeances();
@@ -2064,7 +2109,9 @@ function deleteSessOrConfirm(){
   if(!_sdDelConfirm){
     _sdDelConfirm=true;
     const btn=document.getElementById('sd-del-btn');
-    btn.textContent='⚠️ Confirmer ?';btn.style.color='#FF9500';
+    const s=S.sessions.find(x=>(x.ts||x.id)===_sessId);   // ses versions de côté partent avec elle : la confirmation le dit
+    const aCote=s&&_decoteLire('ft4_sessions_conflits').some(v=>v&&((v.runId&&s.runId===v.runId)||(v.id!=null&&String(v.id)===String(s.id))));
+    btn.textContent=aCote?'⚠️ Confirmer ? (versions de côté aussi)':'⚠️ Confirmer ?';btn.style.color='#FF9500';
     _sdDelTimer=setTimeout(()=>{_sdDelConfirm=false;btn.textContent='🗑️ Supprimer';btn.style.color='var(--red)';},3000);
     return;
   }
@@ -2073,6 +2120,8 @@ function deleteSessOrConfirm(){
      identifiant canonique (`_dbfCle`, coach.js), jamais par date : pas de débrief orphelin. */
   const _parties=S.sessions.filter(s=>(s.ts||s.id)===_sessId);
   S.sessions=S.sessions.filter(s=>(s.ts||s.id)!==_sessId);
+  _decoteOublierSeances(_parties);
+  _parties.forEach(s=>_oublierNotes(s,null));
   if(typeof _dbfOublier==='function') _parties.forEach(s=>_dbfOublier(_dbfCle(s)));
   persist();_cloudSyncSessions();renderSessions();closeSessDetail();
   toast('Séance supprimée','info');
@@ -2158,6 +2207,7 @@ function saveSessEdits(){
   _sessEdits.calories=_k.calories;
   _sessEdits.calData=_k.calData;
   S.sessions[idx]=_sessEdits;
+  _oublierNotes(_avant,_sessEdits);
   _deplacerRecordsRenommes();   // ⚠️ APRÈS l'écriture : avant, la séance porterait encore l'ancien nom
   const _rec=_recordsVenantDe(_avant,_sessEdits);   // F08 : la série qui portait le record a changé (calculé avant de fermer)
   persist();_cloudSyncSessions();renderSessions();closeSessDetail();
@@ -2220,7 +2270,177 @@ function setSessFilter(code){
   else _sessFiltres=_sessFiltres.indexOf(code)>=0?_sessFiltres.filter(m=>m!==code):_sessFiltres.concat([code]);
   renderSessions();
 }
+/* 📂 LES VERSIONS MISES DE CÔTÉ (26/12, décision de Michel : rien de gardé sans pouvoir être vu ni récupéré). Un seul endroit,
+   Progrès → Séances. « Échanger » met la version de côté à la place de la version COMPTÉE, qui passe de côté : jamais un
+   ajout, donc jamais de double comptage (volume, records, statistiques, Milo lisent `S.sessions`, dont la longueur ne change
+   pas). Clés : `ft4_sessions_conflits` (séances), `ft4_wkt_conflit`, `ft4_progs_conflit` (state.js). */
+function _decoteLire(cle){ try{ const l=JSON.parse(localStorage.getItem(cle)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function _decoteEcrire(cle,l){
+  try{ if(l.length) localStorage.setItem(cle,JSON.stringify(l)); else localStorage.removeItem(cle); return true; }
+  catch(e){ toast('Impossible d\'enregistrer (stockage plein ?)','error'); return false; }
+}
+function _decoteItems(){
+  _ftDecoteProprietaire();
+  return [].concat(
+    _decoteLire('ft4_sessions_conflits').map((v,i)=>({type:'seance',cle:'ft4_sessions_conflits',i,v})),
+    _decoteLire('ft4_wkt_conflit').map((x,i)=>({type:'encours',cle:'ft4_wkt_conflit',i,v:x&&x.version})),
+    _decoteLire('ft4_progs_conflit').map((x,i)=>({type:'programme',cle:'ft4_progs_conflit',i,v:x&&x.version}))
+  ).filter(it=>it.v&&typeof it.v==='object');
+}
+const _decoteProg=p=>String(p&&(p.id!=null?p.id:p.name));
+/* Ce que la version de côté peut remplacer : la séance en cours, une séance enregistrée, un programme — ou rien. */
+function _decoteCible(it){
+  if(it.type==='programme'){ const j=(S.programmes||[]).findIndex(p=>_decoteProg(p)===_decoteProg(it.v)); return {type:'programme',j,actuel:j>=0?S.programmes[j]:null}; }
+  const j=(S.sessions||[]).findIndex(s=>(it.v.runId&&s.runId===it.v.runId)||(it.v.id!=null&&String(s.id)===String(it.v.id)));
+  if(it.type==='encours'){
+    const w=S.wkt, ouverte=!_ftSeanceVide(w);
+    if(ouverte&&(!it.v.runId||w.runId===it.v.runId||j<0)) return {type:'encours',actuel:w};
+    if(j>=0) return {type:'seance',j,actuel:S.sessions[j]};
+    return {type:'reprendre',actuel:null};
+  }
+  return {type:'seance',j,actuel:j>=0?S.sessions[j]:null};
+}
+/* La séance comptée APRÈS l'échange : le contenu mis de côté, l'identité (id, ts) de la comptée ; volume et calories par les
+   mêmes règles que la correction d'une séance passée. */
+function _decoteSeanceDepuis(v,old,depuisEnCours){
+  let c;
+  if(depuisEnCours){
+    c=JSON.parse(JSON.stringify(old)); c.exs=JSON.parse(JSON.stringify(v.exs||[]));
+    c.exs.forEach(e=>(e.sets||[]).forEach(s=>{ if(s.reps===null)s.reps=0; s.done=!!s.done; }));
+    c.date=v.date||old.date; if(v.progLabel!=null) c.progLabel=v.progLabel;
+    ['cardio','cardioAvant'].forEach(k=>{ if(v[k]&&v[k].duration) c[k]=JSON.parse(JSON.stringify(v[k])); else delete c[k]; });
+  } else c=JSON.parse(JSON.stringify(v));
+  c.id=old.id; c.ts=old.ts; if(old.runId) c.runId=old.runId; c.synced=false;
+  if(c.duration==null) c.duration=old.duration; if(c.startHour==null) c.startHour=old.startHour;
+  if(c.uniConv==null&&old.uniConv!=null) c.uniConv=old.uniConv;
+  ['refAvant','recAvant'].forEach(k=>{ if(old[k]||c[k]) c[k]=Object.assign({},old[k],c[k]); });   // les notes « avant la séance » suivent
+  c.exs=c.exs||[]; c.exercises=c.exs.map(e=>({name:e.name,sets:e.sets}));
+  c.volume=Math.round(_workVol(c));
+  const k=_kcalApresEdition(old,c); c.calories=k.calories; c.calData=k.calData;
+  return c;
+}
+function echangerDecote(cle,i){
+  const it=_decoteItems().find(x=>x.cle===cle&&x.i===i); if(!it) return;
+  const c=_decoteCible(it), v=JSON.parse(JSON.stringify(it.v));
+  const liste=_decoteLire(cle), avantListe=liste.slice();
+  const ranger=old=>{ if(cle==='ft4_sessions_conflits'&&old) liste[i]=old; else if(old) liste[i]={quand:Date.now(),version:old}; else liste.splice(i,1); return _decoteEcrire(cle,liste); };
+  const echec=()=>{ _decoteEcrire(cle,avantListe); toast('Échange impossible (stockage plein ?) : rien n\'a changé','error'); _decoteRafraichir(); };
+  if(c.type==='seance'){
+    if(c.j<0) return;
+    const old=c.actuel, neuve=_decoteSeanceDepuis(v,old,it.type==='encours');
+    const autres=_decoteLire('ft4_sessions_conflits');
+    if(cle==='ft4_sessions_conflits'){ if(!ranger(old)) return; }
+    else {
+      try{ if(!Array.isArray(JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]'))) throw 0; }catch(e){ echec(); return; }   // illisible : jamais écrasée
+      if(!_decoteEcrire('ft4_sessions_conflits',autres.concat([old]))) return; if(!ranger(null)) return; }
+    const prsAvant=JSON.parse(JSON.stringify(S.prs||{}));
+    S.sessions[c.j]=neuve;
+    neuve.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(_serieFaitFoiPourPR(s)){ s.rm1=bz(s.kg,s.reps); const cur=S.prs[ex.name];
+      if(!cur||s.rm1>cur.rm1){
+        /* Le record battu n'est noté que s'il vient d'AVANT la séance : il égale la valeur notée en fin de séance, ou la
+           version écartée n'a pas cet exercice. Sinon (séance sans note) on ne sait pas : on ne note rien, on demandera. */
+        const n=ex.name, ref=neuve.refAvant&&neuve.refAvant[n], lu=cur?Math.round(cur.rm1*10)/10:0;
+        const avantSeance=ref===undefined?!(old.exs||old.exercises||[]).some(e=>e&&e.name===n):Math.abs(lu-ref)<0.051;
+        if(avantSeance){ if(ref===undefined) neuve.refAvant=Object.assign({},neuve.refAvant,{[n]:lu});
+          if(cur&&!(neuve.recAvant&&neuve.recAvant[n])) neuve.recAvant=Object.assign({},neuve.recAvant,{[n]:Object.assign({},cur)}); }
+        S.prs[ex.name]={kg:s.kg,reps:s.reps,rm1:s.rm1,date:neuve.date}; } } }));
+    _trierSeances(S.sessions); persist();
+    const surDisque=_decoteLire('ft4_sessions').find(s=>s&&s.id===neuve.id);
+    if(!surDisque||!_ftMemeSeance(surDisque,neuve)){
+      const k=S.sessions.indexOf(neuve); if(k>=0) S.sessions[k]=old; S.prs=prsAvant; if(cle!=='ft4_sessions_conflits') _decoteEcrire('ft4_sessions_conflits',autres); echec(); persist(); return; }
+    if(typeof _dbfSuivreVersion==='function') _dbfSuivreVersion(_dbfCle(neuve),old,neuve);
+    _oublierNotes(old,neuve);
+    const _rc=_recalculerRecordsEcartes(old,neuve); persist();
+    _cloudSyncSessions(); toast('Échange fait : la version choisie compte, l\'autre est de côté','success');
+    if(_rc.fait){ try{ if(typeof _cloudSync==='function') _cloudSync(); }catch(e){} }
+    _decoteRafraichir(); _proposerRecordsRecalcules(_rc.doute);
+  } else if(c.type==='programme'){
+    const old=c.actuel;
+    if(!ranger(old)) return;
+    if(c.j>=0) S.programmes[c.j]=v; else S.programmes.push(v);
+    persist();
+    const ecrit=_decoteLire('ft4_progs').find(p=>_decoteProg(p)===_decoteProg(v));
+    if(!ecrit||_ftStable(ecrit)!==_ftStable(v)){ const k=S.programmes.indexOf(v); if(k>=0){ if(old) S.programmes[k]=old; else S.programmes.splice(k,1); } echec(); persist(); return; }
+    toast(old?'Échange fait : c\'est cette version du programme qui est gardée':'Programme remis','success'); _decoteRafraichir();
+  } else {
+    const old=c.actuel?JSON.parse(JSON.stringify(c.actuel)):null;
+    if(!ranger(old)) return;
+    if(old){ v.vue=old.vue; if(typeof restStartTs!=='undefined'&&restStartTs){ if(old.repos===undefined) delete v.repos; else v.repos=old.repos; } }
+    S.wkt=v; persist();
+    try{ const d=JSON.parse(localStorage.getItem('ft4_wkt')||'null'); if(!d||!_ftMemeSeance(d,v)){ S.wkt=old; persist(); echec(); return; } }catch(e){ echec(); return; }
+    try{ renderLog(); }catch(e){}
+    toast(old?'Échange fait : c\'est cette version qui est en cours':'Séance reprise : termine-la pour qu\'elle compte','success'); _decoteRafraichir();
+  }
+}
+let _decoteASupprimer=null;
+function supprimerDecote(cle,i,btn){
+  const jeton=cle+'#'+i;
+  if(_decoteASupprimer!==jeton){ _decoteASupprimer=jeton; if(btn){ btn.textContent='⚠️ Confirmer ?'; btn.style.color='var(--orange)'; }
+    setTimeout(()=>{ if(_decoteASupprimer===jeton){ _decoteASupprimer=null; if(btn){ btn.textContent='🗑️ Supprimer'; btn.style.color='var(--red)'; } } },3000); return; }
+  _decoteASupprimer=null;
+  const l=_decoteLire(cle); l.splice(i,1); if(_decoteEcrire(cle,l)) toast('Version mise de côté supprimée','info'); _decoteRafraichir();
+}
+/* Une séance supprimée de l'historique emporte ses versions de côté. */
+function _decoteOublierSeances(parties){
+  const vise=v=>v&&parties.some(s=>(v.runId&&s.runId===v.runId)||(v.id!=null&&String(v.id)===String(s.id)));
+  const l=_decoteLire('ft4_sessions_conflits'), r=l.filter(v=>!vise(v)); if(r.length!==l.length) _decoteEcrire('ft4_sessions_conflits',r);
+}
+function _decoteResume(x){
+  if(!x) return '<div style="color:var(--t3)">—</div>';
+  const serie=s=>(s.kg||0)+' × '+(s.reps||0)+(s.done===false?' <span style="color:var(--t3)">(non cochée)</span>':' ✓');
+  const bloc=e=>'<div style="margin-top:3px"><b>'+_escNote(e.name||'?')+'</b> <span>'+(e.sets||[]).map(serie).join(' · ')+'</span>'+(e.note?'<div style="color:var(--t2)">'+_escNote(e.note)+'</div>':'')+'</div>';
+  if(x.days) return x.days.map(d=>'<div style="margin-top:3px"><b>'+_escNote(d.name||'Jour')+'</b> : '+(d.exs||d.exercises||[]).map(e=>_escNote(e.name||'?')).join(', ')+'</div>').join('')||'<div>(vide)</div>';
+  const ex=(x.exs||x.exercises||[]).map(bloc).join('');
+  const card=[['cardioAvant','Cardio avant'],['cardio','Cardio après']].filter(a=>x[a[0]]&&x[a[0]].duration).map(a=>'<div style="margin-top:3px">'+a[1]+' : '+x[a[0]].duration+' min</div>').join('');
+  return (ex+card)||'<div>(vide)</div>';
+}
+function _decoteCarte(it){
+  const c=_decoteCible(it), jour=d=>d?fmtD(d):'';
+  const titre=it.type==='programme'?'Programme « '+_escNote(it.v.name||'')+' »':it.type==='encours'?'Séance en cours du '+jour(it.v.date):'Séance du '+jour(it.v.date);
+  const gauche=c.type==='seance'?'Comptée aujourd\'hui':c.type==='encours'?'En cours':'Actuel';
+  const col=(t,h)=>'<div style="background:var(--bg3);border-radius:12px;padding:10px;margin-top:8px;font-size:13px;line-height:1.45;color:var(--t1)"><div style="font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.04em">'+t+'</div>'+h+'</div>';
+  const btn=(txt,act,style)=>'<button onclick="'+act+'" style="flex:1;padding:11px;border-radius:12px;border:none;font-family:inherit;font-weight:800;font-size:14px;'+style+'">'+txt+'</button>';
+  const dates=c.type==='seance'&&c.actuel&&c.actuel.date!==it.v.date?' · date '+jour(c.actuel.date)+' → '+jour(it.v.date):'';
+  let echange='';
+  if(c.type==='seance') echange=c.j<0?'':btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else if(c.type==='encours') echange=btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else if(c.type==='reprendre') echange=btn('↩ Reprendre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else echange=btn(c.actuel?'⇄ Échanger':'↩ Remettre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  return '<div class="decote-item" style="border-top:1px solid var(--sep);padding:12px 0">'
+    +'<div style="font-weight:800;color:var(--t1)">'+titre+'<span style="font-weight:600;color:var(--t2);font-size:12px">'+dates+'</span></div>'
+    +(c.type==='seance'&&c.j<0?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">La séance comptée a été supprimée : cette version ne peut qu\'être effacée.</div>':'')
+    +(c.actuel?col(gauche,_decoteResume(c.actuel)):'')
+    +col('Mise de côté (non comptée)',_decoteResume(it.v))
+    +'<div style="display:flex;gap:8px;margin-top:10px">'+echange
+    +btn('🗑️ Supprimer','supprimerDecote(\''+it.cle+'\','+it.i+',this)','background:var(--bg3);color:var(--red)')+'</div></div>';
+}
+function ouvrirDecote(){
+  let ov=document.getElementById('ov-decote');
+  if(!ov){ ov=document.createElement('div'); ov.className='overlay'; ov.id='ov-decote'; ov.onclick=e=>{ if(e.target===ov) fermerDecote(); }; document.body.appendChild(ov); }
+  const items=_decoteItems();
+  ov.innerHTML='<div class="modal" style="max-width:420px;max-height:88dvh;overflow-y:auto">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:17px;font-weight:800;color:var(--t1)">📂 Versions mises de côté</div>'
+    +'<button onclick="fermerDecote()" aria-label="Fermer" style="background:var(--bg3);border:none;border-radius:10px;width:36px;height:36px;color:var(--t1);font-size:18px">✕</button></div>'
+    +'<div style="font-size:13px;color:var(--t2);line-height:1.45;margin:8px 0 2px">Deux versions différentes ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde). Une seule compte. « Échanger » met l\'autre à sa place ; rien n\'est additionné.</div>'
+    +(items.length?items.map(_decoteCarte).join(''):'<div class="empty">Plus aucune version mise de côté.</div>')+'</div>';
+  ov.classList.add('open');
+}
+function fermerDecote(){ const ov=document.getElementById('ov-decote'); if(ov) ov.classList.remove('open'); _decoteASupprimer=null; }
+function _decoteRafraichir(){
+  try{ renderSessions(); }catch(e){}
+  const ov=document.getElementById('ov-decote'); if(ov&&ov.classList.contains('open')){ if(_decoteItems().length) ouvrirDecote(); else fermerDecote(); }
+}
+function _decoteBandeau(){
+  const n=_decoteItems().length; let b=document.getElementById('decote-bandeau');
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){ const ref=document.getElementById('sess-filter-acc'); if(!ref) return;
+    b=document.createElement('button'); b.id='decote-bandeau'; b.className='card';
+    b.style.cssText='display:block;width:100%;box-sizing:border-box;text-align:left;padding:12px 16px;border:1px solid var(--gold);color:var(--t1);font-family:inherit;font-size:14px;margin-bottom:10px;cursor:pointer';
+    b.onclick=ouvrirDecote; ref.parentNode.insertBefore(b,ref); }
+  b.innerHTML='📂 <b>'+n+' version'+(n>1?'s':'')+' mise'+(n>1?'s':'')+' de côté</b><div style="font-size:12px;color:var(--t2);margin-top:2px">Non comptée'+(n>1?'s':'')+' — voir, échanger ou supprimer ›</div>';
+}
 function renderSessions(){
+  _decoteBandeau();
   const el=document.getElementById('sess-list');
   const fEl=document.getElementById('sess-filter');
   const fAcc=document.getElementById('sess-filter-acc'), fRes=document.getElementById('sess-filter-resume');
@@ -2360,9 +2580,8 @@ function _sessCarteHtml(s){
        Une figurine vide, un muscle imaginaire, un volume de zéro et un tiret : ***ça ressemble
        à une séance ratée, pas à 45 minutes de tapis.*** 👉 Il n'y a aucun muscle à nommer, donc
        le titre nomme ce qu'elle EST, et la ligne d'exercices porte le cardio en clair. */
-    const _nEx=(s.exs||s.exercises||[]).length;
     const _cardioTxt=(typeof _cardioSeanceTxt==='function')?_cardioSeanceTxt(s):'';
-    const _cardioSeul=(_nEx===0&&!!_cardioTxt);
+    const _cardioSeul=(typeof _estCardioSeul==='function')&&_estCardioSeul(s);
     const _tag=s.progLabel?('🗂️ '+s.progLabel):(_topLbl?('💪 '+_topLbl):(_cardioSeul?'🏃 Cardio':''));
     const headline=_tag||('💪 '+fmtD(s.date));
     // Ligne info : date (si le titre = muscle) · volume (rouge) · calories (discret)
@@ -2374,10 +2593,12 @@ function _sessCarteHtml(s){
     // ⏱️ La durée était stockée depuis toujours et n'apparaissait NULLE PART (voir le
     //    commentaire du détail de séance plus haut). Ici on la met dans la liste : c'est
     //    là qu'on compare plusieurs séances d'un coup d'œil.
-    if(s.duration){const _m=Math.max(1,Math.round(s.duration/60));
+    const _m=(typeof _dureeAffichee==='function')?_dureeAffichee(s).min:(s.duration?Math.max(1,Math.round(s.duration/60)):0);   // cardio compris, comme le détail et l'écran de fin
+    if(_m){
       const _d=(typeof _dureeDouteuse==='function')&&_dureeDouteuse(s);
       parts.push('<span class="sess-dur2'+(_d?' douteuse':'')+'">⏱️'+(_m>=60?Math.floor(_m/60)+'h'+String(_m%60).padStart(2,'0'):_m+' min')+(_d?' ⚠️':'')+'</span>');}
-    if(s.calories)parts.push('<span class="sess-cal2">🔥'+s.calories+' kcal</span>');
+    const _prov=_cardioSeul?_cardioProvenance(s):'';   // 🏃 un cardio seul dit d'où viennent ses calories — 0 kcal de la montre reste une valeur
+    if(s.calories||(_cardioSeul&&_prov!=='estimation'))parts.push('<span class="sess-cal2">🔥'+(s.calories||0)+' kcal'+(_prov?' ('+_prov+')':'')+'</span>');
     const metaHtml=parts.join('<span style="opacity:.4">·</span>')+sync;
     // Liste d'exos repliable (retour GPT, ft-v570) : clampée à 2 lignes, dépliable inline si beaucoup d'exos.
     const _exsArr=(s.exs||s.exercises||[]).map(e=>e.name);
@@ -2405,7 +2626,8 @@ function _sessCarteHtml(s){
       : _dbfEnVol(_dbfId) ? '<button class="sess-dbf-go" disabled>⏳ Milo analyse…</button>'
       : _dbfInterrompue(_dbfId) ? '<button class="sess-dbf-go" onclick="analyserSeanceMilo('+_dbfArg+',event)">⏸️ Analyse interrompue — relancer</button>'
       : '<button class="sess-dbf-go" onclick="analyserSeanceMilo('+_dbfArg+',event)">✨ Analyser avec Milo</button>';
-    return _sessCarteEnveloppe(s,false,`<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="sess-title">${_escNote(headline)}</div><div class="sess-meta">${metaHtml}</div>${_exsHtml}${_dbfBtn}</div><div onclick="showSessMuscleMap(${i},event)" style="cursor:zoom-in;flex-shrink:0">${mini}</div></div>`);
+    const _fig=_cardioSeul?'':'<div onclick="showSessMuscleMap('+i+',event)" style="cursor:zoom-in;flex-shrink:0">'+mini+'</div>';   // 🏃 pas de figurine vide sur un cardio seul (Michel, 23/12)
+    return _sessCarteEnveloppe(s,false,`<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex:1;min-width:0;"><div class="sess-title">${_escNote(headline)}</div><div class="sess-meta">${metaHtml}</div>${_exsHtml}${_dbfBtn}</div>${_fig}</div>`);
 }
 /* 💬 LA LECTURE D'UN DÉBRIEF — LOCALE, SANS APPEL, SANS TOUCHER À LA SÉANCE (D-043).
    ⛔ Elle ne relit aucune conversation et n'ouvre pas le Coach : elle lit le magasin canonique
@@ -2587,10 +2809,10 @@ function _applyA11y(){
   if(!btn)return;
   if(S.a11y){
     btn.textContent='Activé ✓';
-    btn.style.cssText='padding:8px 16px;border-radius:20px;border:2px solid var(--purp);background:rgba(170,0,255,.12);color:var(--purp);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
+    btn.style.cssText='flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--purp);background:rgba(170,0,255,.12);color:var(--purp);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
   }else{
     btn.textContent='Désactivé';
-    btn.style.cssText='padding:8px 16px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
+    btn.style.cssText='flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;';
   }
 }
 function toggleA11y(){
@@ -2652,10 +2874,10 @@ function _renderHealthSection(){
   }).join(''):'<div style="font-size:12px;color:var(--t3);padding:4px 0;">Aucune blessure renseignée</div>';
 
   const addFormHtml=_addingInjury?`<div style="background:var(--bg3);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-    <select id="hi-zone-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:13px;">
+    <select id="hi-zone-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;">
       ${_HIZ.map(z=>`<option value="${z.id}">${z.label}</option>`).join('')}
     </select>
-    <select id="hi-status-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:13px;">
+    <select id="hi-status-sel" style="padding:8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;">
       ${_HIS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('')}
     </select>
     <div style="display:flex;gap:8px;">
@@ -2679,7 +2901,7 @@ function _renderHealthSection(){
     <div style="display:flex;flex-direction:column;gap:6px;">${injHtml}</div>
     <div style="margin-top:8px;">${addFormHtml}</div>
     <div style="font-size:13px;font-weight:700;color:var(--t2);margin-top:14px;margin-bottom:4px;">Notes santé libres</div>
-    <textarea id="health-notes-ta" rows="2" style="width:100%;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:8px 10px;font-size:13px;resize:none;box-sizing:border-box;" placeholder="Ex: allergie au lactose, prise de statines, glycémie à surveiller..." oninput="saveHN()">${hp.notes||''}</textarea>
+    <textarea id="health-notes-ta" rows="2" style="width:100%;border-radius:8px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:8px 10px;font-size:16px;resize:none;box-sizing:border-box;" placeholder="Ex: allergie au lactose, prise de statines, glycémie à surveiller..." oninput="saveHN()">${hp.notes||''}</textarea>
   `;
 }
 
@@ -2716,7 +2938,7 @@ function _renderMorphoSection(){
   if(!mtEl||!moEl)return;
   // Morphotype buttons
   mtEl.innerHTML=Object.entries(_MORPHOTYPE_DATA).map(([k,d])=>`
-    <button onclick="setMorphotype('${k}')" id="mt-btn-${k}" style="padding:10px 6px;border-radius:10px;border:2px solid ${S.morphotype===k?'var(--red)':'var(--sep)'};background:${S.morphotype===k?'rgba(255,45,85,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
+    <button onclick="setMorphotype('${k}')" id="mt-btn-${k}" style="padding:10px 1px;border-radius:10px;border:2px solid ${S.morphotype===k?'var(--red)':'var(--sep)'};background:${S.morphotype===k?'rgba(255,45,85,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
       <span style="font-size:20px;">${d.icon}</span>${d.label}
     </button>`).join('');
   const mtDesc=document.getElementById('morphotype-desc');
@@ -2729,7 +2951,7 @@ function _renderMorphoSection(){
   // Morphology buttons (gender-aware)
   const morphoData=S.gender==='F'?_MORPHO_DATA_F:_MORPHO_DATA_H;
   const keys=Object.keys(morphoData);
-  moEl.style.gridTemplateColumns=`repeat(${keys.length},1fr)`;
+  moEl.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';   // 3 colonnes : « Rectangle », « Triangle inversé » en entier (5 colonnes les coupaient dès 390 px)
   moEl.innerHTML=keys.map(k=>`
     <button onclick="setMorpho('${k}')" id="mo-btn-${k}" style="padding:10px 6px;border-radius:10px;border:2px solid ${S.morpho===k?'var(--orange)':'var(--sep)'};background:${S.morpho===k?'rgba(255,149,0,.08)':'var(--bg3)'};font-size:13px;font-weight:700;cursor:pointer;color:var(--t1);display:flex;flex-direction:column;align-items:center;gap:4px;">
       <span style="font-size:18px;">${morphoData[k].icon}</span>${morphoData[k].label}
@@ -4252,17 +4474,26 @@ function _applyRestoreData(raw){
      ⛔ Une même séance (même `id`) en deux versions : celle du TÉLÉPHONE reste active, celle du
      cloud est GARDÉE à part dans `ft4_sessions_conflits` (rien ne dit laquelle est la plus
      récente) — et on le dit. */
+  let _douteRec=[];   // records d'une version mise de côté dont on n'est pas sûr : la question est posée après la restauration
   try{
     const _r=_fusionnerSeancesRestauration(S.sessions, sessions);
     S.sessions=_r.liste;
     if(_r.conflits.length){
-      let _anc=[]; try{ _anc=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]'); }catch(e){ _anc=[]; }
-      if(!Array.isArray(_anc)) _anc=[];
-      const _vus=new Set(_anc.map(_empreinteSeance));
-      _r.conflits.forEach(c=>{ const e=_empreinteSeance(c); if(!_vus.has(e)){ _vus.add(e); _anc.push(c); } });
-      try{ localStorage.setItem('ft4_sessions_conflits',JSON.stringify(_anc)); }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
+      /* ⛔ Liste illisible jamais écrasée (AUD-08) ; « mise de côté » annoncé seulement si c'est écrit (AUD-06). */
+      let _ecrit=false;
+      try{ _ftDecoteProprietaire();
+        const _anc=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]');
+        if(!Array.isArray(_anc)) throw new Error('liste illisible');
+        const _vus=new Set(_anc.map(_empreinteSeance));
+        _r.conflits.forEach(c=>{ const e=_empreinteSeance(c); if(!_vus.has(e)){ _vus.add(e); _anc.push(c); } });
+        localStorage.setItem('ft4_sessions_conflits',JSON.stringify(_anc)); _ecrit=true; _ftDecoteProprietaire();
+      }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
+      /* 🏅 Les versions mises de côté ne comptent pas : leurs records non plus (écrit par le persist() de fin de restauration). */
+      if(_ecrit) _r.conflits.forEach(c=>{ const garde=S.sessions.find(s=>s&&String(s.id)===String(c.id));
+        _oublierNotes(c,garde);
+        _recalculerRecordsEcartes(c,garde).doute.forEach(n=>{ if(_douteRec.indexOf(n)<0) _douteRec.push(n); }); });
       const _n=_r.conflits.length;
-      setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée, celle du cloud est mise de côté.','info'); }catch(e){} },3000);
+      setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée'+(_ecrit?', celle du cloud est à retrouver dans Progrès → Séances.':' ; celle du cloud n\'a pas pu être gardée (stockage plein ?).'),'info'); }catch(e){} },3000);
     }
     console.log('[FT restore] sessions : '+S.sessions.length+' ('+_r.ajoutees+' ajoutée(s) depuis le cloud, '+_r.conflits.length+' en deux versions)');
   }catch(e){console.warn('[FT restore] sessions',e);}
@@ -4306,6 +4537,7 @@ function _applyRestoreData(raw){
 
   // Sauvegarde locale + application des préférences UI
   try{persist();}catch(e){console.error('[FT restore] persist échoué !',e);}
+  if(_douteRec.length) setTimeout(()=>{ try{ _proposerRecordsRecalcules(_douteRec); }catch(e){} },3500);
   try{_applyA11y();}catch(e){}
   try{_applyColorblind();}catch(e){}
   try{_applyLeftHand();}catch(e){}
@@ -4331,6 +4563,7 @@ function _restoreSubmitCode(){
   const c=document.getElementById('restore-code-inp');
   const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('restore-email-inp')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A : avant de mémoriser le code
   _setAuthCode(code);            // mémorisé sur l'appareil ; sera envoyé par _fetchRestoreRaw
   doRestoreAccount();            // relance → si le code est bon, la restauration s'applique
 }
@@ -4339,6 +4572,7 @@ function _restoreSubmitCode(){
 function _restaurerProtegerCompte(){
   try{document.getElementById('ov-restore-account').classList.remove('open');}catch(e){}
   if(typeof openProtect==='function')openProtect();
+  window._ftRestaurerApresProtect=!(S.sessions&&S.sessions.length);   // PROT-A : sans séance locale, la restauration suit la preuve (comme avant)
 }
 function openRestoreAccount(){
   const ov=document.getElementById('ov-restore-account');
@@ -4359,6 +4593,11 @@ async function doRestoreAccount(){
   if(!S.url){toast('URL Apps Script manquante','error');return;}
   const btn=document.getElementById('restore-account-btn');
   const st=document.getElementById('restore-status');
+  const refus=_refusAutreCompte(email);   // PROT-A : refus avant tout échange, rien n'est écrit
+  if(refus){
+    if(st){ st.style.display='block';st.style.color='var(--orange)';st.textContent='🔒 '+refus;
+      _sortieReservation(st,email); }   // PROT-A (A2) : sortie pour qui s'est trompé d'adresse ; A3 : deux comptes à trancher
+    toast(refus,'error'); if(btn){btn.disabled=false;btn.textContent='🔄 Restaurer';} return; }
   if(btn){btn.disabled=true;btn.textContent='Restauration en cours…';}
   if(st){st.style.display='block';st.style.color='var(--t2)';st.textContent='⏳ Lecture du cloud…';}
   try{
@@ -4380,7 +4619,9 @@ async function doRestoreAccount(){
       /* 🔐 AUTH-NEW-DEVICE-01 — on bascule sur un compte EXISTANT pas encore récupéré : si c'est un autre email que celui
          de l'appareil, ou que l'appareil n'a rien, ses instantanés locaux ne doivent pas partir vers ce compte. */
       const _prevEmail=String(S.email||'').trim().toLowerCase();
-      if(_prevEmail!==email||!(S.sessions&&S.sessions.length))_restauPoser();
+      const _monCompteRempli=_prevEmail===email&&_telephoneRempli();   // PROT-A : abandonner ne doit rien laisser
+      if(!_monCompteRempli&&(_prevEmail!==email||!(S.sessions&&S.sessions.length)))_restauPoser();
+      _restauNoter(email,data.needsCode);   // PROT-A (A2) : le compte visé reste réservé même si l'écran est fermé
       S.email=email;
       if(data.needsCode&&st){
         st.style.display='block';st.style.color='var(--orange)';
@@ -4434,7 +4675,7 @@ async function doRestoreAccount(){
       st.style.color='var(--orange)';
       st.innerHTML='⚠️ Prénom non trouvé dans le cloud. Saisis-le&nbsp;:'
         +'<input type="text" id="restore-name-inp2" placeholder="Ton prénom" autocomplete="given-name" '
-        +'style="margin-top:8px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--red);border-radius:10px;background:var(--bg2);color:var(--t1);font-size:15px;">';
+        +'style="margin-top:8px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--red);border-radius:10px;background:var(--bg2);color:var(--t1);font-size:16px;">';
       const ni=document.getElementById('restore-name-inp2');
       if(ni){
         setTimeout(()=>ni.focus(),100);
@@ -4473,6 +4714,8 @@ async function doRestoreAccount(){
 }
 
 async function restoreFromEmail(){
+  const champ=document.getElementById('email-inp'), saisi=String((champ&&champ.value)||'').trim();
+  const refus=_refusAutreCompte(saisi||S.email); if(refus){ toast(refus,'error'); if(champ)champ.value=S.email||''; return; }   // PROT-A
   if(!S.email){toast('Entre ton email dans le champ Email Admin','error');return;}
   if(!S.url){toast('URL Apps Script manquante','error');return;}
   toast('Restauration en cours…','info');

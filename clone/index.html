@@ -25,19 +25,28 @@
    fichier, posée par le générateur) refuse de démarrer et le dit à l'écran.
    ⚠️ Les gardes `window.__FT_CLONE__` du code de l'app (cookie ft_email, identité IDB) en
    dépendent : le drapeau est posé en premier, quoi qu'il arrive.
-   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "0864e15702a440ecd12b2d5bc7cb14db4bf8f839", "sha": "0864e15702a440ecd12b2d5bc7cb14db4bf8f839", "genere_le": "2026-12-22 08:39 UTC"}` sont remplacés par le
+   ⚠️ Ce fichier est un MODÈLE : `["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"]` et `{"ref": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f", "sha": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f", "mode": "partage", "genere_le": "2026-12-26 22:36 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "cl-", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true}` sont remplacés par le
    générateur. Ne pas éditer clone/index.html à la main — régénérer.
    ============================================================================================ */
 (function(){
   'use strict';
+  /* ⛔ CEINTURE (OUTIL-CLONE-01, contre-lecture de N°3) : si cette surcouche se retrouvait par ERREUR à la racine de la
+     PRODUCTION (fusion d'un commit de test sur master), elle ne doit RIEN cloisonner : sinon les données de l'utilisateur
+     seraient lues sous « cl_ » et son application paraîtrait VIDE. On sort sans rien patcher, l'application tourne
+     normalement. Le clone « partage » vit sous …/clone/ : il n'est pas concerné. */
+  if (["michdu75-commits.github.io", "forcetracker.pages.dev"].indexOf(location.hostname) !== -1 && !/\/clone\/[^\/]*$/.test(location.pathname)) {
+    window.__FT_CLONE_ISOLE__ = true; window.__FT_CLONE_NEUTRALISE__ = true; return;
+  }
   window.__FT_CLONE__ = true;
-  var P = 'cl_', PC = 'cl-';
+  var P = 'cl_', PC = "cl-";                    // UNE constante, écrite par le générateur : la même que celle du prologue du service worker (R2)
+  var IA = {"name": "🧪 RÉPONSE SIMULÉE — programme de démonstration (le fichier choisi n'a PAS été lu)", "weeks": 4, "startDate": "", "days": [{"label": "J1 · RÉPONSE SIMULÉE · Haut du corps", "exercises": [{"name": "Développé couché", "sets": 4, "reps": 6, "repsPerSet": [], "kg": 80, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "RIR 2", "rest": "3 mins"}, {"name": "Rowing barre", "sets": 4, "reps": 8, "repsPerSet": [], "kg": 70, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins"}, {"name": "Développé militaire", "sets": 3, "reps": 8, "repsPerSet": [], "kg": 40, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins"}, {"name": "Presse Zeta Prototype", "sets": 3, "reps": 10, "repsPerSet": [], "kg": 120, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "exercice volontairement inconnu du catalogue", "rest": "2 min"}]}, {"label": "J2 · RÉPONSE SIMULÉE · Bas du corps", "exercises": [{"name": "Squat à la barre", "sets": 4, "reps": 5, "repsPerSet": [], "kg": 100, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "3 mins"}, {"name": "Soulevé de terre roumain", "sets": 3, "reps": 8, "repsPerSet": [], "kg": 90, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "2 mins"}, {"name": "Fentes marchées", "sets": 3, "reps": 12, "repsPerSet": [], "kg": 20, "kgPerSet": [], "supersetGroup": "", "setType": "", "note": "", "rest": "90 s"}]}]};                                  // null, ou la réponse FIGÉE de l'import de programme (OUTIL-CLONE-01)
+  var RAWKEYS = (window.caches && CacheStorage.prototype.keys) ? CacheStorage.prototype.keys.bind(window.caches) : null;  // liste NATIVE des tiroirs, prise AVANT le cloisonnement (diagnostic visible)
   var BASE = location.pathname.replace(/[^\/]*$/, '');            // ex. /forcetracker/clone/
   var PARENT = BASE.replace(/[^\/]+\/$/, '');                     // ex. /forcetracker/
   var PROPRES = ["", "index.html", "style.css", "manifest.json", "sw.js", "capacites-ia.js", "nutrition-v2.js", "constants.js", "state.js", "supabase.js", "screens.js", "log.js", "setup.js", "tracking.js", "coach.js", "food-health.js", "app.js"];                                // fichiers servis PAR le clone
   var echecs = [];
   function echec(r){ echecs.push(r); }
-  window.__FT_CLONE_SOURCE__ = {"ref": "0864e15702a440ecd12b2d5bc7cb14db4bf8f839", "sha": "0864e15702a440ecd12b2d5bc7cb14db4bf8f839", "genere_le": "2026-12-22 08:39 UTC"};
+  window.__FT_CLONE_SOURCE__ = {"ref": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f", "sha": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f", "mode": "partage", "genere_le": "2026-12-26 22:36 UTC", "sw_cache": "ft-v1279", "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1", "prefixe_caches": "cl-", "racine_code": ["confidentialite.html", "fonts/manrope-variable.woff2", "fonts/pacifico-400.woff2", "fonts/spacegrotesk-variable.woff2", "lib/jspdf.plugin.autotable.min.js", "lib/jspdf.umd.min.js", "lib/xlsx.full.min.js", "lib/zxing.min.js"], "ia_simulee": true};
 
   /* 1. localStorage / sessionStorage — le prototype commun aux deux. */
   try {
@@ -122,6 +131,13 @@
     var F = window.fetch;
     window.fetch = function(input, init){
       var u = (input && typeof input === 'object' && input.url) ? input.url : String(input);
+      /* 🧪 RÉPONSE IA SIMULÉE (OUTIL-CLONE-01) : ne répond QU'À l'action « importProgram », par la réponse FIGÉE de la
+         fabrication du clone (aucune donnée personnelle, aucun réseau). Le fichier lu et envoyé par la page est RÉEL ;
+         la réponse, elle, ignore le fichier : l'aperçu porte « RÉPONSE SIMULÉE ». Absent de tout fichier hors clone. */
+      if (IA && !permis(u) && init && typeof init.body === 'string') {
+        var corps = null; try { corps = JSON.parse(init.body); } catch(e){}
+        if (corps && corps.action === 'importProgram') return Promise.resolve(new Response(JSON.stringify({ status: 'ok', data: JSON.parse(JSON.stringify(IA)) }), { status: 200, headers: { 'Content-Type': 'application/json', 'X-FT-Simule': '1' } }));
+      }
       if (!permis(u)) return Promise.reject(new TypeError('Clone de test : réseau coupé vers ' + String(u).split('?')[0]));
       var p = versProd(u); if (p) return F.call(this, p, init);
       return F.apply(this, arguments);
@@ -142,7 +158,14 @@
   document.addEventListener('DOMContentLoaded', function(){
     var b = document.createElement('div');
     b.id = 'clone-bandeau';
-    b.textContent = '🧪 CLONE DE TEST · ' + String(window.__FT_CLONE_SOURCE__.sha || '').slice(0, 8) + ' · données de test';
+    b.textContent = '🧪 CLONE DE TEST · ' + String(window.__FT_CLONE_SOURCE__.sha || '').slice(0, 8) + ' · données de test' + (IA ? ' · IA simulée' : '');
+    var d = document.createElement('div'); d.id = 'clone-tiroirs'; d.style.cssText = 'font:600 8px/1.2 system-ui,sans-serif;opacity:.85;margin-top:1px;';
+    b.appendChild(d);
+    if (RAWKEYS) RAWKEYS().then(function(l){
+      var src = window.__FT_CLONE_SOURCE__ || {};
+      var pfx = PC, mauvais = pfx ? l.filter(function(n){ return n.indexOf(pfx) !== 0 && src.sw_cache && n === src.sw_cache; }) : [];
+      d.textContent = 'tiroirs : ' + (l.join(' ') || 'aucun') + (src.mode === 'distincte' ? ' · origine distincte (tiroirs natifs)' : (mauvais.length ? ' · ⛔ NON PRÉFIXÉ : ' + mauvais.join(' ') : ' · tiroirs du clone préfixés'));
+    }).catch(function(){ d.textContent = 'tiroirs : illisibles'; });
     b.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:rgba(255,159,10,.92);color:#111;font:700 10px/1.2 system-ui,sans-serif;padding:2px 8px;border-radius:0 0 8px 8px;letter-spacing:.02em;white-space:nowrap;';
     document.body.appendChild(b);
   });
@@ -169,7 +192,7 @@ window._premiumPending=false;
 window._deferredInstall=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window._deferredInstall=e;});
 // Récupération email depuis cookie si localStorage vidé par iOS Safari (synchrone, avant load())
-(function(){if(window.__FT_CLONE__)return;try{var ck={};document.cookie.split(';').forEach(function(c){var p=c.trim().indexOf('=');if(p>0)ck[c.trim().slice(0,p)]=decodeURIComponent(c.trim().slice(p+1));});var ce=String(ck.ft_email||'').trim();if(ce&&/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(ce)&&!localStorage.getItem('ft4_email')){localStorage.setItem('ft4_email',ce);localStorage.setItem('ft4_restau_attendue','1');window._emailRestoredFromCookie=true;}}catch(e){}})();
+(function(){if(window.__FT_CLONE__)return;try{var ck={};document.cookie.split(';').forEach(function(c){var p=c.trim().indexOf('=');if(p>0)ck[c.trim().slice(0,p)]=decodeURIComponent(c.trim().slice(p+1));});var ce=String(ck.ft_email||'').trim();var tp=localStorage.getItem('ft4_devtoken')?String(localStorage.getItem('ft4_devtoken_compte')||'').toLowerCase():'';/* PROT-A : un cookie d'un autre compte que celui du jeton n'est pas adopté */if(ce&&/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(ce)&&(!tp||tp===ce.toLowerCase())&&!localStorage.getItem('ft4_email')){localStorage.setItem('ft4_email',ce);localStorage.setItem('ft4_restau_attendue','1');localStorage.setItem('ft4_restau_compte',ce.toLowerCase());/* PROT-A (A2) : le compte de ce téléphone est réservé même si le serveur ne répond pas */window._emailRestoredFromCookie=true;}}catch(e){}})();
 if(localStorage.getItem('ft4_ob2')==='1')document.documentElement.classList.add('ob-done');
 // Apparence : halo bleu (defaut) ou fond uni -- applique au plus tot pour eviter le flash (cle ft4_halo)
 try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classList.add('no-halo');}catch(e){}
@@ -774,6 +797,8 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="rbtn rd-skip" onclick="skipRest()">Passer</button>
     </div>
     <div id="rest-label"></div>
+    <!-- 🏁 COR-06 (recette iPhone du 22/12/2026, T11) : « PLUS DE SÉRIE PRÉVUE » dès le début du repos qui suit la dernière série, quelle que soit sa durée. Un seul auteur : `_restFinMontrer` (log.js). Vide = masqué. ⛔ Affichage seul : rien n'est terminé tout seul. -->
+    <div id="rest-fin" aria-live="polite"></div>
     <!-- 🧭 S2 (ft-v1269) : quand le passage automatique a déjà ouvert le mouvement suivant, le dock dit de QUEL exercice est ce repos (« Repos · … », « ⏭️ Ensuite : … ») et offre
          « ＋ Série sur … ». Un seul auteur : `_restSuiteMontrer` / `_restSuiteEffacer` (log.js). Vide = masqué. -->
     <div id="rest-suite"></div>
@@ -923,7 +948,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="sec">Progression</div>
     <div id="big4-chips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     <div id="prog-search-wrap" style="position:relative;">
-      <input id="prog-search" type="text" placeholder="🔍 Rechercher un exercice…" autocomplete="off" oninput="_filterProgSearch(this.value)" onfocus="_filterProgSearch(this.value)" onblur="_blurProgSearch()" style="width:100%;box-sizing:border-box;font-size:14px;padding:10px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);">
+      <input id="prog-search" type="text" placeholder="🔍 Rechercher un exercice…" autocomplete="off" oninput="_filterProgSearch(this.value)" onfocus="_filterProgSearch(this.value)" onblur="_blurProgSearch()" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);">
       <div id="prog-search-results" style="display:none;max-height:240px;overflow-y:auto;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;margin-top:4px;-webkit-overflow-scrolling:touch;"></div>
     </div>
     <div class="chart-box" id="chart-box"><div class="empty">Sélectionne un exercice</div></div>
@@ -1266,7 +1291,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="sec">Un autre complément ?</div>
     <div class="card cp" style="display:flex;flex-direction:column;gap:8px;">
       <input id="compl-desc" type="text" placeholder="Tape un nom : magnésium, ZMA, BCAA…" oninput="_complSuggInput()"
-        style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);">
+        style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);">
       <div id="compl-sugg"></div>
       <div class="txt-just" style="font-size:11px;color:var(--t3);line-height:1.4;">Identification officielle uniquement (nom, marque, usage déclaré) — aucune dose ni mise en garde ici. Pour la créatine et la whey, vois les cartes au-dessus.</div>
     </div>
@@ -1399,7 +1424,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="btn btn-bg2" onclick="creerJetonBanc()" style="padding:11px;font-size:14px;">🔑 Fabriquer le jeton du banc</button>
       <div id="admin-banc-jeton" style="margin-top:4px;"></div>
       <div style="font-size:12.5px;color:var(--t2);line-height:1.5;border-top:1px solid var(--bd);padding-top:9px;">Pour <strong>retirer</strong> l'accès du banc : colle ici le jeton et révoque-le. Le prochain lancement échouera proprement, <strong>sans rien dépenser</strong>.</div>
-      <input id="banc-jeton-revoke" class="inp" placeholder="jeton à révoquer" autocomplete="off" style="font-size:13px;">
+      <input id="banc-jeton-revoke" class="inp" placeholder="jeton à révoquer" autocomplete="off" style="font-size:16px;">
       <button class="btn btn-bg2" onclick="revoquerJetonBanc()" style="padding:11px;font-size:14px;">🚫 Révoquer ce jeton</button>
     </div>
     <div class="card cp" style="display:flex;flex-direction:column;gap:10px;">
@@ -1495,7 +1520,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div class="card cp" style="display:flex;flex-direction:column;gap:12px;">
       <div class="fg">
         <label>Email Admin</label>
-        <input type="email" id="email-inp" placeholder="ton@email.com" inputmode="email" oninput="S.email=this.value.trim();persist();">
+        <input type="email" id="email-inp" placeholder="ton@email.com" inputmode="email" onchange="_validerEmailAdmin(this)">
       </div>
       <button class="btn btn-bg2" onclick="restoreFromEmail()" style="padding:13px;font-size:15px;">☁️ Restaurer depuis mon email</button>
       <button class="btn btn-red" onclick="testConn()" style="padding:13px;font-size:15px;">🔌 Tester la connexion</button>
@@ -1782,11 +1807,11 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       </div></details>
       <details class="acc" id="adn-acc"><summary class="acc-h"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M12 10a2 2 0 0 0-2 2c0 1.02.1 2.51.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>Mon ADN sportif</summary><div class="acc-inner">
       <div style="font-size:12.5px;color:var(--t3);line-height:1.5;margin-bottom:6px;">🧬 Ce qui te caractérise <b>durablement</b> — ce qui fait que tu t'entraînes comme <i>toi</i>. Tout est optionnel et privé. Plus tu remplis, plus <b>Milo</b> te connaît et personnalise ses conseils.</div>
-      <div class="fg"><label>💪 Ta motivation profonde</label><textarea id="adn-motivation" rows="1" oninput="saveAdn('motivation',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Pourquoi tu t'entraînes vraiment : santé, physique, performance, bien-être mental, te défouler…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
-      <div class="fg"><label>🗓️ Ton mode de vie</label><textarea id="adn-lifestyle" rows="1" oninput="saveAdn('lifestyle',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce qui cadre tes séances : temps dispo, salle ou maison, matériel, rythme de vie (travail de nuit, astreintes…)." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
-      <div class="fg"><label>❤️ Tes préférences & ton style</label><textarea id="adn-preferences" rows="1" oninput="saveAdn('preferences',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce que tu aimes / détestes : exos préférés, exos que tu fuis, pousser lourd ou séries longues, séances courtes ou longues, machines ou poids libres…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>💪 Ta motivation profonde</label><textarea id="adn-motivation" rows="1" oninput="saveAdn('motivation',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Pourquoi tu t'entraînes vraiment : santé, physique, performance, bien-être mental, te défouler…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>🗓️ Ton mode de vie</label><textarea id="adn-lifestyle" rows="1" oninput="saveAdn('lifestyle',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce qui cadre tes séances : temps dispo, salle ou maison, matériel, rythme de vie (travail de nuit, astreintes…)." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>❤️ Tes préférences & ton style</label><textarea id="adn-preferences" rows="1" oninput="saveAdn('preferences',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Ce que tu aimes / détestes : exos préférés, exos que tu fuis, pousser lourd ou séries longues, séances courtes ou longues, machines ou poids libres…" style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
       <div id="ex-swaps-box" style="display:none;margin:2px 0 10px;"><label style="display:block;margin-bottom:5px;">🔁 Les exercices que tu remplaces</label><div id="ex-swaps-list" style="display:flex;flex-direction:column;gap:6px;"></div><div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:5px;">Tu l'as dit toi-même en changeant d'exercice. Milo évite de te les reproposer — touche ✕ pour retirer la ligne.</div></div>
-      <div class="fg"><label>🎖️ Ton expérience sportive</label><textarea id="adn-experience" rows="1" oninput="saveAdn('experience',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Depuis quand tu t'entraînes, ton passé sportif (autre sport avant), ton niveau ressenti." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:14px;line-height:1.5;"></textarea></div>
+      <div class="fg"><label>🎖️ Ton expérience sportive</label><textarea id="adn-experience" rows="1" oninput="saveAdn('experience',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Depuis quand tu t'entraînes, ton passé sportif (autre sport avant), ton niveau ressenti." style="width:100%;resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.5;"></textarea></div>
       <div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:4px;">🩹 <b>Zones fragiles, vieilles blessures, arthrose…</b> → à renseigner dans la section <b>Santé</b> ci-dessous : c'est de là que Milo (le Gardien) veille sur ta sécurité.</div>
       <div style="font-size:11.5px;color:var(--t3);line-height:1.45;margin-top:4px;">🔒 Ces infos restent privées (sur ton téléphone et dans ta sauvegarde perso liée à ton email). Elles servent uniquement à améliorer ton accompagnement.</div>
       </div></details>
@@ -1818,7 +1843,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
         <div class="two-col">
           <div class="fg">
             <label>Contraception</label>
-            <select id="contra-sel" onchange="setContraception(this.value)" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:14px;width:100%;">
+            <select id="contra-sel" onchange="setContraception(this.value)" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:16px;width:100%;">
               <option value="">Aucune</option>
               <option value="pill-combo">Pilule combinée</option>
               <option value="pill-prog">Pilule progestative</option>
@@ -1841,7 +1866,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <div style="font-size:15px;font-weight:700;color:var(--t1);">Affichage agrandi</div>
           <div style="font-size:12px;color:var(--t3);margin-top:3px;">Gros texte · Contraste renforcé</div>
         </div>
-        <button id="a11y-btn" onclick="toggleA11y()" style="padding:8px 16px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;">Désactivé</button>
+        <button id="a11y-btn" onclick="toggleA11y()" style="flex-shrink:0;padding:8px 12px;border-radius:20px;border:2px solid var(--sep);background:var(--bg2);color:var(--t3);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;min-width:80px;">Désactivé</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg3);border-radius:12px;border:1px solid var(--sep);">
         <div>
@@ -2548,7 +2573,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <span id="cex-rattacher-txt" style="flex:1;min-width:150px;font-size:12.5px;color:var(--t2);font-weight:600;line-height:1.35;"></span>
           <button class="btn btn-bg2" id="cex-rattacher-btn" style="display:none;padding:7px 12px;font-size:12.5px;font-weight:800;flex:0 0 auto;" onclick="_cexRattacherMaintenant()">🔗 Rattacher</button>
         </div>
-        <select id="custom-ex-grp" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:14px;">
+        <select id="custom-ex-grp" style="padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--sep);background:var(--bg3);color:var(--t1);font-family:var(--font);font-size:16px;">
           <option value="Pectoraux">Pectoraux</option>
           <option value="Dos">Dos</option>
           <option value="Trapèzes">Trapèzes</option>
@@ -2642,7 +2667,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
              autres surfaces qui décrivent ce chrono avaient été corrigées le 31/08 ; celle-ci,
              non — et `coach.js` porte même un commentaire qui dit qu'elle est devenue fausse.
              Un correctif posé sur 5 endroits sur 6 laisse la 6ᵉ contredire l'écran. -->
-        <div><div style="font-weight:700;font-size:14px">Échauffement</div><div style="font-size:13px;color:var(--t2);margin-top:2px">Série légère de préparation. <strong>Exclue du volume et des PRs.</strong> Timer <strong>selon la charge du palier suivant</strong> : 45 s tant que c'est léger, 90 s à partir de 75 % de ta charge de travail, 2 min à partir de 85 % — jamais plus que ton propre repos. Précède automatiquement la 1ère série si tu as un historique.</div></div>
+        <div><div style="font-weight:700;font-size:14px">Échauffement</div><div style="font-size:13px;color:var(--t2);margin-top:2px">Série légère de préparation. <strong>Exclue du volume et des PRs.</strong> Timer <strong>selon la charge du palier suivant</strong> : 45 s tant que c'est léger, 90 s à partir de 75 % de ta charge de travail, 2 min à partir de 85 % — jamais plus que ton propre repos. Jamais ajouté d'office : il vient de toi (touche la pastille), de ton programme ou de Milo. Les valeurs reprises de ton historique s'adaptent au passage en échauffement (effacées s'il n'y a pas de référence) et reviennent en série normale ; ce que tu as saisi reste.</div></div>
       </div>
       <div style="display:flex;align-items:flex-start;gap:12px">
         <span style="font-size:13px;font-weight:800;background:var(--bg3);border:1px solid rgba(240,240,255,.15);color:var(--t3);border-radius:6px;padding:5px 10px;min-width:36px;text-align:center">N</span>
@@ -2755,7 +2780,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div id="sd-muscles" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--sep)"></div>
       <div id="sd-content"></div>
       <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn" id="sd-del-btn" style="flex:1;padding:12px;background:var(--bg3);color:var(--red);border:none" onclick="deleteSessOrConfirm()">🗑️ Supprimer</button>
+        <button class="btn" id="sd-del-btn" style="flex:1;padding:12px 4px;background:var(--bg3);color:var(--red);border:none" onclick="deleteSessOrConfirm()">🗑️ Supprimer</button>
         <button class="btn btn-red" style="flex:2;padding:12px" onclick="saveSessEdits()">💾 Enregistrer</button>
       </div>
     </div>
@@ -2777,25 +2802,25 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div style="font-size:12px;font-weight:700;color:var(--t2);margin-bottom:6px;">Quelle activité ?</div>
       <div id="au-types" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
       <div id="au-libelle-wrap" style="display:none;margin-top:8px;">
-        <input type="text" id="au-libelle" maxlength="40" placeholder="Nom de l'activité (facultatif) — ex. Football" aria-label="Nom de l'activité" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input type="text" id="au-libelle" maxlength="40" placeholder="Nom de l'activité (facultatif) — ex. Football" aria-label="Nom de l'activité" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;">
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Date
-          <input type="date" id="au-date" aria-label="Date de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="date" id="au-date" aria-label="Date de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Heure <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-          <input type="time" id="au-heure" aria-label="Heure de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="time" id="au-heure" aria-label="Heure de l'activité" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
       </div>
       <div style="display:flex;gap:10px;margin-top:12px;">
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Durée (min)
-          <input type="number" inputmode="numeric" min="1" max="1440" step="1" autocomplete="off" id="au-duree" placeholder="60" oninput="_auSurDuree(this.value)" aria-label="Durée en minutes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-weight:700;font-family:var(--font);"></label>
+          <input type="number" inputmode="numeric" min="1" max="1440" step="1" autocomplete="off" id="au-duree" placeholder="60" oninput="_auSurDuree(this.value)" aria-label="Durée en minutes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);"></label>
         <label style="flex:1;font-size:12px;font-weight:700;color:var(--t2);">Distance (km) <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-          <input type="text" inputmode="decimal" autocomplete="off" id="au-dist" placeholder="5,2" aria-label="Distance en kilomètres" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);"></label>
+          <input type="text" inputmode="decimal" autocomplete="off" id="au-dist" placeholder="5,2" aria-label="Distance en kilomètres" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);"></label>
       </div>
       <div style="font-size:12px;font-weight:700;color:var(--t2);margin:12px 0 6px;">Intensité <span style="font-weight:500;color:var(--t3);">(facultatif — « modérée » sinon)</span></div>
       <div id="au-int" style="display:flex;gap:6px;"></div>
       <div id="au-kcal"></div>
       <label style="display:block;font-size:12px;font-weight:700;color:var(--t2);margin-top:12px;">Notes <span style="font-weight:500;color:var(--t3);">(facultatif)</span>
-        <textarea id="au-notes" rows="3" maxlength="500" placeholder="Parcours, sensations, météo…" aria-label="Notes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-family:var(--font);resize:vertical;"></textarea></label>
+        <textarea id="au-notes" rows="3" maxlength="500" placeholder="Parcours, sensations, météo…" aria-label="Notes" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 11px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;"></textarea></label>
       <div id="au-err" role="alert" aria-live="polite" style="display:none;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--red);line-height:1.4;"></div>
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="btn" id="au-del-btn" style="flex:1;padding:12px;background:var(--bg3);color:var(--red);border:none;display:none" onclick="autreSupprimerOuConfirmer()">🗑️ Supprimer</button>
@@ -2878,7 +2903,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
           <button id="imp-mode-new" class="btn btn-red" style="flex:1;padding:10px;font-size:13px;" onclick="_setImpMode('new')">➕ Nouveau</button>
           <button id="imp-mode-replace" class="btn btn-bg2" style="flex:1;padding:10px;font-size:13px;" onclick="_setImpMode('replace')">🔄 Remplacer</button>
         </div>
-        <select id="imp-replace-sel" style="display:none;width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:14px;font-family:var(--font);"></select>
+        <select id="imp-replace-sel" style="display:none;width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></select>
       </div>
       <button class="btn btn-red" onclick="finalImportProg()">✅ Importer ce programme</button>
       <button class="btn btn-bg2" onclick="impGoStep(2)">← Modifier les photos</button>
@@ -3023,7 +3048,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <button class="btn" onclick="scanBarcode()" style="width:100%;margin-bottom:10px;background:var(--red);color:#fff;font-weight:700;">📷 Scanner le code-barres</button>
       <div style="font-size:12px;color:var(--t3);margin-bottom:6px;">🔢 Ou tape les chiffres écrits sous le code :</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="af-bc-manual" type="text" inputmode="numeric" placeholder="ex : 3017620422003" onkeydown="if(event.key==='Enter')_manualBarcode()" style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input id="af-bc-manual" type="text" inputmode="numeric" placeholder="ex : 3017620422003" onkeydown="if(event.key==='Enter')_manualBarcode()" style="flex:1 1 auto;min-width:0;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-family:var(--font);">
         <button onclick="_manualBarcode()" style="flex:0 0 auto;width:auto;padding:0 20px;border-radius:10px;border:none;background:var(--red);color:#fff;font-weight:700;font-size:15px;font-family:var(--font);cursor:pointer;">OK</button>
       </div>
       <!-- ⛔ SECOURS, ET LE LIBELLÉ LE DIT. Il ne disparaît pas : quand la lecture locale
@@ -3039,7 +3064,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <input type="file" id="af-label-input" accept="image/*" capture="environment" style="display:none" onchange="onFoodLabelFile(this)">
     <div id="af-health-card" style="margin-bottom:14px;"></div>
     <div style="font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:8px;">Ce que tu as mangé</div>
-    <textarea id="af-desc" placeholder="Tape un aliment : banane, riz, poulet…" rows="2" oninput="_afSuggInput()" onchange="_afMajAncre()" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);resize:vertical;margin-bottom:10px;"></textarea>
+    <textarea id="af-desc" placeholder="Tape un aliment : banane, riz, poulet…" rows="2" oninput="_afSuggInput()" onchange="_afMajAncre()" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;margin-bottom:10px;"></textarea>
     <!-- 🔎 Propositions : ce que tu as DÉJÀ noté (instantané, hors ligne) puis Open Food
          Facts (gratuit, sans quota). Vide tant qu'on n'a pas tapé 2 lettres — voir
          `_afSuggInput` (app.js). Aucun appel IA n'est consommé par ce chemin. -->
@@ -3064,7 +3089,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div id="af-bc-name" style="font-size:12px;color:var(--t2);margin-bottom:8px;font-weight:600;"></div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:13px;color:var(--t3);">Quantité</span>
-        <input id="af-bc-grams" type="text" inputmode="decimal" step="any" value="100" oninput="_bcQtyPose=true;_bcQtyOrigine='tapee';_bcApplyGrams()" style="flex:1;box-sizing:border-box;padding:9px;border-radius:8px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);">
+        <input id="af-bc-grams" type="text" inputmode="decimal" step="any" value="100" oninput="_bcQtyPose=true;_bcQtyOrigine='tapee';_bcApplyGrams()" style="flex:1;box-sizing:border-box;padding:9px;border-radius:8px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);">
         <span id="af-bc-unite" style="font-size:13px;color:var(--t3);">g</span>
       </div>
       <!-- ⚖️⛔⛔ D'OÙ VIENT LE NOMBRE PRÉ-REMPLI (ft-v1105) — Michel, étiquette à l'appui :
@@ -3119,10 +3144,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
          un réglage qui commande des chiffres doit se voir en même temps qu'eux. -->
     <div id="af-prop-row" style="display:none;background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:14px;"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Calories (kcal)</div><input id="af-kcal" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines (g)</div><input id="af-prot" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides (g)</div><input id="af-carbs" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides (g)</div><input id="af-fat" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Calories (kcal)</div><input id="af-kcal" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines (g)</div><input id="af-prot" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides (g)</div><input id="af-carbs" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+      <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides (g)</div><input id="af-fat" type="number" inputmode="numeric" placeholder="?" oninput="_afSaisieValeur(this)" onchange="_afMajAncre(true)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
     </div>
     <!-- ⛔⛔ LES CALORIES QUI NE COLLENT PAS À LEURS PROPRES MACROS — EN DIRECT (ft-v972).
          Michel : « et en direct, pas au moment de l'enregistrer ». Il avait noté « 30g de
@@ -3159,10 +3184,10 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
       <div style="font-size:12px;color:var(--t2);margin-bottom:4px;font-weight:600;">Recopie le tableau de ton étiquette — <b>pour 100 g</b></div>
       <div style="font-size:11px;color:var(--t3);line-height:1.4;margin-bottom:9px;">C'est la colonne « pour 100 g », pas ta dose. Une fois saisie, tu n'auras plus qu'à taper ta quantité : l'app calculera toute seule, cette fois-ci et les suivantes.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">kcal / 100 g</div><input id="af-cal-kcal" type="text" inputmode="decimal" step="any" placeholder="375" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines / 100 g</div><input id="af-cal-prot" type="text" inputmode="decimal" step="any" placeholder="88" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides / 100 g</div><input id="af-cal-carbs" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
-        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides / 100 g</div><input id="af-cal-fat" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">kcal / 100 g</div><input id="af-cal-kcal" type="text" inputmode="decimal" step="any" placeholder="375" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Protéines / 100 g</div><input id="af-cal-prot" type="text" inputmode="decimal" step="any" placeholder="88" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Glucides / 100 g</div><input id="af-cal-carbs" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
+        <div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Lipides / 100 g</div><input id="af-cal-fat" type="text" inputmode="decimal" step="any" placeholder="1" style="width:100%;box-sizing:border-box;padding:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>
       </div>
       <div id="af-cal-err" style="display:none;font-size:12px;line-height:1.45;color:var(--orange);margin-bottom:9px;"></div>
       <button class="btn btn-red" onclick="_calAppliquer()" style="width:100%;">Calibrer ce produit</button>
@@ -4107,7 +4132,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
     <div style="font-size:52px;margin-bottom:6px;">🔑</div>
     <div style="font-size:20px;font-weight:800;color:var(--t1);margin-bottom:8px;">Reconnecte-toi</div>
     <div style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:20px;">Tes données sont sauvegardées dans le cloud.<br>Entre ton email pour les retrouver instantanément.</div>
-    <input id="reconnect-email-inp" type="email" placeholder="ton@email.com" inputmode="email" autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg2);color:var(--t1);font-size:15px;margin-bottom:12px;" onkeydown="if(event.key==='Enter')doReconnect()">
+    <input id="reconnect-email-inp" type="email" placeholder="ton@email.com" inputmode="email" autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg2);color:var(--t1);font-size:16px;margin-bottom:12px;" onkeydown="if(event.key==='Enter')doReconnect()">
     <button id="reconnect-btn" class="btn btn-red" style="width:100%;font-size:15px;padding:15px;margin-bottom:10px;" onclick="doReconnect()">🔄 Retrouver mes données</button>
     <div style="font-size:12px;color:var(--t3);">Pas encore de compte ? <a href="#" onclick="closeReconnect();return false;" style="color:var(--red);">Commencer sans compte</a></div>
     <div id="reconnect-status" style="margin-top:12px;font-size:13px;color:var(--t2);display:none;"></div>
@@ -4142,7 +4167,7 @@ try{if(localStorage.getItem('ft4_halo')==='none')document.documentElement.classL
         <span id="milo-rate-choisi" style="font-weight:700;"></span> — c'est noté 👍
       </div>
       <div style="font-size:12px;color:var(--t3);margin-bottom:7px;">Tu veux en dire un mot à Michel ? (facultatif)</div>
-      <textarea id="milo-rate-txt" placeholder="Ce que tu attendais, en une phrase…" style="width:100%;box-sizing:border-box;min-height:64px;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:14px;font-family:var(--font);resize:vertical;"></textarea>
+      <textarea id="milo-rate-txt" placeholder="Ce que tu attendais, en une phrase…" style="width:100%;box-sizing:border-box;min-height:64px;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);resize:vertical;"></textarea>
       <label style="display:flex;align-items:flex-start;gap:9px;margin-top:10px;font-size:12.5px;color:var(--t2);line-height:1.4;cursor:pointer;">
         <input type="checkbox" id="milo-rate-joindre" style="margin-top:2px;flex:none;width:17px;height:17px;accent-color:var(--red);">
         <span>Joindre <b>ta question et la réponse de Milo</b> — sans ça, Michel saura qu'une réponse a raté, mais pas laquelle.</span>

@@ -193,6 +193,8 @@ function _kcalAvecSaisie(s){
 }
 /* L'éditeur de calories, UN SEUL pour les trois endroits (séance en cours, détail d'une séance, formulaire d'activité) — R2.
    o.k = `kcalBloc(...)` ou son équivalent d'affichage ; o.onSaisie = code d'un champ (`this.value`) ; o.onRetour = code du bouton « revenir ». */
+/* 🏃 COR-03 (recette iPhone du 22/12/2026, T1-A3) — la durée du cardio (feuille, détail d'historique) et la valeur de la montre (ce champ, partagé par la feuille, le détail d'historique et « Autre activité ») se SÉLECTIONNENT au toucher, comme les charges :
+   le même geste, `_peSel` (log.js), jamais une seconde copie (R2). Il n'ÉCRIT rien (seuls les `oninput` / `onchange` existants écrivent) et ne se rejoue pas à chaque chiffre (« 4 » puis « 5 » = « 45 », A09). */
 function _kcalEditeurHtml(o){
   const k=o&&o.k; if(!k||!(k.estimee>0||k.remplacee))return '';
   const man=(k.manuelle!=null)?k.manuelle:'';
@@ -203,7 +205,7 @@ function _kcalEditeurHtml(o){
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
       <span style="font-size:11.5px;color:var(--t2);flex:1;line-height:1.3;">Calories de ta montre <span style="color:var(--t3);">(activité seule, sans le repos)</span></span>
-      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${man}" data-kcal-man="${man}" placeholder="—" aria-label="Calories de ta montre pour cette activité, en kcal" onfocus="_peSel(this)" onchange="${o.onSaisie}" style="width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);text-align:center;">
       <span style="font-size:11.5px;color:var(--t3);">kcal</span>
     </div>
     ${k.remplacee?`<button type="button" class="btn btn-bg2" style="margin-top:6px;padding:5px 10px;font-size:11.5px;" onclick="${o.onRetour}">↩︎ Revenir à l'estimation</button>`:''}
@@ -488,6 +490,7 @@ function _updateCardioSummary(){
     el.textContent=_cardioSeul?_cardioResumeSeul():(oui?_cardioResume():'pendant la séance');
     el.style.color=oui?'var(--green)':'var(--t3)';
   }
+  _cardioMajKcal();   // COR-02 : le badge et « Estimation FT / Retenu » suivent la durée tapée (zones hors du champ de durée : son focus est gardé)
   _renderBarreCardio();   // la barre (hors de la feuille : aucun risque pour le focus de la durée) montre la durée saisie en direct
   // Le bouton de la feuille est TOUJOURS visible (jamais sous le pli) ; en cardio seul il s'éteint (opacité) tant qu'aucune durée n'est saisie — sans re-render → focus gardé.
   // ⚠️ ft-v785 — ici on lisait `c.duration`, une variable qui n'existe PAS dans cette fonction : chaque chiffre tapé levait une erreur qui interrompait la suite de setCardioField()
@@ -544,6 +547,22 @@ function _renderBarreCardio(){
   bar.className='on';
   bar.innerHTML=un('avant','🔥','Avant',blk('cardioAvant'))+un('apres','🧊','Après',blk('cardio'));
 }
+/* 🏃 COR-02 (recette iPhone du 22/12/2026, T1-A2 — parcours de Michel : tapis, modéré, 20 min, « Modifier », 25 min → 183 kcal dans le résumé, 147 dans « Estimation FT / Retenu ») — LES DEUX ZONES DE CALORIES DE LA FEUILLE (le badge « ~N kcal » du titre et l'éditeur
+   « Estimation FT · Retenu · calories de la montre ») ont UN SEUL AUTEUR, `_cardioKcalVues`, appelé par le rendu complet ET par la mise à jour en direct de la durée. Avant : la durée tapée ne rafraîchissait que le résumé (pour garder le focus de son champ, qui est DANS la
+   feuille), donc l'estimation figée à 20 min restait affichée à côté d'un résumé à 25 min. Ces deux zones sont hors du champ de durée : les remplacer ne détruit pas son focus. ⛔ Rien n'est recalculé ici : on LIT `kcalBloc`, le même moteur que le résumé et l'enregistrement. */
+function _cardioKcalVues(c,moment){
+  const kb=kcalBloc(c&&+c.duration>0?c:null), k=kb.retenue;
+  return{
+    badge:(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:'',
+    editeur:(c&&+c.duration>0)?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''
+  };
+}
+function _cardioMajKcal(){
+  const b=document.getElementById('cardio-kcal-badge'), e=document.getElementById('cardio-kcal-ed');
+  if(!b||!e||!S.wkt)return;
+  const v=_cardioKcalVues(_cardioObj(_cardioMoment,false),_cardioMoment);
+  b.innerHTML=v.badge; e.innerHTML=v.editeur;
+}
 function renderCardioBlock(){
   _renderBarreCardio();
   const ov=document.getElementById('ov-cardio'), el=document.getElementById('log-cardio');
@@ -556,13 +575,12 @@ function renderCardioBlock(){
   // avec le cardio de fin de séance.
   const volet=(moment,titre,aide)=>{
     const c=_cardioObj(moment,false)||{type:'elliptique',intensity:'modere',duration:0};
-    const kb=kcalBloc(c.duration?c:null);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation
-    const k=kb.retenue;
+    const vues=_cardioKcalVues(c,moment);   // 🔥 retenu = valeur saisie si elle existe, sinon estimation (COR-02 : un seul auteur de ces deux zones, rendu ET mise à jour en direct)
     return `<div style="margin-top:10px;">
       <div style="display:flex;align-items:baseline;gap:7px;margin-bottom:6px;">
         <span style="font-size:12.5px;font-weight:700;color:var(--t1);">${titre}</span>
         <span style="font-size:11px;color:var(--t3);flex:1;">${aide}</span>
-        ${(k||kb.remplacee)?`<span style="font-size:11.5px;color:var(--green);font-weight:700;">${kb.remplacee?'':'~'}${k} kcal${kb.remplacee?' ✎':''}</span>`:''}
+        <span id="cardio-kcal-badge" style="display:contents;">${vues.badge}</span>
       </div>
       <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
         ${types.map(t=>`<button onclick="setCardioField('type','${t}','${moment}')" style="flex-shrink:0;padding:5px 11px;border-radius:20px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.type===t?'var(--red)':'var(--bg2)'};color:${c.type===t?'#fff':'var(--t2)'};">${CARDIO_LABELS[t]}</button>`).join('')}
@@ -571,11 +589,11 @@ function renderCardioBlock(){
         ${['leger','modere','intense'].map(iv=>{const lbl=CARDIO_INTENSITES[iv];return`<button onclick="setCardioField('intensity','${iv}','${moment}')" style="flex:1;padding:6px 0;border-radius:8px;border:none;font-size:12px;font-family:var(--font);cursor:pointer;background:${c.intensity===iv?'var(--red)':'var(--bg2)'};color:${c.intensity===iv?'#fff':'var(--t2)'};">${lbl}</button>`;}).join('')}
         <div style="display:flex;align-items:center;gap:6px;margin-left:6px;">
           <label style="font-size:12px;color:var(--t2);white-space:nowrap;">Durée</label>
-          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 8px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:14px;font-weight:700;font-family:var(--font);text-align:center;">
+          <input type="number" inputmode="numeric" min="0" max="300" value="${c.duration||''}" placeholder="0" onfocus="_peSel(this)" oninput="setCardioField('duration',this.value,'${moment}')" style="width:52px;padding:5px 4px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);text-align:center;">
           <span style="font-size:12px;color:var(--t3);">min</span>
         </div>
       </div>
-      ${c.duration?_kcalEditeurHtml({k:kb,onSaisie:"setCardioKcalMan(this.value,'"+moment+"')",onRetour:"retourEstimationCardio('"+moment+"')"}):''}
+      <div id="cardio-kcal-ed">${vues.editeur}</div>
     </div>`;
   };
   const m=_cardioMoment, seul=_cardioSeul;
@@ -1033,6 +1051,29 @@ function _dureeTotaleMin(session, nSets, dureeFormuleMin){
   if(base.src==='chrono') ajout = min0;
   else if(base.src!=='saisie') ajout = min0 + min1;
   return {min: base.min + ajout, muscuMin: base.min, cardioMin: ajout, src: base.src};
+}
+/* ⏱️ LA DURÉE QU'ON AFFICHE POUR UNE SÉANCE ENREGISTRÉE — historique, détail et écran de fin (Michel, 23/12) : le chrono
+   de la musculation, plus le cardio qui n'y est pas déjà (`_dureeTotaleMin`). Elle n'écrit RIEN sur la séance. Elle compte
+   les séries validées de la même façon partout : un appelant qui n'en comptait qu'une partie bornait le temps autrement. */
+function _dureeAffichee(sess){
+  const chrono = (sess && +sess.duration>0) ? Math.max(1,Math.round(sess.duration/60)) : 0;
+  let n=0; ((sess&&(sess.exs||sess.exercises))||[]).forEach(e=>(e.sets||[]).forEach(x=>{ if(x&&x.done) n++; }));
+  const t=_dureeTotaleMin(sess,n,0);
+  if(t.cardioMin>0) return {min:Math.max(1,Math.round(t.min)), cardioMin:t.cardioMin};
+  return {min:chrono, cardioMin:0};
+}
+/* 🏃 UN CARDIO SEUL a son propre bilan et sa propre carte (Michel, 23/12) : ni volume, ni séries, ni figurine, ni conseil de
+   musculation. « Seul » = du cardio et AUCUNE série validée (même si des exercices étaient préparés) — c'est le cas du bouton
+   « Enregistrer le cardio » (`_contenuFinSeance`). Une « Autre activité » a déjà son écran : elle n'en fait pas partie. */
+function _estCardioSeul(sess){
+  return !!sess && !_estAutre(sess) && !((sess.exs||sess.exercises||[]).some(e=>e&&(e.sets||[]).some(x=>x&&x.done)))
+    && [sess.cardioAvant,sess.cardio].some(c=>c&&+c.duration>0);
+}
+// D'OÙ VIENNENT les calories affichées : la valeur saisie (la montre) ou l'estimation de l'app — `kcalBloc`, le même lecteur que partout.
+function _cardioProvenance(sess){
+  const k=[sess&&sess.cardioAvant,sess&&sess.cardio].filter(c=>c&&+c.duration>0).map(c=>kcalBloc(c));
+  const n=k.filter(x=>x.remplacee).length;
+  return !k.length?'':(n===k.length?'ta montre':(n===0?'estimation':'ta montre et estimation'));
 }
 
 /* ⏱️ LE TEMPS D'UNE SÉRIE — DÉDUIT DES RÉPÉTITIONS, PLUS UN FORFAIT DE 30 s (16/08/2026)
@@ -2450,7 +2491,7 @@ function _n2PortionFiable(R){
 function _afMajFige(){
   const el=document.getElementById('af-prop-row'); if(!el || !_afRef || !_afRef.fige) return;
   const q=_afRef.qte, u=(q && q.unite!=='portion') ? q.unite : (q ? 'portions' : 'g');
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   /* D-103 : une reprise figée n'a pas de fiche de confiance — sa portion n'est jamais « fiable », elle se dit sans grammes. */
   const qTxt=_escFood(_n2QteTexte(q, false));
   /* ⛔ REDESSINER N'EFFACE PAS CE QUI EST TAPÉ (ft-v1159) : retoucher une valeur rappelle `_afMajAncre(true)`, donc ce
@@ -7846,7 +7887,7 @@ function openEditFood(id){
   _efUniteDecl=(_efR && _efR.quantite) ? _efR.quantite.unite : 'g';
   let ov=document.getElementById('ov-edit-food');
   if(!ov){ov=document.createElement('div');ov.id='ov-edit-food';ov.className='overlay';ov.style.zIndex='500';ov.onclick=ev=>{if(ev.target===ov)ov.classList.remove('open');};document.body.appendChild(ov);}
-  const fld=(id,lbl,val)=>'<div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+lbl+'</div><input id="'+id+'" type="number" inputmode="numeric" value="'+((val===undefined||val===null)?'':val)+'" placeholder="?" oninput="_efSaisieValeur(this)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);"></div>';
+  const fld=(id,lbl,val)=>'<div><div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+lbl+'</div><input id="'+id+'" type="number" inputmode="numeric" value="'+((val===undefined||val===null)?'':val)+'" placeholder="?" oninput="_efSaisieValeur(this)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);"></div>';
   /* ⚖️ LE CHAMP QUANTITÉ POUR TOUTES LES ENTRÉES (23/08/2026, ft-v972) — Michel, devant une ligne
      « 30g de protéines » : *« en fait on ne peut pas modifier le poids, je modifie le nom ça ne
      change pas la valeur. Il faut rajouter une ligne poids je pense, qui va modifier la valeur des
@@ -7885,7 +7926,7 @@ function openEditFood(id){
   ov.innerHTML='<div class="modal" style="max-width:94vw;width:400px;padding:16px;">'
     +'<div style="font-weight:800;font-size:16px;color:var(--t1);margin-bottom:12px;">Modifier l\'aliment</div>'
     +'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">Nom</div>'
-    +'<input id="ef-name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);margin-bottom:12px;">'
+    +'<input id="ef-name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);margin-bottom:12px;">'
     +'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:6px;">Repas</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">'+FOOD_MEALS.map(m=>'<button id="ef-meal-'+m.k+'" onclick="_setEditFoodMeal(\''+m.k+'\')" style="flex:1;min-width:70px;padding:9px 6px;border-radius:10px;border:none;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;background:var(--bg3);color:var(--t2);">'+m.ic+'<br>'+m.lbl+'</button>').join('')+'</div>'
     +gramsFld
@@ -8019,7 +8060,7 @@ function _efQtyRender(){
      L'histoire de ce bloc en V1 (ft-v962, ft-v972, ft-v1064, ft-v1159, ft-v1183, ft-v1186) est dans le journal. */
   const el=document.getElementById('ef-qty-row'); if(!el) return;
   const e=(S.foodLog||[]).find(x=>x&&x.id===_editFoodId); if(!e || !_efR){ if(el) el.innerHTML=''; return; }
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   const tete=(t,s)=>'<div style="font-size:11px;color:var(--t3);font-weight:700;margin-bottom:4px;">'+t+(s?' <span style="font-weight:400;">— '+s+'</span>':'')+'</div>';
   const note=t=>'<div style="font-size:11px;color:var(--t3);margin-top:5px;line-height:1.4;">'+t+'</div>';
   const q=_efR.quantite, f=_efR.fiche;
@@ -8949,7 +8990,7 @@ function _afMajAncre(srcChange){
   const iaValide = window._afIaGrammes>0 && String(window._afIaDesc||'')===nom;
   const ancre = iaValide ? {v:window._afIaGrammes,u:'g',src:'poids estimé par l\'IA'}
               : (m ? {v:parseFloat(m[1].replace(',','.')),u:m[2].toLowerCase(),src:'lu dans ta phrase'} : null);
-  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:15px;font-family:var(--font);';
+  const style='width:100%;box-sizing:border-box;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--sep);color:var(--t1);font-size:16px;font-family:var(--font);';
   if(ancre && ancre.v>0){
     /* ⛔ La quantité affichée l'emporte sur l'ancre : si la personne l'a corrigée, ce sont SES
        valeurs qui sont à l'écran — et la source change avec, sinon l'écran attribuerait à l'IA
@@ -9029,7 +9070,7 @@ function _afMajAncre(srcChange){
           /* ⛔⛔ CE CHAMP N'EST PAS `af-poids` : celui-là déclare le poids de CE QUI EST AFFICHÉ
              (le total) ; celui-ci le poids d'UNE portion. Deux notions, deux champs, deux
              variables — consigne de Michel, et la famille de bugs « deux sources » l'exige. */
-          +'<input id="af-ppoids" type="text" inputmode="decimal" placeholder="poids d\'1 portion (g)" value="'+(_afPortionPoids>0?_afPortionPoids:'')+'" oninput="_afPortionPoidsSaisi()" style="flex:1.4;'+style+'">'
+          +'<input id="af-ppoids" type="text" inputmode="decimal" placeholder="1 portion (g)" value="'+(_afPortionPoids>0?_afPortionPoids:'')+'" oninput="_afPortionPoidsSaisi()" style="flex:1.4;'+style+'">'
         +'</div>'
         +'<div id="af-pdef" style="font-size:11px;color:var(--t3);margin-top:5px;line-height:1.4;">'+_portionDefTexte(base,_afPortions,_afPortionLabel,_afPortionPoids)+'</div>';
     }
@@ -9661,9 +9702,10 @@ async function obDoRestore(){
   if(!email){toast('Entre ton adresse email','error');return;}
   if(!_obEmailValide(email)){toast('Cet email ne semble pas valide (exemple : prenom@gmail.com)','error');return;}
   if(!S.url){toast('URL Google Sheets manquante','error');return;}
+  const refus=_refusAutreCompte(email); if(refus){toast(refus,'error');return;}   // PROT-A : refus avant tout échange
   /* 🔐 AUTH-NEW-DEVICE-01 — l'email est posé AVANT la réponse (comme avant), donc l'attente de restauration aussi :
      tant que ce compte n'est ni récupéré ni déclaré introuvable, rien ne part vers le cloud à son nom. */
-  S.email=email;_restauPoser();persist();
+  _attendreCompte(email);
   toast('Restauration en cours…','info');
   try{
     const data=await _fetchRestoreRaw(email,_OB_DELAI_MS);   // ONBOARDING-QUICK-01 : borné, comme COMMENCER
@@ -9736,11 +9778,13 @@ function _obShowCodePrompt(wrong,sansCode){
 function _obCodeFinal(){
   const c=document.getElementById('ob-code-final');const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('ob-email-final')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A : avant de mémoriser le code
   _setAuthCode(code);_obEmailMsg('');obCheckEmailAndFinish();
 }
 function _obSubmitCode(){
   const c=document.getElementById('ob-code-inp');const code=(c?c.value:'').trim();
   if(!code){toast('Entre ton code','error');return;}
+  const refus=_refusAutreCompte((document.getElementById('ob-email')||{}).value); if(refus){toast(refus,'error');return;}   // PROT-A
   _setAuthCode(code);obDoRestore();
 }
 /* 🚪 ONBOARDING-QUICK-01 — UN EMAIL MANIFESTEMENT FAUX EST REFUSÉ AVANT TOUT APPEL. Pas un validateur RFC : un
@@ -9762,6 +9806,8 @@ async function obCheckEmailAndFinish(){
     return;
   }
   _obEmailMsg('');
+  const refus=_refusAutreCompte(emailFinal);   // PROT-A : refus avant tout échange, rien n'est écrit
+  if(refus){ _obEmailMsg(refus+' <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">Continuer sans changer de compte</span>.'); return; }
   const btn=document.getElementById('ob-start-btn');
   _obEnvoi=true;
   btn.disabled=true;btn.textContent='Vérification…';
@@ -9779,7 +9825,7 @@ async function obCheckEmailAndFinish(){
     }else if(_authEstVerrou(data)){
       /* 🔒 F3 — VERROUILLÉ par trop d'essais : le compte EXISTE (on ne le crée pas par-dessus), on le garde EN ATTENTE comme le refus ci-dessous, mais ce
          n'est pas un code incorrect : on le dit avec son délai et le code rangé n'est pas touché. */
-      S.email=emailFinal;_restauPoser();persist();
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       _obEmailMsg('🔒 '+_authVerrouTexte(data)+' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.');
     }else if(data&&data.error==='auth'){
@@ -9787,7 +9833,7 @@ async function obCheckEmailAndFinish(){
          COMPTE NEUF → `saveProfile` de bienvenue puis instantanés à l'email seul (transition S1 encore ouverte) : 20 séances
          en ligne → 1, mesuré sur le vrai Code.js. Le compte EXISTE : on le garde en attente (aucune écriture cloud, garde
          central COOKIE-PROFILE-01), on ne termine PAS l'inscription, et on propose la seule sortie qui le récupère. */
-      S.email=emailFinal;_restauPoser();persist();
+      _attendreCompte(emailFinal);
       _obEnvoi=false;btn.disabled=false;btn.textContent='⚡ COMMENCER';
       const hadCode=!!_authCode(); if(hadCode)_setAuthCode('');
       const autre=' — ou <span onclick="obContinuerSansEmail()" style="text-decoration:underline;cursor:pointer;">continue sans email</span>.';
@@ -9817,10 +9863,16 @@ function finishOnboarding(){
      bloque déjà, mais un futur chemin qui la contournerait ne doit pas poser une valeur que
      `state.js` interprète différemment selon l'endroit. */
   if(!_obDataRestored){_goalSet(_obGoal,'inscription');if(_obGender)S.gender=_obGender;}
-  const emailFinal=(document.getElementById('ob-email-final')||{}).value||'';
+  let emailFinal=(document.getElementById('ob-email-final')||{}).value||'';
+  if(_refusAutreCompte(emailFinal)) emailFinal='';   // PROT-A : jamais le compte d'un autre, même sans passer par « COMMENCER »
   /* 🛡️ COOKIE-PROFILE-01 : l'inscription TRANCHE l'attente — soit l'email a été vérifié (restauré ou introuvable) par
-     obCheckEmailAndFinish, soit la personne a vidé le champ : alors l'email venu du cookie ne reste PAS en douce. */
-  if(typeof _restauAttendue==='function'&&_restauAttendue()){ if(!emailFinal.trim()){S.email='';_oublierEmailLocal();} _restauResolue(); }   // AUTH-CLOUD-CLOSURE-01 (D1) : l'ancien compte ne revient pas au rechargement
+     obCheckEmailAndFinish, soit la personne a vidé le champ : alors l'email venu du cookie ne reste PAS en douce.
+     PROT-A : sauf si c'est le compte réellement en place d'un téléphone plein. */
+  if(typeof _restauAttendue==='function'&&_restauAttendue()){
+    const c=_compteTelephone(), enPlace=!!c&&c===String(S.email||'').trim().toLowerCase()&&_telephoneRempli();
+    if(!emailFinal.trim()&&!enPlace){S.email='';_oublierEmailLocal();}   // AUTH-CLOUD-CLOSURE-01 (D1) : l'ancien compte ne revient pas au rechargement
+    _restauResolue();
+  }
   if(emailFinal&&!S.email){S.email=emailFinal.trim();}
   else if(emailFinal){S.email=emailFinal.trim();}
   persist();
@@ -9894,6 +9946,7 @@ function verifyEmailCode(){
    avertissement.* Le refus PASSE DEVANT : une copie en ligne à l'arrêt compte
    plus qu'un rappel d'e-mail. */
 function _refusAuthEnCours(){
+  if(_autreAdresse()) return true;   // A3 : deux comptes à trancher → la sauvegarde est en pause, même si un code est là
   /* ⭐ SE GUÉRIT TOUT SEUL : un appareil qui A le code n'est plus refusé.
      Sans cette garde, un drapeau périmé deviendrait un bandeau rouge PERMANENT —
      exactement le piège que ft-v788 nommait déjà (« enregistrer un code faux
@@ -9927,6 +9980,19 @@ function _renderEmailVerifyCard(){
 // (règle d'or #3). Ce qui est en pause, c'est la copie en ligne — et on le dit.
 function _renderAuthRefusCard(){
   const el=document.getElementById('email-verify-card'); if(!el)return;
+  /* 🔀 A3 — deux comptes : le même bandeau, avec les DEUX sorties (l'app ne sait pas laquelle est la bonne, R29). L'adresse du profil est
+     écrite en entier : c'est en la lisant qu'on voit une faute de frappe. L'autre reste masquée, comme partout. */
+  const autre=_autreAdresse();
+  if(autre){
+    _ftBootstrapJeton(true);   // code saisi ou compte restauré à l'instant : la preuve est là, la pause se lève et le bandeau s'efface tout seul
+    const bt='width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg3);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;', l=_compteTelephone().charAt(0)+'…@…';
+    el.innerHTML='<div style="background:rgba(239,68,68,.10);border:1.5px solid rgba(239,68,68,.45);border-radius:14px;padding:12px;font-size:13px;line-height:1.45;color:var(--t2);">'
+      +'<b style="color:var(--red);">🔒 Sauvegarde en ligne en pause</b><br>Ce téléphone a servi à deux comptes : celui de ton profil ('+_escNote(autre)+') et un autre ('+l+'). '
+      +'Rien n\'est envoyé tant que tu n\'as pas choisi. Tes données restent sur ce téléphone.'
+      +'<button onclick="openProtect()" style="'+bt+'">L\'adresse de mon profil est la bonne</button>'
+      +'<button onclick="_retrouverAutreCompte()" style="'+bt+'">Mon compte est l\'autre ('+l+')</button></div>';
+    return;
+  }
   // ⚠️ DEUX MESSAGES, PAS UN (ft-v789). Réclamer « ton code » à quelqu'un qui n'en a jamais posé,
   // c'est le laisser chercher un truc qui n'existe pas — la meilleure façon qu'il abandonne.
   /* ⚠️ ft-v1091 — APRÈS UN RECHARGEMENT, `window._ftAuthNeedsCode` n'existe plus.
@@ -9948,6 +10014,11 @@ function _renderAuthRefusCard(){
     +'border:1.5px solid rgba(239,68,68,.45);color:var(--red);font-size:13px;font-weight:700;padding:11px;text-align:left;line-height:1.45;">'
     +'🔒 Sauvegarde en ligne en pause<br><span style="font-weight:500;color:var(--t2);font-size:12px;">'
     +texte+'</span></button>';
+}
+// A3 : la fenêtre « Restaurer » existante, champ vidé (il porte sinon l'adresse du profil, justement celle qui serait fausse).
+function _retrouverAutreCompte(){
+  openRestoreAccount();
+  const i=document.getElementById('restore-email-inp'); if(i) i.value='';
 }
 // Saisie du code sur un appareil qui ne l'a pas. On le VÉRIFIE avant de l'enregistrer :
 // enregistrer un code faux rendrait le bandeau permanent sans jamais rien débloquer.
@@ -9995,6 +10066,7 @@ function _majBoutonProtect(){
                           : '🔒 Protéger mon compte avec un code';
 }
 function openProtect(){
+  window._ftRestaurerApresProtect=false;   // PROT-A : seul le bouton « Protéger et récupérer » le redemande (posé APRÈS cet appel)
   if(!S.email){toast('Ajoute d\'abord ton email dans le Profil','info');return;}
   const ov=document.getElementById('ov-protect');if(!ov)return;
   ov.classList.add('open');
@@ -10014,6 +10086,10 @@ async function _reprendreApresProtection(){
   try{ await _ftBootstrapJeton(); }catch(e){}
   try{ localStorage.removeItem('ft4_auth_refus'); }catch(e){}
   window._ftAuthRefusee=false;
+  /* 🔒 PROT-A : la personne a demandé à RÉCUPÉRER (écran d'inscription ou « Protéger et récupérer »). Sur son compte déjà en
+     place aucune attente n'avait été posée (abandonner ne devait rien laisser) — elle l'est maintenant, la preuve est faite. */
+  if((window._ftRestaurerApresProtect||(!localStorage.getItem('ft4_ob2')&&window._obProtectionDepuis))&&typeof _restauPoser==='function')_restauPoser();
+  window._ftRestaurerApresProtect=false;
   if(!(typeof _restauAttendue==='function'&&_restauAttendue())){ if(typeof _cloudSync==='function')_cloudSync(); return; }
   closeProtect();
   if(!localStorage.getItem('ft4_ob2')){
@@ -10045,6 +10121,7 @@ function _renderProtect(mode){
   if(st.hasCode && mode!=='change' && mode!=='disable'){
     b.innerHTML='<div style="background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.3);border-radius:12px;padding:14px;text-align:center;color:var(--green);font-weight:700;font-size:15px;">✅ Ton compte est protégé par un code perso.</div>'
       +'<div style="font-size:13px;color:var(--t2);line-height:1.5;margin-top:12px;">Sur un nouveau téléphone, on te demandera ce code pour récupérer tes données. Personne d\'autre ne peut y accéder.</div>'
+      +(_autreAdresse()?'<button onclick="closeProtect();_saisirCodeResync()" style="'+btnR+'">🔓 Saisir mon code et reprendre la sauvegarde</button>':'')   // A3 : la sortie quand le compte du profil est déjà protégé
       +'<button onclick="_renderProtect(\'change\')" style="'+btnG+'">🔑 Changer mon code</button>'
       +'<button onclick="_renderProtect(\'disable\')" style="'+btnG+'color:var(--red);border-color:rgba(255,45,85,.3);">🔓 Désactiver la protection</button>';
     return;
@@ -10426,7 +10503,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/profil.jpg',     tap:[.5,.60],   t:'Remplis bien ton profil ⭐', cap:'<b>Le plus important !</b> Plus ton profil est complet, plus <b>Milo, ton coach IA</b>, est précis et personnalisé (récup et calories aussi). Un <b>% de remplissage</b> t\'aide à ne rien oublier.'},
   /* 🏋️ UX SÉANCE (16/10/2026) — capture refaite : l'en-tête « Séance en cours » remplace la barre du logo pendant la séance,
      et le doigt montre la coche de la série EN COURS (celle que l'écran met en avant). Profil de démonstration fictif. */
-  {img:'guide/seance.jpg',     tap:[.895,.48],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
+  {img:'guide/seance-v2.jpg',  tap:[.895,.56],t:'Ta séance',              cap:'Note tes séries — <b>poids × reps</b> — et coche : le <b>repos</b> démarre en bas. En haut, « <b>Séance en cours</b> » : ton chrono, tes séries de travail, <b>⋯</b> et <b>Terminer</b>. Tes <b>records</b> se calculent tout seuls.'},
   {icon:'⏳', t:'Ton repos est un MAXIMUM ⏳', cap:'Le temps de repos n\'est pas un compte à rebours qu\'il faut attendre : c\'est une <b>borne à ne pas dépasser</b>. <b>Tu peux repartir avant, c\'est permis</b> — c\'est ainsi que les coachs écrivent leurs programmes (« repos maximum : 1 à 2 min »). Le chrono ne s\'arrête donc plus à zéro : il continue en <b>+0:12</b>, <b>+0:45</b>… ⚠️ Ce n\'est <b>pas un reproche</b> — un repos plus long est parfois exactement ce qu\'il faut. C\'est simplement une information que tu n\'avais pas : sur de vraies séances, le repos pris vaut <b>2 à 3 fois</b> le repos réglé. Et si l\'app se ferme pendant un repos, il <b>t\'attend</b> : tu le retrouves à l\'heure réelle (15 min après la fin, il s\'arrête seul). Ton <b>repos par défaut</b> se règle pendant la séance : <b>⋯ → « Repos par défaut »</b>.'},
   // ⚠️ Diapo SANS image (format `icon:`, comme les 3 premières) : il n'existe pas de capture
   // du bloc cardio, et une diapo utile vaut mieux qu'une diapo repoussée en attendant la photo.
@@ -10480,7 +10557,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/milo-frequence.jpg', tap:[.28,.53], t:'Il remarque ce que tu fais VRAIMENT', cap:'Milo compare ce que tu as <b>déclaré</b> et ce que tu fais <b>réellement</b> (ta fréquence, ton style d\'entraînement). S\'il voit un écart <b>durable</b>, il te le dit et te <b>propose</b> d\'ajuster — <b>il ne change jamais rien tout seul</b>, c\'est toi qui décides. Et il attend une vraie tendance, jamais une seule séance.'},
   {img:'guide/milo-apprend.jpg', t:'Tu vois tout ce qu\'il a appris', cap:'<b>Menu → « Ce que Milo sait de toi »</b> : une phrase te dit à quel point il peut te conseiller (elle <b>monte</b> et ne redescend jamais), et <b>« 🧠 Milo a appris récemment »</b> liste ses dernières découvertes, la plus récente en haut. Tout est <b>effaçable</b> d\'un tap. 🔒 Privé.'},
   {img:'guide/milo-memoire.jpg',tap:[.26,.63], t:'Milo retient ce que tu lui confies 🧠', cap:'Confie un truc <b>durable</b> à Milo en discutant (« je m\'entraîne le matin », « j\'ai que des haltères »…). Il te propose de le <b>retenir</b> : <b>« 🧠 Je retiens : … ? »</b> → tape <b>Oui, retiens</b> et il s\'en souvient dans toutes vos discussions. Rien sans ton accord ; tu revois tout dans <b>Menu → « Ce que Milo sait de toi »</b>.'},
-  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.'},
+  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.<br><br>🔀 Si ce téléphone a servi à <b>deux comptes</b>, une restauration te le dit avant de les réunir : c\'est toi qui choisis. En attendant, la sauvegarde en ligne est en pause et tout reste sur ton téléphone.'},
   /* ⛔ SANS IMAGE, exprès : une capture montrerait un exercice précis avec une charge précise,
      que le lecteur n'a pas — et la diapo se lirait comme une recommandation de charge. */
   {icon:'📍', t:'Un chiffre qui ne vient de nulle part le dit', cap:'Quand <b>Milo</b> propose une charge sur un exercice que <b>tu n\'as jamais noté dans l\'app</b>, il n\'a <b>aucun repère dans ton historique</b> — même si tu le pratiques depuis des années. L\'app te le dit au lieu de laisser le chiffre passer pour une mesure : <b>c\'est un point de départ à ajuster</b>. Dès ta première série notée, elle a son repère — et le message disparaît.'},
@@ -10503,7 +10580,7 @@ const APP_GUIDE_SLIDES=[
      des séries qui ne sont pas les siennes, et un « objectif » qu'on refuse justement d'afficher. */
   /* ⛔ SANS IMAGE EXPRÈS : une capture montrerait l'historique de quelqu'un d'autre, et le
      repli se comprend en une phrase. */
-  {icon:'🗂️', t:'Progrès : Séances d\'abord', cap:'<b>Séances</b> passe en premier : ce que ton histoire montre, ce que tu travailles, et <b>tout ton historique</b> — rangé par <b>année</b> puis par <b>mois</b>, plus seulement les 20 dernières séances. Puis <b>Exercices</b> (la progression d\'un exercice) et <b>Corps &amp; santé</b> ; tes <b>Badges</b> sont dans le <b>Menu</b> ☰ → <b>Ton suivi</b>. ⭐ « Séances ce mois » (Accueil) et « Revoir la séance » (calendrier) t\'y amènent directement. 🔎 <b>Filtrer les séances</b> : un tap l\'ouvre, coche <b>un ou plusieurs</b> muscles (l\'un <b>ou</b> l\'autre).'},
+  {icon:'🗂️', t:'Progrès : Séances d\'abord', cap:'<b>Séances</b> passe en premier : ce que ton histoire montre, ce que tu travailles, et <b>tout ton historique</b> — rangé par <b>année</b> puis par <b>mois</b>, plus seulement les 20 dernières séances. Puis <b>Exercices</b> (la progression d\'un exercice) et <b>Corps &amp; santé</b> ; tes <b>Badges</b> sont dans le <b>Menu</b> ☰ → <b>Ton suivi</b>. ⭐ « Séances ce mois » (Accueil) et « Revoir la séance » (calendrier) t\'y amènent directement. 🔎 <b>Filtrer les séances</b> : un tap l\'ouvre, coche <b>un ou plusieurs</b> muscles (l\'un <b>ou</b> l\'autre).<br><br>📂 Si <b>deux versions différentes</b> ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde), <b>une seule compte</b> : l\'autre attend en haut de <b>Séances</b> — voir, échanger ou supprimer.'},
   {icon:'📊', t:'Ce que tu travailles, par semaine', cap:'Dans <b>Progrès → Séances</b>, tes <b>séries de travail par groupe musculaire</b>, en <b>moyenne par semaine</b>, sur <b>28 jours</b> (ou 14, au choix). ⭐ Plusieurs semaines, parce qu\'une seule est trop courte pour dire quoi que ce soit — mais le chiffre reste <b>par semaine</b>. ⚠️ <b>Sans objectif affiché</b> : en milieu de semaine, être « en dessous » ne veut rien dire. 👉 <b>Milo</b>, lui, reçoit ces chiffres — il connaissait la règle de ta discipline sans jamais savoir combien tu en faisais.'},
   /* ⛔ SANS IMAGE : la capture montrerait UNE des deux échelles, donc elle serait fausse pour
      la moitié des lecteurs — et c'est précisément le sujet de la diapo. */
@@ -11178,7 +11255,7 @@ function _renderDietCard(){
     </div>
     <div>
       <div style="font-size:12px;color:var(--t3);margin-bottom:6px;">Allergies / aliments à éviter</div>
-      <input id="diet-notes-inp" type="text" value="${(S.dietNotes||'').replace(/"/g,'&quot;')}" oninput="saveDietNotes(this.value)" placeholder="ex. fruits à coque, fruits de mer…" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:13.5px;box-sizing:border-box;">
+      <input id="diet-notes-inp" type="text" value="${(S.dietNotes||'').replace(/"/g,'&quot;')}" oninput="saveDietNotes(this.value)" placeholder="ex. fruits à coque, fruits de mer…" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg2);color:var(--t1);font-family:var(--font);font-size:16px;box-sizing:border-box;">
     </div>
     <div style="font-size:11px;color:var(--t3);line-height:1.45;">🥗 Milo et le plan de repas respectent tout ça — jamais un aliment que tu ne manges pas.</div>
     ${S.foodMode?`<div style="font-size:11.5px;color:var(--green);line-height:1.45;">✅ Ton mode <b>${(typeof FOOD_MODE_LABELS!=='undefined'&&FOOD_MODE_LABELS[S.foodMode])||S.foodMode}</b> est actif — ces réglages s'appliquent <b>en plus</b> : tes repas sont d'abord adaptés au mode, puis à ton type d'alimentation et à tes restrictions.</div>`:''}
@@ -11402,6 +11479,151 @@ function finalImportMeal(){
   toast('Plan alimentaire importé ! 🍽️','success');
 }
 
+// ─── 🔒 PROT-A — UN TÉLÉPHONE REMPLI N'ACCEPTE QUE SON PROPRE COMPTE (24/12/2026) ─────
+/* ⛔ AVANT : à toutes les portes (restauration, inscription, reconnexion, champ Admin), taper l'adresse d'un AUTRE compte sur
+   un téléphone plein mélangeait les deux personnes (mesuré : profil santé envoyé à l'autre compte, code mémorisé effacé,
+   adresse changée même en abandonnant). Maintenant : refus AVANT tout échange avec le serveur, et rien n'est écrit.
+   « REMPLI » = autre chose que les réponses de l'inscription (prénom, sexe, objectif, niveau, zones fragiles, lieu/durée/
+   fréquence) et que les réglages par défaut. Santé, repas, objectifs, questionnaire, notes de Milo comptent ; une séance
+   VIDE, un niveau d'activité 1,55 sans provenance (ancien défaut, D-021), « muscu », phase « charge », non-fumeur, cycle de
+   28 jours ne comptent pas. Écartés exprès : réglages de l'app (thème, repos, ton de Milo…), compteurs, badges, calculs.
+   « LE COMPTE DU TÉLÉPHONE » = celui de son jeton (preuve), sinon son adresse ; une adresse seulement « en attente » n'est pas
+   prouvée (une faute de frappe ne doit pas enfermer la personne). Limite écrite : rempli SANS aucune adresse = non protégé.
+   DEUX FENÊTRES : la règle lit la fenêtre ET ce qui est écrit sur le téléphone (une vieille fenêtre restée ouverte ne la
+   contourne pas). LECTURE SEULE : `persist()` n'est pas touché. */
+function _donneesSaisies(E){
+  const plein=v=>Array.isArray(v)?v.length>0:(v&&typeof v==='object')?Object.keys(v).length>0:!!v;
+  if(['sessions','prs','foodLog','savedFoods','weightLog','mensLog','sleepLog','programmes','customExercises','exPhotos','bodyScans','bodySeries','bloodTests','bodyStudies','coachConversations','dayStateLog','healthDaily','healthInbox','strengthGoals','goalLog','missedLog',
+      'dietRestrictions','priorities','exSwaps','hiddenFoods','foodSupprimes','testerIdeas'].some(k=>plein(E[k]))) return true;
+  if(['cycle','mealPlan','coachMemory','beginnerJourney','nextPlanned','morpho','morphotype','bday','bodyStudy','mensCycleStart','contraception','smoker','diet','foodMode','fasting','goal2','workType'].some(k=>!!E[k])) return true;
+  if(['bw','age','height','neck','waist','hip','targetWeight','manualKcal','creatDose'].some(k=>Number(E[k])>0)) return true;
+  if(String(E.dietNotes||'').trim()||(E.discipline&&E.discipline!=='muscu')||(E.nutritionPhase&&E.nutritionPhase!=='charge')) return true;
+  const act=_activiteValide(E.activityLevel); if(act!=null&&(E.activitySrc==='choisi'||act!==1.55)) return true;
+  // Une séance VIDE (créée en ouvrant l'onglet Séance) ne compte pas : il faut un exercice ou un cardio.
+  const cardio=c=>Number((c||{}).duration)>0;
+  if([E.wkt,E.wktDraft].some(w=>w&&(plein(w.exs)||cardio(w.cardio)||cardio(w.cardioAvant)))) return true;
+  const quiz=(q,sauf)=>Object.entries((q||{}).answers||{}).some(([k,v])=>sauf.indexOf(k)<0&&plein(v));
+  if(quiz(E.coachQuiz,['place','time','freq'])||quiz(E.coachQuizPro,[])) return true;
+  const jour=E.dayState; if(jour&&(jour.energy!=null||jour.mood!=null||plein(jour.pains)||String(jour.note||'').trim())) return true;
+  const reg=E.registre||{}; if(plein(reg.observations)||plein(reg.sessionLog)) return true;
+  if(Object.values(E.adn||{}).some(v=>!!v)) return true;
+  const sante=E.healthProfile||{};
+  if(Object.keys(sante).some(k=>k!=='notes'&&plein(sante[k]))) return true;
+  return !!String(sante.notes||'').replace(/Zones fragiles : [^.]*\./g,'').trim();
+}
+// Ce qui est ÉCRIT sur le téléphone, rangé comme `S` (mêmes noms de champs, clés `ft4_…` de `load()`).
+function _donneesDuDisque(){
+  const cles={sessions:'sessions',prs:'prs',foodLog:'foodlog',savedFoods:'savedfoods',weightLog:'wlog',mensLog:'mens',sleepLog:'sleep',programmes:'progs',
+    customExercises:'cuex',exPhotos:'exphotos',bodyScans:'bodyscans',bodySeries:'body_series',bloodTests:'bloodtests',bodyStudies:'bodystudies',
+    coachConversations:'coach_convs',dayStateLog:'dayslog',healthDaily:'healthd',healthInbox:'healthbox',strengthGoals:'strgoals',goalLog:'goallog',
+    missedLog:'missed',wkt:'wkt',wktDraft:'wkt_draft',cycle:'cycle',mealPlan:'mealplan',coachMemory:'coach_mem',beginnerJourney:'bjourney',nextPlanned:'nextplanned',
+    morpho:'morpho',morphotype:'morphot',bday:'bday',bw:'bw',age:'age',height:'ht',neck:'neck',waist:'waist',hip:'hip',dayState:'daystate',
+    registre:'registre',adn:'adn',healthProfile:'health',bodyStudy:'bodystudy',mensCycleStart:'mcstart',contraception:'contra',smoker:'smoker',
+    targetWeight:'target',manualKcal:'manualkcal',creatDose:'creatdose',diet:'diet',dietRestrictions:'diet_restr',dietNotes:'diet_notes',
+    foodMode:'foodmode',fasting:'fasting',hiddenFoods:'hiddenfoods',foodSupprimes:'food_supprimes',goal2:'goal2',priorities:'priorities',
+    discipline:'discipline',nutritionPhase:'nphase',activityLevel:'act',activitySrc:'act_src',workType:'work',coachQuiz:'coachquiz',coachQuizPro:'coachquizpro',
+    exSwaps:'exswaps',testerIdeas:'tester_ideas'};
+  const d={};
+  Object.keys(cles).forEach(k=>{ const v=localStorage.getItem('ft4_'+cles[k]); if(v===null) return; try{ d[k]=JSON.parse(v); }catch(e){ d[k]=v; } });
+  return d;
+}
+function _telephoneRempli(){
+  try{
+    if(_donneesSaisies(S)||_donneesSaisies(_donneesDuDisque())) return true;
+    const fil=JSON.parse(localStorage.getItem('ft4_coach_hist')||'[]');
+    return Array.isArray(fil)&&fil.some(m=>m&&m.role==='user'&&!m._silent);
+  }catch(e){ return true; }   // dans le doute, on protège
+}
+function _compteTelephone(){
+  try{
+    const proprio=localStorage.getItem('ft4_devtoken')?String(localStorage.getItem('ft4_devtoken_compte')||'').trim().toLowerCase():'';
+    if(proprio) return proprio;
+    if(typeof _restauAttendue==='function'&&_restauAttendue()) return '';
+    const ecrit=String(localStorage.getItem('ft4_email')||'').trim().toLowerCase();   // une autre fenêtre a pu l'écrire
+    if(ecrit) return ecrit;
+  }catch(e){}
+  return String(S.email||'').trim().toLowerCase();
+}
+// Pour un REFUS : le compte du téléphone, sinon celui qu'une récupération pas terminée lui réserve (A2).
+function _compteReserve(){ return _compteTelephone()||_restauCompte(); }
+// Le refus, en une phrase (l'adresse en place est masquée : première lettre seulement).
+function _messageCompteEnPlace(){
+  const c=_compteTelephone();
+  return c ? 'Ce téléphone contient déjà les données de '+c.charAt(0)+'…@…, elles restent en place.'
+    : 'Ce téléphone attend le compte '+_restauCompte().charAt(0)+'…@… (récupération commencée), ses données restent en place.';
+}
+/* 🔀 A3 (26/12/2026) — LE JETON ET L'ADRESSE DU TÉLÉPHONE DÉSIGNENT DEUX COMPTES. État laissé par un changement de compte d'avant la
+   v1279 (jeton d'Alice, adresse de Bob) : le compte du téléphone étant celui du jeton, « Restaurer Alice » passait sans un mot et les
+   séances faites ensuite sous l'adresse de Bob partaient chez elle (mesuré : 8 séances → 11 dans son compte).
+   ⛔ UN REFUS SEC SERAIT PIRE (D-211) : si c'est l'adresse qui est fausse (faute de frappe), il enfermerait la personne hors de son
+   vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, la restauration ne part pas et n'écrit rien,
+   et la sauvegarde en ligne est EN PAUSE (GO de Michel du 26/12 : `_ftEnvoiEnPause`, constants.js ; bandeau à deux sorties dans le Profil).
+   Si la récupération « en attente » vise cette AUTRE adresse, elle n'est pas prouvée et n'a rien envoyé : pas de question. En attente sur le
+   compte du jeton, ou sur un compte inconnu, la question reste (trou trouvé par N°3 : code demandé, app refermée). L'autre compte reste refusé ;
+   sa sortie est « Protéger mon compte » (son jeton remplace l'ancien). L'accord vit en mémoire, pour CETTE paire de comptes. */
+function _autreAdresse(){   // '' = rien à trancher
+  try{
+    if(!localStorage.getItem('ft4_devtoken')) return '';
+    const net=v=>String(v||'').trim().toLowerCase(), jeton=net(localStorage.getItem('ft4_devtoken_compte'));
+    const autre=jeton ? [net(localStorage.getItem('ft4_email')),net(S.email)].find(a=>a&&a!==jeton)||'' : '';   // le téléphone ET cette fenêtre
+    return autre&&_restauCompte()===autre ? '' : autre;
+  }catch(e){ return ''; }
+}
+function _reunionATrancher(e){
+  const autre=_autreAdresse();
+  return !!autre&&e===_compteTelephone()&&window._ftReunionOk!==e+'|'+autre&&_telephoneRempli();
+}
+function _reunirComptes(ou,oui){
+  const autre=_autreAdresse(), relancer=(ou&&ou.id==='reconnect-status')?doReconnect:doRestoreAccount;
+  if(ou){ ou.style.display='none'; ou.textContent=''; }
+  if(oui&&autre){ window._ftReunionOk=_compteTelephone()+'|'+autre; relancer(); }
+}
+// '' = ce compte est permis sur ce téléphone.
+function _refusAutreCompte(email){
+  const e=String(email||'').trim().toLowerCase(), c=_compteReserve();
+  if(e&&_reunionATrancher(e)) return 'Ce téléphone a servi à deux comptes ('+e.charAt(0)+'…@… et '+_autreAdresse().charAt(0)+'…@…) : leurs données peuvent être mêlées. Rien n\'a changé, la sauvegarde en ligne est en pause. Pour choisir : Profil.';   // A3
+  if(!e||!c||e===c||!_telephoneRempli()) return '';
+  return _messageCompteEnPlace();
+}
+// La sortie, proposée à côté du refus : deux comptes à trancher (A3), ou une récupération commencée (pas le compte du téléphone).
+function _sortieReservation(st,email){
+  const e=String(email||'').trim().toLowerCase();
+  if(st&&e&&_reunionATrancher(e)){
+    const b='width:100%;margin-top:8px;padding:11px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;', l=e.charAt(0)+'…@…';
+    st.innerHTML='🔀 Ce téléphone a servi à deux comptes : celui que tu demandes ('+l+') et celui de ton profil ('+_autreAdresse().charAt(0)+'…@…). Les séances, repas et réglages présents ici peuvent venir des deux. Continuer les réunirait dans '+l+'. Sans choix de ta part, la sauvegarde en ligne reste en pause. Si c\'est l\'adresse de ton profil la bonne : Profil → « Protéger mon compte ».'
+      +'<button onclick="_reunirComptes(this.parentNode,false)" style="'+b+'border:none;background:var(--red);color:#fff;">Ne rien changer</button>'
+      +'<button onclick="_reunirComptes(this.parentNode,true)" style="'+b+'border:1.5px solid var(--sep);background:var(--bg3);color:var(--t2);">Tout est à moi : réunir dans '+l+'</button>';
+    return;
+  }
+  if(st&&!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML('beforeend',' <span onclick="_restauAbandonner(this.parentNode)" style="text-decoration:underline;cursor:pointer;">Ce n\'est pas mon compte</span>');
+}
+// « Ce n'est pas mon compte » : on renonce à la récupération commencée. Aucune donnée n'est effacée, seulement l'adresse et l'attente.
+function _restauAbandonner(ou){
+  if(!_restauCompte()) return;
+  S.email=''; _oublierEmailLocal(); _restauResolue();
+  try{ localStorage.removeItem('ft4_auth_refus'); }catch(e){}
+  window._ftAuthRefusee=false;
+  const inp=document.getElementById('restore-email-inp'); if(inp) inp.value='';
+  const st=ou||document.getElementById('restore-status');
+  if(st){ st.style.display='block'; st.style.color='var(--t2)'; st.textContent='Récupération abandonnée. Les données de ce téléphone restent ici.'; }
+}
+// « Ce compte attend d'être récupéré » SANS toucher à un téléphone plein déjà sur CE compte : abandonner ne doit rien laisser.
+function _attendreCompte(email){
+  const e=String(email||'').trim().toLowerCase(), s=String(S.email||'').trim().toLowerCase();
+  if((!s||s===e)&&_telephoneRempli()&&!_restauAttendue()&&_compteTelephone()===e){ if(!s) S.email=email; return; }   // vieille fenêtre : mémoire seule, rien d'écrit
+  S.email=email;_restauPoser();_restauNoter(e);persist();   // PROT-A (A2) : l'adresse visée est réservée, quelle que soit la réponse
+}
+// Champ « Email Admin » : on n'écrit qu'à la VALIDATION (une saisie abandonnée ne laisse rien) ; vider, c'est aussi changer de compte.
+function _validerEmailAdmin(inp){
+  if(!inp) return;
+  const v=String(inp.value||'').trim();
+  const refus=(v&&!_obEmailValide(v)) ? 'Cet email ne semble pas valide (exemple : prenom@gmail.com)'
+    : !v ? ((_compteTelephone()&&_telephoneRempli())?_messageCompteEnPlace():'')
+    : _refusAutreCompte(v);
+  if(refus){ toast(refus,'error'); inp.value=S.email||''; return; }
+  S.email=v; persist();
+}
+
 // ─── AUTO-RESTAURATION ───────────────────────────────────────
 let _lastSavedEmail='';
 function _saveEmailRedundant(email){
@@ -11445,14 +11667,19 @@ async function _getEmailFromIDB(){
 }
 async function _silentCloudRestore(email){
   if(!S.url)return false;
+  if(_refusAutreCompte(email))return false;   // PROT-A : jamais les données d'un autre compte par-dessus un téléphone plein
   try{
     const ctrl=new AbortController();const tId=setTimeout(()=>ctrl.abort(),5000);
     const r=await fetch(S.url,{method:'POST',redirect:'follow',signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:_loadProfileCorps(email)});
     clearTimeout(tId);const d=await r.json();
     /* 🛡️ COOKIE-PROFILE-01 : « introuvable » est une RÉPONSE — l'indice (IndexedDB) ne vaut rien, on l'oublie. Un profil
-       trouvé SANS séance est un vrai profil (avant, il était ignoré et l'app repartait d'un profil par défaut). */
+       trouvé SANS séance est un vrai profil (avant, il était ignoré et l'app repartait d'un profil par défaut).
+       PROT-A : sur un téléphone plein, « introuvable » n'efface RIEN ; l'attente ne tombe que si le jeton prouve le compte. */
     if(d.status==='not_found'&&typeof _restauAttendue==='function'&&_restauAttendue()){
-      S.email='';try{localStorage.removeItem('ft4_email');}catch(e){} _restauResolue(); return false; }
+      if(_telephoneRempli()){ if(_ftToken())_restauResolue(); }
+      else { S.email='';try{localStorage.removeItem('ft4_email');}catch(e){} _restauResolue(); }
+      return false; }
+    if(d.status==='error'&&(d.error==='auth'||_authEstVerrou(d))) _restauNoter(email,d.needsCode);   // PROT-A (A2) : sans effet hors récupération attendue
     if(d.status!=='ok'||!d.profile)return false;
     S.email=email;
     try{localStorage.setItem('ft4_email',email);localStorage.setItem('ft4_ob2','1');document.documentElement.classList.add('ob-done');}catch(e){}
@@ -11474,6 +11701,8 @@ window.doReconnect=async function(){
   const email=inp.value.trim().toLowerCase();
   if(!email||!email.includes('@')){toast('Email invalide','error');return;}
   const btn=document.getElementById('reconnect-btn');const st=document.getElementById('reconnect-status');
+  const refus=_refusAutreCompte(email);   // PROT-A
+  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st,email);} toast(refus,'error'); return; }
   if(btn){btn.disabled=true;btn.textContent='🔄 Recherche…';}
   if(st){st.style.display='block';st.textContent='Connexion en cours…';}
   const ok=await _silentCloudRestore(email);
@@ -11513,7 +11742,7 @@ function _brouillonDejaEnregistre(draft){
     // Restaurer S.wkt depuis le brouillon si pas déjà actif
     if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){
       S.wkt=draft;
-      try{localStorage.setItem('ft4_wkt',draftStr);}catch(e){}
+      try{_ftEcrire('ft4_wkt',draftStr);}catch(e){}
     }
   }catch(e){}
 })();
@@ -12266,7 +12495,7 @@ function _renderTesterSpace(){
     '<div class="tsp-card">'
     +'<h4>💡 Ta boîte à idées</h4>'
     +'<p>Écris ce que tu aimerais, joins des photos ou des captures d’écran. Ça remonte direct à Michel.</p>'
-    +'<textarea id="tester-idea-input" placeholder="Ton idée, une remarque, un bug, un truc qui te manque…" style="width:100%;min-height:72px;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:var(--font);font-size:13.5px;resize:vertical;box-sizing:border-box;"></textarea>'
+    +'<textarea id="tester-idea-input" placeholder="Ton idée, une remarque, un bug, un truc qui te manque…" style="width:100%;min-height:72px;background:var(--bg2);border:1px solid var(--sep);border-radius:10px;padding:10px;color:var(--t1);font-family:var(--font);font-size:16px;resize:vertical;box-sizing:border-box;"></textarea>'
     +'<div id="tester-idea-thumbs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;"></div>'
     +'<div style="display:flex;gap:8px;margin-top:8px;">'
     +'<button class="btn btn-bg2" onclick="document.getElementById(\'tester-idea-photos\').click()" style="width:auto;flex:none;padding:11px 14px;font-size:14px;">📎 Photo</button>'
@@ -13261,23 +13490,30 @@ window._premiumPending=!!S.email;
 
    ⚠️ NE BLOQUE JAMAIS LE DÉMARRAGE (règle d'or #4) : lancé sans `await`, toute erreur est
    avalée, et l'application s'ouvre exactement comme avant. */
-async function _ftBootstrapJeton(){
+/* A3 : `relance` = demandé par le bandeau « deux comptes ». Un seul essai par compte et par code : des essais
+   faux répétés verrouilleraient ce compte. Une panne de réseau n'est pas un essai. */
+async function _ftBootstrapJeton(relance){
   try{
     if(_ftToken()) return;                       // déjà un jeton sur cet appareil
     if(!S.url||!S.email||!_authCode()) return;   // aucune preuve disponible : on ne demande rien
     const _compte=S.email;   // AUTH-CLOUD-CLOSURE-01 : le jeton n'est rangé que si le compte est encore celui de la DEMANDE
+    const _essai=_compte+'|'+_authCode();
+    if(relance&&window._ftJetonEssaye===_essai) return;
+    window._ftJetonEssaye=_essai;
     const r=await fetch(S.url,{method:'POST',redirect:'follow',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'issueTokenByCode',email:_compte,authCode:_authCode(),
                            appareil:(navigator.platform||'appareil').slice(0,24)})});
     const d=await r.json();
+    const _deux=_autreAdresse();
     if(d&&d.status==='ok'&&d.token&&S.email===_compte) _setFtToken(d.token);   // compte changé pendant la requête → jeton ignoré (il n'est pas le sien)
-  }catch(e){ /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
+    if(_deux&&!_autreAdresse()){ _renderEmailVerifyCard(); _cloudSyncDebounced(); }   // A3 : compte prouvé, la pause se lève et ce qui attendait repart
+  }catch(e){ window._ftJetonEssaye=''; /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
 }
 
 (async function autoConnect(){
   if(!S.url)return;
-  try{ _ftBootstrapJeton(); }catch(e){}
+  const _jeton=_ftBootstrapJeton();   // sans `await` ici ; n'échoue jamais (tout est rattrapé dedans)
   // Ping non-bloquant : n'attend pas la réponse pour continuer
   fetch(S.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'test'})})
     .then(()=>{if(!S.connected){S.connected=true;persist();updatePill();}})
@@ -13347,7 +13583,7 @@ async function _ftBootstrapJeton(){
            · des données locales SANS email + un compte trouvé → on ne tranche pas seul (deux personnes possibles) :
              l'attente reste, et rien ne part. */
         if(typeof _restauAttendue==='function'&&_restauAttendue()){
-          if(d2.status==='ok'&&d2.profile&&_localEmpty){
+          if(d2.status==='ok'&&d2.profile&&_localEmpty&&!_refusAutreCompte(S.email)){   // PROT-A
             _applyRestoreData(d2);_restauResolue();
             try{localStorage.setItem('ft4_ob2','1');document.documentElement.classList.add('ob-done');const _ob=document.getElementById('onboarding');if(_ob)_ob.style.display='none';}catch(e){}
             try{if(typeof _wnPremiereArrivee==='function')_wnPremiereArrivee(false);}catch(e){}
@@ -13355,10 +13591,13 @@ async function _ftBootstrapJeton(){
             toast('✅ Profil retrouvé','success');
             try{renderHome();}catch(e){}try{if(typeof renderSetup==='function')renderSetup();}catch(e){}
           }else if(d2.status==='not_found'){
-            const _indice=S.email;
-            S.email='';_oublierEmailLocal();   // cookie + IndexedDB + ft4_email (AUTH-CLOUD-CLOSURE-01 : IndexedDB n'était pas vidé)
-            _restauResolue();
-            try{['ob-email','ob-email-final'].forEach(id=>{const f=document.getElementById(id);if(f&&!f.value)f.value=_indice;});}catch(e){}
+            if(_telephoneRempli()){ if(_ftToken())_restauResolue(); }   // PROT-A : rien n'est effacé sur un téléphone plein
+            else{
+              const _indice=S.email;
+              S.email='';_oublierEmailLocal();   // cookie + IndexedDB + ft4_email (AUTH-CLOUD-CLOSURE-01 : IndexedDB n'était pas vidé)
+              _restauResolue();
+              try{['ob-email','ob-email-final'].forEach(id=>{const f=document.getElementById(id);if(f&&!f.value)f.value=_indice;});}catch(e){}
+            }
           }
         }else
         if(d2.status==='ok'&&d2.sessions&&d2.sessions.length>0&&_localEmpty){
@@ -13377,6 +13616,7 @@ async function _ftBootstrapJeton(){
         // elle est AVEUGLE par construction et ne verra jamais un refus. Ce contrôle-ci tourne à
         // CHAQUE ouverture : c'est notre unique canari.
         window._premiumPending=false;
+        if(d2.error==='auth'||_authEstVerrou(d2)) _restauNoter(S.email,d2.needsCode);   // PROT-A (A2) : sans effet hors récupération attendue
         /* 🔒 F3 — VERROUILLÉ OU INDISPONIBLE : le code rangé est BON, ce n'est pas un refus d'authentification. On le dit (avec son délai), on garde le
            repli Premium, mais on ne pose NI le drapeau de refus NI le bandeau « saisis ton code » — ils réclameraient un code que la personne a déjà. */
         const _verrou=_authEstVerrou(d2)||_authEstIndispo(d2);
@@ -13410,6 +13650,8 @@ async function _ftBootstrapJeton(){
         if(typeof showPremiumWall==='function')showPremiumWall();
       }
     }
+    await _jeton;   // A3 : dit à chaque ouverture, comme le refus ci-dessus (le bandeau et ses deux sorties vivent dans le Profil)
+    if(_autreAdresse()) toast('🔒 Sauvegarde en ligne en pause : ce téléphone a servi à deux comptes. Ouvre ton Profil pour choisir.','error');
   } else {
     window._premiumPending=false;
     checkPremiumExpiry();
@@ -13427,6 +13669,7 @@ async function _ftBootstrapJeton(){
     return;
   }
   console.log('[FT auto-restore] email récupéré depuis IDB:',email);
+  if(_refusAutreCompte(email))return;   // PROT-A : un indice d'un autre compte que celui du jeton n'est pas adopté
   if(typeof _restauPoser==='function')_restauPoser();   // COOKIE-PROFILE-01 : un indice, pas une preuve — rien n'écrit avant la réponse
   localStorage.setItem('ft4_email',email);S.email=email;
   const ok=await _silentCloudRestore(email);

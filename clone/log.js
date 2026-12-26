@@ -631,7 +631,7 @@ function lancerTypeSeance(d){
     _dateSeanceReelle();                       // S-01 : une séance vide d'un autre jour prend la date du jour
     S.wkt.exs=modele.map(function(x){
       const sets=[];
-      for(let i=0;i<(x.sets||3);i++) sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120});   // 18/11/2026 (lot Z) : la carte « type de séance » ne connaît AUCUNE charge → inconnue (`null`), plus un « 0 écrit »
+      for(let i=0;i<(x.sets||3);i++) sets.push({kg:null,reps:x.reps||10,type:'N',rest:x.rest||120,done:false});   // 18/11/2026 (lot Z) : la carte « type de séance » ne connaît AUCUNE charge → inconnue (`null`), plus un « 0 écrit » · 24/12/2026 : `done:false` dès la naissance, une série n'est faite que si on la coche
       /* ⚠️ Le nom passe par le résolveur (ft-v996) : si un exercice est renommé au catalogue,
          la séance générée suit au lieu de porter un nom périmé (la dette de ft-v1023). */
       return {name:(typeof exNomCatalogue==='function')?exNomCatalogue(x.n):x.n, sets:sets};
@@ -1194,7 +1194,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   const _noteExPrev=_noteExPrecedente(ex);           // D-087 : la note générale de l'exercice la dernière fois (ou null)
   const _rowsHtml=ex.sets.map((set,si)=>{
     const p=prevAl[si], pv=(prevDet[si]&&prevDet[si].exact)?p:null;   // pv : ce qu'on AFFICHE ; p : la suggestion grise
-    const _pk=_sugDet[si]?_sugDet[si].p:null;                         // la suggestion de CHARGE : seulement d'une source admissible (D-164, voir `_reprise`)
+    const _pk=_sugDet[si]&&!_videeParApp(set)?_sugDet[si].p:null;     // la suggestion de CHARGE : seulement d'une source admissible (D-164, voir `_reprise`) ; choix A : jamais sur un champ que l'app vient de vider
     const liveRM=set.kg&&set.reps?fmt(bz(set.kg,set.reps)):null;
     const _tt=set.type||'N', _tl=SET_TYPE_LABELS[set.type]||'Normal', _pn=_notesPrev[si];
     return`<div id="sr-wrap-${ei}-${si}">`
@@ -1263,7 +1263,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   }else{
     /* 📋 D-093 — « Précédent ▾ » : un geste DISTINCT de la note de série (la case, elle, ouvre toujours la note). Seulement
        quand l'exercice a une dernière fois : sans historique, l'en-tête reste un simple titre. */
-    const _pH=prev.length?`<span class="sprev-hw"><button class="sprev-h" onclick="event.stopPropagation();openDernieresSeances(${ei})" aria-label="Précédent — comparer les 4 dernières séances de l'exercice">Précédent ▾</button></span>`:'<span>Précédent</span>';
+    const _pH=prev.length?`<span class="sprev-hw"><button class="sprev-h" onclick="event.stopPropagation();openDernieresSeances(${ei})" aria-label="Précédent — comparer les 4 dernières séances de l'exercice">Précédent ▾</button></span>`:'<span class="sprev-hw">Précédent</span>';   // COR-04 : même classe avec ou sans bouton (le gabarit du poids du corps la déplace sur la 2ᵉ ligne)
     useSetsHdr=`<div class="sets-hdr"><span>#</span><span>Type</span>${_pH}<span>Reps</span><span>KG</span><span>1RM</span><span>✓</span></div>`;
     useRows=rows;
   }
@@ -1281,7 +1281,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
      +`<span>${suiteText}</span>`
      +`</div>`:`` ;
 
-  return`<div class="ex-block${(!inGroup&&ei===_expandedEx)?' ex-actif':''}${inGroup?' ss-active':''}" id="ex-block-${ei}">`
+  return`<div class="ex-block${(!inGroup&&ei===_expandedEx)?' ex-actif':''}${inGroup?' ss-active':''}${(ex.sets||[]).some(s=>_pdcDe(s)!==null)||prevAl.some(p=>p&&_pdcDe(p)!==null)?' ex-pdc':''}" id="ex-block-${ei}">`   /* COR-04 : un exercice au poids du corps (séance en cours OU « Précédent ») passe en disposition à DEUX LIGNES, « Précédent » sous les champs (style.css `.ex-pdc`) */
     +`<div class="ex-hdr">`
     +(hasLocalGif?`<img src="${_exImgSrc}" draggable="false" onclick="toggleExGif(${ei},'${_escAttrJs(ex.name)}');event.stopPropagation()" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;border:1px solid var(--sep);" loading="lazy">`:_vignetteSansIllu(48,ei,ex.name,''))
     +`<div style="flex:1;min-width:0;">`
@@ -1651,7 +1651,7 @@ function openSetNote(ei,si){
     <div style="font-weight:800;font-size:16px;margin-bottom:3px;text-align:center;">💬 Note — série ${si+1}</div>
     <div style="font-size:12px;color:var(--t3);text-align:center;margin-bottom:12px;">Une info à retrouver la prochaine fois (réglage machine, sensation, technique…). Elle s'affichera dans « précédent ».</div>
     ${_np?`<div class="sn-prev" id="sn-prev"><div class="sn-prev-t">💬 Commentaire de la dernière fois</div><div class="sn-prev-o">Séance du ${_dateNoteFR(_np.date)} · série ${_np.num} · ${_escNote(_np.nom)}</div><div class="sn-prev-x">« ${_escNote(_np.texte)} »</div></div>`:''}
-    <textarea id="set-note-ta" rows="3" style="width:100%;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:10px;font-size:15px;font-family:var(--font);resize:none;box-sizing:border-box;outline:none;" placeholder="Ex: cran 4 sur la machine, prise serrée, dos bien calé…">${_escNote(set.note)}</textarea>
+    <textarea id="set-note-ta" rows="3" style="width:100%;border-radius:10px;border:1px solid var(--sep);background:var(--bg3);color:var(--t1);padding:10px;font-size:16px;font-family:var(--font);resize:none;box-sizing:border-box;outline:none;" placeholder="Ex: cran 4 sur la machine, prise serrée, dos bien calé…">${_escNote(set.note)}</textarea>
     <div style="margin-top:12px;display:flex;gap:8px;">
       ${set.note?`<button class="btn btn-bg2" style="flex:1;color:var(--red);" onclick="deleteSetNote()">🗑 Retirer</button>`:''}
       <button class="btn btn-red" style="flex:2;" onclick="saveSetNote()">Enregistrer</button>
@@ -1716,11 +1716,15 @@ function _vueMemoriser(){
     const d=JSON.parse(localStorage.getItem('ft4_wkt')||'null');
     const meme=!!(d&&typeof d==='object'&&(d.runId&&w.runId?d.runId===w.runId:(d.startTs===w.startTs&&d.date===w.date)));
     if(!meme) return;                                             // une autre séance, ou plus de séance : on ne touche à rien
-    d.vue=v; localStorage.setItem('ft4_wkt',JSON.stringify(d));
+    d.vue=v; _ftEcrire('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 function renderExBlocks(){
   const c=document.getElementById('wkt-exs');
+  /* 🏃 COR-01 (recette iPhone du 22/12/2026, T1-A1 + T5) — LA BARRE « ＋ Cardio avant / après » SE REDESSINE AVEC LA LISTE DES EXERCICES. Elle ne dépend que de la séance (≥ 1 exercice) : `addExercise`, le remplacement, le retrait
+     et le vidage rappellent `renderExBlocks` SANS passer par `renderLog`, donc la barre restait vide au 1ᵉʳ exercice d'une séance (libre, ou après une annulation) jusqu'à un détour par un autre écran. Un seul auteur de la barre
+     (`_renderBarreCardio`, app.js) : on le rappelle ici, on n'en écrit pas un second (R2). */
+  if(typeof _renderBarreCardio==='function')_renderBarreCardio();
   if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){
     /* ⚠️ CE MESSAGE DÉSIGNAIT UN BOUTON QUI NE S'APPELAIT PAS COMME ÇA (corrigé le 25/08) :
        il disait « + Ajouter un exercice » alors que le bouton portait « + Ajouter ». Michel :
@@ -2106,8 +2110,9 @@ function _kgTxtSerie(x){ const n=_pdcDe(x); if(n!==null)return _pdcTxt(n,true).r
 /* La série de la dernière fois dit PDC → la nouvelle série le dit aussi (« reprise telle quelle », comme `kg`) ; sinon rien. */
 function _pdcRepris(pp){ const n=_pdcDe(pp); return n===null?{}:{pdc:n}; }
 function _repsNrBandeau(ex){
-  const n=((ex&&ex.sets)||[]).filter(s=>s&&!s.done&&s.reps===null).length;
-  return n?`<div class="reps-nr-hint">${REPS_NON_RENSEIGNE} dans le programme : saisis les répétitions${n>1?' de chaque série':''} pour valider.</div>`:'';
+  const n=((ex&&ex.sets)||[]).filter(s=>s&&!s.done&&s.reps===null&&!((_provCh.get(s)||{}).reps||{}).nat).length;   // choix A : des répétitions que l'app a vidées (échauffement) ne sont pas « non renseignées par le programme »
+  const ou=(S.wkt&&S.wkt.progId)?' dans le programme':'';
+  return n?`<div class="reps-nr-hint">${REPS_NON_RENSEIGNE}${ou} : saisis les répétitions${n>1?' de chaque série':''} pour valider.</div>`:'';
 }
 /* ⚖️ D-164 — LE PAVÉ DE CHARGE : trois choix MANUELS (« PDC » · « PDC + lest » · « PDC − assistance »), posés SEULEMENT par un appui. Le montant (lest ou
    assistance) se tape dans le même champ de charge. `_pdcAtt` = le sens choisi quand le montant n'est pas encore tapé : de la mémoire de l'écran, jamais enregistrée. */
@@ -2128,6 +2133,7 @@ function _pdcMajChamp(ei,si){
     inp.value=_pdcChampTxt(ei,si,set);
     inp.placeholder=att?(_pdcAtt.sg==='+'?'lest kg':'assist. kg'):(n!==null?'':(set.vide?'à vide':'kg'));
     inp.classList.toggle('sinp-pdc',n!==null||att);
+    if(n!==null||att){ const blk=document.getElementById(`ex-block-${ei}`); if(blk)blk.classList.add('ex-pdc'); }   // le champ est à 16 px : la colonne KG s'élargit tout de suite, sans attendre le prochain rendu
     if(att)inp.focus();
     if(document.activeElement===inp)inp.select&&inp.select();           // le doigt est sur le champ : la frappe suivante REMPLACE le texte (« PDC−10 » → le montant tapé)
   }
@@ -2138,6 +2144,7 @@ function _pdcMajChamp(ei,si){
 function _pdcFin(ei,si){ if(_pdcAttendu(ei,si)){ _pdcAtt=null; _pdcMajChamp(ei,si); } }   // le champ est quitté sans montant : le sens attendu est oublié, la série reste « PDC »
 function setPdcMode(ei,si,m){
   const set=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si]; if(!set)return;
+  _aSaisi(set);                                                       // choix A : un choix PDC / lest / assistance fait à la main est personnel, jamais effacé ni réécrit
   const courant=_pdcModeDe(ei,si,set), cur=_pdcDe(set);
   if(courant===m){ delete set.pdc; _pdcAtt=null; }                  // le même choix une 2ᵉ fois = retour à une charge en kilos (aucun 4ᵉ bouton)
   else{
@@ -2162,6 +2169,7 @@ function _pdcSaisie(ei,si,v){
 }
 function upSet(ei,si,f,v){
   _aSaisi(S.wkt.exs[ei].sets[si]);                                   // REC-A : une valeur TAPÉE est celle de la personne, même si elle tombe sur le chiffre que l'app avait proposé — le réalignement (`cycleType`) n'y touche jamais
+  _persoChamp(S.wkt.exs[ei].sets[si],f);
   if(f==='kg'&&(_pdcDe(S.wkt.exs[ei].sets[si])!==null||_pdcAttendu(ei,si))){ _pdcSaisie(ei,si,v); return; }   // D-164 : le montant d'une charge au poids du corps ne passe jamais pour des kilos
   const s=S.wkt.exs[ei].sets[si], n=numFR(v)||0;
   s[f]=(f==='reps'&&s.reps===null&&!(n>0))?null:n;      // « Non renseigné » le reste tant qu'aucun nombre n'est saisi (effacer un champ vide ne l'invente pas à 0)
@@ -2492,32 +2500,59 @@ function toggleSet(ei,si){
    travail décalait donc les références (80 · 85 · 90) sans toucher aux charges (80 · 80 · 85). ⛔ Le cycle de type est N → É → X → N : de É à N il faut deux appuis, et X compte déjà comme série de travail — le décalage commence au 1ᵉʳ appui.
    ⭐ LA RÈGLE (accord de principe de ChatGPT, 08/12) : on réécrit une charge SEULEMENT quand sa provenance automatique est CERTAINE — (1) la mémoire de provenance dit qu'elle a été écrite par l'app (source « dernière fois »), (2) elle n'a pas bougé depuis (la valeur notée = la valeur
    courante), (3) l'alignement d'AVANT le changement reproduit EXACTEMENT cette valeur, (4) la série n'est pas faite et la personne n'a jamais touché ses champs (`_saisiMain`, y compris une frappe tombée sur le même chiffre). ⛔ Une charge PRESCRITE par un programme, une retouche, une valeur reprise d'un document, un « à vide », un PDC, une série
-   faite, une saisie, une valeur dont la provenance a disparu (relance de l'app : la mémoire est vidée) ne sont JAMAIS touchées. Défaut = ne rien faire. Les répétitions suivent seulement si elles valaient encore celles de l'ancien alignement. Lecture seule de l'historique. */
-function _realignerCharges(ex,avant){
+   faite, une saisie, une valeur dont la provenance a disparu (relance de l'app : la mémoire est vidée) ne sont JAMAIS touchées. Défaut = ne rien faire. Les répétitions suivent seulement si elles valaient encore celles de l'ancien alignement. Lecture seule de l'historique.
+   🧽 CHOIX A de Michel (22/12/2026, relayé par Claude N°1) — remplace, pour l'ÉCHAUFFEMENT seul, l'« option A » du 10/12 (la série devenue échauffement gardait sa charge quand aucune référence d'échauffement n'existe). Ses mots : « Une charge préremplie automatiquement peut être effacée
+   lors du passage en échauffement, mais aucune saisie manuelle ne doit être écrasée. Au retour en série normale, reprendre la référence pertinente sans écraser une valeur personnelle. Vérifier également la cohérence des répétitions et des charges dans les deux sens. »
+   · passage en É sans référence d'ÉCHAUFFEMENT utilisable (aucune, ou de charge inconnue / 0 sans « à vide » ni PDC, ou une série de TRAVAIL retrouvée par identité) : charge (et PDC / « à vide ») redevient INCONNUE (`null`, jamais 0) ; les répétitions automatiques = celles de la référence d'échauffement, sinon inconnues. Ces champs sont MARQUÉS `efface` (mémoire de la page, jamais enregistrée).
+   · retour en série de travail (X, N) : chaque champ resté tel que l'app l'a laissé reprend la référence de travail ; ce qui a été tapé depuis reste à la personne (`_persoChamp`). Les gardes d'avant sont inchangés (prescriptions, retouches, documents, provenance perdue : rien). */
+function _realignerCharges(ex,avant,si){
   if(!ex||!Array.isArray(ex.sets)||!Array.isArray(avant))return;
   let apres=null, rr=null;
+  const lire=i=>{ if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); } return apres[i]; };
+  const noterKg=(s,nat)=>_noterProv(s,'kg',rr?rr.nature:nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
+  const aReps=n=>!!n&&n.reps!==null&&n.reps!==undefined&&n.reps!=='';
+  const aCharge=n=>!!n&&(_kgConnu(n.kg)||_pdcDe(n)!==null||!!n.vide);
+  const poser=(s,n)=>{ s.kg=_kgConnu(n.kg)?n.kg:null; delete s.pdc; delete s.vide; Object.assign(s,_pdcVideDe(n)); };
   ex.sets.forEach((s,i)=>{
+    const ech=!!s&&(s.type==='É'||s.type==='W'), r=(s&&_provCh.get(s))||{};
+    /* RETOUR : un champ que l'app avait vidé et que personne n'a retouché reprend la référence de travail */
+    const rendKg=!!s&&!s.done&&!ech&&!!r.kg&&r.kg.nat==='efface'&&s.kg===null&&_pdcDe(s)===null&&!s.vide;
+    const rendReps=!!s&&!s.done&&!ech&&!!r.reps&&r.reps.nat==='efface'&&!r.reps.main&&r.reps.val===s.reps;
+    if(rendKg||rendReps){
+      const n=lire(i);
+      if(rendKg&&aCharge(n)){ poser(s,n); delete r.kg; noterKg(s,'derniere'); }
+      if(rendReps&&aReps(n)){ s.reps=n.reps; delete r.reps; }
+      return;
+    }
     if(!s||s.done||_saisiMain.has(s))return;
     const p=(_provCh.get(s)||{}).kg;
     if(!p||p.val!==s.kg||(p.nat!=='derniere'&&p.nat!=='jour'))return;
     const o=avant[i];
-    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==null||o.vide||s.vide||_pdcDe(s)!==null)return;
-    if(!apres){ apres=_reprisesPour(ex,ex.sets); rr=_reprise(ex); }
-    const n=apres[i];
-    if(!n||!_kgConnu(n.kg)||n.kg===s.kg||_pdcDe(n)!==null||n.vide)return;
-    const pr=(_provCh.get(s)||{}).reps;
+    if(!o||!_kgConnu(o.kg)||o.kg!==s.kg||_pdcDe(o)!==_pdcDe(s)||!!o.vide!==!!s.vide)return;
+    const n=lire(i), pr=r.reps;
     const repsAuto=(o.reps===s.reps)&&!(pr&&(pr.nat==='milo'||pr.nat==='prescrit')&&pr.val===s.reps);   // 11/12/2026 : des répétitions PRESCRITES par Milo — et, depuis le 13/12, par un PROGRAMME — ne suivent jamais, même si elles coïncident avec celles de l'ancien alignement
-    s.kg=n.kg;
-    if(repsAuto&&n.reps!==null&&n.reps!==undefined&&n.reps!=='')s.reps=n.reps;
-    _noterProv(s,'kg',rr?rr.nature:p.nat,rr&&rr.sess&&rr.sess.date,rr&&rr.nature==='derniere'?_extraSource(rr.sess):'');
+    const refEch=!!n&&(_pdcDe(n)!==null||!!n.vide||(_kgConnu(n.kg)&&+n.kg>0));   // pour une série en É, `n` est une série d'échauffement ou rien : le rapprochement se fait par rôle (`_prevAligneDetail`)
+    if(ech&&i===si&&!refEch){                                            // « au passage » : seule la série qui VIENT de passer en échauffement ; une série déjà en É garde sa charge quand le changement d'une AUTRE série décale l'alignement
+      s.kg=null; delete s.pdc; delete s.vide; s.rm1=0; _noterProv(s,'kg','efface');
+      if(repsAuto){ s.reps=aReps(n)?n.reps:null; _noterProv(s,'reps','efface'); }
+      return;
+    }
+    if(!aCharge(n))return;
+    const memeCharge=n.kg===s.kg&&_pdcDe(n)===_pdcDe(s)&&!!n.vide===!!s.vide;
+    const changeReps=repsAuto&&aReps(n)&&n.reps!==s.reps;                // les répétitions suivent la référence même quand la charge est la même (cohérence dans les deux sens)
+    if(memeCharge&&!changeReps)return;
+    if(!memeCharge)poser(s,n);
+    if(changeReps)s.reps=n.reps;
+    noterKg(s,p.nat);
   });
 }
 function cycleType(ei,si){
+  const _ch=document.activeElement; if(_ch&&_ch.classList&&_ch.classList.contains('sinp'))_ch.blur();   // une valeur tapée et pas encore enregistrée l'est AVANT le changement (jamais perdue au redessin)
   const ex=S.wkt.exs[ei], s=ex.sets[si];
   const avant=_reprisesPour(ex,ex.sets);                                // REC-A : l'alignement d'AVANT le changement de type
   const cur=SET_TYPES.indexOf(s.type);
   s.type=SET_TYPES[(cur===-1?0:cur+1)%SET_TYPES.length];
-  _realignerCharges(ex,avant);
+  _realignerCharges(ex,avant,si);
   toast(SET_TYPE_LABELS[s.type],'info');persist();renderExBlocks();
 }
 function openTypeHelp(){document.getElementById('ov-type-help').classList.add('open');}
@@ -2855,7 +2890,8 @@ function _chargesDejaFaites(nom){
     (S.sessions||[]).forEach(function(se){ (se&&se.exs||[]).forEach(function(e){
       if(!e||!e.name) return;
       const a=_chargesVues[e.name]||(_chargesVues[e.name]=[]);
-      (e.sets||[]).forEach(function(x){ const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
+      // 24/12/2026 (D-209) : une charge tapée et jamais cochée (`done:false`) n'a pas été « déjà mise » ; les très anciennes séries sans `done` comptent toujours
+      (e.sets||[]).forEach(function(x){ if(x&&x.done===false) return; const k=+((x||{}).kg)||0; if(k>0 && a.indexOf(k)<0) a.push(k); });
     });});
     for(const k in _chargesVues) _chargesVues[k].sort(function(x,y){return x-y;});
   }
@@ -3204,7 +3240,8 @@ function _intensiteDefauts(nom, sets, refRm1){
     // On regroupe par (charge, reps) : « 3 séries de 5 à 95 » est un fait, « une série » en est
     // un autre. C'est le NOMBRE de séries à cette charge qui décide du coefficient de tenue.
     const paq={};
-    trav.forEach(s=>{ const k=(+s.kg)+'×'+(+s.reps); (paq[k]=paq[k]||{kg:+s.kg,reps:+s.reps,n:0,rest:[]}).n++;
+    trav.forEach(s=>{ const k=(+s.kg)+'×'+(+s.reps); (paq[k]=paq[k]||{kg:+s.kg,reps:+s.reps,n:0,res:0,rest:[]}).n++;
+                      if(s.done && typeof _rirDeSet==='function' && _rirDeSet(s)>=1) paq[k].res++;
                       if(s.rest!=null) paq[k].rest.push(+s.rest||0); });
     Object.keys(paq).forEach(k=>{
       const p=paq[k];
@@ -3213,7 +3250,10 @@ function _intensiteDefauts(nom, sets, refRm1){
       if(!(maxUneSerie>0)) return;
       const plafond = (p.n>=2) ? maxUneSerie*_INT_TENUE : maxUneSerie;
       const pct = Math.round(100*p.kg/rm1);
-      if(p.kg > plafond*1.02){                     // 2 % de marge : on n'ergote pas sur un demi-kilo
+      /* 💪 PLUSIEURS SÉRIES VRAIMENT FAITES AVEC DE LA RÉSERVE (Michel, 23/12) : dire « tenable sur UNE série max, pas sur
+         3 » à quelqu'un qui vient d'en tenir deux ou plus avec de la marge contredit ce qu'il a fait — c'est le record estimé
+         qui est bas. On se tait sur la charge ; le repos, lui, est jugé comme avant. Séries proposées (sans `done`) : inchangé. */
+      if(p.res<2 && p.kg > plafond*1.02){          // 2 % de marge : on n'ergote pas sur un demi-kilo
         const conseil=Math.round(plafond*2)/2;     // arrondi au demi-kilo, comme les disques
         out.push(p.n+'×'+p.reps+' à '+p.kg+' kg = '+pct+' % de ton 1RM estimé ('+Math.round(rm1)+' kg)'
           +(p.n>=2?' — tenable sur UNE série max, pas sur '+p.n+' (viser ~'+conseil+' kg)'
@@ -4115,8 +4155,7 @@ function rmEx(ei){
 function clearWkt(){
   showConfirm('Annuler la séance ?','Tous les exercices et séries en cours seront perdus.',()=>{
     stopRest();
-    S.wkt=null;
-    try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
+    _viderSeanceEnCours(S.wkt&&S.wkt.runId);
     persist();
     _syncWakeLock();          // plus de séance → on rend l'écran (R15 : tout chemin de fermeture)
     renderLog();
@@ -4238,9 +4277,12 @@ function addExercise(name){
   _dateSeanceReelle();                         // S-01 : une séance vide d'un autre jour prend la date du jour
   const prev=getPrev(name);
   // Pré-remplissage PAR SÉRIE depuis la séance précédente (série i → prev[i], repli dernière série).
-  const _mod=[0,1,2].map(i=>({type:i===0&&prev.length?'É':'N'}));
+  /* 🔥 COR-05 / D-205 (recette iPhone du 22/12/2026, T12 ; décision de Michel du 22/12 : « aucun échauffement imposé », partout — séance libre, programmes, imports, Milo) — L'APP N'AJOUTE PLUS D'ÉCHAUFFEMENT D'OFFICE. Avant : dès qu'un exercice avait un historique (`prev.length`), sa 1ʳᵉ série était créée en « É » (5 répétitions, sans charge) — une série que personne n'avait demandée,
+     qui rendait la reprise des charges incohérente (au passage É → N la référence disait 10×60 et la série gardait 5 × « — »). Maintenant : trois séries de TRAVAIL (`N`) ; un échauffement n'existe que si la PERSONNE le crée (type de la série), s'il est ÉCRIT par un programme / un import, ou prescrit par Milo.
+     ⛔ Inchangé, par décision : la montée en charge de sécurité de Milo (`_completerMonteeEnCharge`, exception écrite à D-205) ; aucune séance ni aucun programme enregistrés ne sont réécrits. */
+  const _mod=[0,1,2].map(()=>({type:'N'}));
   /* ⚖️ 17/11/2026 (lot C de la finale, arbitrage de Michel) — LES VALEURS NE VIENNENT QUE D'UNE SOURCE ADMISSIBLE (`_reprise`), les mêmes règles que valider une série : en séance de PROGRAMME, ce jour de ce programme — un exercice sans identité (ajouté à la main, comme ici : le nom seul) suit ensuite les sources de l'étape 2 (`_blocHistorique`) ; en séance LIBRE, depuis E21 (ft-v1277),
-     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (La structure — un échauffement en tête quand l'exercice a déjà une histoire — reste celle de `prev`.) */
+     `_prevSeance` : la dernière fois de l'exercice où qu'elle soit, la même que « Précédent » (avant E21 : la dernière séance libre seulement). Sans source admissible : les valeurs de départ (charge à saisir, 5 répétitions), jamais une valeur empruntée. (↪️ 22/12/2026, COR-05 / D-205 : la phrase « un échauffement en tête quand l'exercice a déjà une histoire » est retirée — l'app ne crée plus d'échauffement d'office, voir au-dessus.) */
   const _pa=_reprisesPour(name,_mod);   // par RÔLE : l'échauffement ne prend pas la 1ʳᵉ série de travail
   const sets=_mod.map((m,i)=>_serieDepuis(_pa[i],{kg:0,reps:5},m.type));
   _noterProvAjout(name,sets,_pa);   // E21 B1 : la provenance exacte de l'ajout (mémoire seulement) — le MÊME geste que le remplacement (R2)
@@ -5483,7 +5525,11 @@ function _volTravail(sess){
    Mesuré : « 56 kcal » pour 3 séries et 2 minutes = environ 10 kcal pour les séries + le FORFAIT d'échauffement et de retour au calme (10 min à 3,5 MET, soit 47 kcal à 80 kg ; 5 min de moins pour chaque moment mesuré par un cardio) ; la ligne « 🔬 ~9 kcal » est un AUTRE calcul
    (temps effectivement passé sur les séries, sans forfait). Rien n'est faux, mais le total se lisait comme une MESURE. ⛔ `calcSessionCalories` n'est ni lu autrement ni modifié (moteur gelé, BUGS §110 point 5, D-114 / D-119 / D-122) : on lit seulement `calData.warmupMin`, que le moteur RANGE DÉJÀ dans la séance enregistrée.
    ⛔ Une séance qui ne porte pas cette durée (enregistrement ancien) ou dont le forfait vaut 0 ne reçoit AUCUNE mention : on n'invente pas un chiffre. Le montant est « environ » : il est recalculé au poids de corps COURANT (aucune donnée neuve n'est enregistrée). */
+/* 🔥 COR-07 / D-151 (recette iPhone du 22/12/2026) — UN CARDIO SEUL À CALORIES FIGÉES OU SAISIES N'A PAS DE FORFAIT : ni dans le total (déjà le cas), ni dans les durées rangées, ni à l'écran. Mesuré : `warmupMin` 5 et `totalMin` 30 (pour 25 min) rangés, bilan et historique « dont environ 23 kcal de forfait » sur un total qui n'en contient pas.
+   UN SEUL prédicat (R2), lu par le calcul (`_calDataSeance`) et par l'affichage (`_forfaitCal`). ⛔ Aucune donnée déjà rangée n'est réécrite (l'affichage, lui, cesse de l'annoncer) ; la musculation et les très anciens cardios dont le total comprend le forfait gardent leur mention. */
+function _cardioSeulSansForfait(sess){ return !!sess&&!(sess.exs||sess.exercises||[]).length&&_kcalAvecSaisie(sess); }
 function _forfaitCal(sess){
+  if(_cardioSeulSansForfait(sess))return null;
   const w=sess&&sess.calData&&+sess.calData.warmupMin;
   if(!(w>0)||!(+sess.calories>0))return null;
   return {min:w, kcal:Math.round(3.5*(+S.bw||80)*(w/60))};
@@ -5502,7 +5548,11 @@ function _calDataSeance(sess){
      d'échauffement du moteur (≈ 24 kcal, mesuré — il n'appartient à aucune activité de la personne) n'y est pas ajouté. Sans cela, l'éditeur dirait
      « estimation 338 kcal » pendant que la carte dit 362, et une valeur de montre de 330 donnerait 354. Un enregistrement ANCIEN (blocs sans valeur figée)
      garde son total d'origine, forfait compris : c'est une valeur historique. Décision D-ACT-4 de `docs/AUTRE-ACTIVITE-CALORIES.md`, à confirmer. */
-  if(!(sess.exs||sess.exercises||[]).length && _kcalAvecSaisie(sess)) calData.total=cardioKcal;
+  if(_cardioSeulSansForfait(sess)){
+    calData.total=cardioKcal;
+    /* COR-07 : les 5 min de forfait du moteur ne sont pas rangées non plus (durée = celle du cardio). Le moteur gelé (`calcSessionCalories`) n'est pas touché : on retire ce qu'il a compté pour ce cas. */
+    if(calData.warmupMin>0){ if(+calData.totalMin>=0) calData.totalMin=Math.max(0,calData.totalMin-calData.warmupMin); calData.warmupMin=0; }
+  }
   return calData;
 }
 
@@ -5515,6 +5565,28 @@ let _finishing=false;
 function _serieFaitFoiPourPR(s){
   return !!(s && s.done && s.kg && s.reps && s.type!=='É' && s.type!=='W');
 }
+/* 🪟 §206 — ranger une version à part (même réserve que la restauration : `ft4_sessions_conflits`). Faux si l'écriture échoue. */
+function _rangerAPart(sess){
+  try{ _ftDecoteProprietaire(); const l=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]')||[];
+    if(!l.some(x=>x&&x.runId===sess.runId&&_ftMemeSeance(x,sess))) l.push(sess);
+    localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l)); _ftDecoteProprietaire(); return true;
+  }catch(e){ console.warn('[FT §206]',e); return false; }
+}
+/* 🪟 §204 — fermer LA séance `runId` sans toucher une autre séance commencée entre-temps dans une autre fenêtre : dans ce cas
+   la fenêtre reprend la nouvelle au lieu de l'effacer. */
+function _viderSeanceEnCours(runId){
+  let brut=null, d=null;
+  try{ brut=localStorage.getItem('ft4_wkt'); d=JSON.parse(brut||'null'); }catch(e){}
+  if(d&&!_ftSeanceVide(d)&&d.runId&&runId&&d.runId!==runId){ S.wkt=d; _ftDisqueWkt=brut; _ftBaseWkt=brut; return; }
+  S.wkt=null;
+  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft'); _ftDisqueWkt='null'; _ftBaseWkt='null';}catch(e){}
+}
+function _quitterSeanceDejaRangee(message){
+  _viderSeanceEnCours(S.wkt&&S.wkt.runId);
+  stopRest(); persist(); toast(message,'info');
+  goScreen('home',document.getElementById('nb-home')); renderLog();
+  _finishing=false;
+}
 async function finishWorkout(){
   if(typeof kcalValiderChampsEnAttente==='function'&&!kcalValiderChampsEnAttente('#log-cardio'))return;   // la valeur de la montre tapée à l'instant (champ pas encore quitté) est lue AVANT d'enregistrer
   if(_finishing)return;
@@ -5525,6 +5597,14 @@ async function finishWorkout(){
   _finishing=true;
   try{
   _stopWktChrono();
+  /* 🪟 §204/§206 — une autre fenêtre a pu changer ou TERMINER cette séance : on relit le disque avant tout. */
+  const _runAvant=S.wkt&&S.wkt.runId;
+  if(typeof _ftSynchroniser==='function')_ftSynchroniser();
+  if(_runAvant&&(!S.wkt||_ftSeanceVide(S.wkt)||(S.wkt.runId&&S.wkt.runId!==_runAvant))){
+    /* La séance qu'on voulait terminer n'est plus là : on ne termine RIEN à sa place (la nouvelle reste intacte). */
+    toast(_seanceDejaSurDisque(_runAvant)?'Séance déjà enregistrée dans une autre fenêtre':'Cette séance a été fermée dans une autre fenêtre','info');
+    stopRest(); persist(); goScreen('home',document.getElementById('nb-home')); renderLog(); _finishing=false; return;
+  }
   if(!S.wkt){_finishing=false;return;}
   const _hasCardio=!!((S.wkt.cardio&&S.wkt.cardio.duration)||(S.wkt.cardioAvant&&S.wkt.cardioAvant.duration));  // un échauffement SEUL suffit aussi à valider (02/08)
   const _hasExs=!!(S.wkt.exs&&S.wkt.exs.length);
@@ -5540,6 +5620,10 @@ async function finishWorkout(){
      à 0 — la valeur « vide » que tous les lecteurs de l'historique connaissent déjà (volume, records et 1RM l'ignorent). Une série validée
      ne peut pas en être là : `toggleSet` exige un nombre. ⛔ Ni 10 ni 5 : on n'écrit pas dans l'historique une répétition qui n'a pas eu lieu. */
   S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(s&&s.reps===null)s.reps=0; }));
+  /* 🟢 SÉRIES NON COCHÉES (Michel, 24/12/2026) — une série de la séance EN COURS qui n'a pas été cochée s'enregistre `done:false`, explicitement : les
+     lecteurs d'anciens historiques tiennent « pas de `done` » pour « faite ». Filet pour une séance « type » commencée avec la version d'avant.
+     ⛔ Les séances DÉJÀ enregistrées ne sont jamais réécrites. */
+  S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(s&&!s.done)s.done=false; }));
   // ⚠️ UNE SEULE règle de volume, et elle vit dans `_workVol` (R2). La copie qui était
   // écrite ici disait exactement la même chose… jusqu'au jour où l'unilatéral est arrivé :
   // deux calculs du même chiffre finissent toujours par diverger, la seule question est
@@ -5549,6 +5633,22 @@ async function finishWorkout(){
   const sess={id:Date.now(),date:S.wkt.date||today(),exs:S.wkt.exs,volume:Math.round(vol),uniConv:1,synced:false,ts:Date.now(),startHour:S.wkt.startHour,duration,progLabel:S.wkt.progLabel||'',...(S.wkt.progId?{progId:S.wkt.progId}:{}),...(S.wkt.progDayId?{progDayId:S.wkt.progDayId}:{})};   // IMPORT PDF 15/11 : la séance sait de QUEL programme elle vient (progId) — c'est ce qui distingue « premier usage » de « programme déjà suivi » ; D-163 (16/11) : et de QUEL JOUR (progDayId, l'identité stable du jour — le libellé n'est qu'un repli)
   sess.exercises=sess.exs.map(ex=>({name:ex.name,sets:ex.sets}));
   if(S.wkt.runId) sess.runId=S.wkt.runId;   // LOT 3C : la séance enregistrée garde l'identité de la séance en cours (voir `_assurerRunIdSeance`)
+  /* 🪟 §206 — LA MÊME SÉANCE (`runId`) EST DÉJÀ ENREGISTRÉE. Identique → on ne l'ajoute pas. La mienne contient tout ce que
+     porte l'autre et plus → elle la remplace (même identité), l'autre est rangée à part. Sinon → la mienne est rangée à part.
+     Dans tous les cas : rien n'est perdu, rien n'est compté deux fois. */
+  let _remplacee=null;
+  const _deja=_seanceDejaSurDisque(sess.runId);
+  if(_deja){
+    const _mienne=Object.assign({},sess,{cardio:S.wkt.cardio,cardioAvant:S.wkt.cardioAvant});
+    if(_ftMemeSeance(_mienne,_deja)){ _quitterSeanceDejaRangee('Séance déjà enregistrée dans une autre fenêtre'); return; }
+    if(_ftCouvre(_mienne,_deja)){
+      if(!_rangerAPart(_deja)){ _finishing=false; _showSaveError(); return; }
+      _remplacee=_deja; sess.id=_deja.id; sess.ts=_deja.ts;
+    }else{
+      if(!_rangerAPart(_mienne)){ _finishing=false; _showSaveError(); return; }
+      _quitterSeanceDejaRangee('Déjà enregistrée ailleurs : ta version est à retrouver dans Progrès → Séances, sans être comptée'); return;
+    }
+  }
   /* ⛔ ARCH-DATA-02 (BUGS.md §142) — ON ABSORBE CE QU'UN AUTRE ONGLET A ÉCRIT **AVANT** D'ÉCRIRE, pas après. Le filet multi-onglets (`_ftAutreOnglet`) ne jouait qu'au début de `persist()`, donc APRÈS l'écriture
      directe de `ft4_sessions` plus bas : un onglet resté sur une liste périmée écrasait la séance qu'un autre venait d'enregistrer (mesuré : deux onglets, le disque ne gardait que la dernière). Même geste que
      `autreEnregistrer` (app.js), le MÊME propriétaire (R2) ; fait ICI, avant la capture des records, pour que « record battu » parte aussi des records de l'autre onglet. */
@@ -5576,6 +5676,12 @@ async function finishWorkout(){
       ?{kg:s.kg,reps:s.reps,rm1:rm,date:sess.date}
       :{kg:s.kg,reps:s.reps,rm1:rm,date:sess.date,premiere:true};
   }));
+  /* 🏅 L'ancien record BATTU est noté en entier (kg, reps, date) : si cette version est un jour écartée, il revient tel quel.
+     Une séance qui en remplace une autre (§206) garde les notes d'AVANT la première. */
+  { const _bat={}; Object.keys(S.prs).forEach(n=>{ const o=_oldPrs[n], a=S.prs[n]; if(o&&a&&a.date===sess.date&&a.rm1>o.rm1) _bat[n]=Object.assign({},o); });
+    if(Object.keys(_bat).length) sess.recAvant=_bat; }
+  if(_remplacee){ const deja=(_remplacee.exs||_remplacee.exercises||[]).map(e=>e&&e.name);   // ses records à elle ne sont pas « d'avant »
+    ['refAvant','recAvant'].forEach(k=>{ const o=Object.assign({},sess[k]); deja.forEach(n=>{ delete o[n]; }); const r=Object.assign(o,_remplacee[k]); if(Object.keys(r).length) sess[k]=r; else delete sess[k]; }); }
   let _bestPr=null;const _prExs=new Set(),_refExs=new Set();
   sess.exs.forEach(ex=>ex.sets.forEach(s=>{
     if(!_serieFaitFoiPourPR(s))return;
@@ -5599,6 +5705,7 @@ async function finishWorkout(){
   sess.calories=calData.total;sess.calData=calData;
 
   // ── SAUVEGARDE LOCALE : séances d'abord, wkt effacé après confirmation ──
+  if(_remplacee){ for(let i=S.sessions.length-1;i>=0;i--){ if(S.sessions[i]&&S.sessions[i].runId===sess.runId) S.sessions.splice(i,1); } }
   S.sessions.unshift(sess);
   /* 🗂️ LOT 3 / F03b — une séance datée d'hier par le sélecteur de date passait en TÊTE du tableau :
      tous les lecteurs de « la dernière » la prenaient pour la plus récente. On range par le
@@ -5622,8 +5729,7 @@ async function finishWorkout(){
     return;
   }
   // Séance confirmée en localStorage — on peut effacer le brouillon
-  S.wkt=null;
-  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
+  _viderSeanceEnCours(sess.runId);   // §204 : jamais une AUTRE séance commencée ailleurs
   // 🎯 DEBRIEF-ON-DEMAND-01 : la séance n'est plus mise en file pour un débrief automatique — Milo
   // n'analyse une séance que si on le lui demande (écran de fin ou Progrès). Voir coach.js.
   persist();
@@ -5685,6 +5791,7 @@ function _showSessionEnd(sess,bestPr,prCount,premieresRefs){
 }
 function _renderSeStats(sess,prCount,premieresRefs){
   const el=document.getElementById('se-stats');if(!el)return;
+  if(typeof _estCardioSeul==='function'&&_estCardioSeul(sess)){ el.innerHTML=_tuilesCardioSeul(sess); return; }   // 🏃 ni volume, ni séries (Michel, 23/12)
   let nSets=0, nValid=0;(sess.exs||[]).forEach(e=>(e.sets||[]).forEach(s=>{if(s.done){nValid++;if(s.type!=='É'&&s.type!=='W')nSets++;}}));
   /* 🧮 D-093 (recette iPhone du 19/10) — LA TUILE « VOLUME » DISAIT LE TRAVAIL SOUS UN NOM DE TOTAL : « 4200 kg » sous
      « Volume », juste après une carte qui annonçait « 5 600 kg · dont 4 200 kg de travail » (D-092). Elle dit maintenant le
@@ -5696,9 +5803,9 @@ function _renderSeStats(sess,prCount,premieresRefs){
      à la 1ʳᵉ série depuis le 14/08 : sans ça, une séance qui commence par 20 min de vélo affiche
      une durée amputée de ces 20 minutes — et une séance de cardio SEUL n'affichait aucune durée. */
   let dur=sess.duration?Math.max(1,Math.round(sess.duration/60)):null, durSub='Durée';
-  if(typeof _dureeTotaleMin==='function'){
-    const _t=_dureeTotaleMin(sess,nSets,0);
-    if(_t&&_t.cardioMin>0){ dur=Math.max(1,Math.round(_t.min)); durSub='Durée · dont '+_t.cardioMin+' min cardio'; }
+  if(typeof _dureeAffichee==='function'){
+    const _t=_dureeAffichee(sess);   // LE même calcul que l'historique et le détail (app.js)
+    dur=_t.min||null; if(_t.cardioMin>0) durSub='Durée · dont '+_t.cardioMin+' min cardio';
   }
   const tiles=[];
   if(prCount>0)tiles.push('<div class="se-stat pr" style="grid-column:1/3;"><div class="se-stat-v">🏆 '+prCount+' record'+(prCount>1?'s':'')+' battu'+(prCount>1?'s':'')+' !</div><div class="se-stat-l">nouveau max</div></div>');
@@ -5717,9 +5824,23 @@ function _renderSeStats(sess,prCount,premieresRefs){
     tiles.push('<div class="se-stat"><div class="se-stat-v">'+sess.calories+'</div><div class="se-stat-l">kcal estimées'+(_fc?' · dont environ '+_fc.kcal+' de forfait d\'échauffement et retour au calme':'')+'</div></div>'); }
   el.innerHTML=tiles.join('');
 }
+/* 🏃 LE BILAN D'UN CARDIO SEUL — activité, durée, intensité, calories et d'où elles viennent. */
+function _tuilesCardioSeul(sess){
+  const blocs=[sess.cardioAvant,sess.cardio].filter(c=>c&&+c.duration>0);
+  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const uniq=a=>[...new Set(a.filter(Boolean))].join(' + ');
+  const I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{};
+  const ints=uniq(blocs.map(c=>c.intensity?(I[c.intensity]||c.intensity):''));
+  const tuile=(v,l)=>'<div class="se-stat"><div class="se-stat-v">'+v+'</div><div class="se-stat-l">'+l+'</div></div>';
+  const prov=_cardioProvenance(sess), fc=_forfaitCal(sess);
+  return tuile(esc(uniq(blocs.map(_cardioNom))),'Activité')
+    +tuile(_dureeAffichee(sess).min+' min','Durée')
+    +(ints?tuile(esc(ints),'Intensité'):'')
+    +((sess.calories||prov!=='estimation')?tuile((sess.calories||0),'kcal · '+prov+(fc?' · dont environ '+fc.kcal+' de forfait d\'échauffement et retour au calme':'')):'');
+}
 function _renderSeExs(sess){
   const el=document.getElementById('se-exs');if(!el)return;
-  el.innerHTML=(sess.exs||[]).map(e=>{
+  el.innerHTML=(typeof _estCardioSeul==='function'&&_estCardioSeul(sess))?'':(sess.exs||[]).map(e=>{   // 🏃 cardio seul : pas de liste à « 0 série »
     const done=(e.sets||[]).filter(s=>s.done&&s.type!=='É'&&s.type!=='W');
     let best=null;done.forEach(s=>{if(s.kg&&s.reps&&(!best||s.kg>best.kg||(s.kg===best.kg&&s.reps>best.reps)))best=s;});
     const _bl=(!best)?_meilleurLest(done):null;   // D-164 : une série au poids du corps avec un lest se dit « PDC+10 kg », pas rien
@@ -5750,12 +5871,15 @@ function closeSessionEnd(dest){
    ⛔ Le MOMENT (« échauffement », « après séance ») est ajouté par l'appelant, il ne fait pas
    partie du libellé : sur une séance de CARDIO SEUL, « après séance » n'a aucun sens — il n'y a
    pas de séance avant. *Un texte copié d'un contexte à un autre peut devenir faux* (**R14**). */
+function _cardioNom(c){
+  const L=(typeof CARDIO_LABELS!=='undefined')?CARDIO_LABELS:{};
+  const M=(typeof CARDIO_NOMS_MONTRE!=='undefined')?CARDIO_NOMS_MONTRE:{};   // F22 : marche, course, natation (montre)
+  return c?(L[c.type]||M[c.type]||c.type||'cardio'):'';
+}
 function _cardioClair(c){
   try{
-    const L=(typeof CARDIO_LABELS!=='undefined')?CARDIO_LABELS:{};
     const I=(typeof CARDIO_INTENSITES!=='undefined')?CARDIO_INTENSITES:{};
-    const M=(typeof CARDIO_NOMS_MONTRE!=='undefined')?CARDIO_NOMS_MONTRE:{};   // F22 : marche, course, natation (montre)
-    return (c&&c.duration)?`${L[c.type]||M[c.type]||c.type||'cardio'} ${c.duration} min${c.intensity?' ('+(I[c.intensity]||c.intensity)+')':''}`:'';
+    return (c&&c.duration)?`${_cardioNom(c)} ${c.duration} min${c.intensity?' ('+(I[c.intensity]||c.intensity)+')':''}`:'';
   }catch(e){ return ''; }
 }
 // Tout le cardio d'une séance, sans le moment — pour les endroits qui n'ont pas d'exercices
@@ -5836,8 +5960,8 @@ function _debriefLocal(sess, prCount, opts){
     const bouts=[nExs+' exercice'+(nExs>1?'s':''), nSets+' série'+(nSets>1?'s':''),
                  (sess.volume||0)+' kg de volume'];
     try{
-      const t=(typeof _dureeTotaleMin==='function')?_dureeTotaleMin(sess,nSets,0):null;
-      if(t && t.min>0) bouts.push(Math.max(1,Math.round(t.min))+' min'
+      const t=(typeof _dureeAffichee==='function')?_dureeAffichee(sess):null;
+      if(t && t.min>0) bouts.push(t.min+' min'
         + (t.cardioMin>0?' (dont '+t.cardioMin+' de cardio)':''));
     }catch(e){}
     if(sess.calories) bouts.push(sess.calories+' kcal');
@@ -5852,14 +5976,16 @@ function _debriefLocal(sess, prCount, opts){
        force jamais à parler. */
     const points=[];
     (sess.exs||[]).forEach(ex=>{
-      const sets=ex.sets||[];
+      /* 🟢 SÉRIES NON COCHÉES (Michel, 24/12/2026) — le bilan ne juge QUE ce qui a été coché, échauffements compris. Des échauffements remplis
+         mais non cochés ne sont ni jugés ni réclamés ; sans AUCUN échauffement, « aucune montée en charge » reste dit. */
+      const tous=ex.sets||[], sets=tous.filter(x=>x&&x.done);
       const trav=sets.filter(x=>x&&x.done&&x.type!=='É'&&x.type!=='W'&&+x.kg>0);
       if(!trav.length) return;
       const kgMax=Math.max.apply(null,trav.map(x=>+x.kg));
       try{
         const ech=sets.filter(x=>x&&x.type==='É');
         /* la 1ʳᵉ série de travail RÉELLEMENT faite ferme la chaîne (voir `_monteeDefauts`) */
-        (( typeof _monteeDefauts==='function')?_monteeDefauts(ech,kgMax,+trav[0].kg):[])
+        (( typeof _monteeDefauts==='function'&&(ech.length||!tous.some(x=>x&&x.type==='É')))?_monteeDefauts(ech,kgMax,+trav[0].kg):[])
           .forEach(d=>points.push({ex:ex.name, txt:d, quoi:'échauffement'}));
       }catch(e){}
       try{
@@ -5917,6 +6043,8 @@ function _seDebriefVue(sess,prCount){
   /* Contre-audit : un cardio seul n'a pas de bouton d'analyse — le titre ne lui promet donc pas « l'avis de Milo ». */
   const titre=document.getElementById('se-debrief-titre');
   if(titre) titre.textContent=_dbfAnalysable(sess)?'Ta séance, et l\'avis de Milo si tu le veux':'Ta séance';
+  const cadre=slot.closest('.se-debrief-wrap');   // 🏃 cardio seul : ce bloc ne portait que des repères de musculation (Michel, 23/12)
+  if(cadre) cadre.style.display=(typeof _estCardioSeul==='function'&&_estCardioSeul(sess))?'none':'';
   slot.innerHTML=_seDebriefChiffres(sess,prCount)+_dbfActionHtml(sess);
 }
 /* 🎯 L'ANALYSE DEMANDÉE — LE SEUL CHEMIN QUI APPELLE MILO POUR UN DÉBRIEF (DEBRIEF-ON-DEMAND-01).
@@ -6457,6 +6585,13 @@ function _dockSuivreZoom(){
    a donné la raison : *« ça peut arriver qu'on démarre une série sans appuyer sur ce fameux
    chrono »*. Un système accroché au bouton serait à la merci de ça ; accroché à la série
    validée, il ne l'est pas. */
+/* 🏁 COR-06 (recette iPhone du 22/12/2026, T11) — « PLUS DE SÉRIE PRÉVUE » DÈS LE DÉBUT DU REPOS QUI SUIT LA DERNIÈRE SÉRIE, MÊME D'UN REPOS DE 10 s OU MOINS. Avant : le message n'était que sur le décompte plein écran, qui ne s'ouvre que dans les 10 dernières secondes d'un repos de plus de 10 s (`_restTick`).
+   « Dernière série prévue » = plus AUCUNE série à faire dans TOUTE la séance (`_nextSetInfo` rend null) : une série restante ailleurs, ou ajoutée pendant le repos, le retire. ⛔ Affichage seul : le chrono, la question du RIR, l'ajout d'une série et la finalisation (manuelle) ne changent pas ; rien n'est terminé tout seul. Un seul auteur de `#rest-fin`. */
+function _restFinMontrer(){
+  const z=document.getElementById('rest-fin'); if(!z)return;
+  const fini=!!(S.wkt&&S.wkt.exs&&S.wkt.exs.length&&!_nextSetInfo());
+  z.textContent=fini?'PLUS DE SÉRIE PRÉVUE':'';
+}
 function updRest(){
   const bar=document.getElementById('rest-bar');
   const timeEl=document.getElementById('rest-time');
@@ -6481,6 +6616,7 @@ function updRest(){
      n'écrit pas dans celui d'un autre* (R2). */
   const overEl=document.getElementById('rest-over');
   if(overEl) overEl.textContent = dep ? 'au-delà de ton repos max' : '';
+  _restFinMontrer();   // COR-06 : à chaque rendu du repos (dès son départ) — suit une série ajoutée ou décochée sans autre chemin
   // La barre, elle, reste bornée à 0 : une largeur négative n'a pas de sens.
   const pct=Math.max(0,Math.min(100,reste/restTot*100));
   fillEl.style.width=pct+'%';
@@ -6530,6 +6666,7 @@ function _stopRestTimerOnly(){
   if(bar){bar.classList.remove('show');bar.style.borderColor='';}
   const lbl=document.getElementById('rest-label');if(lbl)lbl.textContent='';
   const ov=document.getElementById('rest-over');if(ov)ov.textContent='';
+  const rf=document.getElementById('rest-fin');if(rf)rf.textContent='';   // COR-06
   /* 💪 ft-v1038 : la question du RIR n'a plus d'objet une fois le repos fini — et surtout, la
      CIBLE doit disparaître, sinon le repos suivant (démarré autrement) rouvrirait la question
      sur une série déjà passée. */
@@ -6579,7 +6716,7 @@ function _reposMemoriser(){
     if(w.repos) d.repos=w.repos;
     else if(avant&&d.repos&&d.repos.debut===avant.debut&&d.repos.total===avant.total) delete d.repos;
     else return;                                       // le disque porte un autre repos (un autre onglet) : on le laisse
-    localStorage.setItem('ft4_wkt',JSON.stringify(d));
+    _ftEcrire('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 /* ⏱️ LA REPRISE, AU DÉMARRAGE (appelée par app.js à la place de l'ancien `stopRest()` — voir là-bas pourquoi).
@@ -6637,6 +6774,7 @@ function updateRMLive(ei,si){
   if(!row)return;
   const _s=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si];
   if(_s)_aSaisi(_s);                                                  // REC-A : chaque frappe dans la charge ou les répétitions (`oninput`) est une saisie de la personne — avant même que « change » ne parte
+  if(_s){ const _i=row.querySelectorAll('.sinp'), _a=document.activeElement; _persoChamp(_s,_a===_i[0]?'reps':(_a===_i[1]?'kg':'')); }
   if(_s&&(_pdcDe(_s)!==null||_pdcAttendu(ei,si))){ const _t=document.getElementById(`trm-${ei}-${si}`); if(_t)_t.textContent=''; return; }   // D-164 : le montant d'un lest / d'une assistance n'est pas une charge en kilos : aucun 1RM
   const inps=row.querySelectorAll('.sinp');
   const reps=parseInt(inps[0]&&(inps[0].value||inps[0].placeholder))||0;
@@ -9227,7 +9365,7 @@ function _renderImpConfirm(){
   const guillemet=String.fromCharCode(34);
   el.innerHTML=total+_impHaltDocHtml(d)+_vmNouveauBandeau(_nbNeuf,true)+(d.days||[]).map((day,di)=>`
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;">
-      <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:13px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
+      <input value="${_escNote(day.label||'Jour '+(di+1)).split(guillemet).join('&quot;')}" onchange="_impSetDayLabel(${di},this.value)" title="Renomme la séance si besoin" style="width:100%;font-weight:700;font-size:16px;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;background:none;border:none;outline:none;font-family:var(--font);">
       <div id="imp-day-${di}">
         ${(day.exercises||[]).map((ex,ei)=>carte(di,ei)).join('')}
       </div>
@@ -11356,6 +11494,10 @@ const _provCh=new WeakMap();
 /* 🖐️ REC-A — LES SÉRIES QUE LA MAIN DE LA PERSONNE A TOUCHÉES (mémoire de LA PAGE, comme `_provCh` : ni `S`, ni l'historique, ni l'export, ni la synchronisation). Une série y entre dès que la personne tape dans sa charge ou ses répétitions (`upSet`, `updateRMLive`) ; `_realignerCharges` n'y touche jamais. */
 const _saisiMain=new WeakSet();
 function _aSaisi(s){ if(s&&typeof s==='object')_saisiMain.add(s); }
+/* choix A (22/12) : quel CHAMP la personne a tapé, pas seulement quelle série — un champ que l'app a vidé et que la personne retape reste à elle, même si le chiffre est identique. */
+function _persoChamp(s,champ){ const r=s&&_provCh.get(s); if(r&&r[champ])r[champ].main=true; }
+/* choix A : une charge ou des répétitions que l'app a vidées (passage en échauffement sans référence) et qui le sont toujours — aucune suggestion grise ne les remplit à nouveau, par exemple le « 0 » sans marqueur d'une référence d'échauffement (ni à l'écran, ni au ✓, qui la lit dans le champ). */
+function _videeParApp(s){ const r=s&&_provCh.get(s); return !!r&&((!!r.kg&&r.kg.nat==='efface'&&s.kg===null)||(!!r.reps&&r.reps.nat==='efface'&&s.reps===null)); }
 function _jjmm(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||'')); if(m)return m[3]+'/'+m[2]; const n=+d; if(n>0){ const x=new Date(n); return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0'); } return ''; }
 /* 🏷️ D3 (21/12/2026 ; source : message de Michel du 21/12/2026 retenant le candidat minimal P1 + D3 + A09 — la consigne : aucune étiquette de provenance trompeuse pour une charge à zéro dont le sens reste indéterminé, « document du… » compris ; pas encore de numéro D-xxx, à attribuer par le propriétaire de DECISIONS.md) — UN SEUL PROPRIÉTAIRE (R2) : toute source de charge passe ici.
    Un 0 SANS marqueur (ni « à vide », ni PDC) ne reçoit AUCUNE étiquette (« prescrites », « document du… », « comme le … », « séance du …, avant la mise à jour », « dernière fois ») : personne n'a prescrit « 0 kg » à une machine, la mention mentait (mesuré sur l'export réel de Michel).
@@ -12331,12 +12473,12 @@ function _renderProgEdit(){
   const isMulti=d.days&&d.days.length;
   const cycleSection=`<div style="background:var(--bg3);border-radius:12px;padding:12px;margin-bottom:14px;">
     <div style="font-size:11px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">📅 Cycle</div>
-    <div style="display:flex;gap:8px;">
-      <div style="flex:1;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:64px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Durée (sem.)</div>
         <input id="prog-edit-weeks" type="number" inputmode="numeric" min="1" max="52" value="${d.weeks||''}" placeholder="ex: 7" oninput="_setProgMeta('weeks',this.value)" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
       </div>
-      <div style="flex:2;">
+      <div style="flex:2;min-width:240px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Date de début</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input id="prog-edit-start" type="date" value="${d.startDate||''}" oninput="_setProgMeta('startDate',this.value);_progStartHint()" onchange="_setProgMeta('startDate',this.value)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:16px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">
