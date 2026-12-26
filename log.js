@@ -4153,8 +4153,7 @@ function rmEx(ei){
 function clearWkt(){
   showConfirm('Annuler la séance ?','Tous les exercices et séries en cours seront perdus.',()=>{
     stopRest();
-    S.wkt=null;
-    try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
+    _viderSeanceEnCours(S.wkt&&S.wkt.runId);
     persist();
     _syncWakeLock();          // plus de séance → on rend l'écran (R15 : tout chemin de fermeture)
     renderLog();
@@ -5564,6 +5563,28 @@ let _finishing=false;
 function _serieFaitFoiPourPR(s){
   return !!(s && s.done && s.kg && s.reps && s.type!=='É' && s.type!=='W');
 }
+/* 🪟 §206 — ranger une version à part (même réserve que la restauration : `ft4_sessions_conflits`). Faux si l'écriture échoue. */
+function _rangerAPart(sess){
+  try{ const l=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]')||[];
+    if(!l.some(x=>x&&x.runId===sess.runId&&_ftMemeSeance(x,sess))) l.push(sess);
+    localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l.slice(-50))); return true;
+  }catch(e){ console.warn('[FT §206]',e); return false; }
+}
+/* 🪟 §204 — fermer LA séance `runId` sans toucher une autre séance commencée entre-temps dans une autre fenêtre : dans ce cas
+   la fenêtre reprend la nouvelle au lieu de l'effacer. */
+function _viderSeanceEnCours(runId){
+  let brut=null, d=null;
+  try{ brut=localStorage.getItem('ft4_wkt'); d=JSON.parse(brut||'null'); }catch(e){}
+  if(d&&!_ftSeanceVide(d)&&d.runId&&runId&&d.runId!==runId){ S.wkt=d; _ftDisqueWkt=brut; _ftBaseWkt=brut; return; }
+  S.wkt=null;
+  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft'); _ftDisqueWkt='null'; _ftBaseWkt='null';}catch(e){}
+}
+function _quitterSeanceDejaRangee(message){
+  _viderSeanceEnCours(S.wkt&&S.wkt.runId);
+  stopRest(); persist(); toast(message,'info');
+  goScreen('home',document.getElementById('nb-home')); renderLog();
+  _finishing=false;
+}
 async function finishWorkout(){
   if(typeof kcalValiderChampsEnAttente==='function'&&!kcalValiderChampsEnAttente('#log-cardio'))return;   // la valeur de la montre tapée à l'instant (champ pas encore quitté) est lue AVANT d'enregistrer
   if(_finishing)return;
@@ -5574,6 +5595,14 @@ async function finishWorkout(){
   _finishing=true;
   try{
   _stopWktChrono();
+  /* 🪟 §204/§206 — une autre fenêtre a pu changer ou TERMINER cette séance : on relit le disque avant tout. */
+  const _runAvant=S.wkt&&S.wkt.runId;
+  if(typeof _ftSynchroniser==='function')_ftSynchroniser();
+  if(_runAvant&&(!S.wkt||_ftSeanceVide(S.wkt)||(S.wkt.runId&&S.wkt.runId!==_runAvant))){
+    /* La séance qu'on voulait terminer n'est plus là : on ne termine RIEN à sa place (la nouvelle reste intacte). */
+    toast(_seanceDejaSurDisque(_runAvant)?'Séance déjà enregistrée dans une autre fenêtre':'Cette séance a été fermée dans une autre fenêtre','info');
+    stopRest(); persist(); goScreen('home',document.getElementById('nb-home')); renderLog(); _finishing=false; return;
+  }
   if(!S.wkt){_finishing=false;return;}
   const _hasCardio=!!((S.wkt.cardio&&S.wkt.cardio.duration)||(S.wkt.cardioAvant&&S.wkt.cardioAvant.duration));  // un échauffement SEUL suffit aussi à valider (02/08)
   const _hasExs=!!(S.wkt.exs&&S.wkt.exs.length);
@@ -5602,6 +5631,22 @@ async function finishWorkout(){
   const sess={id:Date.now(),date:S.wkt.date||today(),exs:S.wkt.exs,volume:Math.round(vol),uniConv:1,synced:false,ts:Date.now(),startHour:S.wkt.startHour,duration,progLabel:S.wkt.progLabel||'',...(S.wkt.progId?{progId:S.wkt.progId}:{}),...(S.wkt.progDayId?{progDayId:S.wkt.progDayId}:{})};   // IMPORT PDF 15/11 : la séance sait de QUEL programme elle vient (progId) — c'est ce qui distingue « premier usage » de « programme déjà suivi » ; D-163 (16/11) : et de QUEL JOUR (progDayId, l'identité stable du jour — le libellé n'est qu'un repli)
   sess.exercises=sess.exs.map(ex=>({name:ex.name,sets:ex.sets}));
   if(S.wkt.runId) sess.runId=S.wkt.runId;   // LOT 3C : la séance enregistrée garde l'identité de la séance en cours (voir `_assurerRunIdSeance`)
+  /* 🪟 §206 — LA MÊME SÉANCE (`runId`) EST DÉJÀ ENREGISTRÉE. Identique → on ne l'ajoute pas. La mienne contient tout ce que
+     porte l'autre et plus → elle la remplace (même identité), l'autre est rangée à part. Sinon → la mienne est rangée à part.
+     Dans tous les cas : rien n'est perdu, rien n'est compté deux fois. */
+  let _remplacee=null;
+  const _deja=_seanceDejaSurDisque(sess.runId);
+  if(_deja){
+    const _mienne=Object.assign({},sess,{cardio:S.wkt.cardio,cardioAvant:S.wkt.cardioAvant});
+    if(_ftMemeSeance(_mienne,_deja)){ _quitterSeanceDejaRangee('Séance déjà enregistrée dans une autre fenêtre'); return; }
+    if(_ftCouvre(_mienne,_deja)){
+      if(!_rangerAPart(_deja)){ _finishing=false; _showSaveError(); return; }
+      _remplacee=_deja; sess.id=_deja.id; sess.ts=_deja.ts;
+    }else{
+      if(!_rangerAPart(_mienne)){ _finishing=false; _showSaveError(); return; }
+      _quitterSeanceDejaRangee('Déjà enregistrée dans une autre fenêtre : ta version différente est gardée à part, sans être comptée'); return;
+    }
+  }
   /* ⛔ ARCH-DATA-02 (BUGS.md §142) — ON ABSORBE CE QU'UN AUTRE ONGLET A ÉCRIT **AVANT** D'ÉCRIRE, pas après. Le filet multi-onglets (`_ftAutreOnglet`) ne jouait qu'au début de `persist()`, donc APRÈS l'écriture
      directe de `ft4_sessions` plus bas : un onglet resté sur une liste périmée écrasait la séance qu'un autre venait d'enregistrer (mesuré : deux onglets, le disque ne gardait que la dernière). Même geste que
      `autreEnregistrer` (app.js), le MÊME propriétaire (R2) ; fait ICI, avant la capture des records, pour que « record battu » parte aussi des records de l'autre onglet. */
@@ -5652,6 +5697,7 @@ async function finishWorkout(){
   sess.calories=calData.total;sess.calData=calData;
 
   // ── SAUVEGARDE LOCALE : séances d'abord, wkt effacé après confirmation ──
+  if(_remplacee){ for(let i=S.sessions.length-1;i>=0;i--){ if(S.sessions[i]&&S.sessions[i].runId===sess.runId) S.sessions.splice(i,1); } }
   S.sessions.unshift(sess);
   /* 🗂️ LOT 3 / F03b — une séance datée d'hier par le sélecteur de date passait en TÊTE du tableau :
      tous les lecteurs de « la dernière » la prenaient pour la plus récente. On range par le
@@ -5675,8 +5721,7 @@ async function finishWorkout(){
     return;
   }
   // Séance confirmée en localStorage — on peut effacer le brouillon
-  S.wkt=null;
-  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
+  _viderSeanceEnCours(sess.runId);   // §204 : jamais une AUTRE séance commencée ailleurs
   // 🎯 DEBRIEF-ON-DEMAND-01 : la séance n'est plus mise en file pour un débrief automatique — Milo
   // n'analyse une séance que si on le lui demande (écran de fin ou Progrès). Voir coach.js.
   persist();
