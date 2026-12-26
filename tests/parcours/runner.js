@@ -39418,6 +39418,10 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      toutes les portes, même depuis une vieille fenêtre restée ouverte ; abandonner ne laisse rien. Blocs B-PC (vrai Code.js en
      local). Banc : tools/banc_protection_comptes.js · contrôle négatif : tools/mut_protection_comptes.py. */
   await require('./protection_comptes.js').ecran(t, b, PORT);
+  /* 🪟 SEANCE-FENETRES-N2 (Claude N°2, branché par N°1 le 26/12/2026) — deux fenêtres ni n'écrasent ni ne doublent la séance
+     (BUGS §204/§206) ; « + Ajouter une série » ne recopie qu'une série faite (§207). Banc : tools/banc_seance_fenetres.js ·
+     contrôle négatif : tools/mut_seance_fenetres.py. */
+  await require('./seance_fenetres.js').ecran(t, b, PORT);
   /* 📥 IMPORT-ECH-01 (session-B, 06/10/2026) — un bloc continu « échauffement + travail » du même exercice canonique redevient
      UN exercice même quand le Worker rend des noms nus (échauffement en note / en type) ; jamais de fusion sans preuve.
      Banc : tools/banc_import_echauffement.js. */
