@@ -1860,7 +1860,12 @@ function _renderSessDetailContent(){
 function addSessSet(ei){
   if(!_sessEdits||!_sessEdits.exs[ei])return;
   const sets=_sessEdits.exs[ei].sets;
-  const last=sets.filter(s=>s.done).slice(-1)[0]||sets.slice(-1)[0];
+  /* §207 — on ne recopie qu'une série FAITE. Si la séance ENREGISTRÉE porte au moins une série marquée faite, seules les
+     marquées comptent (séances « type » d'avant ft-v1279 : des charges saisies jamais cochées y restent sans marque) ;
+     sinon, l'ancienne règle « sans marque = faite ». Rien de fait → charge et répétitions à 0. */
+  const orig=(S.sessions||[]).find(s=>(s.ts||s.id)===_sessId);
+  const marquee=!!(orig&&(orig.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done===true)));
+  const last=sets.filter(s=>s&&(marquee?s.done===true:s.done!==false)).slice(-1)[0];
   sets.push({kg:last?last.kg:0,reps:last?last.reps:0,type:'N',done:true,rm1:0,..._pdcRepris(last)});   // D-164 : une série ajoutée copie aussi le PDC de la précédente
   _renderSessDetailContent();
 }
