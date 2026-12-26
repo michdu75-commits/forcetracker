@@ -234,6 +234,58 @@ async function ecran(t, b, PORT) {
     t('D-33 ⭐⭐⭐ restauration qui met une version de côté : son record ne reste pas, l\'ancien record revient', e.aPart.length === 1 && e.n === 1 && e.prs[DC] && e.prs[DC].kg === 110 && !c && !K.errs.length, det([e, c, K.errs]));
     await K.cx.close();
   }
+  /* ── Les deux faux records trouvés par N°3, et leurs voisins ─────────────────────────────── */
+  const seanceDe = (id, date, kg, extra) => Object.assign({ id, ts: id, date, startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'r' + id, volume: kg * 5,
+    exs: [{ name: DC, sets: [serie(kg, 1)] }], exercises: [{ name: DC, sets: [serie(kg, 1)] }] }, extra || {});
+  const pr = (kg, date) => ({ kg, reps: 5, rm1: kg * 36 / 32, date });
+  {
+    const base = seanceDe(3000, '2026-12-26', 110), v = kg => seanceDe(3000, '2026-12-26', kg);
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([base]), ft4_sessions_conflits: JSON.stringify([v(120), v(100)]), ft4_prs: JSON.stringify({ [DC]: pr(110, '2026-12-26') }) });
+    const pg = await K.page(); await historique(pg);
+    await pg.evaluate(() => echangerDecote('ft4_sessions_conflits', 0)); await pg.waitForTimeout(400);
+    const notes = await pg.evaluate(dc => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; return [s.refAvant && s.refAvant[dc], s.recAvant && s.recAvant[dc]]; }, DC);
+    await pg.evaluate(() => echangerDecote('ft4_sessions_conflits', 1)); await pg.waitForTimeout(400);
+    const e = await etat(pg), c = await ouverteConfirm(pg);
+    t('D-34 ⭐⭐⭐ séance sans note, 3 versions : un record d\'une version écartée n\'est jamais remis sans question, ni noté « d\'avant »', e.seances[0] === '100✓' && c && e.prs[DC].kg !== 110 && notes[0] == null && notes[1] == null, det([e.seances, e.prs, c, notes]));
+    await K.cx.close();
+  }
+  const paire = async geste => {   // 120 le 1er décembre, 130 aujourd'hui (qui a noté « 120 battu »), version de côté à 90
+    const vieux = seanceDe(1000, '2026-12-01', 120), jour = seanceDe(2000, '2026-12-26', 130, { refAvant: { [DC]: Math.round(1350) / 10 }, recAvant: { [DC]: pr(120, '2026-12-01') } });
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([jour, vieux]), ft4_sessions_conflits: JSON.stringify([seanceDe(2000, '2026-12-26', 90)]), ft4_prs: JSON.stringify({ [DC]: pr(130, '2026-12-26') }) });
+    const pg = await K.page(); await historique(pg);
+    await geste(pg);
+    await historique(pg);
+    await pg.evaluate(() => echangerDecote('ft4_sessions_conflits', 0)); await pg.waitForTimeout(400);
+    const r = { e: await etat(pg), c: await ouverteConfirm(pg), errs: K.errs.slice() };
+    await K.cx.close(); return r;
+  };
+  {
+    const r = await paire(async pg => { await pg.evaluate(() => { openSessDetail(1000); deleteSessOrConfirm(); deleteSessOrConfirm(); }); await pg.waitForTimeout(400); });
+    t('D-35 ⭐⭐⭐ l\'ancien record noté venait d\'une séance SUPPRIMÉE : la question est posée, il ne revient pas seul', r.c && r.e.prs[DC].kg === 130 && !r.errs.length, det([r.e.prs, r.c, r.errs]));
+  }
+  {
+    const r = await paire(async pg => { await pg.evaluate(() => { openSessDetail(1000); _sessEdits.exs[0].sets[0].kg = 80; saveSessEdits(); }); await pg.waitForTimeout(400); });
+    t('D-36 ⭐⭐⭐ … d\'une séance CORRIGÉE : la question est posée', r.c && r.e.prs[DC].kg === 130 && !r.errs.length, det([r.e.prs, r.c, r.errs]));
+  }
+  {
+    const r = await paire(async pg => {
+      await pg.evaluate(([v]) => { const l = JSON.parse(localStorage.getItem('ft4_sessions_conflits')); l.push(v); localStorage.setItem('ft4_sessions_conflits', JSON.stringify(l)); echangerDecote('ft4_sessions_conflits', 1); }, [seanceDe(1000, '2026-12-01', 80)]); await pg.waitForTimeout(400); });
+    t('D-37 ⭐⭐ … d\'une version ÉCARTÉE par un échange : la question est posée', r.c && r.e.prs[DC].kg === 130 && !r.errs.length, det([r.e.prs, r.c, r.errs]));
+  }
+  {
+    const r = await paire(async () => {});
+    t('D-38 la séance qui portait l\'ancien record est toujours là : il revient sans question', !r.c && r.e.prs[DC].kg === 120 && r.e.prs[DC].date === '2026-12-01', det([r.e.prs, r.c]));
+  }
+  {
+    const K = await ouvrir({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_draft: JSON.stringify(WKT()) });
+    const vieille = await K.page(), bonne = await K.page(); await geler(vieille);
+    await finir(bonne); await attendre(vieille);
+    await bonne.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft4_sessions')); delete l[0].refAvant; delete l[0].recAvant; localStorage.setItem('ft4_sessions', JSON.stringify(l)); });
+    await vieille.evaluate(() => { toggleSet(0, 2); }); await finir(vieille);
+    const r = await vieille.evaluate(dc => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; return { n: s.exs[0].sets.filter(x => x.done).length, ref: s.refAvant && s.refAvant[dc], rec: s.recAvant && s.recAvant[dc] }; }, DC);
+    t('D-39 ⭐⭐ version plus complète qui remplace une séance sans note : le record de la version remplacée n\'est pas noté « d\'avant »', r.n === 3 && r.ref === undefined && !r.rec, det(r));
+    await K.cx.close();
+  }
   /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */
   const comptee = () => ({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
     exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }], exercises: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] });

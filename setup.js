@@ -2049,6 +2049,18 @@ function _recordsVenantDe(avant, apres){
    est la version écartée est recalculé SANS question quand c'est sûr : la séance a noté « aucun record avant » (`refAvant` 0),
    ou l'ancien record entier (`recAvant`), ou l'historique porte au moins la valeur d'avant. Sinon la question reste.
    Ne persiste rien : rend `{fait, doute}`. */
+/* 🏅 Une série supprimée, corrigée ou écartée emporte la note « ancien record » qui la recopiait ailleurs : on ne remettra
+   pas ce record sans demander. Les records importés (aucune séance ne les porte) gardent leur note. */
+function _oublierNotes(avant, apres){
+  const d=avant&&avant.date; if(!d) return;
+  const porte=(l,n,no)=>((l&&(l.exs||l.exercises))||[]).some(e=>e&&e.name===n&&(e.sets||[]).some(st=>_serieFaitFoiPourPR(st)&&+st.kg===+no.kg&&+st.reps===+no.reps));
+  const noms=(avant.exs||avant.exercises||[]).map(e=>e&&e.name);
+  const oublier=s=>{ let fait=false; noms.forEach(n=>{ const no=s&&s.recAvant&&s.recAvant[n];
+    if(no&&no.date===d&&porte(avant,n,no)&&!porte(apres,n,no)){ delete s.recAvant[n]; fait=true; } }); return fait; };
+  (S.sessions||[]).forEach(oublier);
+  const cote=_decoteLire('ft4_sessions_conflits'); let ecrire=false; cote.forEach(s=>{ if(oublier(s)) ecrire=true; });
+  if(ecrire) _decoteEcrire('ft4_sessions_conflits',cote);
+}
 function _recalculerRecordsEcartes(ecartee, gardee){
   const out={fait:0,doute:[]};
   const noms=_recordsVenantDe(ecartee,gardee); if(!noms.length) return out;
@@ -2107,6 +2119,7 @@ function deleteSessOrConfirm(){
   const _parties=S.sessions.filter(s=>(s.ts||s.id)===_sessId);
   S.sessions=S.sessions.filter(s=>(s.ts||s.id)!==_sessId);
   _decoteOublierSeances(_parties);
+  _parties.forEach(s=>_oublierNotes(s,null));
   if(typeof _dbfOublier==='function') _parties.forEach(s=>_dbfOublier(_dbfCle(s)));
   persist();_cloudSyncSessions();renderSessions();closeSessDetail();
   toast('Séance supprimée','info');
@@ -2192,6 +2205,7 @@ function saveSessEdits(){
   _sessEdits.calories=_k.calories;
   _sessEdits.calData=_k.calData;
   S.sessions[idx]=_sessEdits;
+  _oublierNotes(_avant,_sessEdits);
   _deplacerRecordsRenommes();   // ⚠️ APRÈS l'écriture : avant, la séance porterait encore l'ancien nom
   const _rec=_recordsVenantDe(_avant,_sessEdits);   // F08 : la série qui portait le record a changé (calculé avant de fermer)
   persist();_cloudSyncSessions();renderSessions();closeSessDetail();
@@ -2321,17 +2335,20 @@ function echangerDecote(cle,i){
     S.sessions[c.j]=neuve;
     neuve.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(_serieFaitFoiPourPR(s)){ s.rm1=bz(s.kg,s.reps); const cur=S.prs[ex.name];
       if(!cur||s.rm1>cur.rm1){
+        /* Le record battu n'est noté que s'il vient d'AVANT la séance : il égale la valeur notée en fin de séance, ou la
+           version écartée n'a pas cet exercice. Sinon (séance sans note) on ne sait pas : on ne note rien, on demandera. */
         const n=ex.name, ref=neuve.refAvant&&neuve.refAvant[n], lu=cur?Math.round(cur.rm1*10)/10:0;
-        if(ref===undefined) neuve.refAvant=Object.assign({},neuve.refAvant,{[n]:lu});
-        /* le record battu est CELUI d'avant la séance (pas celui d'une version écartée) : on le note en entier */
-        if(cur&&!(neuve.recAvant&&neuve.recAvant[n])&&(ref===undefined||Math.abs(lu-ref)<0.051)) neuve.recAvant=Object.assign({},neuve.recAvant,{[n]:Object.assign({},cur)});
+        const avantSeance=ref===undefined?!(old.exs||old.exercises||[]).some(e=>e&&e.name===n):Math.abs(lu-ref)<0.051;
+        if(avantSeance){ if(ref===undefined) neuve.refAvant=Object.assign({},neuve.refAvant,{[n]:lu});
+          if(cur&&!(neuve.recAvant&&neuve.recAvant[n])) neuve.recAvant=Object.assign({},neuve.recAvant,{[n]:Object.assign({},cur)}); }
         S.prs[ex.name]={kg:s.kg,reps:s.reps,rm1:s.rm1,date:neuve.date}; } } }));
     _trierSeances(S.sessions); persist();
     const surDisque=_decoteLire('ft4_sessions').find(s=>s&&s.id===neuve.id);
     if(!surDisque||!_ftMemeSeance(surDisque,neuve)){
       const k=S.sessions.indexOf(neuve); if(k>=0) S.sessions[k]=old; S.prs=prsAvant; if(cle!=='ft4_sessions_conflits') _decoteEcrire('ft4_sessions_conflits',autres); echec(); persist(); return; }
     if(typeof _dbfSuivreVersion==='function') _dbfSuivreVersion(_dbfCle(neuve),old,neuve);
-    const _rc=_recalculerRecordsEcartes(old,neuve); if(_rc.fait) persist();
+    _oublierNotes(old,neuve);
+    const _rc=_recalculerRecordsEcartes(old,neuve); persist();
     _cloudSyncSessions(); toast('Échange fait : la version choisie compte, l\'autre est de côté','success');
     if(_rc.fait){ try{ if(typeof _cloudSync==='function') _cloudSync(); }catch(e){} }
     _decoteRafraichir(); _proposerRecordsRecalcules(_rc.doute);
@@ -4471,6 +4488,7 @@ function _applyRestoreData(raw){
       }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
       /* 🏅 Les versions mises de côté ne comptent pas : leurs records non plus (écrit par le persist() de fin de restauration). */
       if(_ecrit) _r.conflits.forEach(c=>{ const garde=S.sessions.find(s=>s&&String(s.id)===String(c.id));
+        _oublierNotes(c,garde);
         _recalculerRecordsEcartes(c,garde).doute.forEach(n=>{ if(_douteRec.indexOf(n)<0) _douteRec.push(n); }); });
       const _n=_r.conflits.length;
       setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée'+(_ecrit?', celle du cloud est à retrouver dans Progrès → Séances.':' ; celle du cloud n\'a pas pu être gardée (stockage plein ?).'),'info'); }catch(e){} },3000);

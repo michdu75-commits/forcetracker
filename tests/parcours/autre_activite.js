@@ -1528,7 +1528,8 @@ async function blocJ(c) {
     'coach.js::_sansSilent', 'log.js::_renameExEverywhere',
     /* « versions mises de côté » : `_decoteCible` cherche la séance par identité ; `echec` est la fonction locale
        d'`echangerDecote`, qui remplace une séance par une autre — aucune n'en compte. */
-    'setup.js::_decoteCible', 'setup.js::echec'
+    'setup.js::_decoteCible', 'setup.js::echec',
+    'setup.js::oublier'   /* fonction locale de `_oublierNotes` : retire des notes « ancien record », ne compte rien */
     ],
     'voient les activités PAR CONCEPTION : formulaire d\'activité, historique, détail et édition, calendrier, bilans de la semaine et du mois, bloc dédié de Milo, exports': [
     'app.js::_auPersister', 'app.js::_auTsUnique', 'app.js::autreEnregistrer',

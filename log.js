@@ -5678,8 +5678,8 @@ async function finishWorkout(){
      Une séance qui en remplace une autre (§206) garde les notes d'AVANT la première. */
   { const _bat={}; Object.keys(S.prs).forEach(n=>{ const o=_oldPrs[n], a=S.prs[n]; if(o&&a&&a.date===sess.date&&a.rm1>o.rm1) _bat[n]=Object.assign({},o); });
     if(Object.keys(_bat).length) sess.recAvant=_bat; }
-  if(_remplacee){ if(_remplacee.refAvant) sess.refAvant=Object.assign({},sess.refAvant,_remplacee.refAvant);
-    if(_remplacee.recAvant) sess.recAvant=Object.assign({},sess.recAvant,_remplacee.recAvant); }
+  if(_remplacee){ const deja=(_remplacee.exs||_remplacee.exercises||[]).map(e=>e&&e.name);   // ses records à elle ne sont pas « d'avant »
+    ['refAvant','recAvant'].forEach(k=>{ const o=Object.assign({},sess[k]); deja.forEach(n=>{ delete o[n]; }); const r=Object.assign(o,_remplacee[k]); if(Object.keys(r).length) sess[k]=r; else delete sess[k]; }); }
   let _bestPr=null;const _prExs=new Set(),_refExs=new Set();
   sess.exs.forEach(ex=>ex.sets.forEach(s=>{
     if(!_serieFaitFoiPourPR(s))return;
