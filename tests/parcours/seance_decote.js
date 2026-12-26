@@ -87,10 +87,9 @@ async function ecran(t, b, PORT) {
     await ouvrirDecoteUI(pg);
     await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500);
     const prop = await pg.evaluate(() => { const o = document.getElementById('ov-confirm'); return o && o.classList.contains('open') ? o.innerText : ''; });
-    t('D-8 un record qui venait de la version remplacée est PROPOSÉ à la mise à jour, jamais abaissé sans geste', /Record/.test(prop), det(prop));
-    await pg.click('#confirm-ok'); await pg.waitForTimeout(300);
     const e2 = await etat(pg);
-    t('D-8b après « Mettre à jour », le record redescend à la version comptée', e2.prs[DC] && e2.prs[DC].kg === 101, det(e2.prs));
+    t('D-8 ⭐ le record qui ne venait que de la version écartée est recalculé SANS question (l\'historique le sait : aucun record avant)', !prop && e2.prs[DC] && e2.prs[DC].kg !== 187.5, det([prop, e2.prs]));
+    t('D-8b le record est redescendu à la version comptée', e2.prs[DC] && e2.prs[DC].kg === 101, det(e2.prs));
     const d2 = await dbf();
     t('D-25 le débrief de Milo suit SA version : absent sur l\'autre (« Analyser »), revenu avec la première, jamais effacé', d1 === null && d2 === 'Analyse de la version d origine', det([d1, d2]));
     t('D-9 deux échanges ramènent exactement la version d\'origine, records compris', det([e2.seances, e2.aPart, e2.vol, e2.prs[DC] && e2.prs[DC].kg]) === det([e0.seances, e0.aPart, e0.vol, e0.prs[DC] && e0.prs[DC].kg]), det([e0, e2]));
@@ -181,6 +180,58 @@ async function ecran(t, b, PORT) {
     await pg.evaluate(() => { upSet(0, 2, 'kg', '107'); }); await attendre(pg);
     const v = await pg.evaluate(() => localStorage.getItem('ft4_wkt_conflit'));
     t('D-19 une liste illisible n\'est jamais écrasée (AUD-08)', v === 'illisible{', String(v).slice(0, 80));
+    await K.cx.close();
+  }
+  /* ── Records d'une version écartée (décision de Michel, 26/12) ───────────────────────────── */
+  const ancien = kg => ({ kg, reps: 5, rm1: kg * 36 / 32, date: '2026-01-05' });   // importé : aucune séance ne le porte
+  const ouverteConfirm = pg => pg.evaluate(() => { const o = document.getElementById('ov-confirm'); return !!(o && o.classList.contains('open')); });
+  const echanger = async pg => { await ouvrirDecoteUI(pg); await pg.click('#ov-decote .decote-item button:has-text("Échanger")'); await pg.waitForTimeout(500); };
+  const fenetres = async (ls, kg) => {
+    const K = await ouvrir(Object.assign({ ft4_wkt: JSON.stringify(WKT()), ft4_wkt_draft: JSON.stringify(WKT()) }, ls));
+    const vieille = await K.page(), pg = await K.page(); await geler(vieille);
+    await finir(pg); await attendre(vieille);
+    await vieille.evaluate(k => { upSet(0, 1, 'kg', String(k)); }, kg); await finir(vieille); await vieille.close();
+    await pg.reload(); await pg.waitForTimeout(1200);
+    return { K, pg };
+  };
+  {
+    const { K, pg } = await fenetres({ ft4_prs: JSON.stringify({ [DC]: ancien(110) }) }, 187.5);
+    await echanger(pg);
+    const e1 = await etat(pg);
+    await echanger(pg);
+    const e2 = await etat(pg), c = await ouverteConfirm(pg);
+    t('D-30 ⭐⭐⭐ record ancien HORS historique : battu par la version choisie, puis remis tel quel (kg, reps, date) quand elle est écartée', e1.prs[DC].kg === 187.5 && !c && e2.prs[DC].kg === 110 && e2.prs[DC].date === '2026-01-05' && e2.prs[DC].reps === 5, det([e1.prs, e2.prs, c]));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await fenetres({ ft4_prs: JSON.stringify({ [DC]: ancien(100.5) }) }, 80);
+    const e0 = await etat(pg);
+    const note = await pg.evaluate(dc => { const s = JSON.parse(localStorage.getItem('ft4_sessions'))[0]; return s.recAvant && s.recAvant[dc]; }, DC);
+    await echanger(pg);
+    const e1 = await etat(pg), c = await ouverteConfirm(pg);
+    t('D-31 ⭐⭐⭐ la fin de séance a noté l\'ancien record battu : il revient quand la version qui l\'avait battu est écartée', e0.prs[DC].kg === 101 && note && note.kg === 100.5 && note.date === '2026-01-05' && !c && e1.prs[DC].kg === 100.5 && e1.prs[DC].date === '2026-01-05', det([e0.prs, note, e1.prs, c]));
+    await K.cx.close();
+  }
+  {
+    const { K, pg } = await fenetres({ ft4_prs: JSON.stringify({ [DC]: ancien(100.5) }) }, 80);
+    // séance terminée AVANT ce changement : aucune note, et l'historique ne porte pas l'ancien record
+    await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('ft4_sessions')); delete l[0].refAvant; delete l[0].recAvant; localStorage.setItem('ft4_sessions', JSON.stringify(l)); });
+    await pg.reload(); await pg.waitForTimeout(1200);
+    await echanger(pg);
+    const c = await ouverteConfirm(pg), e1 = await etat(pg);
+    t('D-32 ⭐⭐ sans note ni historique sûr : la question reste, rien n\'est changé sans réponse', c && e1.prs[DC].kg === 101, det([c, e1.prs]));
+    await K.cx.close();
+  }
+  {
+    const tel = { id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
+      exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] };
+    const nuage = JSON.parse(JSON.stringify(tel)); nuage.exs[0].sets[1] = serie(187.5, 1); nuage.refAvant = { [DC]: 123.8 }; nuage.recAvant = { [DC]: ancien(110) };
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([tel]) });
+    const pg = await K.page();
+    await pg.evaluate(([s, dc]) => { _applyRestoreData({ profile: { name: 'Test', bw: 80 }, sessions: [s], prs: { [dc]: { kg: 187.5, reps: 5, rm1: 187.5 * 36 / 32, date: '2026-12-26' } } }); }, [nuage, DC]);
+    await pg.waitForTimeout(500);
+    const e = await etat(pg), c = await ouverteConfirm(pg);
+    t('D-33 ⭐⭐⭐ restauration qui met une version de côté : son record ne reste pas, l\'ancien record revient', e.aPart.length === 1 && e.n === 1 && e.prs[DC] && e.prs[DC].kg === 110 && !c && !K.errs.length, det([e, c, K.errs]));
     await K.cx.close();
   }
   /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */

@@ -36,6 +36,11 @@ MUT = [
     ('N24 suppression qui garde les débriefs rangés', CO, "  part.forEach(c=>delete m.aPart[c]);\n", ""),
     ('N25 listes du compte jamais rendues', ST, " _ftDecoteDeplacer(k+'|'+e,k); });", " });"),
     ('N26 confirmation muette sur les versions', SU, "btn.textContent=aCote?'⚠️ Confirmer ? (versions de côté aussi)':'⚠️ Confirmer ?';", "btn.textContent='⚠️ Confirmer ?';"),
+    ('R01 pas de recalcul après échange', SU, "    const _rc=_recalculerRecordsEcartes(old,neuve); if(_rc.fait) persist();", "    const _rc={fait:0,doute:[]};"),
+    ('R02 pas de recalcul après restauration', SU, "        _recalculerRecordsEcartes(c,garde).doute.forEach(", "        ({doute:[]}).doute.forEach("),
+    ('R03 fin de séance sans note de l\'ancien record', LG, "    if(Object.keys(_bat).length) sess.recAvant=_bat; }", "    }"),
+    ('R04 incertain traité comme sûr', SU, "    if(!sur){ out.doute.push(n); return; }", "    if(!sur){}"),
+    ('R05 note de l\'ancien record ignorée', SU, "    const apres=(note&&(!calc||+note.rm1>calc.rm1))?Object.assign({},note):calc;", "    const apres=calc;"),
     ('[negatif] commentaire seul',SU,"  _decoteOublierSeances(_parties);", "  _decoteOublierSeances(_parties);   // témoin"),
 ]
 

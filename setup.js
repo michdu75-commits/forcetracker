@@ -2045,6 +2045,28 @@ function _recordsVenantDe(avant, apres){
   });
   return out;
 }
+/* 🏅 RECORDS D'UNE VERSION ÉCARTÉE (échange, restauration — décision de Michel, 26/12). Un record dont la seule source certaine
+   est la version écartée est recalculé SANS question quand c'est sûr : la séance a noté « aucun record avant » (`refAvant` 0),
+   ou l'ancien record entier (`recAvant`), ou l'historique porte au moins la valeur d'avant. Sinon la question reste.
+   Ne persiste rien : rend `{fait, doute}`. */
+function _recalculerRecordsEcartes(ecartee, gardee){
+  const out={fait:0,doute:[]};
+  const noms=_recordsVenantDe(ecartee,gardee); if(!noms.length) return out;
+  const r=_prsDepuisSeances();
+  noms.forEach(n=>{
+    const src=[ecartee,gardee].find(s=>s&&s.refAvant&&s.refAvant[n]!==undefined);
+    const ref=src?+src.refAvant[n]:null;
+    const note=[ecartee,gardee].map(s=>s&&s.recAvant&&s.recAvant[n]).find(Boolean);
+    const calc=r.calc[n]?Object.assign({},r.calc[n]):null;
+    if(calc&&r.premiere[n]===calc.date) calc.premiere=true;                     // une 1ʳᵉ fois reste une 1ʳᵉ fois (D-045)
+    const sur=ref===0||!!note||(ref>0&&!!calc&&calc.rm1>=ref-0.05);
+    if(!sur){ out.doute.push(n); return; }
+    const apres=(note&&(!calc||+note.rm1>calc.rm1))?Object.assign({},note):calc;
+    if(apres) S.prs[n]=apres; else delete S.prs[n];
+    out.fait++;
+  });
+  return out;
+}
 function _proposerRecordsRecalcules(noms){
   if(!noms||!noms.length) return;
   const r=_prsDepuisSeances();
@@ -2274,7 +2296,8 @@ function _decoteSeanceDepuis(v,old,depuisEnCours){
   } else c=JSON.parse(JSON.stringify(v));
   c.id=old.id; c.ts=old.ts; if(old.runId) c.runId=old.runId; c.synced=false;
   if(c.duration==null) c.duration=old.duration; if(c.startHour==null) c.startHour=old.startHour;
-  if(c.uniConv==null&&old.uniConv!=null) c.uniConv=old.uniConv; if(!c.refAvant&&old.refAvant) c.refAvant=old.refAvant;
+  if(c.uniConv==null&&old.uniConv!=null) c.uniConv=old.uniConv;
+  ['refAvant','recAvant'].forEach(k=>{ if(old[k]||c[k]) c[k]=Object.assign({},old[k],c[k]); });   // les notes « avant la séance » suivent
   c.exs=c.exs||[]; c.exercises=c.exs.map(e=>({name:e.name,sets:e.sets}));
   c.volume=Math.round(_workVol(c));
   const k=_kcalApresEdition(old,c); c.calories=k.calories; c.calData=k.calData;
@@ -2296,14 +2319,22 @@ function echangerDecote(cle,i){
       if(!_decoteEcrire('ft4_sessions_conflits',autres.concat([old]))) return; if(!ranger(null)) return; }
     const prsAvant=JSON.parse(JSON.stringify(S.prs||{}));
     S.sessions[c.j]=neuve;
-    neuve.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(_serieFaitFoiPourPR(s)){ s.rm1=bz(s.kg,s.reps); const cur=S.prs[ex.name]; if(!cur||s.rm1>cur.rm1) S.prs[ex.name]={kg:s.kg,reps:s.reps,rm1:s.rm1,date:neuve.date}; } }));
+    neuve.exs.forEach(ex=>(ex.sets||[]).forEach(s=>{ if(_serieFaitFoiPourPR(s)){ s.rm1=bz(s.kg,s.reps); const cur=S.prs[ex.name];
+      if(!cur||s.rm1>cur.rm1){
+        const n=ex.name, ref=neuve.refAvant&&neuve.refAvant[n], lu=cur?Math.round(cur.rm1*10)/10:0;
+        if(ref===undefined) neuve.refAvant=Object.assign({},neuve.refAvant,{[n]:lu});
+        /* le record battu est CELUI d'avant la séance (pas celui d'une version écartée) : on le note en entier */
+        if(cur&&!(neuve.recAvant&&neuve.recAvant[n])&&(ref===undefined||Math.abs(lu-ref)<0.051)) neuve.recAvant=Object.assign({},neuve.recAvant,{[n]:Object.assign({},cur)});
+        S.prs[ex.name]={kg:s.kg,reps:s.reps,rm1:s.rm1,date:neuve.date}; } } }));
     _trierSeances(S.sessions); persist();
     const surDisque=_decoteLire('ft4_sessions').find(s=>s&&s.id===neuve.id);
     if(!surDisque||!_ftMemeSeance(surDisque,neuve)){
       const k=S.sessions.indexOf(neuve); if(k>=0) S.sessions[k]=old; S.prs=prsAvant; if(cle!=='ft4_sessions_conflits') _decoteEcrire('ft4_sessions_conflits',autres); echec(); persist(); return; }
     if(typeof _dbfSuivreVersion==='function') _dbfSuivreVersion(_dbfCle(neuve),old,neuve);
+    const _rc=_recalculerRecordsEcartes(old,neuve); if(_rc.fait) persist();
     _cloudSyncSessions(); toast('Échange fait : la version choisie compte, l\'autre est de côté','success');
-    _decoteRafraichir(); _proposerRecordsRecalcules(_recordsVenantDe(old,neuve));
+    if(_rc.fait){ try{ if(typeof _cloudSync==='function') _cloudSync(); }catch(e){} }
+    _decoteRafraichir(); _proposerRecordsRecalcules(_rc.doute);
   } else if(c.type==='programme'){
     const old=c.actuel;
     if(!ranger(old)) return;
@@ -4424,6 +4455,7 @@ function _applyRestoreData(raw){
      ⛔ Une même séance (même `id`) en deux versions : celle du TÉLÉPHONE reste active, celle du
      cloud est GARDÉE à part dans `ft4_sessions_conflits` (rien ne dit laquelle est la plus
      récente) — et on le dit. */
+  let _douteRec=[];   // records d'une version mise de côté dont on n'est pas sûr : la question est posée après la restauration
   try{
     const _r=_fusionnerSeancesRestauration(S.sessions, sessions);
     S.sessions=_r.liste;
@@ -4437,6 +4469,9 @@ function _applyRestoreData(raw){
         _r.conflits.forEach(c=>{ const e=_empreinteSeance(c); if(!_vus.has(e)){ _vus.add(e); _anc.push(c); } });
         localStorage.setItem('ft4_sessions_conflits',JSON.stringify(_anc)); _ecrit=true; _ftDecoteProprietaire();
       }catch(e){ console.warn('[FT restore] conflits non enregistrés',e); }
+      /* 🏅 Les versions mises de côté ne comptent pas : leurs records non plus (écrit par le persist() de fin de restauration). */
+      if(_ecrit) _r.conflits.forEach(c=>{ const garde=S.sessions.find(s=>s&&String(s.id)===String(c.id));
+        _recalculerRecordsEcartes(c,garde).doute.forEach(n=>{ if(_douteRec.indexOf(n)<0) _douteRec.push(n); }); });
       const _n=_r.conflits.length;
       setTimeout(()=>{ try{ toast(_n+' séance'+(_n>1?'s existent':' existe')+' en deux versions : celle du téléphone est gardée'+(_ecrit?', celle du cloud est à retrouver dans Progrès → Séances.':' ; celle du cloud n\'a pas pu être gardée (stockage plein ?).'),'info'); }catch(e){} },3000);
     }
@@ -4482,6 +4517,7 @@ function _applyRestoreData(raw){
 
   // Sauvegarde locale + application des préférences UI
   try{persist();}catch(e){console.error('[FT restore] persist échoué !',e);}
+  if(_douteRec.length) setTimeout(()=>{ try{ _proposerRecordsRecalcules(_douteRec); }catch(e){} },3500);
   try{_applyA11y();}catch(e){}
   try{_applyColorblind();}catch(e){}
   try{_applyLeftHand();}catch(e){}
