@@ -1714,7 +1714,7 @@ function _vueMemoriser(){
     const d=JSON.parse(localStorage.getItem('ft4_wkt')||'null');
     const meme=!!(d&&typeof d==='object'&&(d.runId&&w.runId?d.runId===w.runId:(d.startTs===w.startTs&&d.date===w.date)));
     if(!meme) return;                                             // une autre séance, ou plus de séance : on ne touche à rien
-    d.vue=v; localStorage.setItem('ft4_wkt',JSON.stringify(d));
+    d.vue=v; _ftEcrire('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 function renderExBlocks(){
@@ -6708,7 +6708,7 @@ function _reposMemoriser(){
     if(w.repos) d.repos=w.repos;
     else if(avant&&d.repos&&d.repos.debut===avant.debut&&d.repos.total===avant.total) delete d.repos;
     else return;                                       // le disque porte un autre repos (un autre onglet) : on le laisse
-    localStorage.setItem('ft4_wkt',JSON.stringify(d));
+    _ftEcrire('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 /* ⏱️ LA REPRISE, AU DÉMARRAGE (appelée par app.js à la place de l'ancien `stopRest()` — voir là-bas pourquoi).

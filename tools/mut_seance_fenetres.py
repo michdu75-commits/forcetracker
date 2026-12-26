@@ -29,7 +29,10 @@ MUT = [
     ('M17 la fermeture efface une autre séance', LG, "  if(d&&!_ftSeanceVide(d)&&d.runId&&runId&&d.runId!==runId){", "  if(false){", 'GARDE'),
     ('M18 séries fusionnées champ par champ', ST, "?_ftFusionListe(b[k],m[k],d[k],etat,_ftBloc):", "?_ftFusionListe(b[k],m[k],d[k],etat,_ftFusion3):", 'GARDE'),
     ('M19 désaccord : toujours la fenêtre courante', ST, "const _ftPreferee=(m,d)=>_ftFaites(d)>_ftFaites(m)?d:m;", "const _ftPreferee=(m,d)=>m;", 'GARDE'),
-    ('[negatif] commentaire seul', ST, "  _ftSynchroniser();   // §204", "  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
+    ('M20 écriture directe jamais notée', ST, "  if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){", "  if(cle==='ft4_wkt'){ if(false){", 'GARDE'),
+    ('M21 affichage écrit sans le noter', LG, "    d.vue=v; _ftEcrire('ft4_wkt',JSON.stringify(d));", "    d.vue=v; localStorage.setItem('ft4_wkt',JSON.stringify(d));", 'GARDE'),
+    ('M22 repos écrit sans le noter', LG, "    _ftEcrire('ft4_wkt',JSON.stringify(d));\n  }catch(e){}\n}\n/* ⏱️", "    localStorage.setItem('ft4_wkt',JSON.stringify(d));\n  }catch(e){}\n}\n/* ⏱️", 'GARDE'),
+    ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204", "  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 
 

@@ -11719,7 +11719,7 @@ function _brouillonDejaEnregistre(draft){
     // Restaurer S.wkt depuis le brouillon si pas déjà actif
     if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){
       S.wkt=draft;
-      try{localStorage.setItem('ft4_wkt',draftStr);}catch(e){}
+      try{_ftEcrire('ft4_wkt',draftStr);}catch(e){}
     }
   }catch(e){}
 })();

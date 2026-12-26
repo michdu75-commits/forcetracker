@@ -261,6 +261,26 @@ async function ecran(t, b, PORT) {
   await apresNouvelle('F206-11 « Terminer » dans la vieille ne termine pas la nouvelle à sa place', v => finir(v), d => d.wkt === '140✓' && d.seances.length === 1);
   await apresNouvelle('F204-13 abandonner l\'ancienne dans la vieille ne ferme pas la nouvelle', async v => { await v.evaluate(() => clearWkt()); await v.waitForTimeout(200); await v.click('#confirm-ok'); }, d => d.wkt === '140✓' && d.seances.length === 1);
 
+  /* ── Une seule fenêtre : ses propres écritures directes (affichage, repos) ne sont pas celles d'une autre (trouvé par N°1). */
+  const seul = async (nom, geste, suite, attendu) => {
+    const w2 = WKT(); w2.exs.push({ name: 'Squat à la Barre', sets: [serie(120, 0)] });   // deux exercices : sans cela l'affichage ne s'écrit jamais
+    const K = await ouvrir({ ft4_wkt: det(w2), ft4_wkt_draft: det(w2) });
+    const pg = await K.page();
+    const brut =() => pg.evaluate(() => localStorage.getItem('ft4_wkt'));
+    const b0 = await brut(); await pg.evaluate(geste); await attendre(pg); const ecrit = (await brut()) !== b0;   // le geste a bien écrit
+    await pg.evaluate(suite); await attendre(pg);
+    const d = await disque(pg);
+    t(nom, ecrit && attendu(d) && !K.errs.length, det([ecrit, d.wkt, d.aPart, K.errs]));
+    await K.cx.close();
+  };
+  const vue = () => { renderExBlocks(); _expandedEx = _expandedEx === 1 ? 0 : 1; renderExBlocks(); };
+  const repos = () => { startRest(120); };
+  const neuve = () => { S.wkt = { date: '2026-12-26', startHour: 16, startTs: Date.now(), runId: 'run-2', exs: [{ name: 'Squat à la Barre', sets: [{ kg: 140, reps: 5, type: 'N', done: true }] }] }; persist(); };
+  await seul('F204-19 ⭐⭐ après un changement d\'exercice affiché, une séance vidée ne revient pas', vue, () => { S.wkt = null; persist(); }, d => d.wkt === null);
+  await seul('F204-20 ⭐⭐ après un repos, une séance vidée ne revient pas', repos, () => { S.wkt = null; persist(); }, d => d.wkt === null);
+  await seul('F204-21 ⭐⭐⭐ après un changement d\'exercice affiché, une séance neuve n\'est pas remplacée par l\'ancienne', vue, neuve, d => d.wkt === '140✓');
+  await seul('F204-22 ⭐⭐⭐ après un repos, une séance neuve n\'est pas remplacée par l\'ancienne', repos, neuve, d => d.wkt === '140✓');
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };

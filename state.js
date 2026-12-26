@@ -938,7 +938,7 @@ function load(){
       localStorage.setItem('ft4_pressmig1','1');
       localStorage.setItem('ft4_prs',JSON.stringify(S.prs||{}));
       localStorage.setItem('ft4_sessions',JSON.stringify(S.sessions||[]));
-      localStorage.setItem('ft4_progs',JSON.stringify(S.programmes||[]));
+      _ftEcrire('ft4_progs',JSON.stringify(S.programmes||[]));
       localStorage.setItem('ft4_cuex',JSON.stringify(S.customExercises||[]));
     }
     // Migration : « zones fragiles » déplacées de l'ADN sportif → Profil Santé (séparation ADN/Santé, cf. Gardien 6A).
@@ -951,7 +951,7 @@ function load(){
       if(S.wkt&&S.wkt.exs)S.wkt.exs.forEach(ex=>(ex.sets||[]).forEach(_migSet));
       localStorage.setItem('ft4_stmig1','1');
       localStorage.setItem('ft4_sessions',JSON.stringify(S.sessions));
-      if(S.wkt)localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt));
+      if(S.wkt)_ftEcrire('ft4_wkt',JSON.stringify(S.wkt));
     }
     // Registre Athlète (brique 2) : recalcule les faits mesurés au démarrage.
     try{if(typeof computeRegistreFacts==='function')computeRegistreFacts();}catch(e){}
@@ -1203,6 +1203,14 @@ function _ftMettreDeCote(cle,versions){
   try{ if(typeof toast==='function') toast('Modifié dans deux fenêtres à la fois : une version est gardée, l\'autre est mise de côté','info'); }catch(e){}
 }
 function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); }catch(e){} }
+/* ⛔ Toute écriture directe de `ft4_wkt` / `ft4_progs` par CETTE fenêtre passe ici. Sinon la synchro la prend pour celle d'une
+   autre fenêtre : une séance abandonnée revient, une séance neuve est remplacée par l'ancienne. Si le disque portait déjà un
+   changement pas encore lu, on ne note rien : la synchro doit encore le voir. */
+function _ftEcrire(cle,str){
+  const avant=localStorage.getItem(cle); localStorage.setItem(cle,str);
+  if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){ _ftDisqueWkt=str; _ftBaseWkt=str; } }
+  else if(avant===_ftDisqueProgs){ _ftDisqueProgs=str; _ftBaseProgs=str; }
+}
 function _ftSynchroniser(){
   if(window._demoMode) return;
   try{
@@ -1856,7 +1864,7 @@ function _persistRepli(e, rep){
       catch(eD){ try{console.warn('[FT persist] drapeau ft4_hist_tronque refusé : les séances ne sont PAS réduites',eD);}catch(_){} }
       if(drapeau) localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,50)));
       localStorage.setItem('ft4_prs',JSON.stringify(S.prs));
-      localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt));
+      _ftEcrire('ft4_wkt',JSON.stringify(S.wkt));
       if(drapeau&&typeof toast==='function')toast('⚠️ Stockage du téléphone plein — seules tes 50 dernières séances restent SUR LE TÉLÉPHONE. Ta sauvegarde en ligne est intacte et protégée : fais « Restaurer » dans Profil pour tout récupérer.','error');
     }catch(e2){}
   }else{
