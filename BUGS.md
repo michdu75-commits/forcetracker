@@ -7686,7 +7686,12 @@ locales et permettre à l'utilisateur de rétablir sa connexion »)** :
 - **Sorties** : adresse fausse → « Restaurer », puis « Tout est à moi : réunir » ; adresse juste → « Protéger mon compte », ou saisie du code
   si ce compte est déjà protégé (le jeton est alors demandé tout de suite ; un code faux n'est essayé qu'une fois).
 - **Textes** du point rouge, de l'aide « ? », de l'aide détaillée et du Guide remis en accord avec ce comportement.
-- ⚠️ **ÉTAT : ÉCRIT, NON TESTÉ.** Témoins PC-31 à PC-38 et mutations M75 à M88 écrits, **jamais joués** : ni rouge avant, ni vert après.
+- **Mesuré le 26/12** (données fictives, serveur local) : témoins PC-31 à PC-38 → **10 rouges avant** (sur `379c5746`, les 8 séances du téléphone et
+  celle de la pause arrivent chez Bob), **0 après** ; banc entier 92 OK / 0 rouge. Mutations M75 à M88 : `tools/mut_protection_comptes.py`.
+- **Réflexe** : la garde vit DANS l'enveloppe des requêtes (`_ftPoserInjecteurJeton`). Posée à côté, elle manquait au banc `s2b_bascule`, qui extrait
+  cette enveloppe seule : il s'arrêtait en erreur, sans que l'app soit en cause.
+- **Limites écrites** : si le code rangé sur le téléphone vaut pour l'adresse du profil, le jeton est remplacé sans question (déjà le cas à chaque
+  ouverture) ; le titre « Compte synchronisé » du Profil reste affiché pendant la pause (texte fixe, antérieur) ; jamais vérifié sur iPhone.
 
 **Autres limites relevées par la même contre-vérification (non corrigées, connues)** :
 - **Versions mises de côté** : après la suppression d'une séance dans l'historique, sa version « en cours » reste proposée avec « Reprendre » (elle peut revenir).
