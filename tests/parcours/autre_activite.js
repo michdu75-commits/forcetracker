@@ -1525,7 +1525,10 @@ async function blocJ(c) {
     'state.js::load', 'state.js::persist', 'state.js::renKeys',
     'state.js::sigSess', 'tracking.js::_countUnsyncedSessions', 'tracking.js::_retrySheetQueue',
     'tracking.js::_updateAdminSyncInfo', 'coach.js::_vcApplyPersona', 'coach.js::startPt001Test',
-    'coach.js::_sansSilent', 'log.js::_renameExEverywhere'
+    'coach.js::_sansSilent', 'log.js::_renameExEverywhere',
+    /* « versions mises de côté » : `_decoteCible` cherche la séance par identité ; `echec` est la fonction locale
+       d'`echangerDecote`, qui remplace une séance par une autre — aucune n'en compte. */
+    'setup.js::_decoteCible', 'setup.js::echec'
     ],
     'voient les activités PAR CONCEPTION : formulaire d\'activité, historique, détail et édition, calendrier, bilans de la semaine et du mois, bloc dédié de Milo, exports': [
     'app.js::_auPersister', 'app.js::_auTsUnique', 'app.js::autreEnregistrer',
