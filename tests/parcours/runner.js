@@ -39421,6 +39421,9 @@ await require('./accueil_mini.js').ecran(t, b, PORT);
      (BUGS §204/§206) ; « + Ajouter une série » ne recopie qu'une série faite (§207). Banc : tools/banc_seance_fenetres.js ·
      contrôle négatif : tools/mut_seance_fenetres.py. */
   await require('./seance_fenetres.js').ecran(t, b, PORT);
+  /* 📂 SEANCE-DECOTE-N2 (26/12, décision de Michel relayée par le Principal) : les versions mises de côté se voient et s'échangent (Progrès → Séances).
+     Banc : tools/banc_seance_decote.js · contrôle négatif : tools/mut_seance_decote.py. */
+  await require('./seance_decote.js').ecran(t, b, PORT);
   /* 📥 IMPORT-ECH-01 (session-B, 06/10/2026) — un bloc continu « échauffement + travail » du même exercice canonique redevient
      UN exercice même quand le Worker rend des noms nus (échauffement en note / en type) ; jamais de fusion sans preuve.
      Banc : tools/banc_import_echauffement.js. */
