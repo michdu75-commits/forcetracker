@@ -11,7 +11,7 @@ Usage : python3 tools/mut_protection_comptes.py [ID[,ID...]]   (MUT_PAR=4 : pass
 import concurrent.futures, os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AP, SE, IX, ST = 'app.js', 'setup.js', 'index.html', 'state.js'
+AP, SE, IX, ST, CO = 'app.js', 'setup.js', 'index.html', 'state.js', 'constants.js'
 
 MUT = [
     ('M01', 'la regle entiere debranchee', AP, "if(!e||!c||e===c||!_telephoneRempli()) return '';", "return '';", 'PC-02 PC-02b PC-03b PC-04 PC-05 PC-06'),
@@ -80,6 +80,21 @@ MUT = [
     ('M64', 'A3 : la question aussi pour une adresse seulement en attente', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return autre;", 'PC-30b'),
     ('M73', 'A3 : toute recuperation en attente fait taire la question (trou N3)', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return _restauAttendue() ? '' : autre;", 'PC-28b PC-30d'),
     ('M74', 'A3 : attente sur un compte inconnu : question sautee', AP, "return autre&&_restauCompte()===autre ? '' : autre;", "return _restauAttendue()&&_restauCompte()!==jeton ? '' : autre;", 'PC-30d'),
+    # A3, envois en pause (26/12/2026)
+    ('M75', 'pause : aucun envoi retenu (ancien)', CO, "if(opts&&_ftEnvoiEnPause(opts.body)) return", "if(false) return", 'PC-31 PC-36'),
+    ('M76', 'pause : saveProfile oublie', CO, "['saveProfile','logSession','cloudSave'];", "['logSession','cloudSave'];", 'PC-31'),
+    ('M77', 'pause : logSession oublie', CO, "['saveProfile','logSession','cloudSave'];", "['saveProfile','cloudSave'];", 'PC-31'),
+    ('M78', 'pause : miroir oublie', CO, "['saveProfile','logSession','cloudSave'];", "['saveProfile','logSession'];", 'PC-31'),
+    ('M79', 'pause : la sonde Admin est retenue', CO, "return !!o&&!o.token&&(", "return !!o&&(", 'PC-31c'),
+    ('M80', 'pause : telephones normaux retenus', CO, "||typeof _autreAdresse!=='function'||!_autreAdresse()) return false;", "||typeof _autreAdresse!=='function') return false;", 'PC-37'),
+    ('M81', 'pause : levee par l\'accord seul', CO, "||!_autreAdresse()) return false;", "||!_autreAdresse()||window._ftReunionOk) return false;", 'PC-36'),
+    ('M82', 'pause : bandeau absent', AP, "if(_autreAdresse()) return true;   // A3", "if(false) return true;   // A3", 'PC-32'),
+    ('M83', 'pause : rien a l\'ouverture', AP, "if(_autreAdresse()) toast('🔒 Sauvegarde en ligne en pause", "if(false) toast('🔒 Sauvegarde en ligne en pause", 'PC-32b'),
+    ('M84', 'pause : le bandeau ne cherche pas la preuve', AP, "    _ftBootstrapJeton(true);   // code saisi", "    // code saisi", 'PC-35b PC-38'),
+    ('M85', 'pause : code faux essaye a chaque affichage', AP, "if(relance&&window._ftJetonEssaye===_essai) return;", "", 'PC-35'),
+    ('M86', 'pause : champ de restauration laisse sur l\'adresse du profil', AP, "const i=document.getElementById('restore-email-inp'); if(i) i.value='';", "", 'PC-33'),
+    ('M87', 'pause : pas de saisie du code si deja protege', AP, "+(_autreAdresse()?'<button onclick=\"closeProtect();_saisirCodeResync()\"", "+(false?'<button onclick=\"closeProtect();_saisirCodeResync()\"", 'PC-35b'),
+    ('M88', 'pause levee : ni bandeau efface ni reprise', AP, "if(_deux&&!_autreAdresse()){", "if(false){", 'PC-34 PC-35b PC-38'),
     ('M65', 'A3 : adresse de la fenetre ignoree', AP, "[net(localStorage.getItem('ft4_email')),net(S.email)].find", "[net(localStorage.getItem('ft4_email'))].find", 'PC-30'),
     ('M66', 'A3 : adresse du telephone ignoree (vieille fenetre)', AP, "[net(localStorage.getItem('ft4_email')),net(S.email)].find", "[net(S.email)].find", 'PC-30'),
     ('M67', 'A3 : majuscules prises pour un autre compte', AP, "const net=v=>String(v||'').trim().toLowerCase(), jeton", "const net=v=>String(v||''), jeton", 'PC-30b PC-11 PC-11b'),

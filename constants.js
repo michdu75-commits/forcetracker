@@ -297,11 +297,26 @@ function _ftToken(){
 // Le jeton est rangé avec le compte COURANT : les appelants n'appellent qu'après avoir vérifié que le compte n'a pas changé.
 function _setFtToken(t){ try{ if(t){ localStorage.setItem(FT_TOKEN_KEY,String(t)); localStorage.setItem(FT_TOKEN_COMPTE_KEY,_ftCompteCourant()); } else { localStorage.removeItem(FT_TOKEN_KEY); localStorage.removeItem(FT_TOKEN_COMPTE_KEY); } }catch(e){} }
 
+/* 🔀 A3 (26/12/2026, GO de Michel) — RIEN NE PART VERS UN COMPTE INCOMPATIBLE. Quand le jeton et l'adresse du téléphone désignent deux
+   comptes (`_autreAdresse`, app.js), la sauvegarde partait quand même, avec la seule adresse du profil : les données de l'un chez l'autre.
+   Maintenant elle est EN PAUSE jusqu'à ce que la personne ait tranché — l'accord seul ne suffit pas, il faut que la réunion soit faite.
+   Un seul point de passage, comme pour le jeton (R2) : synchro, inscription, séances vers le classeur, miroir. Un envoi refusé se lit
+   comme « réseau absent » chez tous les appelants : rien n'est confirmé, les séances restent en file, rien n'est effacé ici.
+   ⛔ Passent toujours : lire, prouver son compte (codes, jeton), Milo, et la sonde Admin (elle impose son jeton et n'écrit rien). */
+const FT_ENVOIS_COMPTE=['saveProfile','logSession','cloudSave'];
+function _ftEnvoiEnPause(corps){
+  try{
+    if(typeof corps!=='string'||typeof _autreAdresse!=='function'||!_autreAdresse()) return false;
+    const o=JSON.parse(corps);
+    return !!o&&!o.token&&(FT_ENVOIS_COMPTE.indexOf(o.action)>=0||!!o.p_data);   // `p_data` : l'ancienne voie du miroir
+  }catch(e){ return false; }
+}
 (function _ftPoserInjecteurJeton(){
   try{
     if(typeof fetch!=='function'||typeof AI_PROXY_URL==='undefined'||!AI_PROXY_URL) return;
     const _origine=fetch;
     self.fetch=function(cible,opts){
+      if(opts&&_ftEnvoiEnPause(opts.body)) return Promise.reject(new Error('en pause (deux comptes sur ce téléphone)'));   // A3
       try{
         const url=(typeof cible==='string')?cible:(cible&&cible.url)||'';
         if(url.indexOf(AI_PROXY_URL)===0 && opts && typeof opts.body==='string'){
@@ -548,7 +563,7 @@ const NEW_FEATURES=[
   /* 📂 POINT ROUGE sur PROGRÈS (SEANCE-DECOTE-N2, 26/12/2026, règle d'or #11, point 2) — les versions mises de côté se voient et s'échangent. ⛔ Sans `spot` : le bandeau n'existe que s'il y a une version (un ancrage absent = une annonce jamais faite). ⛔ PAS DE POP-UP (R25). */
   {id:'versions-de-cote', screen:'progress', desc:'Nouveau : quand <b>deux versions différentes</b> ont été enregistrées (deux fenêtres, ou téléphone et sauvegarde), <b>une seule compte</b> — et tu peux voir l\'autre, l\'<b>échanger</b> ou la <b>supprimer</b> en haut de <b>Progrès → Séances</b>.'},
   /* 🔀 POINT ROUGE sur le PROFIL (A3, 26/12/2026, règle d'or #11, point 2) — un téléphone qui a servi à deux comptes : l'app demande avant de les réunir. ⛔ Sans `spot`. ⛔ PAS DE POP-UP (R25) : rien à faire, aucun repère n'a bougé ; la question s'affiche au moment où elle compte. */
-  {id:'compte-deux-adresses', screen:'setup', desc:'Nouveau : si ce téléphone a servi à <b>deux comptes</b>, une <b>restauration</b> te le <b>dit avant de les réunir</b> et te laisse choisir. La sauvegarde habituelle, elle, continue vers le compte de ton profil.'},
+  {id:'compte-deux-adresses', screen:'setup', desc:'Nouveau : si ce téléphone a servi à <b>deux comptes</b>, une <b>restauration</b> te le <b>dit avant de les réunir</b> et te laisse choisir. En attendant, la <b>sauvegarde en ligne est en pause</b> et tout reste sur ton téléphone.'},
   /* 🏃 POINT ROUGE sur SÉANCE (CARDIO A, GO de Michel du 20/12/2026, règle d'or #11, point 2) — une 4ᵉ tuile « Cardio » (séance exclusivement cardio, UN SEUL bouton qui enregistre) et, pendant une séance de musculation,
      « ＋ Cardio avant » / « ＋ Cardio après » COLLÉS EN HAUT de l'écran. ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⚖️ UNE POP-UP COURTE (v82) — elle se mérite : UN REPÈRE A BOUGÉ (la rangée « Cardio · optionnel » du bas de l'écran
      et le bouton « ✓ C'est noté » n'existent plus). La pop-up ANNONCE, l'aide EXPLIQUE (R25). */

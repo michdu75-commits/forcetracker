@@ -46,9 +46,10 @@ module.exports.ecran = async function (t, b, PORT) {
     const srv = serveur(o);
     const cx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris' });
     if (o.cookie) await cx.addCookies([{ name: 'ft_email', value: encodeURIComponent(o.cookie), url: 'http://localhost:' + PORT }]);
-    const st = { envois: [], reels: 0 };
+    const st = { envois: [], miroir: [], reels: 0 };
     await cx.route(/supabase\.co|anthropic\.com/, r => { st.reels++; return r.abort(); });
-    await cx.route(/workers\.dev/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok","reply":"ok"}' }));
+    await cx.route(/workers\.dev/, r => { try { const c = JSON.parse(r.request().postData() || '{}'); if (c.action === 'cloudSave') st.miroir.push({ sonde: !!(c.data || {}).sonde, email: String((c.data || {}).email || '').toLowerCase() }); } catch (e) {}
+      return r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok","reply":"ok"}' }); });
     await cx.route(/script\.google\.com/, async r => {
       if (/test=1/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"online"}' });
       let c = {}; try { c = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
@@ -661,7 +662,7 @@ module.exports.ecran = async function (t, b, PORT) {
     t('PC-27c « Ne rien changer » : 0 requête, rien d\'écrit, la question s\'efface', await X.pg.evaluate(() => window._nrc === true) && non.envois.length === 0 && non.diff.length === 0 && non.apres.nb === 8 && !DEUX.test((non.msg.match(/restore-status:([^|]*)/) || [])[1] || ''), det(non));
     const r2 = await tenter(X, restaurerProfil, A);
     t('PC-27d après « Ne rien changer », la question revient (le refus n\'est pas retenu comme un accord)', questionNette(r2, 'restore-status'), det(r2));
-    const bobAvant = js(idsDe(X, B));   // déjà mêlé au démarrage par la synchro d'avant (limite écrite) : on mesure ce que l'accord y change
+    const bobAvant = js(idsDe(X, B));   // l'accord ne doit rien y changer (depuis le 26/12, plus rien n'y part non plus avant l'accord : PC-31)
     const oui = await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(7500);
     const e = await lu(X);
     t('PC-27e « Tout est à moi » : le vrai compte se restaure (aucune régression), les 8 séances du téléphone et les 8 du compte réunies, aucune perdue',
@@ -728,6 +729,112 @@ module.exports.ecran = async function (t, b, PORT) {
     t('PC-30b ⛔ aucune question dans les parcours normaux : concordants, majuscules, sans adresse, sans jeton, jeton sans compte connu, adresse seulement en attente, téléphone vide',
       ['concordants', 'majuscules', 'sansAdresse', 'sansJeton', 'jetonSansCompte', 'enAttente', 'vide'].every(k => r[k] === '') && r.rempli === false, js(r));
     t('PC-30c l\'autre sortie existe : Bob prouve son adresse (jeton) → son compte est permis, celui d\'Alice refusé', r.bobProuve === '' && REFUS_B.test(r.aliceEnsuite), js(r));
+    await X.cx.close();
+  }
+
+  /* ═══════════ PC-31 à PC-38 — A3, GO DE MICHEL DU 26/12 : RIEN NE PART VERS UN COMPTE INCOMPATIBLE, ET LA PERSONNE A UNE SORTIE QUI MARCHE ═══════════
+     Même téléphone (jeton d'Alice, adresse de Bob). Avant : la sauvegarde partait chez Bob avec sa seule adresse. Maintenant : 0 envoi de
+     données (compte, classeur, miroir), tout reste sur le téléphone, un bandeau dans le Profil et DEUX sorties conduites jusqu'au bout. */
+  const partis = X => X.st.envois.filter(v => v.action === 'saveProfile' || v.action === 'logSession').map(v => v.action + ':' + v.email).concat(X.st.miroir.filter(m => !m.sonde).map(m => 'miroir:' + m.email));
+  const DU_TEL = [100, 101, 102, 103, 104, 900, 901, 902], BOB8 = [500, 501, 502, 503, 504, 505, 506, 507];
+  /* Une séance de plus faite pendant la pause, puis TOUTES les voies d'envoi sollicitées : la synchro, et la file des séances. */
+  const toutEnvoyer = async X => { await X.pg.evaluate(async () => {
+    S.sessions.push({ id: 950, ts: 950, date: '2026-10-05', volume: 300, synced: false, exs: [{ name: 'Squat à la Barre', sets: [{ kg: 60, reps: 5, type: 'N', done: true }] }] });
+    _ecrireSessionsLocal(); persist(); _cloudSync(); await _retrySheetQueue(); }); await X.pg.waitForTimeout(6500); };
+  const bandeau = X => X.pg.evaluate(() => { goScreen('setup', document.getElementById('nb-setup')); renderSetup(); const e = document.getElementById('email-verify-card');
+    return { txt: e.textContent.replace(/\s+/g, ' ').trim(), boutons: [...e.querySelectorAll('button')].map(b => b.textContent), visible: !!e.offsetParent, toast: document.getElementById('toast').textContent }; });
+  const bilan = X => X.pg.evaluate(() => ({ email: String(S.email || '').toLowerCase(), proprio: localStorage.getItem('ft4_devtoken_compte') || '', autre: typeof _autreAdresse === 'function' ? _autreAdresse() : '?',
+    ids: (S.sessions || []).map(s => s.id), disque: JSON.parse(localStorage.getItem('ft4_sessions') || '[]').map(s => s.id), file: (S.sessions || []).filter(s => s.synced === false).map(s => s.id) }));
+  const PAUSE = /Sauvegarde en ligne en pause.*deux comptes/;
+  {
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
+    const ouverture = await X.pg.evaluate(() => document.getElementById('toast').textContent);
+    await toutEnvoyer(X);
+    const e = await bilan(X), p = partis(X);
+    t('PC-31 ⛔⛔ jeton d\'Alice, adresse de Bob : AUCUN envoi de données (compte, classeur, miroir), le compte de Bob et celui d\'Alice intacts',
+      p.length === 0 && js(idsDe(X, B)) === js(BOB8) && idsDe(X, A).length === 8, js({ p, bob: idsDe(X, B), alice: idsDe(X, A).length }));
+    t('PC-31b ⛔⛔ … et rien n\'est perdu : les 9 séances sont là, en mémoire et sur le disque, la dernière reste en file d\'attente',
+      DU_TEL.concat(950).every(i => e.ids.includes(i) && e.disque.includes(i)) && e.file.includes(950), js(e));
+    const n0 = X.st.miroir.length; const sonde = await X.pg.evaluate(async () => (await sbTestVoie()).texte);
+    t('PC-31c la sonde Admin (jeton factice, n\'écrit rien) n\'est pas retenue', X.st.miroir.length === n0 + 1 && X.st.miroir[n0].sonde, js({ sonde }));
+    const v = await bandeau(X);
+    t('PC-32 ⛔⛔ la personne le VOIT : bandeau du Profil (il survit à l\'ouverture de l\'onglet), deux sorties, son adresse lisible, l\'autre masquée',
+      v.visible && PAUSE.test(v.txt) && v.txt.includes(B) && !v.txt.includes(A) && v.txt.includes('a…@…') && v.boutons.length === 2, js(v));
+    t('PC-32b … et c\'est dit à l\'ouverture', PAUSE.test(ouverture), js({ ouverture }));
+    /* SORTIE 1 — l'adresse était fausse : retrouver le compte d'Alice. */
+    await X.pg.evaluate(() => [...document.querySelectorAll('#email-verify-card button')][1]?.click()); await X.pg.waitForTimeout(500);
+    const r = await X.pg.evaluate(m => { const i = document.getElementById('restore-email-inp'), o = { ouvert: document.getElementById('ov-restore-account').classList.contains('open'), champ: i.value }; i.value = m; doRestoreAccount(); return o; }, A);
+    await X.pg.waitForTimeout(500);
+    const oui = await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(7000);
+    await X.pg.evaluate(() => _retrySheetQueue()); await X.pg.waitForTimeout(800);
+    const f = await bilan(X), q = partis(X), w = await bandeau(X);
+    t('PC-33 ⛔⛔ sortie « mon compte est l\'autre » : la fenêtre s\'ouvre champ vide, la réunion se fait, tout repart vers Alice (les 9 séances de la pause comprises), RIEN chez Bob',
+      r.ouvert && r.champ === '' && oui && f.email === A && !f.autre && DU_TEL.concat(950).every(i => idsDe(X, A).includes(i)) && js(idsDe(X, B)) === js(BOB8)
+        && q.includes('saveProfile:' + A) && q.includes('logSession:' + A) && q.some(x => /^miroir:/.test(x)) && !q.some(x => x.endsWith(B)) && !f.file.length, js({ r, oui, f, q, alice: idsDe(X, A) }));
+    t('PC-33b … et le bandeau a disparu', !PAUSE.test(w.txt), js(w));
+    await X.cx.close();
+  }
+  {
+    /* SORTIE 2 — l'adresse est la bonne, son compte n'a pas encore de code : « Protéger mon compte ». */
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB() });
+    await toutEnvoyer(X); const avant = partis(X); await bandeau(X);
+    await X.pg.evaluate(() => [...document.querySelectorAll('#email-verify-card button')][0]?.click()); await X.pg.waitForTimeout(900);
+    await X.pg.evaluate(() => { if (document.getElementById('protect-send-btn')) protectSendEmail(); }); await X.pg.waitForTimeout(700);
+    const mail = X.srv.mails.filter(m => m.to === B).pop() || {};
+    await X.pg.evaluate(c => { const i = document.getElementById('protect-emailcode'), n = document.getElementById('protect-newcode'); if (i && n) { i.value = c; n.value = '333333'; protectActivate(); } }, mail.code || '');
+    await X.pg.waitForTimeout(7000); await X.pg.evaluate(() => _retrySheetQueue()); await X.pg.waitForTimeout(800);
+    const f = await bilan(X), q = partis(X), w = await bandeau(X);
+    t('PC-34 ⛔⛔ sortie « l\'adresse de mon profil est la bonne », compte sans code : protégé, la pause se lève, tout repart vers Bob (séance de la pause comprise), le compte d\'Alice intact',
+      avant.length === 0 && f.email === B && f.proprio === B && !f.autre && DU_TEL.concat(950, BOB8).every(i => idsDe(X, B).includes(i)) && idsDe(X, A).length === 8
+        && q.includes('logSession:' + B) && q.some(x => /^miroir:/.test(x)) && !q.some(x => x.endsWith(A)) && !f.file.length && !PAUSE.test(w.txt), js({ avant, f, q, bob: idsDe(X, B), w: w.txt }));
+    await X.cx.close();
+  }
+  {
+    /* SORTIE 2 bis — l'adresse est la bonne et son compte est DÉJÀ protégé : le code suffit, sans en inventer un autre. */
+    const X = await ouvrir({ comptes: { [A]: COMPTES[A], [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } }, stock: telAB() });
+    await toutEnvoyer(X);
+    for (let i = 0; i < 3; i++) { await X.pg.evaluate(() => { _cloudSync(); renderSetup(); }); await X.pg.waitForTimeout(400); }
+    const essais = X.st.envois.filter(v => v.action === 'issueTokenByCode').length, avant = partis(X);
+    t('PC-35 ⛔ un code qui n\'est pas celui du profil n\'est essayé qu\'UNE fois (pas de verrou provoqué chez l\'autre), et rien ne part', essais === 1 && avant.length === 0, js({ essais, avant }));
+    await bandeau(X); await X.pg.evaluate(() => { window.prompt = () => '222222'; [...document.querySelectorAll('#email-verify-card button')][0]?.click(); }); await X.pg.waitForTimeout(900);
+    const saisi = await cliquer(X, 'protect-body', 'Saisir mon code'); await X.pg.waitForTimeout(7000);
+    const f = await bilan(X), w = await bandeau(X);
+    t('PC-35b ⛔⛔ même sortie, compte déjà protégé : son code suffit, la pause se lève tout de suite, tout repart vers Bob, le compte d\'Alice intact',
+      saisi && f.proprio === B && !f.autre && DU_TEL.concat(950, BOB8).every(i => idsDe(X, B).includes(i)) && idsDe(X, A).length === 8 && !PAUSE.test(w.txt), js({ saisi, f, bob: idsDe(X, B), w: w.txt }));
+    await X.cx.close();
+  }
+  {
+    /* L'accord donné, puis le serveur qui ne répond pas : la réunion n'est pas faite, donc l'adresse est encore celle de Bob. */
+    const X = await ouvrir({ comptes: COMPTES, stock: telAB(), muet: [A] });
+    await X.pg.evaluate(restaurerProfil, A); await X.pg.waitForTimeout(500);
+    const oui = await cliquer(X, 'restore-status', 'Tout est à moi'); await X.pg.waitForTimeout(1500);
+    await toutEnvoyer(X);
+    const e = await bilan(X), p = partis(X);
+    t('PC-36 ⛔⛔ accord donné mais serveur muet : la pause tient tant que la réunion n\'est pas FAITE, rien chez Bob, rien de perdu',
+      oui && p.length === 0 && js(idsDe(X, B)) === js(BOB8) && DU_TEL.concat(950).every(i => e.disque.includes(i)), js({ oui, p, e }));
+    await X.cx.close();
+  }
+  {
+    /* ⛔ LES TÉLÉPHONES NORMAUX NE SONT JAMAIS RETENUS. */
+    const cas = { 'sans jeton': { ft4_devtoken: '', ft4_authcode: '' }, 'jeton du même compte': {}, 'adresse en majuscules': { ft4_email: Acap }, 'jeton ancien sans propriétaire': { ft4_devtoken_compte: null } }, r = {};
+    for (const k of Object.keys(cas)) {
+      const X = await ouvrir({ comptes: { [A]: Object.assign({}, COMPTES[A], k === 'sans jeton' ? { code: '' } : {}), [B]: COMPTES[B] }, stock: srv => { const s = telA(cas[k])(srv); Object.keys(s).forEach(c => { if (s[c] === null || s[c] === '') delete s[c]; }); return s; } });
+      await toutEnvoyer(X); const p = partis(X), w = await bandeau(X);
+      r[k] = { compte: p.includes('saveProfile:' + A), classeur: p.includes('logSession:' + A), miroir: p.some(x => /^miroir:/.test(x)), pause: PAUSE.test(w.txt + w.toast) };
+      await X.cx.close();
+    }
+    t('PC-37 ⛔⛔ aucun téléphone normal n\'est retenu : sans jeton, jeton du même compte, majuscules, jeton ancien sans propriétaire → les trois envois partent, aucun bandeau',
+      Object.values(r).every(x => x.compte && x.classeur && x.miroir && !x.pause), js(r));
+  }
+  {
+    /* Téléphone VIDE qui porte encore le jeton d'Alice : Bob restaure son compte avec son code. La preuve est là : aucune pause à trancher. */
+    const X = await ouvrir({ comptes: { [A]: COMPTES[A], [B]: { nom: 'Bob', n: 8, base: 500, code: '222222' } }, stock: srv => ({ ft4_ob2: '1', ft4_email: A, ft4_name: 'Alice', ft4_devtoken: srv.ctx._jetonPoser_(A, 'tel'), ft4_devtoken_compte: A, ft4_guide_shown: '1', ft4_wn_seen: '999' }) });
+    await X.pg.evaluate(() => { S.sessions = []; S.prs = {}; localStorage.removeItem('ft4_sessions'); });
+    await X.pg.evaluate(restaurerProfil, B); await X.pg.waitForTimeout(1200);
+    await X.pg.evaluate(() => { const c = document.getElementById('restore-code-inp'); if (c) { c.value = '222222'; _restoreSubmitCode(); } }); await X.pg.waitForTimeout(3000);
+    const w = await bandeau(X); await toutEnvoyer(X); const f = await bilan(X), q = partis(X);
+    t('PC-38 ⛔ téléphone vide, compte restauré avec son code : la preuve vaut, aucun bandeau ne reste, la sauvegarde part vers ce compte',
+      f.email === B && f.proprio === B && !PAUSE.test(w.txt) && idsDe(X, B).includes(950) && !q.some(x => x.endsWith(A)), js({ f, w: w.txt, q, bob: idsDe(X, B) }));
     await X.cx.close();
   }
 

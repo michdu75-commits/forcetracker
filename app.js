@@ -9944,6 +9944,7 @@ function verifyEmailCode(){
    avertissement.* Le refus PASSE DEVANT : une copie en ligne à l'arrêt compte
    plus qu'un rappel d'e-mail. */
 function _refusAuthEnCours(){
+  if(_autreAdresse()) return true;   // A3 : deux comptes à trancher → la sauvegarde est en pause, même si un code est là
   /* ⭐ SE GUÉRIT TOUT SEUL : un appareil qui A le code n'est plus refusé.
      Sans cette garde, un drapeau périmé deviendrait un bandeau rouge PERMANENT —
      exactement le piège que ft-v788 nommait déjà (« enregistrer un code faux
@@ -9977,6 +9978,19 @@ function _renderEmailVerifyCard(){
 // (règle d'or #3). Ce qui est en pause, c'est la copie en ligne — et on le dit.
 function _renderAuthRefusCard(){
   const el=document.getElementById('email-verify-card'); if(!el)return;
+  /* 🔀 A3 — deux comptes : le même bandeau, avec les DEUX sorties (l'app ne sait pas laquelle est la bonne, R29). L'adresse du profil est
+     écrite en entier : c'est en la lisant qu'on voit une faute de frappe. L'autre reste masquée, comme partout. */
+  const autre=_autreAdresse();
+  if(autre){
+    _ftBootstrapJeton(true);   // code saisi ou compte restauré à l'instant : la preuve est là, la pause se lève et le bandeau s'efface tout seul
+    const bt='width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg3);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;', l=_compteTelephone().charAt(0)+'…@…';
+    el.innerHTML='<div style="background:rgba(239,68,68,.10);border:1.5px solid rgba(239,68,68,.45);border-radius:14px;padding:12px;font-size:13px;line-height:1.45;color:var(--t2);">'
+      +'<b style="color:var(--red);">🔒 Sauvegarde en ligne en pause</b><br>Ce téléphone a servi à deux comptes : celui de ton profil ('+_escNote(autre)+') et un autre ('+l+'). '
+      +'Rien n\'est envoyé tant que tu n\'as pas choisi. Tes données restent sur ce téléphone.'
+      +'<button onclick="openProtect()" style="'+bt+'">L\'adresse de mon profil est la bonne</button>'
+      +'<button onclick="_retrouverAutreCompte()" style="'+bt+'">Mon compte est l\'autre ('+l+')</button></div>';
+    return;
+  }
   // ⚠️ DEUX MESSAGES, PAS UN (ft-v789). Réclamer « ton code » à quelqu'un qui n'en a jamais posé,
   // c'est le laisser chercher un truc qui n'existe pas — la meilleure façon qu'il abandonne.
   /* ⚠️ ft-v1091 — APRÈS UN RECHARGEMENT, `window._ftAuthNeedsCode` n'existe plus.
@@ -9998,6 +10012,11 @@ function _renderAuthRefusCard(){
     +'border:1.5px solid rgba(239,68,68,.45);color:var(--red);font-size:13px;font-weight:700;padding:11px;text-align:left;line-height:1.45;">'
     +'🔒 Sauvegarde en ligne en pause<br><span style="font-weight:500;color:var(--t2);font-size:12px;">'
     +texte+'</span></button>';
+}
+// A3 : la fenêtre « Restaurer » existante, champ vidé (il porte sinon l'adresse du profil, justement celle qui serait fausse).
+function _retrouverAutreCompte(){
+  openRestoreAccount();
+  const i=document.getElementById('restore-email-inp'); if(i) i.value='';
 }
 // Saisie du code sur un appareil qui ne l'a pas. On le VÉRIFIE avant de l'enregistrer :
 // enregistrer un code faux rendrait le bandeau permanent sans jamais rien débloquer.
@@ -10100,6 +10119,7 @@ function _renderProtect(mode){
   if(st.hasCode && mode!=='change' && mode!=='disable'){
     b.innerHTML='<div style="background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.3);border-radius:12px;padding:14px;text-align:center;color:var(--green);font-weight:700;font-size:15px;">✅ Ton compte est protégé par un code perso.</div>'
       +'<div style="font-size:13px;color:var(--t2);line-height:1.5;margin-top:12px;">Sur un nouveau téléphone, on te demandera ce code pour récupérer tes données. Personne d\'autre ne peut y accéder.</div>'
+      +(_autreAdresse()?'<button onclick="closeProtect();_saisirCodeResync()" style="'+btnR+'">🔓 Saisir mon code et reprendre la sauvegarde</button>':'')   // A3 : la sortie quand le compte du profil est déjà protégé
       +'<button onclick="_renderProtect(\'change\')" style="'+btnG+'">🔑 Changer mon code</button>'
       +'<button onclick="_renderProtect(\'disable\')" style="'+btnG+'color:var(--red);border-color:rgba(255,45,85,.3);">🔓 Désactiver la protection</button>';
     return;
@@ -10535,7 +10555,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/milo-frequence.jpg', tap:[.28,.53], t:'Il remarque ce que tu fais VRAIMENT', cap:'Milo compare ce que tu as <b>déclaré</b> et ce que tu fais <b>réellement</b> (ta fréquence, ton style d\'entraînement). S\'il voit un écart <b>durable</b>, il te le dit et te <b>propose</b> d\'ajuster — <b>il ne change jamais rien tout seul</b>, c\'est toi qui décides. Et il attend une vraie tendance, jamais une seule séance.'},
   {img:'guide/milo-apprend.jpg', t:'Tu vois tout ce qu\'il a appris', cap:'<b>Menu → « Ce que Milo sait de toi »</b> : une phrase te dit à quel point il peut te conseiller (elle <b>monte</b> et ne redescend jamais), et <b>« 🧠 Milo a appris récemment »</b> liste ses dernières découvertes, la plus récente en haut. Tout est <b>effaçable</b> d\'un tap. 🔒 Privé.'},
   {img:'guide/milo-memoire.jpg',tap:[.26,.63], t:'Milo retient ce que tu lui confies 🧠', cap:'Confie un truc <b>durable</b> à Milo en discutant (« je m\'entraîne le matin », « j\'ai que des haltères »…). Il te propose de le <b>retenir</b> : <b>« 🧠 Je retiens : … ? »</b> → tape <b>Oui, retiens</b> et il s\'en souvient dans toutes vos discussions. Rien sans ton accord ; tu revois tout dans <b>Menu → « Ce que Milo sait de toi »</b>.'},
-  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.<br><br>🔀 Si ce téléphone a servi à <b>deux comptes</b>, une restauration te le dit avant de les réunir : c\'est toi qui choisis. La sauvegarde habituelle suit le compte de ton profil.'},
+  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.<br><br>🔀 Si ce téléphone a servi à <b>deux comptes</b>, une restauration te le dit avant de les réunir : c\'est toi qui choisis. En attendant, la sauvegarde en ligne est en pause et tout reste sur ton téléphone.'},
   /* ⛔ SANS IMAGE, exprès : une capture montrerait un exercice précis avec une charge précise,
      que le lecteur n'a pas — et la diapo se lirait comme une recommandation de charge. */
   {icon:'📍', t:'Un chiffre qui ne vient de nulle part le dit', cap:'Quand <b>Milo</b> propose une charge sur un exercice que <b>tu n\'as jamais noté dans l\'app</b>, il n\'a <b>aucun repère dans ton historique</b> — même si tu le pratiques depuis des années. L\'app te le dit au lieu de laisser le chiffre passer pour une mesure : <b>c\'est un point de départ à ajuster</b>. Dès ta première série notée, elle a son repère — et le message disparaît.'},
@@ -11534,8 +11554,8 @@ function _messageCompteEnPlace(){
    v1279 (jeton d'Alice, adresse de Bob) : le compte du téléphone étant celui du jeton, « Restaurer Alice » passait sans un mot et les
    séances faites ensuite sous l'adresse de Bob partaient chez elle (mesuré : 8 séances → 11 dans son compte).
    ⛔ UN REFUS SEC SERAIT PIRE (D-211) : si c'est l'adresse qui est fausse (faute de frappe), il enfermerait la personne hors de son
-   vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, la restauration ne part pas et n'écrit rien (la synchro habituelle, elle, continue vers
-   l'adresse du profil, sans jeton : mesuré par N°3 le 26/12, comme en ligne ; la bloquer serait une décision, non prise).
+   vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, la restauration ne part pas et n'écrit rien,
+   et la sauvegarde en ligne est EN PAUSE (GO de Michel du 26/12 : `_ftEnvoiEnPause`, constants.js ; bandeau à deux sorties dans le Profil).
    Si la récupération « en attente » vise cette AUTRE adresse, elle n'est pas prouvée et n'a rien envoyé : pas de question. En attente sur le
    compte du jeton, ou sur un compte inconnu, la question reste (trou trouvé par N°3 : code demandé, app refermée). L'autre compte reste refusé ;
    sa sortie est « Protéger mon compte » (son jeton remplace l'ancien). L'accord vit en mémoire, pour CETTE paire de comptes. */
@@ -11559,7 +11579,7 @@ function _reunirComptes(ou,oui){
 // '' = ce compte est permis sur ce téléphone.
 function _refusAutreCompte(email){
   const e=String(email||'').trim().toLowerCase(), c=_compteReserve();
-  if(e&&_reunionATrancher(e)) return 'Ce téléphone a servi à deux comptes ('+e.charAt(0)+'…@… et '+_autreAdresse().charAt(0)+'…@…) : leurs données peuvent être mêlées. Rien n\'a changé. Pour choisir : Profil → Restaurer mon compte.';   // A3
+  if(e&&_reunionATrancher(e)) return 'Ce téléphone a servi à deux comptes ('+e.charAt(0)+'…@… et '+_autreAdresse().charAt(0)+'…@…) : leurs données peuvent être mêlées. Rien n\'a changé, la sauvegarde en ligne est en pause. Pour choisir : Profil.';   // A3
   if(!e||!c||e===c||!_telephoneRempli()) return '';
   return _messageCompteEnPlace();
 }
@@ -11568,7 +11588,7 @@ function _sortieReservation(st,email){
   const e=String(email||'').trim().toLowerCase();
   if(st&&e&&_reunionATrancher(e)){
     const b='width:100%;margin-top:8px;padding:11px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;', l=e.charAt(0)+'…@…';
-    st.innerHTML='🔀 Ce téléphone a servi à deux comptes : celui que tu demandes ('+l+') et celui de ton profil ('+_autreAdresse().charAt(0)+'…@…). Les séances, repas et réglages présents ici peuvent venir des deux. Continuer les réunirait dans '+l+'.'
+    st.innerHTML='🔀 Ce téléphone a servi à deux comptes : celui que tu demandes ('+l+') et celui de ton profil ('+_autreAdresse().charAt(0)+'…@…). Les séances, repas et réglages présents ici peuvent venir des deux. Continuer les réunirait dans '+l+'. Sans choix de ta part, la sauvegarde en ligne reste en pause. Si c\'est l\'adresse de ton profil la bonne : Profil → « Protéger mon compte ».'
       +'<button onclick="_reunirComptes(this.parentNode,false)" style="'+b+'border:none;background:var(--red);color:#fff;">Ne rien changer</button>'
       +'<button onclick="_reunirComptes(this.parentNode,true)" style="'+b+'border:1.5px solid var(--sep);background:var(--bg3);color:var(--t2);">Tout est à moi : réunir dans '+l+'</button>';
     return;
@@ -13468,23 +13488,30 @@ window._premiumPending=!!S.email;
 
    ⚠️ NE BLOQUE JAMAIS LE DÉMARRAGE (règle d'or #4) : lancé sans `await`, toute erreur est
    avalée, et l'application s'ouvre exactement comme avant. */
-async function _ftBootstrapJeton(){
+/* A3 : `relance` = demandé par le bandeau « deux comptes ». Un seul essai par compte et par code : des essais
+   faux répétés verrouilleraient ce compte. Une panne de réseau n'est pas un essai. */
+async function _ftBootstrapJeton(relance){
   try{
     if(_ftToken()) return;                       // déjà un jeton sur cet appareil
     if(!S.url||!S.email||!_authCode()) return;   // aucune preuve disponible : on ne demande rien
     const _compte=S.email;   // AUTH-CLOUD-CLOSURE-01 : le jeton n'est rangé que si le compte est encore celui de la DEMANDE
+    const _essai=_compte+'|'+_authCode();
+    if(relance&&window._ftJetonEssaye===_essai) return;
+    window._ftJetonEssaye=_essai;
     const r=await fetch(S.url,{method:'POST',redirect:'follow',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'issueTokenByCode',email:_compte,authCode:_authCode(),
                            appareil:(navigator.platform||'appareil').slice(0,24)})});
     const d=await r.json();
+    const _deux=_autreAdresse();
     if(d&&d.status==='ok'&&d.token&&S.email===_compte) _setFtToken(d.token);   // compte changé pendant la requête → jeton ignoré (il n'est pas le sien)
-  }catch(e){ /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
+    if(_deux&&!_autreAdresse()){ _renderEmailVerifyCard(); _cloudSyncDebounced(); }   // A3 : compte prouvé, la pause se lève et ce qui attendait repart
+  }catch(e){ window._ftJetonEssaye=''; /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
 }
 
 (async function autoConnect(){
   if(!S.url)return;
-  try{ _ftBootstrapJeton(); }catch(e){}
+  const _jeton=_ftBootstrapJeton();   // sans `await` ici ; n'échoue jamais (tout est rattrapé dedans)
   // Ping non-bloquant : n'attend pas la réponse pour continuer
   fetch(S.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'test'})})
     .then(()=>{if(!S.connected){S.connected=true;persist();updatePill();}})
@@ -13621,6 +13648,8 @@ async function _ftBootstrapJeton(){
         if(typeof showPremiumWall==='function')showPremiumWall();
       }
     }
+    await _jeton;   // A3 : dit à chaque ouverture, comme le refus ci-dessus (le bandeau et ses deux sorties vivent dans le Profil)
+    if(_autreAdresse()) toast('🔒 Sauvegarde en ligne en pause : ce téléphone a servi à deux comptes. Ouvre ton Profil pour choisir.','error');
   } else {
     window._premiumPending=false;
     checkPremiumExpiry();

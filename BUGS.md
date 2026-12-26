@@ -7677,6 +7677,17 @@ régression, mais les textes du candidat disaient le contraire.
 **sauvegarde habituelle continue vers le compte du profil**. ⛔ **Non fait dans ce candidat** : bloquer l'envoi tant que les deux
 adresses ne concordent pas. Michel l'a **décidé** le 26/12 (D-222) ; la correction est écrite à part (`1cfb23a0`), pas encore testée.
 
+**Suite, 26/12/2026 — BLOQUÉ (GO de Michel : « Bloquer les sauvegardes vers un compte incompatible, préserver intégralement les données
+locales et permettre à l'utilisateur de rétablir sa connexion »)** :
+- **Un seul point de passage** (`_ftEnvoiEnPause`, constants.js, dans l'enveloppe des requêtes) : tant que `_autreAdresse()` n'est pas vide,
+  `saveProfile`, `logSession` et `cloudSave` sont refusés comme un réseau absent — rien n'est confirmé, la séance reste en file, rien n'est
+  effacé. Lecture, codes, jeton, Milo et sonde Admin passent. L'accord « réunir » seul ne lève rien : il faut que la réunion soit faite.
+- **Visible** : le bandeau existant « Sauvegarde en ligne en pause » du Profil, avec deux sorties, et un message à l'ouverture.
+- **Sorties** : adresse fausse → « Restaurer », puis « Tout est à moi : réunir » ; adresse juste → « Protéger mon compte », ou saisie du code
+  si ce compte est déjà protégé (le jeton est alors demandé tout de suite ; un code faux n'est essayé qu'une fois).
+- **Textes** du point rouge, de l'aide « ? », de l'aide détaillée et du Guide remis en accord avec ce comportement.
+- ⚠️ **ÉTAT : ÉCRIT, NON TESTÉ.** Témoins PC-31 à PC-38 et mutations M75 à M88 écrits, **jamais joués** : ni rouge avant, ni vert après.
+
 **Autres limites relevées par la même contre-vérification (non corrigées, connues)** :
 - **Versions mises de côté** : après la suppression d'une séance dans l'historique, sa version « en cours » reste proposée avec « Reprendre » (elle peut revenir).
 - **Deux fenêtres, records (AUD-09)** : inchangé, un record 105 peut retomber à 100, comme en ligne.
