@@ -1264,6 +1264,11 @@ function _ftEcrire(cle,str){
   if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){ _ftDisqueWkt=str; _ftBaseWkt=str; } }
   else if(avant===_ftDisqueProgs){ _ftDisqueProgs=str; _ftBaseProgs=str; }
 }
+/* 👻 Recette iPhone du 27/12 ③ : une version identique à celle-ci a déjà été rangée (`ft4_sessions_conflits`) par la fenêtre
+   qui l'a terminée — elle y reste, récupérable ; la garder « en cours » ici ferait un doublon à l'écran. */
+function _ftDejaDeCote(m){
+  try{ const l=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]'); return Array.isArray(l)&&l.some(x=>x&&x.runId===m.runId&&_ftMemeSeance(x,m)); }catch(e){ return false; }
+}
 /* ⏱️ LE REPOS SUIT LA SÉANCE d'une fenêtre à l'autre : démarré, réglé ou passé à côté → le minuteur d'ici suit ; séance
    abandonnée, terminée ou remplacée à côté → plus de repos ici (sinon un chronomètre sans aucune série validée). */
 function _ftAlignerRepos(avant){
@@ -1295,7 +1300,7 @@ function _ftSynchroniser(){
         r=d;
       } else if(deja){
         const intact=_ftStable(m)===_ftStable(b);
-        if(_ftMemeSeance(deja,m)||(intact&&_ftCouvre(deja,m))) r=d;
+        if(_ftMemeSeance(deja,m)||(intact&&_ftCouvre(deja,m))||_ftDejaDeCote(m)) r=d;   // ③ déjà mise de côté à côté : pas de séance fantôme
         else { r=m; try{ if(typeof toast==='function') toast('Terminée dans une autre fenêtre avec un contenu différent : termine-la ici pour garder ta version','info'); }catch(e){} }
       } else r=_ftFusion3(vide(b),vide(m),vide(d),etat);
       if(!r&&S.wkt&&_ftSeanceVide(S.wkt)) r=S.wkt;                          // rien à prendre : on garde l'objet vide de l'écran

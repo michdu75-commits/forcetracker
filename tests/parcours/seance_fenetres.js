@@ -342,6 +342,20 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  /* ── Recette iPhone du 27/12 ③ : pas de séance fantôme après « mise de côté » ───────── */
+  {
+    const K = await ouvrir(avecSeance());
+    const b0 = await K.page(), a = await K.page();
+    await geler(b0); await finir(a); await a.evaluate(() => document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'))); await attendre(b0);
+    await b0.evaluate(() => { upSet(0, 1, 'kg', '105'); persist(); }); await attendre(a);
+    const reflet = await a.evaluate(() => !!(S.wkt && S.wkt.exs && S.wkt.exs.length));   // l'autre fenêtre reflète la séance restée ouverte
+    await finir(b0); await attendre(a);
+    const etat = await a.evaluate(() => ({ enCours: !_ftSeanceVide(S.wkt), disque: (JSON.parse(localStorage.getItem('ft4_wkt') || 'null') || {}).exs || null,
+      n: JSON.parse(localStorage.getItem('ft4_sessions') || '[]').length, c: JSON.parse(localStorage.getItem('ft4_sessions_conflits') || '[]').length }));
+    t('R27-7 ⭐⭐⭐ la séance mise de côté par l\'autre fenêtre ne reste pas « en cours » ici ; une seule comptée, une de côté', reflet && !etat.enCours && !etat.disque && etat.n === 1 && etat.c === 1 && !K.errs.length, det([reflet, etat, K.errs]));
+    await K.cx.close();
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };

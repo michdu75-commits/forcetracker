@@ -39,6 +39,7 @@ MUT = [
     ('M27 la fusion remet un record abaissé', ST, "      if(vus[k]!==undefined&&_ftStable(vus[k])===_ftStable(dPrs[k])) return;\n", "", 'GARDE'),
     ('M28 record pas redessiné après échange', SU, "  try{ renderChart(); }catch(e){}   // recette", "  // recette", 'GARDE'),
     ('M29 l\'autre fenêtre pas redessinée', ST, "  if(_ftHistChange){ _ftHistChange=false;", "  if(false){ _ftHistChange=false;", 'GARDE'),
+    ('M30 la séance fantôme reste', ST, "||_ftDejaDeCote(m)) r=d;", ") r=d;", 'GARDE'),
     ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204","  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 
