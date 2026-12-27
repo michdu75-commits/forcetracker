@@ -1245,14 +1245,16 @@ function _ftSuivreHistorique(){
       const cle=s=>String(s&&(s.ts||s.id)), par=l=>new Map((JSON.parse(l)||[]).map(s=>[cle(s),s]));
       const B=par(_ftDisqueSess), D=par(dS);
       (S.sessions||[]).forEach((m,i)=>{ const b=B.get(cle(m)), d=D.get(cle(m)); if(!b||!d) return;
-        const sm=_ftStable(m); if(sm===_ftStable(b)&&sm!==_ftStable(d)){ S.sessions[i]=d; _ftHistChange=true; } });
+        const sm=_empreinteSeance(m); if(sm===_empreinteSeance(b)&&sm!==_empreinteSeance(d)){ S.sessions[i]=d; _ftHistChange=true; } });   // « envoyée » ne compte pas
       _ftDisqueSess=dS;
     }
     if(dP!==null&&_ftDisquePrs!==null&&dP!==_ftDisquePrs){
-      const b=JSON.parse(_ftDisquePrs)||{}, d=JSON.parse(dP)||{}, m=S.prs||{};
-      Object.keys(b).forEach(k=>{ if(m[k]===undefined) return; const sm=_ftStable(m[k]); if(sm!==_ftStable(b[k])||sm===_ftStable(d[k])) return;
-        if(d[k]===undefined) delete m[k]; else m[k]=d[k]; _ftHistChange=true; });
-      _ftDisquePrs=dP;
+      const b=JSON.parse(_ftDisquePrs)||{}, d=JSON.parse(dP)||{}, m=S.prs||{}, vu={};
+      new Set(Object.keys(b).concat(Object.keys(d))).forEach(k=>{ const sm=_ftStable(m[k]), sb=_ftStable(b[k]), sd=_ftStable(d[k]);
+        if(sm===sb&&sm!==sd){ if(d[k]===undefined) delete m[k]; else m[k]=d[k]; _ftHistChange=true; vu[k]=d[k]; }
+        else vu[k]=(sm===sd||sb===sd)?d[k]:b[k];   // changé des DEUX côtés : on ne l'a pas « vu », la fusion tranche comme avant
+      });
+      _ftDisquePrs=JSON.stringify(vu);
     }
   }catch(e){ console.warn('[FT historique d\'une autre fenêtre]',e); }
 }
