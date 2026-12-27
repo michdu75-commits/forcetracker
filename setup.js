@@ -2294,7 +2294,8 @@ function _decoteCible(it){
   if(it.type==='encours'){
     /* ⛔ Recette 27/12 ③ : ce travail est déjà compté (identifiant différent ou absent) — le reprendre ou l'échanger contre la
        séance en cours le compterait deux fois en le terminant. */
-    if(j<0&&(it.v.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done))&&(S.sessions||[]).some(s=>_ftCouvre(s,it.v))) return {type:'deja',actuel:null};
+    const travail=(it.v.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done))||!!(it.v.cardio&&it.v.cardio.duration)||!!(it.v.cardioAvant&&it.v.cardioAvant.duration);
+    if(j<0&&travail&&(S.sessions||[]).some(s=>_ftCouvre(s,it.v))) return {type:'deja',actuel:null};
     const w=S.wkt, ouverte=!_ftSeanceVide(w);
     if(ouverte&&(!it.v.runId||w.runId===it.v.runId||j<0)) return {type:'encours',actuel:w};
     if(j>=0) return {type:'seance',j,actuel:S.sessions[j]};

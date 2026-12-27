@@ -45,6 +45,7 @@ MUT = [
     ('R04 incertain traité comme sûr', SU, "    if(!sur){ out.doute.push(n); return; }", "    if(!sur){}"),
     ('R05 note de l\'ancien record ignorée', SU, "    const apres=(note&&(!calc||+note.rm1>calc.rm1))?Object.assign({},note):calc;", "    const apres=calc;"),
     ('R09 « Reprendre » un travail déjà compté', SU, "return {type:'deja',actuel:null};", "void 0;"),
+    ('R10 cardio seul déjà compté repris', SU, "||!!(it.v.cardio&&it.v.cardio.duration)||!!(it.v.cardioAvant&&it.v.cardioAvant.duration);", ";"),
     ('[negatif] commentaire seul',SU,"  _decoteOublierSeances(_parties);", "  _decoteOublierSeances(_parties);   // témoin"),
 ]
 

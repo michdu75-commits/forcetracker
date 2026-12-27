@@ -374,6 +374,20 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  {
+    const w2 = WKT(); w2.exs = [{ name: 'Squat à la Barre', sets: [serie(60, 0), serie(60, 0)] }, w2.exs[0]];
+    const K = await ouvrir({ ft4_wkt: det(w2), ft4_wkt_draft: det(w2) });
+    const a = await K.page(), c = await K.page();
+    const tourne = () => a.evaluate(() => !!restStartTs);
+    await cocher(a, 1, 2); const r1 = await tourne(); await attendre(c);
+    await c.evaluate(() => supprimerSerie(1, 0)); await c.waitForTimeout(200); await c.evaluate(() => { const b = document.getElementById('confirm-ok'); if (document.getElementById('ov-confirm').classList.contains('open')) b.click(); }); await attendre(a);
+    const r2 = await tourne();
+    await c.evaluate(() => rmEx(0)); await c.waitForTimeout(200); await c.click('#confirm-ok'); await attendre(a);
+    const r3 = await tourne();
+    t('R27-10 ⭐⭐⭐ l\'autre fenêtre supprime une série ou un exercice PLUS HAUT : le repos légitime continue', r1 && r2 && r3 && !K.errs.length, det([r1, r2, r3, K.errs]));
+    await K.cx.close();
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };
