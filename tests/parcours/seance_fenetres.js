@@ -281,6 +281,38 @@ async function ecran(t, b, PORT) {
   await seul('F204-21 ⭐⭐⭐ après un changement d\'exercice affiché, une séance neuve n\'est pas remplacée par l\'ancienne', vue, neuve, d => d.wkt === '140✓');
   await seul('F204-22 ⭐⭐⭐ après un repos, une séance neuve n\'est pas remplacée par l\'ancienne', repos, neuve, d => d.wkt === '140✓');
 
+  /* ── Recette iPhone du 27/12 ① : le repos suit la séance d'une fenêtre à l'autre ───── */
+  const chrono = pg => pg.evaluate(() => ({ tourne: !!restStartTs, barre: document.getElementById('rest-bar').classList.contains('show') }));
+  const duo = async () => { const K = await ouvrir(avecSeance()); const a = await K.page(), c = await K.page(); return { K, a, c }; };
+  {
+    const { K, a, c } = await duo();
+    await cocher(a, 0, 2); await attendre(c);
+    const r = await chrono(c);
+    await a.evaluate(() => stopRest()); await attendre(c);
+    const r2 = await chrono(c);
+    t('R27-1 ⭐⭐⭐ un repos démarré dans une fenêtre tourne dans l\'autre ; passé, il s\'arrête aussi', r.tourne && r.barre && !r2.tourne && !r2.barre && !K.errs.length, det([r, r2, K.errs]));
+    await K.cx.close();
+  }
+  {
+    const { K, a, c } = await duo();
+    await cocher(c, 0, 2); await attendre(a);
+    await a.evaluate(() => clearWkt()); await a.waitForTimeout(200); await a.click('#confirm-ok'); await attendre(c);
+    const r = await chrono(c);
+    await a.evaluate(() => { startWorkout(); }).catch(() => {}); await attendre(c);
+    const r2 = await chrono(c);
+    t('R27-2 ⭐⭐⭐ séance abandonnée ailleurs : plus de chronomètre ici (jamais de chronomètre sans série validée)', !r.tourne && !r.barre && !r2.tourne && !K.errs.length, det([r, r2, K.errs]));
+    await K.cx.close();
+  }
+  {
+    const { K, a, c } = await duo();
+    await cocher(c, 0, 2); await attendre(a);
+    const avant = await c.evaluate(() => restStartTs);
+    await a.evaluate(() => { upSet(0, 0, 'kg', '99'); }); await attendre(c);
+    const r = await chrono(c), apres = await c.evaluate(() => restStartTs);
+    t('R27-3 un autre changement de l\'autre fenêtre ne touche pas au repos en cours', r.tourne && avant === apres && !K.errs.length, det([r, avant, apres]));
+    await K.cx.close();
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };

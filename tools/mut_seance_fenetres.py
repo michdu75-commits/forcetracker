@@ -32,7 +32,10 @@ MUT = [
     ('M20 écriture directe jamais notée', ST, "  if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){", "  if(cle==='ft4_wkt'){ if(false){", 'GARDE'),
     ('M21 affichage écrit sans le noter', LG, "    d.vue=v; _ftEcrire('ft4_wkt',JSON.stringify(d));", "    d.vue=v; localStorage.setItem('ft4_wkt',JSON.stringify(d));", 'GARDE'),
     ('M22 repos écrit sans le noter', LG, "    _ftEcrire('ft4_wkt',JSON.stringify(d));\n  }catch(e){}\n}\n/* ⏱️", "    localStorage.setItem('ft4_wkt',JSON.stringify(d));\n  }catch(e){}\n}\n/* ⏱️", 'GARDE'),
-    ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204", "  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
+    ('M23 le repos n\'est jamais aligné', ST, "      _ftAlignerRepos(reposAvant);\n", "", 'GARDE'),
+    ('M24 le repos d\'ici l\'emporte toujours', ST, "(d&&_ftStable(m.repos)===_ftStable(rb))?d.repos:m.repos", "m.repos", 'GARDE'),
+    ('M25 le chronomètre d\'ici jamais arrêté', ST, "  else if(avant&&tourne){", "  else if(false){", 'GARDE'),
+    ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204","  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 
 

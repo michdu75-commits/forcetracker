@@ -1239,6 +1239,14 @@ function _ftEcrire(cle,str){
   if(cle==='ft4_wkt'){ if(avant===_ftDisqueWkt){ _ftDisqueWkt=str; _ftBaseWkt=str; } }
   else if(avant===_ftDisqueProgs){ _ftDisqueProgs=str; _ftBaseProgs=str; }
 }
+/* ⏱️ LE REPOS SUIT LA SÉANCE d'une fenêtre à l'autre : démarré, réglé ou passé à côté → le minuteur d'ici suit ; séance
+   abandonnée, terminée ou remplacée à côté → plus de repos ici (sinon un chronomètre sans aucune série validée). */
+function _ftAlignerRepos(avant){
+  if(typeof _stopRestTimerOnly!=='function'||typeof _reposReprendre!=='function') return;
+  const r=(S.wkt&&!_ftSeanceVide(S.wkt))?S.wkt.repos:undefined, tourne=typeof restStartTs!=='undefined'&&!!restStartTs;
+  if(r){ if((!tourne||r.debut!==restStartTs||r.total!==restTot)&&_ftStable(r)!==_ftStable(avant)) _reposReprendre(); }
+  else if(avant&&tourne){ _closeRestCountdown(); _stopRestTimerOnly(); }
+}
 function _ftSynchroniser(){
   if(window._demoMode) return;
   try{
@@ -1265,11 +1273,13 @@ function _ftSynchroniser(){
         else { r=m; try{ if(typeof toast==='function') toast('Terminée dans une autre fenêtre avec un contenu différent : termine-la ici pour garder ta version','info'); }catch(e){} }
       } else r=_ftFusion3(vide(b),vide(m),vide(d),etat);
       if(!r&&S.wkt&&_ftSeanceVide(S.wkt)) r=S.wkt;                          // rien à prendre : on garde l'objet vide de l'écran
-      if(r&&m){ const tourne=(typeof restStartTs!=='undefined'&&restStartTs);
-        if(tourne){ if(m.repos===undefined) delete r.repos; else r.repos=m.repos; }
-        if(m.vue!==undefined) r.vue=m.vue; }
+      if(r&&m&&!autre){ const rb=b&&b.repos, repos=(d&&_ftStable(m.repos)===_ftStable(rb))?d.repos:m.repos;   // changé seulement à côté → le leur
+        if(repos===undefined) delete r.repos; else r.repos=repos; }
+      if(r&&m&&m.vue!==undefined) r.vue=m.vue;
+      const reposAvant=m&&m.repos;
       if(r&&_ftObjet(S.wkt)) { if(r!==S.wkt) _ftAppliquer(S.wkt,r); }
       else S.wkt=r;
+      _ftAlignerRepos(reposAvant);
       if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',[m,d].filter(v=>v&&!_ftSeanceVide(v)&&!_ftMemeSeance(v,S.wkt)));
       _ftDisqueWkt=dW; _ftBaseWkt=dW;   // la base est le DISQUE : un changement d'ici pas encore écrit reste « le nôtre »
       /* La fusion a apporté autre chose que ce que l'écran montre (ex. une série prise entière) : on le redessine. */
