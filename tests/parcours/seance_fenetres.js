@@ -356,6 +356,24 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  /* ── ① dans une seule fenêtre (N°3) : série décochée ou retirée ─────────────────────── */
+  {
+    const K = await ouvrir(avecSeance()); const a = await K.page();
+    const tourne = () => a.evaluate(() => !!restStartTs);
+    await cocher(a, 0, 2); const r1 = await tourne(); await cocher(a, 0, 2); const r2 = await tourne();
+    await cocher(a, 0, 2); await a.evaluate(() => rmLastSet(0)); await attendre(a); const r3 = await tourne();
+    t('R27-8 ⭐⭐⭐ la série qui a lancé le repos, décochée ou retirée : le chronomètre s\'arrête', r1 && !r2 && !r3 && !K.errs.length, det([r1, r2, r3, K.errs]));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir(avecSeance()); const a = await K.page();
+    const tourne = () => a.evaluate(() => !!restStartTs);
+    await cocher(a, 0, 2); await cocher(a, 0, 0); const r1 = await tourne();
+    await a.evaluate(() => startRest(60)); await attendre(a); await cocher(a, 0, 1); const r2 = await tourne();
+    t('R27-9 décocher une série plus ancienne, ou un repos lancé à la main : le chronomètre continue', r1 && r2 && !K.errs.length, det([r1, r2, K.errs]));
+    await K.cx.close();
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };

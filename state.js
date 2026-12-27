@@ -1313,6 +1313,7 @@ function _ftSynchroniser(){
       if(r&&_ftObjet(S.wkt)) { if(r!==S.wkt) _ftAppliquer(S.wkt,r); }
       else S.wkt=r;
       _ftAlignerRepos(reposAvant);
+      if(typeof _reposOrphelin==='function') _reposOrphelin();
       if(etat.conflit) _ftMettreDeCote('ft4_wkt_conflit',[m,d].filter(v=>v&&!_ftSeanceVide(v)&&!_ftMemeSeance(v,S.wkt)));
       _ftDisqueWkt=dW; _ftBaseWkt=dW;   // la base est le DISQUE : un changement d'ici pas encore écrit reste « le nôtre »
       /* La fusion a apporté autre chose que ce que l'écran montre (ex. une série prise entière) : on le redessine. */
@@ -1758,6 +1759,7 @@ function _restauNoter(email, sansCode){
 function persist(){
   // Mode démo : on ne sauvegarde RIEN (ni local, ni cloud) — les vraies données restent figées telles quelles
   if(window._demoMode)return;
+  if(typeof _reposOrphelin==='function') _reposOrphelin();   // série qui portait le repos retirée → plus de repos
   // ⛔ un autre onglet a écrit depuis notre dernière sauvegarde → on ajoute, on n'écrase pas
   if(_ftAutreOnglet){ _ftAutreOnglet=false; _fusionnerAvecLeDisque(); }
   _ftSynchroniser();   // §204 : séance en cours et programmes écrits par une autre fenêtre (vérifié sur le disque, événement reçu ou non)
