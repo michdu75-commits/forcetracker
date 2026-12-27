@@ -2288,14 +2288,22 @@ function _decoteItems(){
 }
 const _decoteProg=p=>String(p&&(p.id!=null?p.id:p.name));
 /* Ce que la version de côté peut remplacer : la séance en cours, une séance enregistrée, un programme — ou rien. */
+/* Le TRAVAIL de cette version (séries faites : exercice, charge, répétitions ; cardio : moment, type, durée) est-il déjà dans
+   une séance comptée du même jour ? Notes, réserve, ordre, réglages, calories : sans importance — le reprendre le compterait
+   deux fois. */
+function _decoteDejaCompte(v){
+  const travail=s=>{ const l=[]; (s.exs||s.exercises||[]).forEach(e=>(e.sets||[]).forEach(t=>{ if(t&&t.done) l.push([e.name,+t.kg||0,+t.reps||0,t.type||'N',t.pdc!=null?t.pdc:''].join('|')); }));
+    ['cardioAvant','cardio'].forEach(k=>{ const c=s[k]; if(c&&c.duration) l.push([k,c.type||'',+c.duration].join('|')); }); return l; };
+  const mien=travail(v); if(!mien.length) return false;
+  return (S.sessions||[]).some(s=>{ if(!s||s.date!==v.date) return false; const reste=travail(s); return mien.every(x=>{ const i=reste.indexOf(x); if(i<0) return false; reste.splice(i,1); return true; }); });
+}
 function _decoteCible(it){
   if(it.type==='programme'){ const j=(S.programmes||[]).findIndex(p=>_decoteProg(p)===_decoteProg(it.v)); return {type:'programme',j,actuel:j>=0?S.programmes[j]:null}; }
   const j=(S.sessions||[]).findIndex(s=>(it.v.runId&&s.runId===it.v.runId)||(it.v.id!=null&&String(s.id)===String(it.v.id)));
   if(it.type==='encours'){
     /* ⛔ Recette 27/12 ③ : ce travail est déjà compté (identifiant différent ou absent) — le reprendre ou l'échanger contre la
        séance en cours le compterait deux fois en le terminant. */
-    const travail=(it.v.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done))||!!(it.v.cardio&&it.v.cardio.duration)||!!(it.v.cardioAvant&&it.v.cardioAvant.duration);
-    if(j<0&&travail&&(S.sessions||[]).some(s=>_ftCouvre(s,it.v))) return {type:'deja',actuel:null};
+    if(j<0&&_decoteDejaCompte(it.v)) return {type:'deja',actuel:null};
     const w=S.wkt, ouverte=!_ftSeanceVide(w);
     if(ouverte&&(!it.v.runId||w.runId===it.v.runId||j<0)) return {type:'encours',actuel:w};
     if(j>=0) return {type:'seance',j,actuel:S.sessions[j]};

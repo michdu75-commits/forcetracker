@@ -312,6 +312,25 @@ async function ecran(t, b, PORT) {
     t('D-41 ⭐⭐ séance de cardio seul déjà comptée sous une autre identité : pas de « Reprendre »', !/↩ Reprendre/.test(txt) && /déjà dans ton historique/.test(txt) && !K.errs.length, det([txt.slice(0, 220), K.errs]));
     await K.cx.close();
   }
+  {
+    const avec = (counted, version, date) => async () => {
+      const faite = Object.assign({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005 }, counted);
+      const v = Object.assign({ date: date || '2026-12-26', startHour: 15, runId: 'autre-identite' }, version);
+      const K = await ouvrir({ ft4_sessions: JSON.stringify([faite]), ft4_wkt_conflit: JSON.stringify([{ quand: T0, version: v }]) });
+      const pg = await K.page(); await pg.evaluate(() => { S.wkt = null; persist(); }); await ouvrirDecoteUI(pg);
+      const txt = await pg.evaluate(() => document.getElementById('ov-decote').innerText);
+      const r = { reprendre: /↩ Reprendre/.test(txt), errs: K.errs.slice() }; await K.cx.close(); return r;
+    };
+    const sets = [serie(100, 1), serie(101, 1)], squat = { name: SQ, sets: [serie(60, 1)] }, dc = { name: DC, sets };
+    const car = { type: 'velo', intensity: 'moderee', duration: 10 };
+    const r1 = await avec({ exs: [dc], cardioAvant: Object.assign({ kcalEst: 60, kcalPoids: 80, kcalMode: 'estime' }, car) }, { exs: [dc], cardioAvant: car })();
+    const r2 = await avec({ exs: [squat, { name: DC, note: 'facile', sets: sets.map(s => Object.assign({ rir: 2, note: 'ok' }, s)) }], cardio: Object.assign({ kcalMan: 90 }, car) }, { exs: [dc, squat], cardio: car })();
+    t('D-42 ⭐⭐⭐ même travail, avec calories du cardio, notes, réserve ou ordre différents : déjà compté, pas de « Reprendre »', !r1.reprendre && !r2.reprendre && !r1.errs.length && !r2.errs.length, det([r1, r2]));
+    const g1 = await avec({ exs: [dc] }, { exs: [{ name: DC, sets: [serie(100, 1), serie(105, 1)] }] })();
+    const g2 = await avec({ exs: [dc] }, { exs: [dc] }, '2026-12-25')();
+    const g3 = await avec({ exs: [dc] }, { exs: [squat] })();
+    t('D-43 autre charge, autre jour ou autre exercice : « Reprendre » reste proposé', g1.reprendre && g2.reprendre && g3.reprendre, det([g1, g2, g3]));
+  }
   /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */
   const comptee = () => ({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
     exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }], exercises: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] });
