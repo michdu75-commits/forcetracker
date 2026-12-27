@@ -40,6 +40,7 @@ MUT = [
     ('M28 record pas redessiné après échange', SU, "  try{ renderChart(); }catch(e){}   // recette", "  // recette", 'GARDE'),
     ('M29 l\'autre fenêtre pas redessinée', ST, "  if(_ftHistChange){ _ftHistChange=false;", "  if(false){ _ftHistChange=false;", 'GARDE'),
     ('M30 la séance fantôme reste', ST, "||_ftDejaDeCote(m)) r=d;", ") r=d;", 'GARDE'),
+    ('M31 le repos d\'une série retirée continue', LG, "  if(!la||!_restSet.done){ _restSet=null; stopRest(); }", "  if(false){}", 'GARDE'),
     ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204","  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 

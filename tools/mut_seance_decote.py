@@ -44,6 +44,7 @@ MUT = [
     ('R03 fin de séance sans note de l\'ancien record', LG, "    if(Object.keys(_bat).length) sess.recAvant=_bat; }", "    }"),
     ('R04 incertain traité comme sûr', SU, "    if(!sur){ out.doute.push(n); return; }", "    if(!sur){}"),
     ('R05 note de l\'ancien record ignorée', SU, "    const apres=(note&&(!calc||+note.rm1>calc.rm1))?Object.assign({},note):calc;", "    const apres=calc;"),
+    ('R09 « Reprendre » un travail déjà compté', SU, "return {type:'deja',actuel:null};", "void 0;"),
     ('[negatif] commentaire seul',SU,"  _decoteOublierSeances(_parties);", "  _decoteOublierSeances(_parties);   // témoin"),
 ]
 
