@@ -313,6 +313,35 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  /* ── Recette iPhone du 27/12 ② : échange et records vus par les deux fenêtres ─────── */
+  const sd = (kg, extra) => Object.assign({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'r-ech', volume: kg * 5,
+    exs: [{ name: DC, sets: [serie(kg, 1)] }], exercises: [{ name: DC, sets: [serie(kg, 1)] }] }, extra || {});
+  const prDe = (kg, date) => ({ [DC]: { kg, reps: 5, rm1: kg * 36 / 32, date } });
+  const hdisque = pg => pg.evaluate(dc => ({ s: JSON.parse(localStorage.getItem('ft4_sessions'))[0].exs[0].sets[0].kg, pr: (JSON.parse(localStorage.getItem('ft4_prs'))[dc] || {}).kg,
+    c: JSON.parse(localStorage.getItem('ft4_sessions_conflits') || '[]').map(x => x.exs[0].sets[0].kg), ecran: ((document.getElementById('chart-box') || {}).textContent || '').match(/PR ([0-9.]+) kg/) }), DC);
+  const progres = pg => pg.evaluate(dc => { goScreen('progress', document.getElementById('nb-progress')); switchProgTab('exo', document.getElementById('ptab-exo')); _progEx = dc; renderChart(); }, DC);
+  {
+    const K = await ouvrir({ ft4_sessions: det([sd(110, { refAvant: { [DC]: 0 } })]), ft4_sessions_conflits: det([sd(101)]), ft4_prs: det(prDe(110, '2026-12-26')) });
+    const a = await K.page(), c = await K.page();
+    await progres(a); await progres(c);
+    await a.evaluate(() => echangerDecote('ft4_sessions_conflits', 0)); await a.waitForTimeout(600); await attendre(c);
+    const ea = await hdisque(a), ec = await hdisque(c);
+    t('R27-4 ⭐⭐⭐ après l\'échange, le record affiché suit tout de suite — dans la même fenêtre ET dans l\'autre', ea.pr === 101 && ea.ecran && ea.ecran[1] === '113.6' && ec.ecran && ec.ecran[1] === '113.6' && !K.errs.length, det([ea, ec, K.errs]));
+    await c.evaluate(() => persist()); await c.waitForTimeout(300);
+    const e2 = await hdisque(c);
+    t('R27-5 ⭐⭐⭐ l\'autre fenêtre qui enregistre ensuite n\'annule pas l\'échange (séance, record, version de côté)', e2.s === 101 && e2.pr === 101 && e2.c.join() === '110', det(e2));
+    await K.cx.close();
+  }
+  {
+    const K = await ouvrir({ ft4_sessions: det([sd(80)]), ft4_prs: det(prDe(110, '2026-12-26')) });
+    const a = await K.page(), c = await K.page();
+    await c.evaluate(() => { S.weightLog.push({ date: '2026-12-26', kg: 80 }); persist(); }); await attendre(a);
+    await a.evaluate(p => { S.prs['Développé Couché'] = p; persist(); }, prDe(100, '2026-01-05')[DC]); await a.waitForTimeout(400);   // « Mettre à jour » à la baisse
+    const e = await hdisque(a);
+    t('R27-6 ⭐⭐ un record abaissé (« Mettre à jour ») n\'est pas remis par la fusion quand une autre fenêtre a écrit', e.pr === 100 && !K.errs.length, det([e, K.errs]));
+    await K.cx.close();
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };

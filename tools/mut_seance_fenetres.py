@@ -35,6 +35,10 @@ MUT = [
     ('M23 le repos n\'est jamais aligné', ST, "      _ftAlignerRepos(reposAvant);\n", "", 'GARDE'),
     ('M24 le repos d\'ici l\'emporte toujours', ST, "(d&&_ftStable(m.repos)===_ftStable(rb))?d.repos:m.repos", "m.repos", 'GARDE'),
     ('M25 le chronomètre d\'ici jamais arrêté', ST, "  else if(avant&&tourne){", "  else if(false){", 'GARDE'),
+    ('M26 l\'historique d\'à côté n\'est pas repris', ST, "  _ftSuivreHistorique();\n  try{\n    const dW", "  try{\n    const dW", 'GARDE'),
+    ('M27 la fusion remet un record abaissé', ST, "      if(vus[k]!==undefined&&_ftStable(vus[k])===_ftStable(dPrs[k])) return;\n", "", 'GARDE'),
+    ('M28 record pas redessiné après échange', SU, "  try{ renderChart(); }catch(e){}   // recette", "  // recette", 'GARDE'),
+    ('M29 l\'autre fenêtre pas redessinée', ST, "  if(_ftHistChange){ _ftHistChange=false;", "  if(false){ _ftHistChange=false;", 'GARDE'),
     ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204","  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 

@@ -2098,6 +2098,7 @@ function _proposerRecordsRecalcules(noms){
     ()=>{
       props.forEach(p=>{ if(p.apres) S.prs[p.nom]=p.apres; else delete S.prs[p.nom]; });
       persist();
+      try{ renderChart(); }catch(e){}
       try{ if(typeof _cloudSync==='function') _cloudSync(); }catch(e){}
       toast(props.length>1?'Records mis à jour ✅':'Record mis à jour ✅','success');
     }, 'Mettre à jour', 'Garder');
@@ -2426,6 +2427,7 @@ function ouvrirDecote(){
 function fermerDecote(){ const ov=document.getElementById('ov-decote'); if(ov) ov.classList.remove('open'); _decoteASupprimer=null; }
 function _decoteRafraichir(){
   try{ renderSessions(); }catch(e){}
+  try{ renderChart(); }catch(e){}   // recette 27/12 ② : le record affiché dans « Exercices » suit la version comptée
   const ov=document.getElementById('ov-decote'); if(ov&&ov.classList.contains('open')){ if(_decoteItems().length) ouvrirDecote(); else fermerDecote(); }
 }
 function _decoteBandeau(){

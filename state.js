@@ -992,7 +992,8 @@ function _ecrireSessionsLocal(){
   /* ⛔ ARCH-DATA-02 (BUGS.md §142) — cette écriture a lieu parfois plusieurs secondes APRÈS la séance (marque « envoyée » une fois la synchro revenue, file de rattrapage) : un autre onglet a pu écrire
      entre-temps, et la liste en mémoire, périmée, l'aurait écrasé. On absorbe d'abord le disque (union par identité, la mémoire gagne à égalité) — même propriétaire que `autreEnregistrer` (R2). */
   if(typeof _auAbsorberAutreOnglet==='function')_auAbsorberAutreOnglet();
-  try{ localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500))); return true; }
+  _ftSuivreHistorique();
+  try{ localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500))); _ftDisqueSess=localStorage.getItem('ft4_sessions'); return true; }
   catch(e){
     console.warn('[FT sessions] écriture locale refusée',e);
     try{ if(typeof _logErr==='function')_logErr({m:'ft4_sessions non écrit : '+String((e&&e.message)||e).slice(0,120)}); }catch(_){}
@@ -1091,7 +1092,7 @@ let _ftAutreOnglet = false;
 try{
   window.addEventListener('storage', e=>{
     if(e && typeof e.key==='string' && e.key.indexOf('ft4_')===0) _ftAutreOnglet = true;
-    if(e && (e.key==='ft4_wkt'||e.key==='ft4_progs')) setTimeout(_ftActualiser,0);   // §204 : l'écran d'une autre fenêtre suit
+    if(e && (e.key==='ft4_wkt'||e.key==='ft4_progs'||e.key==='ft4_sessions'||e.key==='ft4_prs')) setTimeout(_ftActualiser,0);   // §204 : l'écran d'une autre fenêtre suit
   });
 }catch(e){}
 
@@ -1230,7 +1231,31 @@ function _ftMettreDeCote(cle,versions){
   try{ if(typeof toast==='function') toast('Deux versions différentes : une compte, l\'autre est à retrouver dans Progrès → Séances','info'); }catch(e){}
   return true;
 }
-function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); }catch(e){} }
+function _ftNoterDisque(){ try{ _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftDisqueProgs=localStorage.getItem('ft4_progs'); _ftNoterHistorique(); }catch(e){} }
+/* 🗂️ Recette iPhone du 27/12 ② — séances et records changés à côté (échange, correction) sont repris ICI avant d'écrire : un
+   onglet resté ouvert ne réécrit plus ses vieilles valeurs. Seulement ce que cette fenêtre n'a pas changé ; rien n'est
+   ajouté ni retiré (la fusion s'en charge). `_ftDisqueSess/Prs` = le disque tel que cette fenêtre l'a vu la dernière fois. */
+let _ftDisqueSess=null, _ftDisquePrs=null, _ftHistChange=false;
+function _ftNoterHistorique(){ try{ _ftDisqueSess=localStorage.getItem('ft4_sessions'); _ftDisquePrs=localStorage.getItem('ft4_prs'); }catch(e){} }
+function _ftSuivreHistorique(){
+  if(window._demoMode) return;
+  try{
+    const dS=localStorage.getItem('ft4_sessions'), dP=localStorage.getItem('ft4_prs');
+    if(dS!==null&&_ftDisqueSess!==null&&dS!==_ftDisqueSess){
+      const cle=s=>String(s&&(s.ts||s.id)), par=l=>new Map((JSON.parse(l)||[]).map(s=>[cle(s),s]));
+      const B=par(_ftDisqueSess), D=par(dS);
+      (S.sessions||[]).forEach((m,i)=>{ const b=B.get(cle(m)), d=D.get(cle(m)); if(!b||!d) return;
+        const sm=_ftStable(m); if(sm===_ftStable(b)&&sm!==_ftStable(d)){ S.sessions[i]=d; _ftHistChange=true; } });
+      _ftDisqueSess=dS;
+    }
+    if(dP!==null&&_ftDisquePrs!==null&&dP!==_ftDisquePrs){
+      const b=JSON.parse(_ftDisquePrs)||{}, d=JSON.parse(dP)||{}, m=S.prs||{};
+      Object.keys(b).forEach(k=>{ if(m[k]===undefined) return; const sm=_ftStable(m[k]); if(sm!==_ftStable(b[k])||sm===_ftStable(d[k])) return;
+        if(d[k]===undefined) delete m[k]; else m[k]=d[k]; _ftHistChange=true; });
+      _ftDisquePrs=dP;
+    }
+  }catch(e){ console.warn('[FT historique d\'une autre fenêtre]',e); }
+}
 /* ⛔ Toute écriture directe de `ft4_wkt` / `ft4_progs` par CETTE fenêtre passe ici. Sinon la synchro la prend pour celle d'une
    autre fenêtre : une séance abandonnée revient, une séance neuve est remplacée par l'ancienne. Si le disque portait déjà un
    changement pas encore lu, on ne note rien : la synchro doit encore le voir. */
@@ -1249,6 +1274,7 @@ function _ftAlignerRepos(avant){
 }
 function _ftSynchroniser(){
   if(window._demoMode) return;
+  _ftSuivreHistorique();
   try{
     const dW=localStorage.getItem('ft4_wkt');
     if(dW!==null&&dW!==_ftDisqueWkt){
@@ -1324,6 +1350,9 @@ function _ftActualiser(){
   const avant=_ftStable(S&&S.wkt);
   _ftSynchroniser();
   try{ if(_ftStable(S.wkt)!==avant&&window._curScreen==='log'&&typeof renderLog==='function') renderLog(); }catch(e){}
+  if(_ftHistChange){ _ftHistChange=false;   // séances ou records repris d'une autre fenêtre : l'écran affiché suit
+    try{ if(window._curScreen==='progress'){ if(typeof renderSessions==='function') renderSessions(); if(typeof renderChart==='function') renderChart(); }
+      else if(window._curScreen==='home'&&typeof renderHome==='function') renderHome(); }catch(e){} }
 }
 try{
   document.addEventListener('input',e=>{ if(e.target&&e.target.dataset) e.target.dataset.ftModifie='1'; },true);
@@ -1519,7 +1548,11 @@ function _fusionnerAvecLeDisque(){
        ancienne valeur, ce qui est précisément la perte qu'on répare. */
     const dPrs = lire('ft4_prs',{}) || {};
     S.prs = S.prs || {};
+    let vus={}; try{ vus=JSON.parse(_ftDisquePrs||'{}')||{}; }catch(e){}
     Object.keys(dPrs).forEach(k=>{
+      /* Recette 27/12 ② : un record que personne n'a changé à côté reste le nôtre — sinon un record recalculé à la baisse
+         ici revenait aussitôt (« le plus récent »). */
+      if(vus[k]!==undefined&&_ftStable(vus[k])===_ftStable(dPrs[k])) return;
       const a=S.prs[k], b=dPrs[k];
       if(!a){ S.prs[k]=b; return; }
       const da=String(a&&a.date||''), db=String(b&&b.date||'');
@@ -1735,6 +1768,7 @@ function persist(){
     else localStorage.removeItem('ft4_act_src');
     localStorage.setItem('ft4_sessions',JSON.stringify((S.sessions||[]).slice(0,1500)));
     localStorage.setItem('ft4_prs',JSON.stringify(S.prs));
+    _ftNoterHistorique();
     localStorage.setItem('ft4_wkt',JSON.stringify(S.wkt)); _ftDisqueWkt=localStorage.getItem('ft4_wkt'); _ftBaseWkt=_ftDisqueWkt;
     localStorage.setItem('ft4_nextplanned',JSON.stringify(S.nextPlanned||null)); // séance annoncée à Milo (ft-v601)
     /* ⛔ PLAFOND À 12, et ce n'est pas un garde-fou de taille — c'est un garde-fou de TON.
