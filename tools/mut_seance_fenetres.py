@@ -42,6 +42,9 @@ MUT = [
     ('M30 la séance fantôme reste', ST, "||_ftDejaDeCote(m)) r=d;", ") r=d;", 'GARDE'),
     ('M31 la décoche n\'arrête plus le repos', LG, "  _restSet=null; if(decochee) stopRest();", "  _restSet=null;", 'GARDE'),
     ('M32 série du repos non retrouvée après un déplacement', LG, "  if(meme.some(e=>(e.sets||[]).some(s=>s.done&&s.at===_restSet.at))) return;", "  if(((S.wkt&&S.wkt.exs)||[]).slice(0,1).some(e=>(e.sets||[]).some(s=>s.done&&s.at===_restSet.at))) return;", 'GARDE'),
+    ('M33 le battement du repos ne regarde plus si la séance existe', LG, "  if(_ftSeanceRetiree()) return;   // 👻 séance abandonnée ou terminée ailleurs : pas de chrono fantôme\n", "", 'GARDE'),
+    ('M34 un RIR touché écrit dans une séance disparue', LG, "  if(_ftSeanceRetiree()) return;   // 👻 la question portait", "  if(false) return;   // 👻 la question portait", 'GARDE'),
+    ('M35 « +15 s » et « Passer » écrivent dans une séance disparue', LG, "function skipRest(){if(_ftSeanceRetiree())return;", "function skipRest(){", 'GARDE'),
     ('[negatif] commentaire seul', ST,"  _ftSynchroniser();   // §204","  _ftSynchroniser();   // §204 (commentaire)", 'OK'),
 ]
 

@@ -6255,6 +6255,7 @@ function _updPill(){
 }
 
 function _restTick(){
+  if(_ftSeanceRetiree()) return;   // 👻 séance abandonnée ou terminée ailleurs : pas de chrono fantôme
   const left=_restLeft();
   // Overlay décompte final : 10 dernières secondes (si repos > 10s).
   // Affiché sur TOUS les écrans (retour Michel : le décompte manquait quand on discute avec Milo)
@@ -6892,6 +6893,7 @@ function _rirQuestionHtml(c,avecNom){
    échec, ni l'inverse : chaque bascule vient d'un tap. ⚠️ La pastille de type (`cycleType`) ne touche pas au `rir`, c'est
    voulu (ft-v1154) — sa valeur revient si la série repasse en `N` par la pastille. */
 function setRir(ei,si,n){
+  if(_ftSeanceRetiree()) return;   // 👻 la question portait sur une séance qui n'existe plus : rien n'est écrit
   const set=S.wkt&&S.wkt.exs&&S.wkt.exs[ei]&&S.wkt.exs[ei].sets[si];
   if(!set) return;
   if(n==='X'){ set.type='X'; delete set.rir; delete set.rirV; }
@@ -6906,6 +6908,7 @@ function _highlightRestPreset(sec){
   _REPOS_PRESETS.forEach(v=>{const b=document.getElementById('rp-'+v);if(b)b.classList.toggle('rp-active',v===sec);});
 }
 function setRestPreset(sec){
+  if(_ftSeanceRetiree())return;
   if(!restStartTs){startRest(sec);return;}
   const elapsed=Math.floor((Date.now()-restStartTs)/1000);
   if(elapsed>=sec){stopRest();return;}
@@ -6917,7 +6920,7 @@ function setRestPreset(sec){
   _highlightRestPreset(sec);updRest();_updPill();
 }
 function addRT(s){
-  if(!restStartTs)return;
+  if(!restStartTs||_ftSeanceRetiree())return;
   // Recalcule restStartTs pour que _restLeft() reflète la nouvelle durée
   // ⚠️ Allongé TÔT dans le repos, le restant dépasse la durée : le départ équivalent est alors DANS LE FUTUR (c'est voulu,
   //    la barre garde sa durée). `_reposReprendre` doit l'accepter — voir sa garde.
@@ -6930,7 +6933,7 @@ function addRT(s){
 // `_restDoneCb` à null : quelqu'un qui écourte son repos restait donc bloqué sur l'exercice
 // terminé — exactement le geste que ft-v825 vient de supprimer, et il revenait par la porte
 // de derrière. Vaut aussi pour la pyramide et le superset, qui avaient le même trou.
-function skipRest(){const cb=_restDoneCb;stopRest();if(cb)cb();}
+function skipRest(){if(_ftSeanceRetiree())return;const cb=_restDoneCb;stopRest();if(cb)cb();}
 
 // ─── Réglage manuel du temps de repos (retour Emma, ft-v438) ──────────────────
 // Ouvre un mini-éditeur min:sec → règle la durée du repos en cours (avant, on ne pouvait
@@ -6961,6 +6964,7 @@ function applyRestEdit(){
   const se=parseInt(document.getElementById('re-sec')?.value)||0;
   let total=mi*60+se;
   total=Math.max(5,Math.min(total,900)); // borne : 5 s … 15 min
+  if(_ftSeanceRetiree()){closeRestEdit();return;}
   if(!restStartTs){startRest(total);}
   else{
     // repart du nouveau total (compte à rebours frais depuis la valeur saisie)

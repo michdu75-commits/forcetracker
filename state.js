@@ -1279,6 +1279,23 @@ function _ftAlignerRepos(avant){
   if(r){ if((!tourne||r.debut!==restStartTs||r.total!==restTot)&&_ftStable(r)!==_ftStable(avant)) _reposReprendre(); }
   else if(avant&&tourne){ _closeRestCountdown(); _stopRestTimerOnly(); }
 }
+/* 👻 Recette iPhone du 27/12 (clone b31c31bf) — LA SÉANCE MONTRÉE ICI N'EXISTE PEUT-ÊTRE PLUS : abandonnée ou terminée
+   dans une autre fenêtre, sans que l'événement soit arrivé (onglet en arrière-plan) ou pendant qu'une boîte est
+   ouverte. Appelée par le battement du repos et par les boutons du dock AVANT d'agir : sinon le chrono restait fantôme, et un
+   RIR touché réécrivait la séance abandonnée. La décision de la garder reste à `_ftSynchroniser` (§204, §206).
+   Rend `true` si elle a été retirée d'ici : plus de repos, plus de RIR, rien d'écrit pour elle. */
+function _ftSeanceRetiree(){
+  if(window._demoMode||!S.wkt||_ftSeanceVide(S.wkt)) return false;
+  let dW=null, d=null;
+  try{ dW=localStorage.getItem('ft4_wkt'); if(dW===null||dW===_ftDisqueWkt) return false; d=JSON.parse(dW); }catch(e){ return false; }
+  if(d&&!_ftSeanceVide(d)) return false;   // une séance y est (la même, ou une autre qui l'a remplacée) : la synchro habituelle s'en charge
+  _ftSynchroniser();
+  if(S.wkt&&!_ftSeanceVide(S.wkt)) return false;           // gardée (elle diffère de la version terminée) : inchangé
+  if(typeof _closeRestCountdown==='function') _closeRestCountdown();
+  if(typeof _stopRestTimerOnly==='function') _stopRestTimerOnly();
+  try{ if(typeof closeExMenu==='function') closeExMenu(); if(window._curScreen==='log'&&typeof renderLog==='function') renderLog(); }catch(e){}
+  return true;
+}
 function _ftSynchroniser(){
   if(window._demoMode) return;
   _ftSuivreHistorique();

@@ -390,6 +390,40 @@ async function ecran(t, b, PORT) {
     await K.cx.close();
   }
 
+  /* ── FANTÔME (recette iPhone du 27/12, b31c31bf) : B en arrière-plan ne reçoit RIEN ; la séance disparaît dans A ──── */
+  {
+    const fantome = async (fin, figer, geste) => {
+      const K = await ouvrir(avecSeance());
+      /* posé AVANT l'application (sinon son écouteur passe quand même) : `__fond` = l'onglet ne reçoit plus rien */
+      await K.cx.addInitScript(() => { window.addEventListener('storage', e => { if (window.__fond) e.stopImmediatePropagation(); }, true); });
+      const a = await K.page(), c = await K.page();
+      await attendre(c); await cocher(c, 0, 2); await attendre(a);                       // B coche : chrono et question RIR dans B
+      const avant = await c.evaluate(() => ({ t: !!restStartTs, rir: document.querySelectorAll('#rest-rir button').length }));
+      await c.evaluate(f => { window.__fond = true; if (f) { clearInterval(restIv); clearInterval(_pillIv); } }, figer);
+      await fin(a); await a.waitForTimeout(400);
+      if (geste) await geste(c);
+      await c.waitForTimeout(900);
+      const r = await c.evaluate(() => ({ tourne: !!restStartTs && !!restIv, dock: document.getElementById('rest-bar').classList.contains('show'), rir: [...document.querySelectorAll('#rest-rir button')].filter(x => x.getBoundingClientRect().width).length, series: S.wkt ? (S.wkt.exs || []).length : 0, rirPose: !!(S.wkt && (S.wkt.exs || []).some(e => e.sets.some(s => s.rir != null))) }));
+      const d = await disque(a); await a.evaluate(() => _ftActualiser()); await attendre(a);
+      const ecranA = await a.evaluate(() => S.wkt ? (S.wkt.exs || []).length : 0);
+      const errs = K.errs.slice(); await K.cx.close(); return { avant, r, wkt: d.wkt, seances: d.seances, aPart: d.aPart, ecranA, errs };
+    };
+    const abandonner = async p => { await p.evaluate(() => clearWkt()); await p.waitForTimeout(250); await p.click('#confirm-ok'); };
+    const toucher = sel => async p => { await p.locator(sel).first().click({ timeout: 2500 }).catch(() => {}); };
+    const net = x => !x.r.dock && !x.r.rir && !x.r.series && !x.wkt && !x.ecranA && !x.errs.length;
+    const f1 = await fantome(abandonner, false, null);
+    t('R27-11 ⭐⭐⭐ abandonnée ailleurs sans que B le sache : le chrono et la question RIR disparaissent de B', f1.avant.t && f1.avant.rir > 0 && net(f1) && !f1.r.tourne, det(f1));
+    const f2 = await fantome(abandonner, true, toucher('#rest-rir button:has-text("2")'));
+    t('R27-12 ⭐⭐⭐ toucher un RIR resté à l\'écran n\'écrit rien : la séance abandonnée ne revient ni sur le disque ni dans A', net(f2) && !f2.seances.length, det(f2));
+    const f3 = await fantome(abandonner, true, toucher('#rest-bar button:has-text("+15")'));
+    const f4 = await fantome(abandonner, true, toucher('#rest-bar button:has-text("Passer")'));
+    t('R27-13 ⭐⭐ « +15 s » et « Passer » non plus : rien n\'est réécrit', net(f3) && net(f4), det([f3, f4]));
+    const f5 = await fantome(async p => { await finir(p); }, false, null);
+    t('R27-14 ⭐⭐ terminée ailleurs à l\'identique : plus de chrono dans B, une seule séance, rien de côté', f5.r.dock === false && !f5.r.rir && !f5.wkt && f5.seances.length === 1 && !f5.errs.length, det(f5));
+    const f6 = await fantome(async p => { await cocher(p, 0, 1); }, false, toucher('#rest-rir button:has-text("2")'));
+    t('R27-15 la même séance seulement modifiée ailleurs : rien n\'est bloqué, le RIR de B est enregistré et le chrono reste', f6.r.series === 1 && f6.r.dock === true && f6.r.rirPose && /✓/.test(String(f6.wkt)) && !f6.errs.length, det(f6));
+  }
+
   /* ── §207 ─────────────────────────────────────────────────────────────────────────── */
   const hist = async (nom, exs, ajouts, attendu) => {
     const s = { id: 1766000000000, ts: 1766000000000, date: '2026-12-20', startHour: 18, duration: 3600, uniConv: 1, synced: true, exs, exercises: exs, volume: 0 };
