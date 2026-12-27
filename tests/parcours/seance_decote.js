@@ -326,10 +326,21 @@ async function ecran(t, b, PORT) {
     const r1 = await avec({ exs: [dc], cardioAvant: Object.assign({ kcalEst: 60, kcalPoids: 80, kcalMode: 'estime' }, car) }, { exs: [dc], cardioAvant: car })();
     const r2 = await avec({ exs: [squat, { name: DC, note: 'facile', sets: sets.map(s => Object.assign({ rir: 2, note: 'ok' }, s)) }], cardio: Object.assign({ kcalMan: 90 }, car) }, { exs: [dc, squat], cardio: car })();
     t('D-42 ⭐⭐⭐ même travail, avec calories du cardio, notes, réserve ou ordre différents : déjà compté, pas de « Reprendre »', !r1.reprendre && !r2.reprendre && !r1.errs.length && !r2.errs.length, det([r1, r2]));
-    const g1 = await avec({ exs: [dc] }, { exs: [{ name: DC, sets: [serie(100, 1), serie(105, 1)] }] })();
-    const g2 = await avec({ exs: [dc] }, { exs: [dc] }, '2026-12-25')();
+    const at = (kg, a) => Object.assign({ at: a }, serie(kg, 1)), datees = [{ name: DC, sets: [at(100, 12), at(101, 99)] }];
+    const g1 = await avec({ exs: [dc] }, { exs: [{ name: DC, sets: [serie(105, 1)] }] })();
+    const g2 = await avec({ exs: [dc] }, { exs: [{ name: DC, sets: [serie(105, 1)] }] }, '2026-12-20')();
     const g3 = await avec({ exs: [dc] }, { exs: [squat] })();
-    t('D-43 autre charge, autre jour ou autre exercice : « Reprendre » reste proposé', g1.reprendre && g2.reprendre && g3.reprendre, det([g1, g2, g3]));
+    const g4 = await avec({ exs: datees }, { exs: [{ name: DC, sets: [at(100, 500), at(105, 600)] }] }, '2026-12-20')();
+    t('D-43 aucune série commune (autre charge, autre exercice, ou autre séance d\'un autre jour) : « Reprendre » reste proposé', g1.reprendre && g2.reprendre && g3.reprendre && g4.reprendre, det([g1, g2, g3, g4]));
+    /* « Reprendre » (27/12, exigence de Michel) : une seule série faite en commun suffit, date changée comprise. */
+    const c1 = await avec({ exs: [dc] }, { exs: [{ name: DC, sets: [serie(100, 1), serie(105, 1)] }] })();
+    const c2 = await avec({ exs: [dc] }, { exs: [dc] }, '2026-12-25')();
+    const c3 = await avec({ exs: datees }, { exs: [{ name: DC, sets: [at(100, 12), at(107, 300)] }] }, '2026-12-20')();
+    const c4 = await avec({ exs: datees }, { exs: [{ name: DC, sets: [at(100, 500), at(105, 600)] }] }, '2026-12-25')();
+    const c5 = await avec({ exs: datees }, { exs: [{ name: DC, sets: [at(100, 500), at(101, 600)] }] }, '2026-12-20')();
+    const c6 = await avec({ exs: [], cardio: car }, { exs: [], cardio: car }, '2026-12-25')();
+    const bloques = [c1, c2, c3, c4, c5, c6];
+    t('D-44 ⭐⭐⭐ une seule série faite en commun suffit (travail en plus, date changée) : pas de « Reprendre »', bloques.every(c => !c.reprendre && !c.errs.length), det(bloques));
   }
   /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */
   const comptee = () => ({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,

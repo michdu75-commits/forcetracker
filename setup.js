@@ -2288,14 +2288,18 @@ function _decoteItems(){
 }
 const _decoteProg=p=>String(p&&(p.id!=null?p.id:p.name));
 /* Ce que la version de côté peut remplacer : la séance en cours, une séance enregistrée, un programme — ou rien. */
-/* Le TRAVAIL de cette version (séries faites : exercice, charge, répétitions ; cardio : moment, type, durée) est-il déjà dans
-   une séance comptée du même jour ? Notes, réserve, ordre, réglages, calories : sans importance — le reprendre le compterait
-   deux fois. */
+/* Cette version a-t-elle du travail DÉJÀ compté ? La reprendre le compterait deux fois. UNE série faite en commun suffit : même
+   exercice, charge, répétitions et type, à un jour près ; date éloignée (changée), seulement le même instant de validation
+   (`at`) ou un instant inconnu. Cardio : même moment, type et durée, le même jour. Et tout le travail retrouvé dans une séance,
+   quelle que soit sa date, compte aussi. Notes, réserve, ordre, réglages, calories : sans importance. */
 function _decoteDejaCompte(v){
-  const travail=s=>{ const l=[]; (s.exs||s.exercises||[]).forEach(e=>(e.sets||[]).forEach(t=>{ if(t&&t.done) l.push([e.name,+t.kg||0,+t.reps||0,t.type||'N',t.pdc!=null?t.pdc:''].join('|')); }));
-    ['cardioAvant','cardio'].forEach(k=>{ const c=s[k]; if(c&&c.duration) l.push([k,c.type||'',+c.duration].join('|')); }); return l; };
+  const travail=s=>{ const l=[]; (s.exs||s.exercises||[]).forEach(e=>(e.sets||[]).forEach(t=>{ if(t&&t.done) l.push({k:[e.name,+t.kg||0,+t.reps||0,t.type||'N',t.pdc!=null?t.pdc:''].join('|'),serie:true,at:t.at}); }));
+    ['cardioAvant','cardio'].forEach(k=>{ const c=s[k]; if(c&&c.duration) l.push({k:[k,c.type||'',+c.duration].join('|')}); }); return l; };
   const mien=travail(v); if(!mien.length) return false;
-  return (S.sessions||[]).some(s=>{ if(!s||s.date!==v.date) return false; const reste=travail(s); return mien.every(x=>{ const i=reste.indexOf(x); if(i<0) return false; reste.splice(i,1); return true; }); });
+  const jour=d=>Date.parse(d+'T12:00:00Z')/864e5;
+  return (S.sessions||[]).some(s=>{ if(!s) return false; const reste=travail(s), proche=Math.abs(jour(s.date)-jour(v.date))<=1;
+    if(mien.some(x=>reste.some(y=>y.k===x.k&&(x.serie?(proche||x.at==null||y.at==null||x.at===y.at):s.date===v.date)))) return true;
+    return mien.every(x=>{ const i=reste.findIndex(y=>y.k===x.k); if(i<0) return false; reste.splice(i,1); return true; }); });
 }
 function _decoteCible(it){
   if(it.type==='programme'){ const j=(S.programmes||[]).findIndex(p=>_decoteProg(p)===_decoteProg(it.v)); return {type:'programme',j,actuel:j>=0?S.programmes[j]:null}; }
@@ -2421,7 +2425,7 @@ function _decoteCarte(it){
   else echange=btn(c.actuel?'⇄ Échanger':'↩ Remettre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
   return '<div class="decote-item" style="border-top:1px solid var(--sep);padding:12px 0">'
     +'<div style="font-weight:800;color:var(--t1)">'+titre+'<span style="font-weight:600;color:var(--t2);font-size:12px">'+dates+'</span></div>'
-    +(c.type==='deja'?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">Ce travail est déjà dans ton historique : le reprendre le compterait deux fois.</div>':'')
+    +(c.type==='deja'?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">Du travail de cette version est déjà dans ton historique : la reprendre le compterait deux fois.</div>':'')
     +(c.type==='seance'&&c.j<0?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">La séance comptée a été supprimée : cette version ne peut qu\'être effacée.</div>':'')
     +(c.actuel?col(gauche,_decoteResume(c.actuel)):'')
     +col('Mise de côté (non comptée)',_decoteResume(it.v))
