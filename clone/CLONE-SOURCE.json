@@ -1,8 +1,8 @@
 {
-  "ref": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f",
-  "sha": "16d0d5e67a2672d1c534d91fdb6ec2bc993cc63f",
+  "ref": "b31c31bf",
+  "sha": "b31c31bf86a05851b3cc430222833c37414b7626",
   "mode": "partage",
-  "genere_le": "2026-12-26 22:36 UTC",
+  "genere_le": "2026-12-27 14:32 UTC",
   "sw_cache": "ft-v1279",
   "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1",
   "prefixe_caches": "cl-",
@@ -37,5 +37,5 @@
   ],
   "banc_isolation": "22 OK / 0 rouge",
   "banc_sw_fidele": "25 OK / 0 rouge",
-  "empreinte": "d004776c9a863d533b64a7f645fb9a9901bb4d73615fa098f24e5a2b47c28d02"
+  "empreinte": "3252b46e65cec0198b284f194fcefecf25ec7c6f89aa4ba9c14416f54540fffb"
 }
