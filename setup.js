@@ -2292,6 +2292,9 @@ function _decoteCible(it){
   if(it.type==='programme'){ const j=(S.programmes||[]).findIndex(p=>_decoteProg(p)===_decoteProg(it.v)); return {type:'programme',j,actuel:j>=0?S.programmes[j]:null}; }
   const j=(S.sessions||[]).findIndex(s=>(it.v.runId&&s.runId===it.v.runId)||(it.v.id!=null&&String(s.id)===String(it.v.id)));
   if(it.type==='encours'){
+    /* ⛔ Recette 27/12 ③ : ce travail est déjà compté (identifiant différent ou absent) — le reprendre ou l'échanger contre la
+       séance en cours le compterait deux fois en le terminant. */
+    if(j<0&&(it.v.exs||[]).some(e=>(e.sets||[]).some(s=>s&&s.done))&&(S.sessions||[]).some(s=>_ftCouvre(s,it.v))) return {type:'deja',actuel:null};
     const w=S.wkt, ouverte=!_ftSeanceVide(w);
     if(ouverte&&(!it.v.runId||w.runId===it.v.runId||j<0)) return {type:'encours',actuel:w};
     if(j>=0) return {type:'seance',j,actuel:S.sessions[j]};
@@ -2324,6 +2327,7 @@ function echangerDecote(cle,i){
   const liste=_decoteLire(cle), avantListe=liste.slice();
   const ranger=old=>{ if(cle==='ft4_sessions_conflits'&&old) liste[i]=old; else if(old) liste[i]={quand:Date.now(),version:old}; else liste.splice(i,1); return _decoteEcrire(cle,liste); };
   const echec=()=>{ _decoteEcrire(cle,avantListe); toast('Échange impossible (stockage plein ?) : rien n\'a changé','error'); _decoteRafraichir(); };
+  if(c.type==='deja') return;
   if(c.type==='seance'){
     if(c.j<0) return;
     const old=c.actuel, neuve=_decoteSeanceDepuis(v,old,it.type==='encours');
@@ -2403,10 +2407,12 @@ function _decoteCarte(it){
   let echange='';
   if(c.type==='seance') echange=c.j<0?'':btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
   else if(c.type==='encours') echange=btn('⇄ Échanger','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
+  else if(c.type==='deja') echange='';
   else if(c.type==='reprendre') echange=btn('↩ Reprendre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
   else echange=btn(c.actuel?'⇄ Échanger':'↩ Remettre','echangerDecote(\''+it.cle+'\','+it.i+')','background:var(--red);color:#fff');
   return '<div class="decote-item" style="border-top:1px solid var(--sep);padding:12px 0">'
     +'<div style="font-weight:800;color:var(--t1)">'+titre+'<span style="font-weight:600;color:var(--t2);font-size:12px">'+dates+'</span></div>'
+    +(c.type==='deja'?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">Ce travail est déjà dans ton historique : le reprendre le compterait deux fois.</div>':'')
     +(c.type==='seance'&&c.j<0?'<div style="font-size:12.5px;color:var(--t2);margin-top:4px">La séance comptée a été supprimée : cette version ne peut qu\'être effacée.</div>':'')
     +(c.actuel?col(gauche,_decoteResume(c.actuel)):'')
     +col('Mise de côté (non comptée)',_decoteResume(it.v))

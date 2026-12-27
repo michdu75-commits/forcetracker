@@ -289,6 +289,19 @@ async function ecran(t, b, PORT) {
     t('D-39 ⭐⭐ version plus complète qui remplace une séance sans note : le record de la version remplacée n\'est pas noté « d\'avant »', r.n === 3 && r.ref === undefined && !r.rec, det(r));
     await K.cx.close();
   }
+  /* ── Recette 27/12 ③ (N°3) : jamais « Reprendre » un travail déjà compté ──────────────── */
+  {
+    const v = WKT(); v.runId = 'autre-identite'; v.exs[0].sets[0].at = 12; v.exs[0].sets[1].at = 99;
+    const faite = { id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
+      exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] };
+    const K = await ouvrir({ ft4_sessions: JSON.stringify([faite]), ft4_wkt_conflit: JSON.stringify([{ quand: T0, version: v }]) });
+    const pg = await K.page(); await pg.evaluate(() => { S.wkt = null; persist(); }); await ouvrirDecoteUI(pg);
+    const txt = await pg.evaluate(() => document.getElementById('ov-decote').innerText);
+    await pg.evaluate(() => echangerDecote('ft4_wkt_conflit', 0)); await pg.waitForTimeout(400);
+    const e = await etat(pg);
+    t('D-40 ⭐⭐⭐ travail déjà compté sous une autre identité : pas de « Reprendre », donc pas de double comptage', !/Reprendre\b|Échanger/.test(txt.replace(/« Échanger »/g, '')) && /déjà dans ton historique/.test(txt) && e.n === 1 && e.wkt === null && !K.errs.length, det([txt.slice(0, 200), e, K.errs]));
+    await K.cx.close();
+  }
   /* Une version « en cours » rangée, alors que la séance est déjà terminée et comptée. */
   const comptee = () => ({ id: 1798290000000, ts: 1798290000000, date: '2026-12-26', startHour: 15, duration: 1200, uniConv: 1, synced: true, runId: 'run-decote-1', volume: 1005,
     exs: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }], exercises: [{ name: DC, sets: [serie(100, 1), serie(101, 1)] }] });
