@@ -382,7 +382,7 @@ async function ecran(t, b, PORT) {
     const a = await K.page(), c = await K.page();
     const tourne = () => a.evaluate(() => !!restStartTs);
     await cocher(a, 1, 2); const r1 = await tourne(); await attendre(c);
-    await c.evaluate(() => supprimerSerie(1, 0)); await c.waitForTimeout(200); await c.evaluate(() => { const b = document.getElementById('confirm-ok'); if (document.getElementById('ov-confirm').classList.contains('open')) b.click(); }); await attendre(a);
+    await c.evaluate(() => supprimerSerie(0, 0)); await c.waitForTimeout(200); await c.evaluate(() => { const b = document.getElementById('confirm-ok'); if (document.getElementById('ov-confirm').classList.contains('open')) b.click(); }); await attendre(a);
     const r2 = await tourne();
     await c.evaluate(() => rmEx(0)); await c.waitForTimeout(200); await c.click('#confirm-ok'); await attendre(a);
     const r3 = await tourne();
