@@ -361,8 +361,10 @@ async function ecran(t, b, PORT) {
     const K = await ouvrir(avecSeance()); const a = await K.page();
     const tourne = () => a.evaluate(() => !!restStartTs);
     await cocher(a, 0, 2); const r1 = await tourne(); await cocher(a, 0, 2); const r2 = await tourne();
-    await cocher(a, 0, 2); await a.evaluate(() => rmLastSet(0)); await attendre(a); const r3 = await tourne();
-    t('R27-8 ⭐⭐⭐ la série qui a lancé le repos, décochée ou retirée : le chronomètre s\'arrête', r1 && !r2 && !r3 && !K.errs.length, det([r1, r2, r3, K.errs]));
+    await cocher(a, 0, 2); await a.evaluate(() => rmLastSet(0)); await attendre(a); const r3 = await tourne();   // suppression : le repos continue (B-SCUI-S23)
+    await a.evaluate(() => stopRest()); const c = await K.page(); await cocher(a, 0, 1); await attendre(a);
+    await cocher(a, 0, 1); await attendre(c); const r4 = await c.evaluate(() => !!restStartTs); await cocher(c, 0, 1); await attendre(a); const r5 = await tourne();
+    t('R27-8 ⭐⭐⭐ série décochée (ici ou dans l\'autre fenêtre) : le chronomètre s\'arrête ; série supprimée : il continue', r1 && !r2 && r3 && r4 && !r5 && !K.errs.length, det([r1, r2, r3, r4, r5, K.errs]));
     await K.cx.close();
   }
   {

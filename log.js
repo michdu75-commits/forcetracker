@@ -2243,7 +2243,7 @@ function toggleSet(ei,si){
       /* ⚖️ D-164 — une charge INCONNUE (`null`) validée sans qu'on ait rien tapé ni de suggestion à reprendre RESTE inconnue : valider une série n'invente pas un zéro (un « 0 » tapé, lui, est un zéro écrit). */
       if(_pd!==null)set.pdc=_pd; else if(set.kg===null&&String(inps[1].value||'').trim()===''&&!(numFR(inps[1].placeholder)>0)){ /* reste `null` */ } else set.kg=numFR(inps[1].value||inps[1].placeholder)||0; }}
   set.done=!set.done;if(set.kg&&set.reps)set.rm1=bz(set.kg,set.reps);
-  if(set.done){ const _avantRepos=restStartTs, _nom=S.wkt.exs[ei].name; setTimeout(()=>{ if(set.done&&set.at!=null&&restStartTs&&restStartTs!==_avantRepos) _restSet={nom:_nom,at:set.at}; },0); }
+  if(set.done){ const _avantRepos=restStartTs, _ex=S.wkt.exs[ei]; setTimeout(()=>{ if(set.done&&set.at!=null&&restStartTs&&restStartTs!==_avantRepos) _restSet={nom:_ex.name,at:set.at,n:_ex.sets.length}; },0); }
   else if(_restSet) setTimeout(_reposOrphelin,0);
   // ── HORODATAGE DE LA SÉRIE (12/08/2026) ────────────────────────────────────────────
   // ⚠️ POURQUOI : jusqu'ici on écrivait `done=true` et RIEN d'autre — l'app ne savait pas
@@ -6676,13 +6676,15 @@ function _stopRestTimerOnly(){
   _updPill();
 }
 
-/* 🧭 Recette 27/12 ① — LA SÉRIE QUI A LANCÉ LE REPOS (mémoire seulement ; un repos lancé à la main n'en a pas). Décochée ou
-   retirée (série, exercice) → son repos s'arrête ; décocher une série plus ancienne n'y touche pas. */
-let _restSet=null;   // {nom, at} : repérée par son exercice et l'instant de sa validation — pas par sa place, qu'une autre fenêtre déplace
+/* 🧭 Recette 27/12 ① — LA SÉRIE QUI A LANCÉ LE REPOS (mémoire seulement ; un repos lancé à la main n'en a pas). DÉCOCHÉE →
+   son repos s'arrête. SUPPRIMÉE (série ou exercice) → le repos CONTINUE : choix antérieur protégé (B-SCUI-S23). */
+let _restSet=null;   // {nom, at, n} : exercice, instant de validation, nombre de séries — pas la place, qu'une autre fenêtre déplace
 function _reposOrphelin(){
   if(!_restSet||!restStartTs) return;
-  const la=!!(S.wkt&&(S.wkt.exs||[]).some(e=>e.name===_restSet.nom&&(e.sets||[]).some(s=>s.done&&s.at===_restSet.at)));
-  if(!la){ _restSet=null; stopRest(); }
+  const meme=((S.wkt&&S.wkt.exs)||[]).filter(e=>e.name===_restSet.nom);
+  if(meme.some(e=>(e.sets||[]).some(s=>s.done&&s.at===_restSet.at))) return;
+  const decochee=meme.some(e=>(e.sets||[]).length>=_restSet.n);   // aucune ligne retirée : c'est la coche qui a été enlevée
+  _restSet=null; if(decochee) stopRest();
 }
 function stopRest(){
   _restSet=null;
