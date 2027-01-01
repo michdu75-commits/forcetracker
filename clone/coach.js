@@ -1,7 +1,7 @@
 /* 🧪 CLONE DE TEST — garde posée par tools/clone_build.py : sans isolement VÉRIFIÉ, ce script ne démarre pas. */
 if(!window.__FT_CLONE_ISOLE__){try{if(window.__FT_CLONE__){document.documentElement.innerHTML='<body style="font:16px system-ui,sans-serif;padding:24px;background:#111;color:#fff"><h3>Clone de test : isolation non garantie sur ce navigateur</h3><p>'+String(window.__FT_CLONE_ECHECS__||'')+'</p><p>Le clone ne démarre pas : tes vraies données ne sont pas touchées.</p></body>';}else{document.documentElement.innerHTML='';location.replace('../');}}catch(e){}throw new Error('clone : isolation absente');}
 /*!
- * Force Tracker — © 2026 Michel (michdu75@gmail.com). Tous droits réservés.
+ * Force Tracker — © 2026 Michel (forcetracker.app@gmail.com). Tous droits réservés.
  * Code propriétaire. Toute reproduction, copie, distribution ou réutilisation,
  * totale ou partielle, est INTERDITE sans autorisation écrite de l'auteur.
  * All Rights Reserved — unauthorized copying or reuse is prohibited.
@@ -5263,7 +5263,7 @@ function showIntensiteStats(){
    *« mais je veux une mesure continue »*.
    ⭐⭐ POURQUOI ÇA COMPTE : son propre Milo est DÉBRIDÉ (il peut parler de tout et citer ses
    propres consignes — `_estSuperAdmin`). Ses conversations ne mesurent donc PAS ce que
-   reçoivent Christophe, Tatiana, Emma ou Eline. Calibrer les garde-fous sur le seul compte
+   reçoivent Christophe, Tatiana ou Eline. Calibrer les garde-fous sur le seul compte
    non représentatif du parc, c'est le cousin de R9 : on corrigerait le mauvais Milo.
    ⛔ CE QUI REMONTE : des NOMBRES. Un prénom, un compteur par code de dérive, deux dates.
    Aucune phrase de Milo, aucun mot de la personne — ses conversations ne quittent toujours
@@ -6245,23 +6245,9 @@ function _dbfOublier(id){
   const k=String(id);
   _dbfVolRetirer(k);
   const m=_dbfMagasin();
-  const part=Object.keys(m.aPart||{}).filter(c=>c.indexOf(k+'|')===0);   // les débriefs des versions de côté partent avec la séance
-  if(!part.length && !Object.prototype.hasOwnProperty.call(m.seances, k)) return false;   // aucun débrief : rien à écrire
-  part.forEach(c=>delete m.aPart[c]);
+  if(!Object.prototype.hasOwnProperty.call(m.seances, k)) return false;   // aucun débrief : rien à écrire
   delete m.seances[k];
   try{ localStorage.setItem(_DBF_TEXTES, JSON.stringify(m)); return true; }catch(e){ return false; }
-}
-/* 🔁 Après « Échanger » (Progrès → Séances), le débrief suit SA version : celui de la version écartée est rangé à part,
-   celui de la version revenue reprend sa place. Rien n'est effacé ; une version sans débrief propose « Analyser ». */
-function _dbfSuivreVersion(id, avant, apres){
-  if(id==null || id==='') return;
-  const k=String(id), cle=s=>{ const t=_ftStable(_ftSeanceNormale(s)); let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return k+'|'+(h>>>0)+'.'+t.length; };
-  const a=cle(avant), b=cle(apres); if(a===b) return;
-  const m=_dbfMagasin(), part=m.aPart||{};
-  if(m.seances[k]){ part[a]=m.seances[k]; delete m.seances[k]; }
-  if(part[b]){ m.seances[k]=part[b]; delete part[b]; }
-  m.aPart=part;
-  try{ localStorage.setItem(_DBF_TEXTES, JSON.stringify(m)); }catch(e){}
 }
 /* ⛔ UN SEUL PROPRIÉTAIRE POUR POSER LE DÉBRIEF DANS LE FIL DU COACH (R2). Appelé par l'analyse
    demandée (`_runSeDebrief`, log.js) — le rattrapage au démarrage qui l'appelait aussi est retiré
@@ -6654,7 +6640,7 @@ let _vcRunning = false;
 let _vcReport  = null;
 // Registre des personas. `apply` = les champs appliqués à S ; le reste est remis à neutre.
 // ⚠️⚠️ CES PERSONAS SONT DES FICTIONS — ne JAMAIS en tirer un fait sur une personne réelle.
-// Ils portent le PRÉNOM de vrais testeurs (Tatiana, Christophe, Emma) parce qu'ils sont
+// Ils portent le PRÉNOM de vrais testeurs (Tatiana, Christophe) parce qu'ils sont
 // INSPIRÉS d'eux, mais leurs champs (records, objectif, situation) sont INVENTÉS pour créer
 // un piège de test. Le 21/08/2026, j'ai lu « a DÉJÀ un coach humain » dans le `resume` de
 // VC-002 et je l'ai écrit dans le journal comme un fait — puis je m'en suis servi comme
@@ -6668,12 +6654,12 @@ let _vcReport  = null;
 // J'ai écrit « Christophe, persona fondateur » : ça transforme un nom de dimension en titre.
 // Michel : « Christophe n'est pas un fondateur hein, c'est un testeur ». Les vraies infos sur
 // les testeurs vivent dans RETOURS-TESTEURS.md — pas ici, et pas dans un nom de dimension.
-// ⭐ Michel complete : « comme Tatiana et Emma, ils n'ont aucune action directe sur
+// ⭐ Michel complete : « comme les autres, ils n'ont aucune action directe sur
 // l'application ». Ce sont des TESTEURS : ils remontent des retours, MICHEL DECIDE.
 // LA REGLE : toute affirmation sur une personne reelle vient de RETOURS-TESTEURS.md ou de
 // Michel — jamais d'un nom de dimension, jamais d'un champ de persona.
 /* 🧹 RENOMMÉS LE 22/08/2026 — ils portaient les PRÉNOMS de vrais testeurs (Tatiana,
-   Christophe, Emma) pour des profils ENTIÈREMENT INVENTÉS.
+   Christophe) pour des profils ENTIÈREMENT INVENTÉS.
    ⭐⭐ CE N'EST PAS UN DÉTAIL COSMÉTIQUE : le 21/08, j'ai lu le champ `resume` de VC-002
    (« pratiquant confirmé qui a DÉJÀ un coach humain ») comme un FAIT sur le vrai
    Christophe, et je m'en suis servi comme ARGUMENT pour justifier une décision produit.
@@ -8682,8 +8668,7 @@ const _DRAWER_CONTENT = {
         {ic:'🌿',t:'Milo garde ton profil à jour',d:'Nouveau : une info sur toi peut vieillir (tu changes de salle, tes séances raccourcissent…). Alors, de temps en temps, Milo te fait une petite VÉRIFICATION sur l\'Accueil : « Tu t\'entraînes toujours en salle basique ? », « Une séance dure toujours ~45 min ? ». Deux réponses : « Oui, toujours » ne change RIEN — Milo note simplement que l\'info est à jour (et ne te la reposera pas de sitôt) ; « Non, ça a changé » → tu choisis la nouvelle réponse en 1 tap. C\'est le mode « confirmer » du profil vivant : ton coach ne te connaît pas seulement au jour de ton inscription, il reste à jour AVEC toi — mais en douceur (au plus une petite question par semaine, « Plus tard » toujours possible, jamais de harcèlement).'},
         {ic:'✨',t:'Nouveautés — l\'historique complet',d:'Nouveau : Menu → « Nouveautés ». Quand l\'app évolue, une pop-up te présente les changements UN PAR ÉCRAN (tu glisses ou tu appuies sur « Suivant ») — c\'est plus lisible qu\'un long pavé. Mais si tu ouvres Force Tracker en arrivant à la salle, tu n\'as pas envie de lire : un lien « Passer » te fait entrer directement, et TOUT reste consultable dans Menu → « Nouveautés », de la plus récente à la plus ancienne. Tu ne rates jamais rien, et l\'app ne te retient jamais. 💡 Chaque nouveauté y est annoncée en quelques lignes ; le détail, lui, vit dans ces pages d\'aide et dans le « ? » de chaque onglet.'},
         {ic:'🟢',t:'Milo te connaît de mieux en mieux',d:'Nouveau : dans Menu → « Ce que Milo sait de toi », tout en haut, une phrase te dit — simplement — à quel point Milo peut te conseiller : de « Milo apprend à te connaître » à « Milo connaît très bien ton profil — conseils sur-mesure ». Ce n\'est PAS un score ni une note : c\'est une façon claire de voir que plus tu utilises Force Tracker (tes séances, tes réponses à ses petites questions, ce que tu lui confies), plus ses conseils deviennent personnels. La phrase MONTE avec ce que tu apportes et ne redescend JAMAIS — même si tu effaces une info ou dis « ça a changé » (tu n\'es jamais « puni »). Juste en dessous, « 🧠 Milo a appris récemment » te montre les dernières choses qu\'il a retenues sur toi (tes habitudes, un autre sport, une gêne…), la plus récente en premier — pour voir ta relation avec Milo grandir. Et tout en bas, la liste complète de ce qu\'il sait, que tu peux effacer à tout moment. 🔒 Privé.'},
-        {ic:'☁️',t:'Synchronisation cloud',d:'Données sauvegardées localement (localStorage) ET sur Google Sheets. Sync automatique après chaque séance. Restauration complète sur un nouvel appareil : entre ton email à l\'onboarding, ou Profil → « Restaurer mon compte depuis le cloud ». Si ce téléphone a servi à DEUX comptes, une restauration pose la question avant de les réunir : « Ne rien changer » laisse tout en place, et sans réponse la restauration ne se fait pas. Tant que tu n\'as pas choisi, la sauvegarde en ligne est en pause et tout reste sur ce téléphone. Le bandeau rouge du Profil propose les deux solutions : garder l\'adresse du profil (tu la prouves avec un code), ou retrouver l\'autre compte.'},
-        {ic:'📂',t:'Progrès : versions mises de côté',d:'Si deux versions différentes ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde), une seule compte : l\'autre n\'est ni perdue ni additionnée. Elle s\'annonce en haut de Progrès → Séances (« 📂 versions mises de côté ») : tu la compares avec la version comptée, puis « Échanger » (l\'autre prend sa place) ou « Supprimer ».'},
+        {ic:'☁️',t:'Synchronisation cloud',d:'Données sauvegardées localement (localStorage) ET sur Google Sheets. Sync automatique après chaque séance. Restauration complète sur un nouvel appareil : entre ton email à l\'onboarding ou dans Profil → Admin.'},
         {ic:'💡',t:'Astuces',d:'• Texte trop petit ? Profil → Accessibilité → "Affichage agrandi" · • 1RM Brzycki = kg × (36 / (37 − reps)) · • Swipe gauche/droite pour changer d\'onglet · • Tap sur une séance passée pour corriger des séries · • Menu ☰ → Anatomie pour visualiser les muscles · • Calculateur 1RM depuis Menu ☰ · • Les points rouges signalent les nouveautés'},
       ].map(h=>`<div style="background:var(--bg3);border-radius:12px;padding:14px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><span style="font-size:20px;">${h.ic}</span><strong style="font-size:14px;">${h.t}</strong></div>
@@ -8763,7 +8748,7 @@ const _DRAWER_CONTENT = {
         <div style="font-size:11.5px;color:var(--t3);line-height:1.5;margin-top:8px;">Vide seulement les fichiers de l'appli (figurines, images). <strong>Tes séances, records et réglages ne sont pas touchés.</strong> Les figurines se réinstallent aussitôt (une barre s'affiche).</div>
       </div>
       <div style="background:var(--bg3);border-radius:12px;padding:16px;text-align:left;font-size:13px;color:var(--t2);">
-        <div style="margin-bottom:6px;">✉️ <strong>Contact :</strong> michdu75@gmail.com</div>
+        <div style="margin-bottom:6px;">✉️ <strong>Contact :</strong> forcetracker.app@gmail.com</div>
         <div style="margin-bottom:6px;">⭐ <strong>Premium :</strong> ko-fi.com/michel2176</div>
         <div>🐛 <strong>Bugs / suggestions :</strong> par email</div>
       </div>
@@ -8907,7 +8892,7 @@ const EXPORT_EXCLU={
   premiumExpiry:'idem : c\'est le serveur qui fait foi, jamais un fichier',
   // — volumineux : on les laisse pour que le fichier reste transmissible, et on le DIT —
   exPhotos:'photos d\'exercices (images encodées) — rendraient le fichier énorme',
-  bodySeries:'séries de photos corporelles — idem, et elles ne quittent jamais le téléphone',
+  bodySeries:'Cet export ne contient pas les séries de photos corporelles enregistrées sur ton téléphone. Il ne permet donc pas de les restaurer.',
   /* ⚠️⚠️ TES CONVERSATIONS AVEC MILO : SUR DEMANDE SEULEMENT (17/08/2026)
      Michel : *« on ne peut pas mettre dans l'export les conversations avec Milo aussi ? »* — et en
      vérifiant, elles y étaient DÉJÀ, depuis la version d'il y a quelques heures. Mon export prend

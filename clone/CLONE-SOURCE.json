@@ -1,10 +1,10 @@
 {
-  "ref": "b31c31bf",
-  "sha": "b31c31bf86a05851b3cc430222833c37414b7626",
+  "ref": "b96b032925d1f75128f69c0260b761cc886ee7fb",
+  "sha": "b96b032925d1f75128f69c0260b761cc886ee7fb",
   "mode": "partage",
-  "genere_le": "2026-12-27 14:32 UTC",
+  "genere_le": "2027-01-01 04:40 UTC",
   "sw_cache": "ft-v1279",
-  "sw_sha256": "dff82af0807d56f3b6bcac936c70c8106bf0f661d6653907209374f0322bfdc1",
+  "sw_sha256": "54f6cede18ab665039c8fe270a6812d446201ac7dc5eb263cc4e8ea1e75d70be",
   "prefixe_caches": "cl-",
   "racine_code": [
     "confidentialite.html",
@@ -37,5 +37,5 @@
   ],
   "banc_isolation": "22 OK / 0 rouge",
   "banc_sw_fidele": "25 OK / 0 rouge",
-  "empreinte": "3252b46e65cec0198b284f194fcefecf25ec7c6f89aa4ba9c14416f54540fffb"
+  "empreinte": "48a1ebb270e9845206fac876264f791e59e6f893ff28d78858599775790d594b"
 }

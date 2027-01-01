@@ -1,7 +1,7 @@
 /* 🧪 CLONE DE TEST — garde posée par tools/clone_build.py : sans isolement VÉRIFIÉ, ce script ne démarre pas. */
 if(!window.__FT_CLONE_ISOLE__){try{if(window.__FT_CLONE__){document.documentElement.innerHTML='<body style="font:16px system-ui,sans-serif;padding:24px;background:#111;color:#fff"><h3>Clone de test : isolation non garantie sur ce navigateur</h3><p>'+String(window.__FT_CLONE_ECHECS__||'')+'</p><p>Le clone ne démarre pas : tes vraies données ne sont pas touchées.</p></body>';}else{document.documentElement.innerHTML='';location.replace('../');}}catch(e){}throw new Error('clone : isolation absente');}
 /*!
- * Force Tracker — © 2026 Michel (michdu75@gmail.com). Tous droits réservés.
+ * Force Tracker — © 2026 Michel (forcetracker.app@gmail.com). Tous droits réservés.
  * Code propriétaire. Toute reproduction, copie, distribution ou réutilisation,
  * totale ou partielle, est INTERDITE sans autorisation écrite de l'auteur.
  * All Rights Reserved — unauthorized copying or reuse is prohibited.
@@ -299,26 +299,11 @@ function _ftToken(){
 // Le jeton est rangé avec le compte COURANT : les appelants n'appellent qu'après avoir vérifié que le compte n'a pas changé.
 function _setFtToken(t){ try{ if(t){ localStorage.setItem(FT_TOKEN_KEY,String(t)); localStorage.setItem(FT_TOKEN_COMPTE_KEY,_ftCompteCourant()); } else { localStorage.removeItem(FT_TOKEN_KEY); localStorage.removeItem(FT_TOKEN_COMPTE_KEY); } }catch(e){} }
 
-/* 🔀 A3 (26/12/2026, GO de Michel) — RIEN NE PART VERS UN COMPTE INCOMPATIBLE. Quand le jeton et l'adresse du téléphone désignent deux
-   comptes (`_autreAdresse`, app.js), la sauvegarde partait quand même, avec la seule adresse du profil : les données de l'un chez l'autre.
-   Maintenant elle est EN PAUSE jusqu'à ce que la personne ait tranché — l'accord seul ne suffit pas, il faut que la réunion soit faite.
-   Un seul point de passage, comme pour le jeton (R2) : synchro, inscription, séances vers le classeur, miroir. Un envoi refusé se lit
-   comme « réseau absent » chez tous les appelants : rien n'est confirmé, les séances restent en file, rien n'est effacé ici.
-   ⛔ Passent toujours : lire, prouver son compte (codes, jeton), Milo, et la sonde Admin (elle impose son jeton et n'écrit rien). */
 (function _ftPoserInjecteurJeton(){
   try{
     if(typeof fetch!=='function'||typeof AI_PROXY_URL==='undefined'||!AI_PROXY_URL) return;
-    const FT_ENVOIS_COMPTE=['saveProfile','logSession','cloudSave'];
-    function _ftEnvoiEnPause(corps){
-      try{
-        if(typeof corps!=='string'||typeof _autreAdresse!=='function'||!_autreAdresse()) return false;
-        const o=JSON.parse(corps);
-        return !!o&&!o.token&&(FT_ENVOIS_COMPTE.indexOf(o.action)>=0||!!o.p_data);   // `p_data` : l'ancienne voie du miroir
-      }catch(e){ return false; }
-    }
     const _origine=fetch;
     self.fetch=function(cible,opts){
-      if(opts&&_ftEnvoiEnPause(opts.body)) return Promise.reject(new Error('en pause (deux comptes sur ce téléphone)'));   // A3
       try{
         const url=(typeof cible==='string')?cible:(cible&&cible.url)||'';
         if(url.indexOf(AI_PROXY_URL)===0 && opts && typeof opts.body==='string'){
@@ -538,7 +523,7 @@ const DISC_CADRE={
    ⛔⛔ IL AVAIT RAISON, ET LE DÉFAUT ÉTAIT DANS L'ANNONCE, PAS DANS LE COMPORTEMENT. Mesuré :
    `WHATS_NEW` et `NEW_FEATURES` n'avaient **aucun filtre par personne** — seulement « déjà vu ».
    Le sommeil mesuré (v64) et les pas (v65) exigent un **raccourci iOS que seul Michel a
-   installé** : Christophe, Eline, Emma et Tatiana recevaient donc une pop-up et des points
+   installé** : Christophe, Eline et Tatiana recevaient donc une pop-up et des points
    rouges pour une fonctionnalité qu'ils ne peuvent pas avoir. ⭐ Le CODE, lui, était déjà
    correct (carte masquée, aucune ligne sous le TDEE, TDEE inchangé) — *ce n'est pas la
    fonctionnalité qui débordait, c'est sa publicité*.
@@ -554,7 +539,7 @@ const FEAT_SI = {
      (l'app ne le sait pas), on regarde si la donnée est arrivée — c'est le seul fait vérifiable. */
   montreSommeil: () => { try{ return ((S&&S.healthDaily)||[]).some(x=>x&&x.sleep>0); }catch(e){ return false; } },
   montrePas:     () => { try{ return ((S&&S.healthDaily)||[]).some(x=>x&&x.steps>0); }catch(e){ return false; } },
-  /* ⭐ TESTEUR FONDATEUR — l'annonce du 05/09 ne concerne QUE Christophe, Eline, Emma et
+  /* ⭐ TESTEUR FONDATEUR — l'annonce du 05/09 ne concerne QUE Christophe, Eline et
      Tatiana : leur carte dorée devient un petit bouton. ⛔ Sans ce filtre, 100 % des autres
      utilisateurs recevraient une pop-up sur un pavé qu'ils n'ont JAMAIS vu — exactement le
      défaut des pas (ft-v1072) : *ce n'est pas la fonctionnalité qui déborde, c'est sa publicité.*
@@ -562,10 +547,6 @@ const FEAT_SI = {
   testeur:       () => { try{ return typeof _isTester==='function' && _isTester(); }catch(e){ return false; } }
 };
 const NEW_FEATURES=[
-  /* 📂 POINT ROUGE sur PROGRÈS (SEANCE-DECOTE-N2, 26/12/2026, règle d'or #11, point 2) — les versions mises de côté se voient et s'échangent. ⛔ Sans `spot` : le bandeau n'existe que s'il y a une version (un ancrage absent = une annonce jamais faite). ⛔ PAS DE POP-UP (R25). */
-  {id:'versions-de-cote', screen:'progress', desc:'Nouveau : quand <b>deux versions différentes</b> ont été enregistrées (deux fenêtres, ou téléphone et sauvegarde), <b>une seule compte</b> — et tu peux voir l\'autre, l\'<b>échanger</b> ou la <b>supprimer</b> en haut de <b>Progrès → Séances</b>.'},
-  /* 🔀 POINT ROUGE sur le PROFIL (A3, 26/12/2026, règle d'or #11, point 2) — un téléphone qui a servi à deux comptes : l'app demande avant de les réunir. ⛔ Sans `spot`. ⛔ PAS DE POP-UP (R25) : rien à faire, aucun repère n'a bougé ; la question s'affiche au moment où elle compte. */
-  {id:'compte-deux-adresses', screen:'setup', desc:'Nouveau : si ce téléphone a servi à <b>deux comptes</b>, une <b>restauration</b> te le <b>dit avant de les réunir</b> et te laisse choisir. En attendant, la <b>sauvegarde en ligne est en pause</b> et tout reste sur ton téléphone.'},
   /* 🏃 POINT ROUGE sur SÉANCE (CARDIO A, GO de Michel du 20/12/2026, règle d'or #11, point 2) — une 4ᵉ tuile « Cardio » (séance exclusivement cardio, UN SEUL bouton qui enregistre) et, pendant une séance de musculation,
      « ＋ Cardio avant » / « ＋ Cardio après » COLLÉS EN HAUT de l'écran. ⛔ Sans `spot`, comme les entrées voisines de cet écran. ⚖️ UNE POP-UP COURTE (v82) — elle se mérite : UN REPÈRE A BOUGÉ (la rangée « Cardio · optionnel » du bas de l'écran
      et le bouton « ✓ C'est noté » n'existent plus). La pop-up ANNONCE, l'aide EXPLIQUE (R25). */
@@ -1262,10 +1243,10 @@ const ADMIN_CODE='0115'; // code de secours (modifiable sur demande)
 // michdu75 ajouté le 31/07/2026 : Michel voulait tester la boîte à idées avec SON compte
 // (diagnostic du mail de Christophe jamais reçu). Effet de bord assumé : il voit aussi la
 // bouton « Espace testeur fondateur » et les pop-ups testeurs (une fois chacune).
-const TESTER_EMAILS=['christophe@famillelanglois.fr','elineazs32@gmail.com','emma.david16@gmail.com','tanna.valery.studio@gmail.com','michdu75@gmail.com'];
+const TESTER_EMAILS=['christophe@famillelanglois.fr','elineazs32@gmail.com','michdu75@gmail.com'];
 // « Super testeur » : celui qui teste vraiment à fond → espace exclusif (analyse photos approfondie + boîte à idées remontée à Michel).
 // michdu75 y est aussi pour le suivi photos (accès via le panneau Admin) — mais PAS de bouton « Espace testeur fondateur » ni de message « Michel te remercie » (voir _isTester / checkSuperTesterWelcome).
-const SUPER_TESTER_EMAILS=['christophe@famillelanglois.fr','michdu75@gmail.com','emma.david16@gmail.com'];
+const SUPER_TESTER_EMAILS=['christophe@famillelanglois.fr','elineazs32@gmail.com','michdu75@gmail.com'];
 // ─── PREMIUM CÔTÉ CLIENT (fondateurs / testeurs premium À VIE) ────────────────
 // Miroir de PREMIUM_HARDCODED_ (Code.js). Comme la boîte à idées (TESTER_EMAILS),
 // le premium de ces comptes est accordé DIRECTEMENT dans l'app — sans dépendre de
@@ -1273,7 +1254,7 @@ const SUPER_TESTER_EMAILS=['christophe@famillelanglois.fr','michdu75@gmail.com',
 // erreur) et laisser le mur premium affiché alors qu'ils sont premium à vie.
 // « Anti-curieux » comme le reste : seul un email de cette liste devient premium.
 // ⚠️ Garder synchronisé avec PREMIUM_HARDCODED_ dans Code.js.
-const PREMIUM_CLIENT_EMAILS=['michdu75@gmail.com','elineazs32@gmail.com','christophe@famillelanglois.fr','emma.david16@gmail.com','tanna.valery.studio@gmail.com'];
+const PREMIUM_CLIENT_EMAILS=['michdu75@gmail.com','elineazs32@gmail.com','christophe@famillelanglois.fr'];
 function _isClientPremium(){ try{ const e=((typeof S!=='undefined'&&S.email)||'').trim().toLowerCase(); return !!e && PREMIUM_CLIENT_EMAILS.indexOf(e)>=0; }catch(_){ return false; } }
 // Email où remontent les idées de la boîte à idées → compte dédié de l'app (séparé du mail perso de Michel).
 const TESTER_FEEDBACK_EMAIL='forcetracker.app@gmail.com';

@@ -1,7 +1,7 @@
 /* 🧪 CLONE DE TEST — garde posée par tools/clone_build.py : sans isolement VÉRIFIÉ, ce script ne démarre pas. */
 if(!window.__FT_CLONE_ISOLE__){try{if(window.__FT_CLONE__){document.documentElement.innerHTML='<body style="font:16px system-ui,sans-serif;padding:24px;background:#111;color:#fff"><h3>Clone de test : isolation non garantie sur ce navigateur</h3><p>'+String(window.__FT_CLONE_ECHECS__||'')+'</p><p>Le clone ne démarre pas : tes vraies données ne sont pas touchées.</p></body>';}else{document.documentElement.innerHTML='';location.replace('../');}}catch(e){}throw new Error('clone : isolation absente');}
 /*!
- * Force Tracker — © 2026 Michel (michdu75@gmail.com). Tous droits réservés.
+ * Force Tracker — © 2026 Michel (forcetracker.app@gmail.com). Tous droits réservés.
  * Code propriétaire. Toute reproduction, copie, distribution ou réutilisation,
  * totale ou partielle, est INTERDITE sans autorisation écrite de l'auteur.
  * All Rights Reserved — unauthorized copying or reuse is prohibited.
@@ -1107,10 +1107,10 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   const prev=getPrev(ex.name);
   /* rapprochement PAR RÔLE (voir _prevAligneDetail). ⛔ D-093 : la colonne n'affiche que la série EXACTE de la dernière
      fois (`exact`) — au-delà, « — ». Le repli (la dernière série répétée) ne sert plus qu'aux suggestions grises des champs. */
-  const prevDet=_prevAligneDetail(prev, ex.sets), prevAl=prevDet.map(d=>d.p);
+  const prevDet=_prevAligneDetail(prev, ex.sets).map(d=>d&&Object.assign({},d,{p:_serieAffichee(d.p)})), prevAl=prevDet.map(d=>d.p);   // L024 : copies d'affichage
   /* ⛔ D-164 (arbitrage du 17/11/2026) — LA SUGGESTION GRISE DU CHAMP DE CHARGE ET DE RÉPÉTITIONS N'EST QUE CELLE D'UNE SOURCE ADMISSIBLE (18/11 : les répétitions suivent la même règle que la charge) : ✓ sur un champ vide la reprend (`toggleSet` lit ce que le champ
      affiche), donc ce que le champ affiche ne doit jamais venir d'un AUTRE programme ni d'un autre jour. La colonne « Précédent » (`prevAl`), elle, montre toujours la dernière fois : c'est une comparaison, pas une valeur reprise. */
-  const _vs=_reprise(ex), _sugDet=_vs?_prevAligneDetail(_vs.sets, ex.sets):[];   // la source ADMISSIBLE (ou rien) : le propriétaire unique `_reprise`, lu aussi par l'ajout d'un exercice / d'une série
+  const _vs=_reprise(ex), _sugDet=_vs?_prevAligneDetail(_vs.sets, ex.sets).map(d=>d&&Object.assign({},d,{p:_serieAffichee(d.p)})):[];   // la source ADMISSIBLE (ou rien) : le propriétaire unique `_reprise`, lu aussi par l'ajout d'un exercice / d'une série
   const doneSets=ex.sets.filter(s=>s.done);
   // ⚠️ Même règle que le tonnage de la séance : un unilatéral compte double (la série se
   // refait de l'autre côté). Si ce chiffre-ci ne doublait pas, l'exercice et la séance
@@ -1124,7 +1124,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   const _cThumbHtml=(!_groupMode&&!inGroup)?(_cThumb?`<img src="${_cThumb}" draggable="false" onclick="toggleExGif(${ei},'${_escAttrJs(ex.name)}');event.stopPropagation()" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--sep);margin-right:9px;cursor:pointer;" loading="lazy">`
     :_vignetteSansIllu(40,ei,ex.name,'margin-right:9px;')):'';
   // En mode sélection, tout apparaît replié pour faciliter les taps
-  // S.expandAll (option « tout dérouler », retour Emma) : tous les exercices ouverts en même temps
+  // S.expandAll (option « tout dérouler », retour utilisateur) : tous les exercices ouverts en même temps
   const isExpanded=!_groupMode&&(S.expandAll||ei===_expandedEx||exCount===1);
   const isSelected=_groupMode&&_selectedGroupExs.has(ei);
   const nextEi=ex.group?_nextInGroup(ei):null;
@@ -1149,7 +1149,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
   // Vue réduite
   if(!isExpanded){
     const _dsLbl=(ex.dropset&&!_dropDebut(ex))?'palier':'série';
-    const summary=`${doneSets.length}/${ex.sets.length} ${_dsLbl}${ex.sets.length>1?'s':''}${ex.dropset?' · '+ex.dropset.paliers+'P '+(ex.dropset.direction==='down'?'⬇':'⬆'):''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · ~'+fmt(maxRM)+'kg 1RM':''}`;
+    const summary=`${doneSets.length}/${ex.sets.length} ${_dsLbl}${ex.sets.length>1?'s':''}${ex.dropset?' · '+_escVal(ex.dropset.paliers)+'P '+(ex.dropset.direction==='down'?'⬇':'⬆'):''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · ~'+fmt(maxRM)+'kg 1RM':''}`;
     /* ⚠️⚠️ LES PARENTHÈSES NE SONT PAS COSMÉTIQUES — elles corrigent un vrai défaut (ft-v1028).
        C'était écrit `ex.note ? '…' : '' + _intensiteBandeau(ex)`, que JavaScript lit
        `ex.note ? '…' : ('' + _intensiteBandeau(ex))`. 👉 **Un exercice qui portait une consigne
@@ -1196,7 +1196,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     const p=prevAl[si], pv=(prevDet[si]&&prevDet[si].exact)?p:null;   // pv : ce qu'on AFFICHE ; p : la suggestion grise
     const _pk=_sugDet[si]&&!_videeParApp(set)?_sugDet[si].p:null;     // la suggestion de CHARGE : seulement d'une source admissible (D-164, voir `_reprise`) ; choix A : jamais sur un champ que l'app vient de vider
     const liveRM=set.kg&&set.reps?fmt(bz(set.kg,set.reps)):null;
-    const _tt=set.type||'N', _tl=SET_TYPE_LABELS[set.type]||'Normal', _pn=_notesPrev[si];
+    const _tt=_escVal(set.type||'N'), _tl=SET_TYPE_LABELS[set.type]||'Normal', _pn=_notesPrev[si];
     return`<div id="sr-wrap-${ei}-${si}">`
       +`<div class="set-row${set.done?' done-row':''}${si===_curSi?' set-cur':''}" id="sr-${ei}-${si}">`
       /* 🎨 D-086 (recette iPhone de Michel, 18/10) — LE TYPE A SA COLONNE, VISIBLE SUR CHAQUE SÉRIE.
@@ -1212,8 +1212,8 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
          lignes, et le REPLI de `_prevAligne` le recopiait sur les lignes en trop) : un point bleu le signale, l'appui
          sur « Précédent » l'affiche avec sa date et sa série (`openSetNote`). Rien n'est enregistré de plus. */
       +`<div class="sprev${_pn?' a-note':''}" onclick="openSetNote(${ei},${si})" style="cursor:pointer;" title="${_pn?'Commentaire de la dernière fois — touche pour le lire':'Ajouter une note'}">${pv?`<div class="sprev-v"><span class="sprev-n">${pv.reps}×${_pdcDe(pv)!==null?_pdcTxt(pv.pdc):(_kgConnu(pv.kg)?pv.kg:'?')}</span><wbr>${_prevTypeBadge(pv)}<wbr>${_prevRirBadge(pv)}</div>`:'<div class="sprev-v">—</div>'}${_setPrevNote(set,p)}${_pn?'<span class="sprev-pt" aria-hidden="true"></span>':''}</div>`
-      +`<input class="sinp${set.reps===null?' sinp-nr':''}" type="number" value="${set.reps||''}" placeholder="${set.maxi?'max':(_pk?_pk.reps:(set.reps===null?'?':''))}"${set.reps===null?` title="${REPS_NON_RENSEIGNE} — saisis les répétitions"`:''} inputmode="numeric" step="1" enterkeyhint="next" onchange="upSet(${ei},${si},'reps',this.value)" oninput="_onRepsInput(this,${ei},${si})" onfocus="_peSel(this);clearTimeout(_afTimer)" onkeydown="if(event.key==='Enter'){event.preventDefault();clearTimeout(_afTimer);const n=this.nextElementSibling;n.focus();n.select&&n.select();}">`
-      +`<input class="sinp${_pdcDe(set)!==null?' sinp-pdc':''}" type="text" value="${_pdcDe(set)!==null?_pdcTxt(set.pdc):(set.kg||'')}" placeholder="${set.vide?'à vide':(_pk&&_pdcDe(_pk)!==null?_pdcTxt(_pk.pdc):(_pk&&_kgConnu(_pk.kg)?_pk.kg:''))}" inputmode="decimal" step="0.5" enterkeyhint="done" onchange="upSet(${ei},${si},'kg',this.value)" oninput="updateRMLive(${ei},${si})" onfocus="_peSel(this)" onblur="_pdcFin(${ei},${si})" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSetAndNext(${ei},${si});}">`
+      +`<input class="sinp${set.reps===null?' sinp-nr':''}" type="number" value="${_escVal(set.reps||'')}" placeholder="${set.maxi?'max':(_pk?_pk.reps:(set.reps===null?'?':''))}"${set.reps===null?` title="${REPS_NON_RENSEIGNE} — saisis les répétitions"`:''} inputmode="numeric" step="1" enterkeyhint="next" onchange="upSet(${ei},${si},'reps',this.value)" oninput="_onRepsInput(this,${ei},${si})" onfocus="_peSel(this);clearTimeout(_afTimer)" onkeydown="if(event.key==='Enter'){event.preventDefault();clearTimeout(_afTimer);const n=this.nextElementSibling;n.focus();n.select&&n.select();}">`
+      +`<input class="sinp${_pdcDe(set)!==null?' sinp-pdc':''}" type="text" value="${_pdcDe(set)!==null?_pdcTxt(set.pdc):_escVal(set.kg||'')}" placeholder="${set.vide?'à vide':(_pk&&_pdcDe(_pk)!==null?_pdcTxt(_pk.pdc):(_pk&&_kgConnu(_pk.kg)?_pk.kg:''))}" inputmode="decimal" step="0.5" enterkeyhint="done" onchange="upSet(${ei},${si},'kg',this.value)" oninput="updateRMLive(${ei},${si})" onfocus="_peSel(this)" onblur="_pdcFin(${ei},${si})" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSetAndNext(${ei},${si});}">`
       +`<div class="srm" id="trm-${ei}-${si}">${set.done&&set.rm1?'~'+fmt(set.rm1):liveRM?'~'+liveRM:''}</div>`
       +`<button class="chk${set.done?' done':''}" onclick="toggleSet(${ei},${si})">${set.done?'✓':''}</button>`
       +`</div>${_pdcStripHtml(ei,si,set)}</div>`;
@@ -1229,11 +1229,12 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     const curPi=ex.sets.findIndex((s,i)=>i>=p0&&!s.done);
     // D-086 : la ligne a 7 colonnes (le type a la sienne) — le libellé du palier couvre « Type » + « Précédent ».
     useSetsHdr=`<div class="sets-hdr"><span>#</span><span class="ds-lbl">Palier</span><span>Reps</span><span>KG</span><span></span><span>✓</span></div>`;
-    useRows=ex.sets.map((set,si)=>{
+    useRows=ex.sets.map((serie,si)=>{
       if(si<p0)return _rowsHtml[si];                // une série normale reste une série normale
+      const set=_serieAffichee(serie);              // L024 : copie d'affichage (les gestes passent par les indices `ei`, `si`)
       const isDone=set.done;
       const isCur=!isDone&&si===curPi;
-      const label=si===p0?'Charge de départ':(isDown?`Drop −${pct}%`:`+${pct}%`);
+      const label=si===p0?'Charge de départ':(isDown?`Drop −${_escVal(pct)}%`:`+${_escVal(pct)}%`);
       const isLast=si===ex.sets.length-1;
       const p=prevAl[si], _pk=_sugDet[si]?_sugDet[si].p:null;        // D-164 : la suggestion de CHARGE, d'une source admissible seulement (comme les autres lignes)
       if(isCur){
@@ -1287,7 +1288,7 @@ function _renderExHtml(ei,inGroup,posInGroup,groupSize,blockIdx,blockCount){
     +`<div style="flex:1;min-width:0;">`
     +`<div class="ex-name">${_escNote(ex.name)}${_uniTag} <span style="color:var(--t3);font-weight:400;font-size:13px">▾</span></div>`
     +``
-    +`<div class="ex-meta">${doneSets.length}/${ex.sets.length} ${(ex.dropset&&!_dropDebut(ex))?'palier':'série'}${ex.sets.length>1?'s':''}${ex.dropset?' · '+(ex.dropset.direction==='down'?'⬇':'⬆')+ex.dropset.pct+'%':''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · 1RM ~'+fmt(maxRM)+'kg':''}${_recLest?' · lest max +'+fmt(_recLest.lest)+' kg':''}</div>`
+    +`<div class="ex-meta">${doneSets.length}/${ex.sets.length} ${(ex.dropset&&!_dropDebut(ex))?'palier':'série'}${ex.sets.length>1?'s':''}${ex.dropset?' · '+(ex.dropset.direction==='down'?'⬇':'⬆')+_escVal(ex.dropset.pct)+'%':''}${vol>0?' · '+Math.round(vol)+'kg':''}${maxRM>0?' · 1RM ~'+fmt(maxRM)+'kg':''}${_recLest?' · lest max +'+fmt(_recLest.lest)+' kg':''}</div>`
     +_provLigne(ex)               // 🏷️ E21 B1 : d'où viennent les charges — une ligne discrète, en mémoire seulement
     +`</div>`
     +`<div style="pointer-events:auto;flex-shrink:0;display:flex;align-items:center;gap:4px;" onclick="event.stopPropagation()">`
@@ -1363,7 +1364,7 @@ function _buildExHistChart(data){
     s+=`<circle cx="${cx}" cy="${cy}" r="4" fill="var(--t1)" stroke="var(--bg2)" stroke-width="2"/>`;
     const above=cy>PT+16;
     s+=`<text x="${cx}" y="${above?cy-9:cy+16}" text-anchor="middle" font-size="11" fill="var(--t1)" font-weight="700" font-family="system-ui,sans-serif">${d.kg}kg</text>`;
-    const dl=d.date?d.date.split('-').slice(1).reverse().join('/'):'';
+    const dl=d.date?_escNote(d.date.split('-').slice(1).reverse().join('/')):'';
     s+=`<text x="${cx}" y="${H-3}" text-anchor="middle" font-size="10" fill="var(--t3)" font-family="system-ui,sans-serif">${dl}</text>`;
   });
   return s+'</svg>';
@@ -1577,9 +1578,13 @@ function _tempoChip(ex){
 }
 // ── Note par série (dans la colonne « précédent ») ──
 function _escNote(t){return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+/* L024 : une valeur de série (texte d'un import ou d'une sauvegarde) s'affiche comme du texte, y compris dans un attribut entre guillemets. */
+function _escVal(v){return _escNote(String(v)).replace(/"/g,'&quot;');}
+/* Copie d'AFFICHAGE d'une série (précédent, suggestion, palier) : `reps` et `kg` qui ne sont pas des nombres y sont neutralisés. ⛔ Ne jamais l'écrire dans les données. */
+function _serieAffichee(s){ if(!s) return s; const c=Object.assign({},s); ['reps','kg'].forEach(k=>{ if(c[k]!==null&&c[k]!==undefined&&typeof c[k]!=='number') c[k]=_escVal(c[k]); }); return c; }
 // Échappe une valeur destinée à un '…' JS DANS un attribut "…" (ex. onclick="f('${_escAttrJs(nom)}')").
-// D'abord échappement JS (backslash + apostrophe), puis échappement HTML d'attribut ("<>&) → aucune évasion possible.
-function _escAttrJs(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+// D'abord échappement JS (backslash + apostrophe), puis échappement HTML d'attribut ("<>&) → aucune évasion possible ; enfin les retours à la ligne, qui casseraient la chaîne (BUGS §215).
+function _escAttrJs(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/\r/g,'\\r');}
 /* ⛔ D-086 (18/10/2026) — R30 : LA NOTE DE LA DERNIÈRE FOIS N'EST PLUS ÉCRITE ICI. Cette fonction l'affichait en
    italique 9,5 px sous la valeur « Précédent » (`p.note`) : elle s'y tassait sur 3 ou 4 lignes, et surtout le REPLI de
    `_prevAligne` (plus de séries qu'avant → on répète la dernière) la recopiait sur des lignes qui n'étaient PAS sa
@@ -1716,7 +1721,7 @@ function _vueMemoriser(){
     const d=JSON.parse(localStorage.getItem('ft4_wkt')||'null');
     const meme=!!(d&&typeof d==='object'&&(d.runId&&w.runId?d.runId===w.runId:(d.startTs===w.startTs&&d.date===w.date)));
     if(!meme) return;                                             // une autre séance, ou plus de séance : on ne touche à rien
-    d.vue=v; _ftEcrire('ft4_wkt',JSON.stringify(d));
+    d.vue=v; localStorage.setItem('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 function renderExBlocks(){
@@ -1798,7 +1803,7 @@ function renderExBlocks(){
 // Le badge reprend la couleur du bouton Type de la même ligne, pour qu'on lise la même chose des
 // deux côtés.
 function _prevTypeBadge(p){
-  const t=p&&p.type;
+  const t=p&&p.type&&_escVal(p.type);                         // L024 : affiché comme du texte
   if(!t||t==='N') return '';                                  // série normale → rien, pas de bruit
   const col={'É':'var(--blue)','W':'var(--blue)','X':'var(--red)','E':'var(--red)','D':'#BF5AF2'}[t]||'var(--t3)';
   // D-086 : marqueur plus lisible (11 px au lieu de 9) — même lettre, même couleur (`var(--blue)` / `var(--red)`).
@@ -2245,8 +2250,6 @@ function toggleSet(ei,si){
       /* ⚖️ D-164 — une charge INCONNUE (`null`) validée sans qu'on ait rien tapé ni de suggestion à reprendre RESTE inconnue : valider une série n'invente pas un zéro (un « 0 » tapé, lui, est un zéro écrit). */
       if(_pd!==null)set.pdc=_pd; else if(set.kg===null&&String(inps[1].value||'').trim()===''&&!(numFR(inps[1].placeholder)>0)){ /* reste `null` */ } else set.kg=numFR(inps[1].value||inps[1].placeholder)||0; }}
   set.done=!set.done;if(set.kg&&set.reps)set.rm1=bz(set.kg,set.reps);
-  if(set.done){ const _avantRepos=restStartTs, _ex=S.wkt.exs[ei]; setTimeout(()=>{ if(set.done&&set.at!=null&&restStartTs&&restStartTs!==_avantRepos) _restSet={nom:_ex.name,at:set.at,n:_ex.sets.length}; },0); }
-  else if(_restSet) setTimeout(_reposOrphelin,0);
   // ── HORODATAGE DE LA SÉRIE (12/08/2026) ────────────────────────────────────────────
   // ⚠️ POURQUOI : jusqu'ici on écrivait `done=true` et RIEN d'autre — l'app ne savait pas
   // QUAND une série avait été faite. Conséquence : elle ne peut pas distinguer 3 minutes de
@@ -4157,7 +4160,8 @@ function rmEx(ei){
 function clearWkt(){
   showConfirm('Annuler la séance ?','Tous les exercices et séries en cours seront perdus.',()=>{
     stopRest();
-    _viderSeanceEnCours(S.wkt&&S.wkt.runId);
+    S.wkt=null;
+    try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
     persist();
     _syncWakeLock();          // plus de séance → on rend l'écran (R15 : tout chemin de fermeture)
     renderLog();
@@ -4463,7 +4467,7 @@ function closeExSwap(){
   const ov=document.getElementById('ov-ex-swap');
   if(ov) ov.classList.remove('open');
 }
-// Option « tout dérouler » vs « concentration » (retour Emma) : voir toutes les séries d'un coup
+// Option « tout dérouler » vs « concentration » (retour utilisateur) : voir toutes les séries d'un coup
 // ou un seul exercice à la fois. Persisté (ft4_expandall).
 function toggleExpandAll(){
   S.expandAll=!S.expandAll;
@@ -5567,28 +5571,6 @@ let _finishing=false;
 function _serieFaitFoiPourPR(s){
   return !!(s && s.done && s.kg && s.reps && s.type!=='É' && s.type!=='W');
 }
-/* 🪟 §206 — ranger une version à part (même réserve que la restauration : `ft4_sessions_conflits`). Faux si l'écriture échoue. */
-function _rangerAPart(sess){
-  try{ _ftDecoteProprietaire(); const l=JSON.parse(localStorage.getItem('ft4_sessions_conflits')||'[]')||[];
-    if(!l.some(x=>x&&x.runId===sess.runId&&_ftMemeSeance(x,sess))) l.push(sess);
-    localStorage.setItem('ft4_sessions_conflits',JSON.stringify(l)); _ftDecoteProprietaire(); return true;
-  }catch(e){ console.warn('[FT §206]',e); return false; }
-}
-/* 🪟 §204 — fermer LA séance `runId` sans toucher une autre séance commencée entre-temps dans une autre fenêtre : dans ce cas
-   la fenêtre reprend la nouvelle au lieu de l'effacer. */
-function _viderSeanceEnCours(runId){
-  let brut=null, d=null;
-  try{ brut=localStorage.getItem('ft4_wkt'); d=JSON.parse(brut||'null'); }catch(e){}
-  if(d&&!_ftSeanceVide(d)&&d.runId&&runId&&d.runId!==runId){ S.wkt=d; _ftDisqueWkt=brut; _ftBaseWkt=brut; return; }
-  S.wkt=null;
-  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft'); _ftDisqueWkt='null'; _ftBaseWkt='null';}catch(e){}
-}
-function _quitterSeanceDejaRangee(message){
-  _viderSeanceEnCours(S.wkt&&S.wkt.runId);
-  stopRest(); persist(); toast(message,'info');
-  goScreen('home',document.getElementById('nb-home')); renderLog();
-  _finishing=false;
-}
 async function finishWorkout(){
   if(typeof kcalValiderChampsEnAttente==='function'&&!kcalValiderChampsEnAttente('#log-cardio'))return;   // la valeur de la montre tapée à l'instant (champ pas encore quitté) est lue AVANT d'enregistrer
   if(_finishing)return;
@@ -5599,14 +5581,6 @@ async function finishWorkout(){
   _finishing=true;
   try{
   _stopWktChrono();
-  /* 🪟 §204/§206 — une autre fenêtre a pu changer ou TERMINER cette séance : on relit le disque avant tout. */
-  const _runAvant=S.wkt&&S.wkt.runId;
-  if(typeof _ftSynchroniser==='function')_ftSynchroniser();
-  if(_runAvant&&(!S.wkt||_ftSeanceVide(S.wkt)||(S.wkt.runId&&S.wkt.runId!==_runAvant))){
-    /* La séance qu'on voulait terminer n'est plus là : on ne termine RIEN à sa place (la nouvelle reste intacte). */
-    toast(_seanceDejaSurDisque(_runAvant)?'Séance déjà enregistrée dans une autre fenêtre':'Cette séance a été fermée dans une autre fenêtre','info');
-    stopRest(); persist(); goScreen('home',document.getElementById('nb-home')); renderLog(); _finishing=false; return;
-  }
   if(!S.wkt){_finishing=false;return;}
   const _hasCardio=!!((S.wkt.cardio&&S.wkt.cardio.duration)||(S.wkt.cardioAvant&&S.wkt.cardioAvant.duration));  // un échauffement SEUL suffit aussi à valider (02/08)
   const _hasExs=!!(S.wkt.exs&&S.wkt.exs.length);
@@ -5635,22 +5609,6 @@ async function finishWorkout(){
   const sess={id:Date.now(),date:S.wkt.date||today(),exs:S.wkt.exs,volume:Math.round(vol),uniConv:1,synced:false,ts:Date.now(),startHour:S.wkt.startHour,duration,progLabel:S.wkt.progLabel||'',...(S.wkt.progId?{progId:S.wkt.progId}:{}),...(S.wkt.progDayId?{progDayId:S.wkt.progDayId}:{})};   // IMPORT PDF 15/11 : la séance sait de QUEL programme elle vient (progId) — c'est ce qui distingue « premier usage » de « programme déjà suivi » ; D-163 (16/11) : et de QUEL JOUR (progDayId, l'identité stable du jour — le libellé n'est qu'un repli)
   sess.exercises=sess.exs.map(ex=>({name:ex.name,sets:ex.sets}));
   if(S.wkt.runId) sess.runId=S.wkt.runId;   // LOT 3C : la séance enregistrée garde l'identité de la séance en cours (voir `_assurerRunIdSeance`)
-  /* 🪟 §206 — LA MÊME SÉANCE (`runId`) EST DÉJÀ ENREGISTRÉE. Identique → on ne l'ajoute pas. La mienne contient tout ce que
-     porte l'autre et plus → elle la remplace (même identité), l'autre est rangée à part. Sinon → la mienne est rangée à part.
-     Dans tous les cas : rien n'est perdu, rien n'est compté deux fois. */
-  let _remplacee=null;
-  const _deja=_seanceDejaSurDisque(sess.runId);
-  if(_deja){
-    const _mienne=Object.assign({},sess,{cardio:S.wkt.cardio,cardioAvant:S.wkt.cardioAvant});
-    if(_ftMemeSeance(_mienne,_deja)){ _quitterSeanceDejaRangee('Séance déjà enregistrée dans une autre fenêtre'); return; }
-    if(_ftCouvre(_mienne,_deja)){
-      if(!_rangerAPart(_deja)){ _finishing=false; _showSaveError(); return; }
-      _remplacee=_deja; sess.id=_deja.id; sess.ts=_deja.ts;
-    }else{
-      if(!_rangerAPart(_mienne)){ _finishing=false; _showSaveError(); return; }
-      _quitterSeanceDejaRangee('Déjà enregistrée ailleurs : ta version est à retrouver dans Progrès → Séances, sans être comptée'); return;
-    }
-  }
   /* ⛔ ARCH-DATA-02 (BUGS.md §142) — ON ABSORBE CE QU'UN AUTRE ONGLET A ÉCRIT **AVANT** D'ÉCRIRE, pas après. Le filet multi-onglets (`_ftAutreOnglet`) ne jouait qu'au début de `persist()`, donc APRÈS l'écriture
      directe de `ft4_sessions` plus bas : un onglet resté sur une liste périmée écrasait la séance qu'un autre venait d'enregistrer (mesuré : deux onglets, le disque ne gardait que la dernière). Même geste que
      `autreEnregistrer` (app.js), le MÊME propriétaire (R2) ; fait ICI, avant la capture des records, pour que « record battu » parte aussi des records de l'autre onglet. */
@@ -5678,12 +5636,6 @@ async function finishWorkout(){
       ?{kg:s.kg,reps:s.reps,rm1:rm,date:sess.date}
       :{kg:s.kg,reps:s.reps,rm1:rm,date:sess.date,premiere:true};
   }));
-  /* 🏅 L'ancien record BATTU est noté en entier (kg, reps, date) : si cette version est un jour écartée, il revient tel quel.
-     Une séance qui en remplace une autre (§206) garde les notes d'AVANT la première. */
-  { const _bat={}; Object.keys(S.prs).forEach(n=>{ const o=_oldPrs[n], a=S.prs[n]; if(o&&a&&a.date===sess.date&&a.rm1>o.rm1) _bat[n]=Object.assign({},o); });
-    if(Object.keys(_bat).length) sess.recAvant=_bat; }
-  if(_remplacee){ const deja=(_remplacee.exs||_remplacee.exercises||[]).map(e=>e&&e.name);   // ses records à elle ne sont pas « d'avant »
-    ['refAvant','recAvant'].forEach(k=>{ const o=Object.assign({},sess[k]); deja.forEach(n=>{ delete o[n]; }); const r=Object.assign(o,_remplacee[k]); if(Object.keys(r).length) sess[k]=r; else delete sess[k]; }); }
   let _bestPr=null;const _prExs=new Set(),_refExs=new Set();
   sess.exs.forEach(ex=>ex.sets.forEach(s=>{
     if(!_serieFaitFoiPourPR(s))return;
@@ -5707,7 +5659,6 @@ async function finishWorkout(){
   sess.calories=calData.total;sess.calData=calData;
 
   // ── SAUVEGARDE LOCALE : séances d'abord, wkt effacé après confirmation ──
-  if(_remplacee){ for(let i=S.sessions.length-1;i>=0;i--){ if(S.sessions[i]&&S.sessions[i].runId===sess.runId) S.sessions.splice(i,1); } }
   S.sessions.unshift(sess);
   /* 🗂️ LOT 3 / F03b — une séance datée d'hier par le sélecteur de date passait en TÊTE du tableau :
      tous les lecteurs de « la dernière » la prenaient pour la plus récente. On range par le
@@ -5731,7 +5682,8 @@ async function finishWorkout(){
     return;
   }
   // Séance confirmée en localStorage — on peut effacer le brouillon
-  _viderSeanceEnCours(sess.runId);   // §204 : jamais une AUTRE séance commencée ailleurs
+  S.wkt=null;
+  try{localStorage.setItem('ft4_wkt','null');localStorage.removeItem('ft4_wkt_draft');}catch(e){}
   // 🎯 DEBRIEF-ON-DEMAND-01 : la séance n'est plus mise en file pour un débrief automatique — Milo
   // n'analyse une séance que si on le lui demande (écran de fin ou Progrès). Voir coach.js.
   persist();
@@ -5823,7 +5775,7 @@ function _renderSeStats(sess,prCount,premieresRefs){
   tiles.push('<div class="se-stat"><div class="se-stat-v">'+nSets+'</div><div class="se-stat-l">Séries de travail'+(nValid!==nSets?' · '+nValid+' validées':'')+'</div></div>');
   if(dur)tiles.push('<div class="se-stat"><div class="se-stat-v">'+dur+' min</div><div class="se-stat-l">'+durSub+'</div></div>');
   if(sess.calories){ const _fc=_forfaitCal(sess);   // REC-D : une ESTIMATION se dit estimation, et sa part de forfait aussi
-    tiles.push('<div class="se-stat"><div class="se-stat-v">'+sess.calories+'</div><div class="se-stat-l">kcal estimées'+(_fc?' · dont environ '+_fc.kcal+' de forfait d\'échauffement et retour au calme':'')+'</div></div>'); }
+    tiles.push('<div class="se-stat"><div class="se-stat-v">'+_escNote(String(sess.calories))+'</div><div class="se-stat-l">kcal estimées'+(_fc?' · dont environ '+_fc.kcal+' de forfait d\'échauffement et retour au calme':'')+'</div></div>'); }
   el.innerHTML=tiles.join('');
 }
 /* 🏃 LE BILAN D'UN CARDIO SEUL — activité, durée, intensité, calories et d'où elles viennent. */
@@ -5838,7 +5790,7 @@ function _tuilesCardioSeul(sess){
   return tuile(esc(uniq(blocs.map(_cardioNom))),'Activité')
     +tuile(_dureeAffichee(sess).min+' min','Durée')
     +(ints?tuile(esc(ints),'Intensité'):'')
-    +((sess.calories||prov!=='estimation')?tuile((sess.calories||0),'kcal · '+prov+(fc?' · dont environ '+fc.kcal+' de forfait d\'échauffement et retour au calme':'')):'');
+    +((sess.calories||prov!=='estimation')?tuile(_escNote(String(sess.calories||0)),'kcal · '+prov+(fc?' · dont environ '+fc.kcal+' de forfait d\'échauffement et retour au calme':'')):'');
 }
 function _renderSeExs(sess){
   const el=document.getElementById('se-exs');if(!el)return;
@@ -5966,7 +5918,7 @@ function _debriefLocal(sess, prCount, opts){
       if(t && t.min>0) bouts.push(t.min+' min'
         + (t.cardioMin>0?' (dont '+t.cardioMin+' de cardio)':''));
     }catch(e){}
-    if(sess.calories) bouts.push(sess.calories+' kcal');
+    if(sess.calories) bouts.push(_escNote(String(sess.calories))+' kcal');
     if(!(opts && opts.chiffres===false)){
       H.push('<p>'+bouts.join(' · ')+'.'
         + (prCount>0 ? ' <b>'+prCount+' record'+(prCount>1?'s':'')+' battu'+(prCount>1?'s':'')+' 🏆</b>' : '')
@@ -6678,18 +6630,7 @@ function _stopRestTimerOnly(){
   _updPill();
 }
 
-/* 🧭 Recette 27/12 ① — LA SÉRIE QUI A LANCÉ LE REPOS (mémoire seulement ; un repos lancé à la main n'en a pas). DÉCOCHÉE →
-   son repos s'arrête. SUPPRIMÉE (série ou exercice) → le repos CONTINUE : choix antérieur protégé (B-SCUI-S23). */
-let _restSet=null;   // {nom, at, n} : exercice, instant de validation, nombre de séries — pas la place, qu'une autre fenêtre déplace
-function _reposOrphelin(){
-  if(!_restSet||!restStartTs) return;
-  const meme=((S.wkt&&S.wkt.exs)||[]).filter(e=>e.name===_restSet.nom);
-  if(meme.some(e=>(e.sets||[]).some(s=>s.done&&s.at===_restSet.at))) return;
-  const decochee=meme.some(e=>(e.sets||[]).length>=_restSet.n);   // aucune ligne retirée : c'est la coche qui a été enlevée
-  _restSet=null; if(decochee) stopRest();
-}
 function stopRest(){
-  _restSet=null;
   _closeRestCountdown();
   _stopRestTimerOnly();
   _reposMemoriser();             // SEANCE-REPOS-01 : un repos arrêté ne doit pas revenir au prochain démarrage
@@ -6729,7 +6670,7 @@ function _reposMemoriser(){
     if(w.repos) d.repos=w.repos;
     else if(avant&&d.repos&&d.repos.debut===avant.debut&&d.repos.total===avant.total) delete d.repos;
     else return;                                       // le disque porte un autre repos (un autre onglet) : on le laisse
-    _ftEcrire('ft4_wkt',JSON.stringify(d));
+    localStorage.setItem('ft4_wkt',JSON.stringify(d));
   }catch(e){}
 }
 /* ⏱️ LA REPRISE, AU DÉMARRAGE (appelée par app.js à la place de l'ancien `stopRest()` — voir là-bas pourquoi).
@@ -6934,7 +6875,7 @@ function addRT(s){
 // de derrière. Vaut aussi pour la pyramide et le superset, qui avaient le même trou.
 function skipRest(){const cb=_restDoneCb;stopRest();if(cb)cb();}
 
-// ─── Réglage manuel du temps de repos (retour Emma, ft-v438) ──────────────────
+// ─── Réglage manuel du temps de repos (retour utilisateur, ft-v438) ──────────────────
 // Ouvre un mini-éditeur min:sec → règle la durée du repos en cours (avant, on ne pouvait
 // qu'ajouter/retirer 15s à répétition). Mémorise aussi la préférence pour l'exercice.
 function _fmtMmSs(sec){ sec=Math.max(0,Math.round(sec)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
@@ -9763,7 +9704,7 @@ function finalImportProg(){
         sets=_SI.reps.map((r,si)=>{ const o=_setDe(si,_SI.kgs[si],r); if(_SI.vides[si])o.vide=true; return o; });   // IMPORT PDF 15/11 : « à vide » (0 kg ÉCRIT) ≠ charge non renseignée (0 sans `vide`)
         const obj={name:ex.name,note:ex.note||'',sets};
         if(ex._cardioOk===true)obj._cardioOk=true;        // D-167 : le oui de la personne voyage jusqu'à `_extraireCardioMilo` (retiré juste après : jamais enregistré)
-        if(group){obj.group=group;obj.groupType='super';} // FIX Emma : sans groupType='super' le superset importé n'était pas reconnu
+        if(group){obj.group=group;obj.groupType='super';} // FIX : sans groupType='super' le superset importé n'était pas reconnu
         if(_impDropEnchaine(ex))obj.dropChaine=true;      // correction C : l'enchaînement des paliers est un fait ÉCRIT à l'import, pas une déduction (voir `toggleSet`)
         return obj;
       })
@@ -10154,9 +10095,10 @@ function _renderHistPreview(){
   const el=document.getElementById('hist-preview');if(!el)return;
   el.innerHTML=_vmNouveauBandeau(_nbNeufH)+sessions.map((sess,i)=>{
     const conflict=_histConflicts.find(c=>c.idx===i);
-    const dateLabel=sess.date?_histFmtDate(sess.date):'Date inconnue';
+    const dateLabel=sess.date?_escNote(_histFmtDate(sess.date)):'Date inconnue';
     const estBadge=sess.estimatedDate?'<span style="color:var(--gold);font-size:11px;margin-left:6px;">📅 estimée</span>':'';
-    const exList=(sess.exercises||[]).slice(0,3).map(e=>e.name).join(', ')
+    // Noms et titre viennent du document lu par l'IA : affichés comme du texte (`_escNote`). Échappés APRÈS `join`, qui laisse vide un nom absent.
+    const exList=_escNote((sess.exercises||[]).slice(0,3).map(e=>e.name).join(', '))
       +((sess.exercises||[]).length>3?' +'+((sess.exercises||[]).length-3):'');
     // Rattachements VM (seulement les exos concernés → aperçu compact)
     const vmRows=(sess.exercises||[]).map((ex,ei)=>{
@@ -10183,7 +10125,7 @@ function _renderHistPreview(){
       <div style="display:flex;align-items:center;margin-bottom:3px;">
         <span style="font-weight:700;font-size:14px;">${dateLabel}</span>${estBadge}
       </div>
-      <div style="font-size:12px;color:var(--t2);">${sess.label||''}</div>
+      <div style="font-size:12px;color:var(--t2);">${_escNote(String(sess.label||''))}</div>
       <div style="font-size:12px;color:var(--t3);margin-top:2px;">${exList}</div>
       ${vmRows}
       ${conflictHtml}
@@ -12489,12 +12431,12 @@ function _renderProgEdit(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <div style="flex:1;min-width:64px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Durée (sem.)</div>
-        <input id="prog-edit-weeks" type="number" inputmode="numeric" min="1" max="52" value="${d.weeks||''}" placeholder="ex: 7" oninput="_setProgMeta('weeks',this.value)" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
+        <input id="prog-edit-weeks" type="number" inputmode="numeric" min="1" max="52" value="${_escVal(d.weeks||'')}" placeholder="ex: 7" oninput="_setProgMeta('weeks',this.value)" style="width:100%;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 6px;color:var(--t1);font-size:16px;font-weight:700;font-family:var(--font);outline:none;text-align:center;box-sizing:border-box;">
       </div>
       <div style="flex:2;min-width:240px;">
         <div style="font-size:12px;color:var(--t3);margin-bottom:4px;">Date de début</div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <input id="prog-edit-start" type="date" value="${d.startDate||''}" oninput="_setProgMeta('startDate',this.value);_progStartHint()" onchange="_setProgMeta('startDate',this.value)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:16px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">
+          <input id="prog-edit-start" type="date" value="${_escVal(d.startDate||'')}" oninput="_setProgMeta('startDate',this.value);_progStartHint()" onchange="_setProgMeta('startDate',this.value)" style="flex:1;min-width:0;background:var(--bg2);border:1px solid var(--sep);border-radius:8px;padding:9px 8px;color:var(--t1);font-size:16px;font-family:var(--font);outline:none;box-sizing:border-box;-webkit-appearance:none;">
           <button type="button" id="prog-edit-today" class="btn-xs" style="min-height:40px;padding:0 10px;white-space:nowrap;" onclick="_progStartAujourdhui()">Aujourd'hui</button>
         </div>
         <div id="prog-edit-start-hint" style="font-size:11px;color:var(--gold);margin-top:4px;line-height:1.35;">${d.startDate?'':'Sans date de début, la semaine n\'avance pas. Choisis une date, ou touche « Aujourd\'hui ».'}</div>
@@ -12540,9 +12482,9 @@ function _renderProgEdit(){
       <button type="button" data-ch="vide" class="pe-tg" aria-pressed="${s.vide?'true':'false'}" onclick="_toggleProgSetVide(${di},${ei},${si})" title="Charge « à vide » (barre à vide), comme le document l'écrit" aria-label="Série ${si+1} : à vide">vide</button>
       ${(_nbMaxi&&s.maxi)
         ? `<div data-ch="reps" class="pe-maxi" onclick="_toggleProgSetMaxi(${di},${ei},${si})" title="Répétitions au maximum — touche pour revenir à un nombre">maxi</div>`
-        : `<input data-ch="reps" type="number" min="1" inputmode="numeric" value="${s.reps||''}" class="pe-in${s.reps===null?' reps-nr':''}"${s.reps===null?` placeholder="?" title="${REPS_NON_RENSEIGNE} — le document n'écrit pas les répétitions"`:''} aria-label="Série ${si+1} : répétitions" onfocus="_peSel(this)" onchange="_setProgSetReps(${di},${ei},${si},this.value)">`}
+        : `<input data-ch="reps" type="number" min="1" inputmode="numeric" value="${_aq(s.reps||'')}" class="pe-in${s.reps===null?' reps-nr':''}"${s.reps===null?` placeholder="?" title="${REPS_NON_RENSEIGNE} — le document n'écrit pas les répétitions"`:''} aria-label="Série ${si+1} : répétitions" onfocus="_peSel(this)" onchange="_setProgSetReps(${di},${ei},${si},this.value)">`}
       ${_nbMaxi?`<button type="button" data-ch="max" class="pe-tg" aria-pressed="${s.maxi?'true':'false'}" onclick="_toggleProgSetMaxi(${di},${ei},${si})" title="Nombre max de répétitions" aria-label="Série ${si+1} : maximum de répétitions">max</button>`:''}
-      <input data-ch="rest" class="pe-in" type="number" min="0" step="5" inputmode="numeric" value="${s.rest||''}" placeholder="${s.restTxt&&!s.rest?_aq(s.restTxt):_defRestForType(s.type)}" title="Repos en secondes${s.rest>0?' ('+_fmtRest(s.rest)+')':''}${s.restTxt?' — consigne écrite : '+_aq(s.restTxt):''}" aria-label="Série ${si+1} : repos en secondes" onfocus="_peSel(this)" onchange="_setProgSetRest(${di},${ei},${si},this.value)">
+      <input data-ch="rest" class="pe-in" type="number" min="0" step="5" inputmode="numeric" value="${_aq(s.rest||'')}" placeholder="${s.restTxt&&!s.rest?_aq(s.restTxt):_defRestForType(s.type)}" title="Repos en secondes${s.rest>0?' ('+_fmtRest(s.rest)+')':''}${s.restTxt?' — consigne écrite : '+_aq(s.restTxt):''}" aria-label="Série ${si+1} : repos en secondes" onfocus="_peSel(this)" onchange="_setProgSetRest(${di},${ei},${si},this.value)">
       <button type="button" data-ch="supprimer" class="pe-x" onclick="_removeProgSet(${di},${ei},${si})" title="Retirer la série" aria-label="Retirer la série ${si+1}">×</button>
     </div>${_hintReposEcrit(sets,si)}${_noteOuverte?`<div class="pe-snote" data-si="${si}"><span aria-hidden="true">💬</span><textarea id="prog-snote-${di}-${ei}-${si}" data-ch="note" rows="1" placeholder="Commentaire de la série ${si+1} (réglage, sensation, consigne…)" aria-label="Série ${si+1} : commentaire" oninput="_setProgSetNote(${di},${ei},${si},this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'">${_escNote(s.note||'')}</textarea></div>`:''}`;}).join('')}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px;">

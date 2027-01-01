@@ -2265,7 +2265,7 @@ async function openBloodTest(idx){
       html+=`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--sep);">
         <span style="width:9px;height:9px;border-radius:50%;background:${col};flex-shrink:0;"></span>
         <div style="flex:1;min-width:0;"><div style="font-size:13px;color:var(--t1);">${esc(m.name)}</div>${range?`<div style="font-size:10px;color:var(--t3);">${esc(range)}</div>`:''}</div>
-        <div style="text-align:right;white-space:nowrap;"><span style="font-size:14px;font-weight:800;color:${out?'#FF9500':'var(--t1)'};">${m.value}</span><span style="font-size:10px;color:var(--t3);"> ${esc(m.unit||'')}</span>${ev}</div></div>`;
+        <div style="text-align:right;white-space:nowrap;"><span style="font-size:14px;font-weight:800;color:${out?'#FF9500':'var(--t1)'};">${esc(String(m.value))}</span><span style="font-size:10px;color:var(--t3);"> ${esc(m.unit||'')}</span>${ev}</div></div>`;
     });
   });
   const bodyEl=document.getElementById('blood-test-body');if(bodyEl)bodyEl.innerHTML=html||'<div style="color:var(--t3);text-align:center;padding:20px;">Aucun marqueur lu.</div>';

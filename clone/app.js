@@ -1,7 +1,7 @@
 /* 🧪 CLONE DE TEST — garde posée par tools/clone_build.py : sans isolement VÉRIFIÉ, ce script ne démarre pas. */
 if(!window.__FT_CLONE_ISOLE__){try{if(window.__FT_CLONE__){document.documentElement.innerHTML='<body style="font:16px system-ui,sans-serif;padding:24px;background:#111;color:#fff"><h3>Clone de test : isolation non garantie sur ce navigateur</h3><p>'+String(window.__FT_CLONE_ECHECS__||'')+'</p><p>Le clone ne démarre pas : tes vraies données ne sont pas touchées.</p></body>';}else{document.documentElement.innerHTML='';location.replace('../');}}catch(e){}throw new Error('clone : isolation absente');}
 /*!
- * Force Tracker — © 2026 Michel (michdu75@gmail.com). Tous droits réservés.
+ * Force Tracker — © 2026 Michel (forcetracker.app@gmail.com). Tous droits réservés.
  * Code propriétaire. Toute reproduction, copie, distribution ou réutilisation,
  * totale ou partielle, est INTERDITE sans autorisation écrite de l'auteur.
  * All Rights Reserved — unauthorized copying or reuse is prohibited.
@@ -7506,7 +7506,8 @@ function _afSuggRendu(){
     /* ⭐ INCIDENT DU 23/10 — la même ligne que « Mes aliments » : la quantité, les valeurs (« ? » pour une inconnue, jamais 0)
        et l'état de la référence (« non vérifié », « ⚠️ à vérifier »…) — ce qu'on reprend se voit avant d'être repris. */
     const vf=_n2FichesVerifiees();
-    _afSuggLoc.forEach((e,i)=>{ const a=_n2Apercu(e, vf); h+=ligne('🕘', e.name,
+    /* L205 — le nom est du TEXTE : échappé ici, pas dans `ligne`, qui reçoit du HTML voulu (CIQUAL, enseignes). */
+    _afSuggLoc.forEach((e,i)=>{ const a=_n2Apercu(e, vf); h+=ligne('🕘', _escFood(e.name),
       _n2TexteProposition(e, a),
       '_afSuggPrendreLocale('+i+')'); });
   }
@@ -7553,7 +7554,7 @@ function _afSuggRendu(){
     h+='<div style="font-size:11px;color:var(--t3);padding:7px 11px 4px;font-weight:700;">PRODUITS DE MARQUE (OPEN FOOD FACTS)</div>';
     _afSuggOff.forEach((p,i)=>{ const n=p.nutriments||{}, num=x=>(typeof x==='number' && isFinite(x)) ? x : null;
       /* NV2-FIAB : les macros de la fiche (elles manquaient) et l'unité de la fiche — 100 g ou 100 ml. */
-      h+=ligne('🔎', _afSuggNom(p),
+      h+=ligne('🔎', _escFood(_afSuggNom(p)),   // L205 : nom et marque d'une base ouverte = du texte
         _n2LigneValeurs({kcal:_afSuggKcal100(p), prot:num(n['proteins_100g']), carbs:num(n['carbohydrates_100g']), fat:num(n['fat_100g'])},
                         'pour 100 '+(_offBase(p)==='ml'?'ml':'g'), true), '_afSuggPrendreOff('+i+')'); });
   }
@@ -9946,7 +9947,6 @@ function verifyEmailCode(){
    avertissement.* Le refus PASSE DEVANT : une copie en ligne à l'arrêt compte
    plus qu'un rappel d'e-mail. */
 function _refusAuthEnCours(){
-  if(_autreAdresse()) return true;   // A3 : deux comptes à trancher → la sauvegarde est en pause, même si un code est là
   /* ⭐ SE GUÉRIT TOUT SEUL : un appareil qui A le code n'est plus refusé.
      Sans cette garde, un drapeau périmé deviendrait un bandeau rouge PERMANENT —
      exactement le piège que ft-v788 nommait déjà (« enregistrer un code faux
@@ -9980,19 +9980,6 @@ function _renderEmailVerifyCard(){
 // (règle d'or #3). Ce qui est en pause, c'est la copie en ligne — et on le dit.
 function _renderAuthRefusCard(){
   const el=document.getElementById('email-verify-card'); if(!el)return;
-  /* 🔀 A3 — deux comptes : le même bandeau, avec les DEUX sorties (l'app ne sait pas laquelle est la bonne, R29). L'adresse du profil est
-     écrite en entier : c'est en la lisant qu'on voit une faute de frappe. L'autre reste masquée, comme partout. */
-  const autre=_autreAdresse();
-  if(autre){
-    _ftBootstrapJeton(true);   // code saisi ou compte restauré à l'instant : la preuve est là, la pause se lève et le bandeau s'efface tout seul
-    const bt='width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1.5px solid var(--sep);background:var(--bg3);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;', l=_compteTelephone().charAt(0)+'…@…';
-    el.innerHTML='<div style="background:rgba(239,68,68,.10);border:1.5px solid rgba(239,68,68,.45);border-radius:14px;padding:12px;font-size:13px;line-height:1.45;color:var(--t2);">'
-      +'<b style="color:var(--red);">🔒 Sauvegarde en ligne en pause</b><br>Ce téléphone a servi à deux comptes : celui de ton profil ('+_escNote(autre)+') et un autre ('+l+'). '
-      +'Rien n\'est envoyé tant que tu n\'as pas choisi. Tes données restent sur ce téléphone.'
-      +'<button onclick="openProtect()" style="'+bt+'">L\'adresse de mon profil est la bonne</button>'
-      +'<button onclick="_retrouverAutreCompte()" style="'+bt+'">Mon compte est l\'autre ('+l+')</button></div>';
-    return;
-  }
   // ⚠️ DEUX MESSAGES, PAS UN (ft-v789). Réclamer « ton code » à quelqu'un qui n'en a jamais posé,
   // c'est le laisser chercher un truc qui n'existe pas — la meilleure façon qu'il abandonne.
   /* ⚠️ ft-v1091 — APRÈS UN RECHARGEMENT, `window._ftAuthNeedsCode` n'existe plus.
@@ -10014,11 +10001,6 @@ function _renderAuthRefusCard(){
     +'border:1.5px solid rgba(239,68,68,.45);color:var(--red);font-size:13px;font-weight:700;padding:11px;text-align:left;line-height:1.45;">'
     +'🔒 Sauvegarde en ligne en pause<br><span style="font-weight:500;color:var(--t2);font-size:12px;">'
     +texte+'</span></button>';
-}
-// A3 : la fenêtre « Restaurer » existante, champ vidé (il porte sinon l'adresse du profil, justement celle qui serait fausse).
-function _retrouverAutreCompte(){
-  openRestoreAccount();
-  const i=document.getElementById('restore-email-inp'); if(i) i.value='';
 }
 // Saisie du code sur un appareil qui ne l'a pas. On le VÉRIFIE avant de l'enregistrer :
 // enregistrer un code faux rendrait le bandeau permanent sans jamais rien débloquer.
@@ -10121,7 +10103,6 @@ function _renderProtect(mode){
   if(st.hasCode && mode!=='change' && mode!=='disable'){
     b.innerHTML='<div style="background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.3);border-radius:12px;padding:14px;text-align:center;color:var(--green);font-weight:700;font-size:15px;">✅ Ton compte est protégé par un code perso.</div>'
       +'<div style="font-size:13px;color:var(--t2);line-height:1.5;margin-top:12px;">Sur un nouveau téléphone, on te demandera ce code pour récupérer tes données. Personne d\'autre ne peut y accéder.</div>'
-      +(_autreAdresse()?'<button onclick="closeProtect();_saisirCodeResync()" style="'+btnR+'">🔓 Saisir mon code et reprendre la sauvegarde</button>':'')   // A3 : la sortie quand le compte du profil est déjà protégé
       +'<button onclick="_renderProtect(\'change\')" style="'+btnG+'">🔑 Changer mon code</button>'
       +'<button onclick="_renderProtect(\'disable\')" style="'+btnG+'color:var(--red);border-color:rgba(255,45,85,.3);">🔓 Désactiver la protection</button>';
     return;
@@ -10378,7 +10359,7 @@ var _adminTaps=0,_adminTimer=null;
 // L'appareil est-il autorisé à ouvrir l'admin ? (email admin OU déverrouillé une fois par code)
 function _isAdminEmail(){
   const e=(S.email||'').trim().toLowerCase();
-  return (typeof ADMIN_EMAILS!=='undefined'?ADMIN_EMAILS:['michdu75@gmail.com']).indexOf(e)>=0;
+  return (typeof ADMIN_EMAILS!=='undefined'?ADMIN_EMAILS:[]).indexOf(e)>=0;
 }
 function _isAdminUnlocked(){
   try{ if(localStorage.getItem('ft4_admin_ok')==='1')return true; }catch(e){}
@@ -10557,7 +10538,7 @@ const APP_GUIDE_SLIDES=[
   {img:'guide/milo-frequence.jpg', tap:[.28,.53], t:'Il remarque ce que tu fais VRAIMENT', cap:'Milo compare ce que tu as <b>déclaré</b> et ce que tu fais <b>réellement</b> (ta fréquence, ton style d\'entraînement). S\'il voit un écart <b>durable</b>, il te le dit et te <b>propose</b> d\'ajuster — <b>il ne change jamais rien tout seul</b>, c\'est toi qui décides. Et il attend une vraie tendance, jamais une seule séance.'},
   {img:'guide/milo-apprend.jpg', t:'Tu vois tout ce qu\'il a appris', cap:'<b>Menu → « Ce que Milo sait de toi »</b> : une phrase te dit à quel point il peut te conseiller (elle <b>monte</b> et ne redescend jamais), et <b>« 🧠 Milo a appris récemment »</b> liste ses dernières découvertes, la plus récente en haut. Tout est <b>effaçable</b> d\'un tap. 🔒 Privé.'},
   {img:'guide/milo-memoire.jpg',tap:[.26,.63], t:'Milo retient ce que tu lui confies 🧠', cap:'Confie un truc <b>durable</b> à Milo en discutant (« je m\'entraîne le matin », « j\'ai que des haltères »…). Il te propose de le <b>retenir</b> : <b>« 🧠 Je retiens : … ? »</b> → tape <b>Oui, retiens</b> et il s\'en souvient dans toutes vos discussions. Rien sans ton accord ; tu revois tout dans <b>Menu → « Ce que Milo sait de toi »</b>.'},
-  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.<br><br>🔀 Si ce téléphone a servi à <b>deux comptes</b>, une restauration te le dit avant de les réunir : c\'est toi qui choisis. En attendant, la sauvegarde en ligne est en pause et tout reste sur ton téléphone.'},
+  {secure:true, t:'Protège ton compte 🔒', cap:'Ajoute un <b>code perso</b> pour que <b>toi seul</b> accèdes à tes données — même depuis un autre téléphone. Va dans <b>Profil → 🔒 Protéger mon compte</b> : on vérifie ton email une fois (pense à tes spams), puis tu choisis ton code. Ça protège tes séances, ton poids et tes infos.'},
   /* ⛔ SANS IMAGE, exprès : une capture montrerait un exercice précis avec une charge précise,
      que le lecteur n'a pas — et la diapo se lirait comme une recommandation de charge. */
   {icon:'📍', t:'Un chiffre qui ne vient de nulle part le dit', cap:'Quand <b>Milo</b> propose une charge sur un exercice que <b>tu n\'as jamais noté dans l\'app</b>, il n\'a <b>aucun repère dans ton historique</b> — même si tu le pratiques depuis des années. L\'app te le dit au lieu de laisser le chiffre passer pour une mesure : <b>c\'est un point de départ à ajuster</b>. Dès ta première série notée, elle a son repère — et le message disparaît.'},
@@ -10580,7 +10561,7 @@ const APP_GUIDE_SLIDES=[
      des séries qui ne sont pas les siennes, et un « objectif » qu'on refuse justement d'afficher. */
   /* ⛔ SANS IMAGE EXPRÈS : une capture montrerait l'historique de quelqu'un d'autre, et le
      repli se comprend en une phrase. */
-  {icon:'🗂️', t:'Progrès : Séances d\'abord', cap:'<b>Séances</b> passe en premier : ce que ton histoire montre, ce que tu travailles, et <b>tout ton historique</b> — rangé par <b>année</b> puis par <b>mois</b>, plus seulement les 20 dernières séances. Puis <b>Exercices</b> (la progression d\'un exercice) et <b>Corps &amp; santé</b> ; tes <b>Badges</b> sont dans le <b>Menu</b> ☰ → <b>Ton suivi</b>. ⭐ « Séances ce mois » (Accueil) et « Revoir la séance » (calendrier) t\'y amènent directement. 🔎 <b>Filtrer les séances</b> : un tap l\'ouvre, coche <b>un ou plusieurs</b> muscles (l\'un <b>ou</b> l\'autre).<br><br>📂 Si <b>deux versions différentes</b> ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde), <b>une seule compte</b> : l\'autre attend en haut de <b>Séances</b> — voir, échanger ou supprimer.'},
+  {icon:'🗂️', t:'Progrès : Séances d\'abord', cap:'<b>Séances</b> passe en premier : ce que ton histoire montre, ce que tu travailles, et <b>tout ton historique</b> — rangé par <b>année</b> puis par <b>mois</b>, plus seulement les 20 dernières séances. Puis <b>Exercices</b> (la progression d\'un exercice) et <b>Corps &amp; santé</b> ; tes <b>Badges</b> sont dans le <b>Menu</b> ☰ → <b>Ton suivi</b>. ⭐ « Séances ce mois » (Accueil) et « Revoir la séance » (calendrier) t\'y amènent directement. 🔎 <b>Filtrer les séances</b> : un tap l\'ouvre, coche <b>un ou plusieurs</b> muscles (l\'un <b>ou</b> l\'autre).'},
   {icon:'📊', t:'Ce que tu travailles, par semaine', cap:'Dans <b>Progrès → Séances</b>, tes <b>séries de travail par groupe musculaire</b>, en <b>moyenne par semaine</b>, sur <b>28 jours</b> (ou 14, au choix). ⭐ Plusieurs semaines, parce qu\'une seule est trop courte pour dire quoi que ce soit — mais le chiffre reste <b>par semaine</b>. ⚠️ <b>Sans objectif affiché</b> : en milieu de semaine, être « en dessous » ne veut rien dire. 👉 <b>Milo</b>, lui, reçoit ces chiffres — il connaissait la règle de ta discipline sans jamais savoir combien tu en faisais.'},
   /* ⛔ SANS IMAGE : la capture montrerait UNE des deux échelles, donc elle serait fausse pour
      la moitié des lecteurs — et c'est précisément le sujet de la diapo. */
@@ -11452,10 +11433,10 @@ function _renderMealImpConfirm(){
         <div style="background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:5px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div style="font-size:13px;font-weight:600;">${_escNote(m.name)}</div>
-            <span style="font-size:12px;font-weight:700;color:var(--red);">${m.kcal||0} kcal</span>
+            <span style="font-size:12px;font-weight:700;color:var(--red);">${_escNote(String(m.kcal||0))} kcal</span>
           </div>
           <ul style="margin:4px 0 0;padding:0 0 0 16px;">${(m.foods||[]).map(f=>`<li style="font-size:12px;color:var(--t2);">${_escNote(f)}</li>`).join('')}</ul>
-          <div style="font-size:11px;color:var(--t3);margin-top:4px;">P ${m.prot||0}g · G ${m.carbs||0}g · L ${m.fat||0}g</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:4px;">P ${_escNote(String(m.prot||0))}g · G ${_escNote(String(m.carbs||0))}g · L ${_escNote(String(m.fat||0))}g</div>
         </div>`).join('')}
     </div>`).join('');
 }
@@ -11552,49 +11533,14 @@ function _messageCompteEnPlace(){
   return c ? 'Ce téléphone contient déjà les données de '+c.charAt(0)+'…@…, elles restent en place.'
     : 'Ce téléphone attend le compte '+_restauCompte().charAt(0)+'…@… (récupération commencée), ses données restent en place.';
 }
-/* 🔀 A3 (26/12/2026) — LE JETON ET L'ADRESSE DU TÉLÉPHONE DÉSIGNENT DEUX COMPTES. État laissé par un changement de compte d'avant la
-   v1279 (jeton d'Alice, adresse de Bob) : le compte du téléphone étant celui du jeton, « Restaurer Alice » passait sans un mot et les
-   séances faites ensuite sous l'adresse de Bob partaient chez elle (mesuré : 8 séances → 11 dans son compte).
-   ⛔ UN REFUS SEC SERAIT PIRE (D-211) : si c'est l'adresse qui est fausse (faute de frappe), il enfermerait la personne hors de son
-   vrai compte. L'app ne peut pas savoir → elle le DIT, et la personne tranche (R29) ; sans réponse, la restauration ne part pas et n'écrit rien,
-   et la sauvegarde en ligne est EN PAUSE (GO de Michel du 26/12 : `_ftEnvoiEnPause`, constants.js ; bandeau à deux sorties dans le Profil).
-   Si la récupération « en attente » vise cette AUTRE adresse, elle n'est pas prouvée et n'a rien envoyé : pas de question. En attente sur le
-   compte du jeton, ou sur un compte inconnu, la question reste (trou trouvé par N°3 : code demandé, app refermée). L'autre compte reste refusé ;
-   sa sortie est « Protéger mon compte » (son jeton remplace l'ancien). L'accord vit en mémoire, pour CETTE paire de comptes. */
-function _autreAdresse(){   // '' = rien à trancher
-  try{
-    if(!localStorage.getItem('ft4_devtoken')) return '';
-    const net=v=>String(v||'').trim().toLowerCase(), jeton=net(localStorage.getItem('ft4_devtoken_compte'));
-    const autre=jeton ? [net(localStorage.getItem('ft4_email')),net(S.email)].find(a=>a&&a!==jeton)||'' : '';   // le téléphone ET cette fenêtre
-    return autre&&_restauCompte()===autre ? '' : autre;
-  }catch(e){ return ''; }
-}
-function _reunionATrancher(e){
-  const autre=_autreAdresse();
-  return !!autre&&e===_compteTelephone()&&window._ftReunionOk!==e+'|'+autre&&_telephoneRempli();
-}
-function _reunirComptes(ou,oui){
-  const autre=_autreAdresse(), relancer=(ou&&ou.id==='reconnect-status')?doReconnect:doRestoreAccount;
-  if(ou){ ou.style.display='none'; ou.textContent=''; }
-  if(oui&&autre){ window._ftReunionOk=_compteTelephone()+'|'+autre; relancer(); }
-}
 // '' = ce compte est permis sur ce téléphone.
 function _refusAutreCompte(email){
   const e=String(email||'').trim().toLowerCase(), c=_compteReserve();
-  if(e&&_reunionATrancher(e)) return 'Ce téléphone a servi à deux comptes ('+e.charAt(0)+'…@… et '+_autreAdresse().charAt(0)+'…@…) : leurs données peuvent être mêlées. Rien n\'a changé, la sauvegarde en ligne est en pause. Pour choisir : Profil.';   // A3
   if(!e||!c||e===c||!_telephoneRempli()) return '';
   return _messageCompteEnPlace();
 }
-// La sortie, proposée à côté du refus : deux comptes à trancher (A3), ou une récupération commencée (pas le compte du téléphone).
-function _sortieReservation(st,email){
-  const e=String(email||'').trim().toLowerCase();
-  if(st&&e&&_reunionATrancher(e)){
-    const b='width:100%;margin-top:8px;padding:11px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;', l=e.charAt(0)+'…@…';
-    st.innerHTML='🔀 Ce téléphone a servi à deux comptes : celui que tu demandes ('+l+') et celui de ton profil ('+_autreAdresse().charAt(0)+'…@…). Les séances, repas et réglages présents ici peuvent venir des deux. Continuer les réunirait dans '+l+'. Sans choix de ta part, la sauvegarde en ligne reste en pause. Si c\'est l\'adresse de ton profil la bonne : Profil → « Protéger mon compte ».'
-      +'<button onclick="_reunirComptes(this.parentNode,false)" style="'+b+'border:none;background:var(--red);color:#fff;">Ne rien changer</button>'
-      +'<button onclick="_reunirComptes(this.parentNode,true)" style="'+b+'border:1.5px solid var(--sep);background:var(--bg3);color:var(--t2);">Tout est à moi : réunir dans '+l+'</button>';
-    return;
-  }
+// La sortie, proposée à côté du refus quand c'est une récupération commencée (pas le compte du téléphone) qui refuse.
+function _sortieReservation(st){
   if(st&&!_compteTelephone()&&_restauCompte()) st.insertAdjacentHTML('beforeend',' <span onclick="_restauAbandonner(this.parentNode)" style="text-decoration:underline;cursor:pointer;">Ce n\'est pas mon compte</span>');
 }
 // « Ce n'est pas mon compte » : on renonce à la récupération commencée. Aucune donnée n'est effacée, seulement l'adresse et l'attente.
@@ -11702,7 +11648,7 @@ window.doReconnect=async function(){
   if(!email||!email.includes('@')){toast('Email invalide','error');return;}
   const btn=document.getElementById('reconnect-btn');const st=document.getElementById('reconnect-status');
   const refus=_refusAutreCompte(email);   // PROT-A
-  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st,email);} toast(refus,'error'); return; }
+  if(refus){ if(st){st.style.display='block';st.textContent='🔒 '+refus; _sortieReservation(st);} toast(refus,'error'); return; }
   if(btn){btn.disabled=true;btn.textContent='🔄 Recherche…';}
   if(st){st.style.display='block';st.textContent='Connexion en cours…';}
   const ok=await _silentCloudRestore(email);
@@ -11742,7 +11688,7 @@ function _brouillonDejaEnregistre(draft){
     // Restaurer S.wkt depuis le brouillon si pas déjà actif
     if(!S.wkt||!S.wkt.exs||!S.wkt.exs.length){
       S.wkt=draft;
-      try{_ftEcrire('ft4_wkt',draftStr);}catch(e){}
+      try{localStorage.setItem('ft4_wkt',draftStr);}catch(e){}
     }
   }catch(e){}
 })();
@@ -11865,8 +11811,7 @@ checkWeeklySummary(); // résumé lundi matin
 if(typeof checkMonthlySummary==='function')checkMonthlySummary();
 checkJustUpdated();   // badge « Application mise à jour » après un reboot de mise à jour
 checkSuperTesterWelcome(); // message « super testeur » une seule fois (Christophe)
-checkEmmaWelcome(); // pop perso Emma : bienvenue Espace Testeur + boîte à idées (une seule fois)
-checkTesterGuide(); // guide testeuses (Eline, Emma, Tanna) : tour de l'app + boîte à idées (une seule fois)
+checkTesterGuide(); // guide pour Éline : tour de l'app + boîte à idées (une seule fois)
 checkAnnouncements(); // pop perso Christophe + « Quoi de neuf » pour tous (une seule fois)
 checkTesterEq();      // pop testeurs : différenciation des types de matériel (test, une seule fois)
 checkTester3B();      // pop testeurs : état du jour (brique 3B) — informer + demander un retour (une seule fois)
@@ -11880,30 +11825,16 @@ function checkSuperTesterWelcome(){
   try{
     // Le message « Michel te remercie » est réservé aux vrais testeurs récompensés (pas à Michel lui-même).
     if(!_isSuperTester()||!(typeof _isTester==='function'&&_isTester()))return;
-    if(_isEmma())return; // Emma a son propre message perso (checkEmmaWelcome)
     if(localStorage.getItem('ft4_super_welcome_v1'))return;
     setTimeout(showSuperWelcome,900);
   }catch(e){}
 }
 function showSuperWelcome(){const o=document.getElementById('ov-super-welcome');if(o)o.classList.add('open');}
 function closeSuperWelcome(){try{localStorage.setItem('ft4_super_welcome_v1','1');}catch(e){}const o=document.getElementById('ov-super-welcome');if(o)o.classList.remove('open');}
-// ─── Pop-up perso Emma : bienvenue Espace Testeur + boîte à idées (une seule fois) ──
-// ⚠️ Remplacé par le guide testeuses unifié (checkTesterGuide) : Emma est une « guided tester »,
-//    donc son ancienne pop perso ne se déclenche plus (le guide la couvre).
-function _isEmma(){return (S.email||'').trim().toLowerCase()==='emma.david16@gmail.com';}
-function checkEmmaWelcome(){
-  try{
-    if(_isGuidedTester())return; // le guide testeuses unifié couvre Emma
-    if(!_isEmma())return;
-    if(localStorage.getItem('ft4_emma_welcome_v1'))return;
-    setTimeout(function(){const o=document.getElementById('ov-emma-welcome');if(o)o.classList.add('open');},1000);
-  }catch(e){}
-}
-function closeEmmaWelcome(){try{localStorage.setItem('ft4_emma_welcome_v1','1');}catch(e){}const o=document.getElementById('ov-emma-welcome');if(o)o.classList.remove('open');}
-// ─── Guide testeuses (Eline, Emma, Tanna) : bienvenue + tour de l'app + boîte à idées (une seule fois) ──
+// ─── Guide pour Éline : bienvenue + tour de l'app + boîte à idées (une seule fois) ──
 function _isGuidedTester(){
   var e=(S.email||'').trim().toLowerCase();
-  return ['elineazs32@gmail.com','emma.david16@gmail.com','tanna.valery.studio@gmail.com'].indexOf(e)>=0;
+  return ['elineazs32@gmail.com'].indexOf(e)>=0;
 }
 function checkTesterGuide(){
   try{
@@ -11914,14 +11845,14 @@ function checkTesterGuide(){
 }
 function showTesterGuide(){
   // Ne pas s'empiler sur une autre pop-up de démarrage : on réessaie un peu plus tard
-  var busy=['ov-whatsnew','ov-super-welcome','ov-emma-welcome','ov-billoute','ov-bday','ov-tester-eq','ov-tester-3b'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
+  var busy=['ov-whatsnew','ov-super-welcome','ov-billoute','ov-bday','ov-tester-eq','ov-tester-3b'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
   if(busy){setTimeout(showTesterGuide,2500);return;}
   var span=document.getElementById('tguide-name');
   if(span){var f=((S.name||'').trim().split(/\s+/)[0]||'').replace(/[<>&]/g,'');span.textContent=f?(', '+f):'';}
   var o=document.getElementById('ov-tester-guide');if(o)o.classList.add('open');
 }
 function closeTesterGuide(){
-  try{localStorage.setItem('ft4_tester_guide_v1','1');localStorage.setItem('ft4_emma_welcome_v1','1');}catch(e){}
+  try{localStorage.setItem('ft4_tester_guide_v1','1');}catch(e){}
   var o=document.getElementById('ov-tester-guide');if(o)o.classList.remove('open');
 }
 // ─── Annonces : pop-up perso Christophe + « Quoi de neuf » pour tous (une seule fois) ──
@@ -11952,7 +11883,7 @@ function checkAnnouncements(){
     if(!localStorage.getItem('ft4_ob2'))return;
     // Navigateur neuf d'un compte existant (inscription sautée grâce au cookie) : c'est aussi une première arrivée.
     if(window._emailRestoredFromCookie){ _wnPremiereArrivee(false); }
-    // Testeuses (Eline/Emma/Tanna) : leur guide passe en priorité — pas de « Quoi de neuf » par-dessus tant qu'elles ne l'ont pas vu.
+    // Le guide d’Éline passe avant « Quoi de neuf ».
     if(_isGuidedTester()&&!localStorage.getItem('ft4_tester_guide_v1'))return;
     // Christophe : son pop perso « billoute » d'abord ; une fois vu, il reçoit les annonces générales comme tout le monde.
     if(_isChristophe()&&!localStorage.getItem('ft4_billoute_v3')){
@@ -12454,7 +12385,7 @@ function checkTesterEq(){
 }
 function showTesterEq(){
   // Ne pas s'empiler sur une autre pop-up de démarrage : on réessaie un peu plus tard
-  const busy=['ov-whatsnew','ov-super-welcome','ov-emma-welcome','ov-tester-guide','ov-billoute','ov-bday','ov-tester-3b'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
+  const busy=['ov-whatsnew','ov-super-welcome','ov-tester-guide','ov-billoute','ov-bday','ov-tester-3b'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
   if(busy){setTimeout(showTesterEq,2500);return;}
   const o=document.getElementById('ov-tester-eq');if(o)o.classList.add('open');
 }
@@ -12469,7 +12400,7 @@ function checkTester3B(){
 }
 function showTester3B(){
   // Ne pas s'empiler sur une autre pop-up de démarrage : on réessaie un peu plus tard
-  const busy=['ov-whatsnew','ov-super-welcome','ov-emma-welcome','ov-tester-guide','ov-tester-eq','ov-billoute','ov-christophe-photos','ov-memoire-c','ov-pesee-nav-c','ov-pesee-nav-e','ov-bday'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
+  const busy=['ov-whatsnew','ov-super-welcome','ov-tester-guide','ov-tester-eq','ov-billoute','ov-christophe-photos','ov-memoire-c','ov-pesee-nav-c','ov-pesee-nav-e','ov-bday'].some(function(id){var el=document.getElementById(id);return el&&el.classList.contains('open');});
   if(busy){setTimeout(showTester3B,2500);return;}
   const o=document.getElementById('ov-tester-3b');if(o)o.classList.add('open');
 }
@@ -13490,30 +13421,23 @@ window._premiumPending=!!S.email;
 
    ⚠️ NE BLOQUE JAMAIS LE DÉMARRAGE (règle d'or #4) : lancé sans `await`, toute erreur est
    avalée, et l'application s'ouvre exactement comme avant. */
-/* A3 : `relance` = demandé par le bandeau « deux comptes ». Un seul essai par compte et par code : des essais
-   faux répétés verrouilleraient ce compte. Une panne de réseau n'est pas un essai. */
-async function _ftBootstrapJeton(relance){
+async function _ftBootstrapJeton(){
   try{
     if(_ftToken()) return;                       // déjà un jeton sur cet appareil
     if(!S.url||!S.email||!_authCode()) return;   // aucune preuve disponible : on ne demande rien
     const _compte=S.email;   // AUTH-CLOUD-CLOSURE-01 : le jeton n'est rangé que si le compte est encore celui de la DEMANDE
-    const _essai=_compte+'|'+_authCode();
-    if(relance&&window._ftJetonEssaye===_essai) return;
-    window._ftJetonEssaye=_essai;
     const r=await fetch(S.url,{method:'POST',redirect:'follow',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'issueTokenByCode',email:_compte,authCode:_authCode(),
                            appareil:(navigator.platform||'appareil').slice(0,24)})});
     const d=await r.json();
-    const _deux=_autreAdresse();
     if(d&&d.status==='ok'&&d.token&&S.email===_compte) _setFtToken(d.token);   // compte changé pendant la requête → jeton ignoré (il n'est pas le sien)
-    if(_deux&&!_autreAdresse()){ _renderEmailVerifyCard(); _cloudSyncDebounced(); }   // A3 : compte prouvé, la pause se lève et ce qui attendait repart
-  }catch(e){ window._ftJetonEssaye=''; /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
+  }catch(e){ /* silencieux : l'absence de jeton se verra à l'usage, pas au démarrage */ }
 }
 
 (async function autoConnect(){
   if(!S.url)return;
-  const _jeton=_ftBootstrapJeton();   // sans `await` ici ; n'échoue jamais (tout est rattrapé dedans)
+  try{ _ftBootstrapJeton(); }catch(e){}
   // Ping non-bloquant : n'attend pas la réponse pour continuer
   fetch(S.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'test'})})
     .then(()=>{if(!S.connected){S.connected=true;persist();updatePill();}})
@@ -13650,8 +13574,6 @@ async function _ftBootstrapJeton(relance){
         if(typeof showPremiumWall==='function')showPremiumWall();
       }
     }
-    await _jeton;   // A3 : dit à chaque ouverture, comme le refus ci-dessus (le bandeau et ses deux sorties vivent dans le Profil)
-    if(_autreAdresse()) toast('🔒 Sauvegarde en ligne en pause : ce téléphone a servi à deux comptes. Ouvre ton Profil pour choisir.','error');
   } else {
     window._premiumPending=false;
     checkPremiumExpiry();

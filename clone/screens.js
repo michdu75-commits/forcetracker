@@ -1,7 +1,7 @@
 /* 🧪 CLONE DE TEST — garde posée par tools/clone_build.py : sans isolement VÉRIFIÉ, ce script ne démarre pas. */
 if(!window.__FT_CLONE_ISOLE__){try{if(window.__FT_CLONE__){document.documentElement.innerHTML='<body style="font:16px system-ui,sans-serif;padding:24px;background:#111;color:#fff"><h3>Clone de test : isolation non garantie sur ce navigateur</h3><p>'+String(window.__FT_CLONE_ECHECS__||'')+'</p><p>Le clone ne démarre pas : tes vraies données ne sont pas touchées.</p></body>';}else{document.documentElement.innerHTML='';location.replace('../');}}catch(e){}throw new Error('clone : isolation absente');}
 /*!
- * Force Tracker — © 2026 Michel (michdu75@gmail.com). Tous droits réservés.
+ * Force Tracker — © 2026 Michel (forcetracker.app@gmail.com). Tous droits réservés.
  * Code propriétaire. Toute reproduction, copie, distribution ou réutilisation,
  * totale ou partielle, est INTERDITE sans autorisation écrite de l'auteur.
  * All Rights Reserved — unauthorized copying or reuse is prohibited.
@@ -253,7 +253,7 @@ const _HELP_DATA={
       {i:'🧬',t:'Remplis ta morphologie (H/A/V/X/O) et ton morphotype (ecto/méso/endo) pour des conseils Coach IA vraiment personnalisés. Bouton 📸 pour analyse IA sur 3 photos.'},
       {i:'🩺',t:'Section Santé (optionnelle) : coche tes conditions médicales et blessures — le Coach IA les prend en compte pour éviter les mouvements à risque. 🔒 Privé : visible seulement par toi (ton téléphone + ta sauvegarde perso).'},
       {i:'🎂',t:'Renseigne ta date d\'anniversaire (JJ/MM) pour débloquer le badge spécial si tu t\'entraînes le jour J.'},
-      {i:'🔒',t:'<b>Tes données restent avec ton compte</b> : sur un téléphone qui contient déjà des séances, des repas ou des pesées, on ne peut pas charger un autre compte — l\'app le dit et ne touche à rien. Si ce téléphone a servi à <b>deux comptes</b>, une restauration te <b>demande avant de les réunir</b> : sans réponse, elle ne se fait pas. En attendant ton choix, la <b>sauvegarde en ligne est en pause</b> et tout reste sur ce téléphone : le bandeau de cet onglet propose les deux solutions.'},
+      {i:'🔒',t:'<b>Tes données restent avec ton compte</b> : sur un téléphone qui contient déjà des séances, des repas ou des pesées, on ne peut pas charger un autre compte — l\'app le dit et ne touche à rien. Ton propre compte se restaure comme avant.'},
     ],
     female:[
       {i:'🌸',t:'La date de tes premières règles permet à l\'app d\'adapter tes macros et conseils selon ta phase de cycle.'},
@@ -406,8 +406,6 @@ const _HELP_DATA={
          des % partout alors que j'ai noté des kg et des cm ? ». L'aide RÉPOND à ça — c'est
          le seul point qui n'est pas devinable en regardant l'écran (R25). */
       {i:'📐',t:'<b>« Sur N jours — X % de poids · Y % de tour de taille »</b> (sous-onglet <b>Corps &amp; santé</b>, sous le graphique). ⭐ <b>Pourquoi des % et pas des kg et des cm ?</b> Parce que −3 kg et −4 cm ne se comparent pas : ce sont deux grandeurs différentes. Chaque mesure est donc affichée en <b>% d\'elle-même</b> — et là, elles tiennent sur la même barre. ⛔ « −8 % » sur la masse grasse veut dire <b>« 8 % de sa propre valeur »</b> (20 % → 18,4 %), <b>jamais</b> « 8 % de ce que tu as perdu était du gras » — ce chiffre-là, personne ne sait le calculer honnêtement. ⭐ La lecture qui compte : si ton <b>tour de taille descend plus vite que ton poids</b>, ce qui part est surtout du gras. Si ton <b>poids ne bouge pas et que ta taille descend</b>, c\'est la recomposition — le pèse-personne est aveugle à ça. Et si ton poids baisse sans que ta taille bouge, la carte te dit <b>qu\'on ne sait pas</b> plutôt que d\'inventer. ⚠️ Il faut <b>2 tours de taille à 14 jours d\'écart au moins</b> : plus rapproché, on mesure l\'imprécision du mètre-ruban, pas ton corps.'},
-      /* 📂 SEANCE-DECOTE-N2 (26/12) — règle d'or #11, point 3 : ce qu'on ne devine pas, c'est qu'une seule version compte et qu'échanger n'additionne rien. */
-      {i:'📂',t:'<b>Versions mises de côté</b> (sous-onglet <b>Séances</b>) : si deux versions différentes ont été enregistrées (deux fenêtres, ou le téléphone et la sauvegarde), <b>une seule compte</b>. L\'autre attend en haut : compare-les, puis <b>Échanger</b> (rien n\'est additionné) ou <b>Supprimer</b>.'},
       /* 📏 EN TÊTE : c'est ce qui change dans cet onglet aujourd'hui, et la première question
          devant l'écran est « pourquoi seulement trois cases ? ». L'aide RÉPOND, la pop-up
          s'est contentée d'annoncer (R25). */
@@ -849,12 +847,10 @@ const _OVERLAY_CLOSERS={
   'ov-milo-rate':'_miloRaterFermer',
   'ov-imp-inconnus':'impFenFermer',   // fenêtre de décision des exercices non reconnus (import de programme) — R15 : fermer = retour à l'aperçu, rien n'est créé
   'ov-ev-histo':'closeEvalHistorique',             // ft-v1141 (R15 : tout chemin de fermeture)
-  'ov-decote':'fermerDecote',                      // 📂 versions mises de côté (R15 : fermer n'échange ni ne supprime rien)
   'ov-histo-export':'closeHistoExport',            // ft-v1048 (R15 : tout chemin de fermeture)
   'ov-debrief-milo':'fermerDebriefMilo',           // SESSION-INTEGRITY-01 (R15 : tout chemin de fermeture)
   'ov-whatsnew':'closeWhatsNew',                   // marque les nouveautés comme vues
   'ov-super-welcome':'closeSuperWelcome',
-  'ov-emma-welcome':'closeEmmaWelcome',
   'ov-tester-guide':'closeTesterGuide',
   'ov-tester-eq':'closeTesterEq',
   'ov-tester-3b':'closeTester3B',
@@ -2218,7 +2214,7 @@ function _miloCardTap(){
 }
 
 // ─── STATUT TESTEUR FONDATEUR (récompense exclusive) ─────────
-// Reconnaît les tout premiers testeurs (Christophe, Eline, Emma) via leur email.
+// Reconnaît les tout premiers testeurs (Christophe, Eline) via leur email.
 function _isTester(){
   const e=(S.email||'').trim().toLowerCase();
   return !!e && typeof TESTER_EMAILS!=='undefined' && TESTER_EMAILS.indexOf(e)>=0;
@@ -2240,7 +2236,7 @@ function _isSuperTester(){
    ⛔⛔ POURQUOI UN BOUTON ET PAS UN RETRAIT — vérifié avant de trancher, pas supposé.
    `openTesterSpace()` n'a **aucune autre porte permanente** : ses trois autres appelants sont le
    panneau **Admin** (que Michel seul voit) et deux **pop-ups de bienvenue** qui ne s'affichent
-   qu'une fois. Le retirer aurait donc fermé, pour Christophe · Eline · Emma · Tatiana, le seul
+   qu'une fois. Le retirer aurait donc fermé, pour Christophe · Eline · Tatiana, le seul
    chemin vers la **boîte à idées** — c'est-à-dire le canal par lequel les retours arrivent.
    *Un outil sans porte d'entrée n'est pas un outil en attente, c'est un outil qui n'existe pas*
    (leçon de ft-v1123). ⭐ On enlève donc le REMERCIEMENT, qui a été lu une fois, et on garde
@@ -2730,7 +2726,7 @@ function setNuPhase(phase){
   document.getElementById('pb-decharge').classList.toggle('active',phase==='decharge');
   renderNutrition();
 }
-// Régime cétogène (keto, retour Emma) : bascule les macros en 5% glucides / 15% prot / 80% lipides
+// Régime cétogène (keto, retour utilisateur) : bascule les macros en 5% glucides / 15% prot / 80% lipides
 // Un mode alimentaire à la fois : re-cliquer sur le mode actif le désactive (pas de piège).
 // `S.keto` reste synchronisé — plusieurs endroits du code le lisent encore (rétrocompatibilité).
 function setFoodMode(v){
@@ -3884,7 +3880,7 @@ function renderMealPlanIA(){
   const canRegen=!imp&&(isPrem||(plan.regenDate!==td||(plan.regenCount||0)<1));
   let html=`<div style="display:flex;flex-direction:column;gap:8px;">`;
   html+=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-    <span style="font-size:11px;color:var(--t3);">${plan.imported?(plan.planName?'📥 '+plan.planName:'📥 Plan importé'):'Généré le '+fmtD(plan.generatedAt)}</span>
+    <span style="font-size:11px;color:var(--t3);">${plan.imported?(plan.planName?'📥 '+_escFood(plan.planName):'📥 Plan importé'):'Généré le '+fmtD(plan.generatedAt)}</span>
     <div style="display:flex;gap:6px;flex-shrink:0;">
       <button class="btn-xs" style="color:var(--t2);border-color:var(--sep);" onclick="openImportMeal()">📥 Importer</button>
       <button class="btn-xs" style="color:var(--red);border-color:rgba(255,45,85,.3);" onclick="generateMealPlan()">🔄 IA</button>
@@ -3895,7 +3891,7 @@ function renderMealPlanIA(){
     html+=`<div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;">`;
     days.forEach((d,i)=>{
       const wd=new Date(d.date+'T12:00:00').getDay(),isT=d.date===td,sel=i===_mpDay;
-      const lbl=imp&&d.label?d.label.slice(0,10):DAY[wd]+(isT?'·':'');
+      const lbl=imp&&d.label?_escFood(String(d.label).slice(0,10)):DAY[wd]+(isT?'·':'');   // L206 : couper PUIS échapper
       html+=`<button onclick="setMpDay(${i})" style="flex-shrink:0;padding:5px 10px;border-radius:20px;border:1px solid ${sel?'var(--red)':'var(--sep)'};background:${sel?'rgba(255,45,85,.12)':'var(--bg3)'};color:${sel?'var(--red)':isT?'var(--t1)':'var(--t2)'};font-size:12px;font-weight:${sel||isT?700:500};cursor:pointer;touch-action:manipulation;">${lbl}</button>`;
     });
     html+=`</div>`;
@@ -3915,18 +3911,18 @@ function _renderMealDay(day,isPrem,canRegen){
   if(!day)return'';
   let h=`<div style="display:flex;flex-direction:column;gap:6px;">`;
   (day.meals||[]).forEach(m=>{
-    const enc=_escAttrJs(m.name);
+    const enc=_escAttrJs(m.name).replace(/\n/g,'\\n').replace(/\r/g,'\\r');   // BUGS §213
     h+=`<div style="background:var(--bg2);border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--sep);">`
       +`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">`
       +`<div style="font-weight:700;font-size:13px;color:var(--t1);">${_escNote(m.name)}</div>`
       +`<div style="display:flex;align-items:center;gap:6px;">`
-      +`<span style="font-size:12px;font-weight:700;color:var(--red);">${m.kcal||0} kcal</span>`
-      +(canRegen?`<button onclick="generateMealPlan('${day.date}','${enc}')" style="background:none;border:none;padding:2px 6px;color:var(--t3);cursor:pointer;font-size:14px;touch-action:manipulation;" title="Régénérer ce repas">🔄</button>`:'')
+      +`<span style="font-size:12px;font-weight:700;color:var(--red);">${_escFood(String(m.kcal||0))} kcal</span>`
+      +(canRegen?`<button onclick="generateMealPlan('${_escAttrJs(String(day.date)).replace(/\n/g,'\\n').replace(/\r/g,'\\r')}','${enc}')" style="background:none;border:none;padding:2px 6px;color:var(--t3);cursor:pointer;font-size:14px;touch-action:manipulation;" title="Régénérer ce repas">🔄</button>`:'')
       +`</div></div>`
       +`<ul style="margin:0;padding:0 0 0 14px;display:flex;flex-direction:column;gap:1px;">`
-      +(m.foods||[]).map(f=>`<li style="font-size:12px;color:var(--t2);">${f}</li>`).join('')
+      +(m.foods||[]).map(f=>`<li style="font-size:12px;color:var(--t2);">${_escFood(String(f))}</li>`).join('')
       +`</ul>`
-      +`<div style="font-size:11px;color:var(--t3);margin-top:5px;">P ${m.prot||0}g · G ${m.carbs||0}g · L ${m.fat||0}g</div>`
+      +`<div style="font-size:11px;color:var(--t3);margin-top:5px;">P ${_escFood(String(m.prot||0))}g · G ${_escFood(String(m.carbs||0))}g · L ${_escFood(String(m.fat||0))}g</div>`
       +`</div>`;
   });
   return h+`</div>`;
